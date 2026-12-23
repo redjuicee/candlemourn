@@ -7,14 +7,23 @@ import { Moment, OSMER_MOMENTS } from '../../src/game/data/enemies.ts';
 import { LAST, PERRIN_MOVES as MV, PERRIN_STATS, ROUNDS } from '../../src/game/data/perrin.ts';
 import { inShape } from '../../src/game/enemies/index.ts';
 import { PerrinAct, perrinMind, PerrinMode, spawnPerrin } from '../../src/game/enemies/perrin.ts';
-import { AreaId, CLASS_COUNT, Clip, SkillId } from '../../src/game/ids.ts';
+import { AreaId, CLASS_COUNT, Clip, ModelId, Side, SkillId } from '../../src/game/ids.ts';
 import { lane } from '../../src/game/lane.ts';
 import { KEEPERS, OSMER } from '../../src/game/text.ts';
 import { PERRIN_AGAIN } from '../../src/game/words/perrin.ts';
 import { AGAIN } from '../../src/game/data/again.ts';
 import { CANDLE_IDS } from '../../src/game/register.ts';
 import { fightBot, type BotOptions } from './bot.ts';
-import { arena, run, type Puppet } from './util.ts';
+import { gridNav } from '../../src/engine/gridnav.ts';
+import { spawnFighter } from '../../src/game/damage.ts';
+import { createEnemySystem } from '../../src/game/enemies/index.ts';
+import { bossSystems, spawnBoss } from '../../src/game/enemies/keepers.ts';
+import { Simulation } from '../../src/game/run.ts';
+import { newGame } from '../../src/game/state.ts';
+import { createCorpseSystem } from '../../src/game/systems/corpses.ts';
+import { movementSystem } from '../../src/game/systems/movement.ts';
+import { generate } from '../../src/world/gen.ts';
+import { arena, hooks, run, type Puppet } from './util.ts';
 
 const SEEDS = Number(process.env.SEEDS ?? 6);
 const HP = 192, X = 22.9, Z = 17.1;
@@ -175,4 +184,23 @@ test('at the end he goes up to the gate and stays there; then the lamp goes down
   g.commands.finishCandle(); run(a, 1.5); assert.equal(g.level.state, 'ended'); assert.equal(Anim.clip[b], Clip.sit); assert.ok(lane.lamp < 1 && lane.snowing === 1 && lane.dark === 0);
   let was = 0; run(a, 9, () => { assert.ok(lane.dark === was || lane.dark === was + 1); was = lane.dark; });
   assert.equal(lane.dark, LAST.count); assert.equal(lane.lamp, 0); assert.equal(lane.snowing, 0); assert.equal(Anim.clip[b], Clip.death); assert.equal(Model.flame[b], 0);
+});
+
+test('in the last lane as it is laid out: he comes to his gates, up to the step before the house, and to his end', () => {
+  for (const seed of [3, 8]) {
+    arena(seed); // clean arrays
+    const d = generate(seed, AreaId.Snow), sim = new Simulation(newGame(d, gridNav(d), seed), [createEnemySystem(hooks), ...bossSystems(hooks), movementSystem, createCorpseSystem()]), g = sim.g; g.run.area = AreaId.Snow;
+    const p = g.player = spawnFighter(g, ModelId.Mourner, Side.Mourner, d.boss.x, d.boss.z + 3, 0, HP * 6, 0.4, 1.2); sim.init(); assert.equal(d.gates5!.length, 6);
+    const b = spawnBoss(g, d.boss.x, d.boss.z), a: Puppet = { sim, g, p, events: g.events.reader() }, bot = fightBot(a, { dps: 90, reaction: 0.3, lamps: false }), gates = new Set<number>(); assert.equal(Model.id[b], ModelId.Perrin);
+    let time = 0, step = Infinity;
+    for (; time < 260 && g.level.state === 'playing' && !g.ps.dead; time += 1 / 60) {
+      bot(); sim.step(1 / 60);
+      for (let i = 0; i < 6; i++) if (Math.hypot(Transform.x[b]! - lane.gates[i * 2]!, Transform.z[b]! - lane.gates[i * 2 + 1]!) < 3.4) gates.add(i);
+      step = Math.min(step, Math.hypot(Transform.x[b]! - lane.stepX, Transform.z[b]! - lane.stepZ));
+    }
+    console.log(`  seed ${seed}: ${time.toFixed(0)} s, ${gates.size} gates, ${step.toFixed(1)} m from the step, lamp ${Math.hypot(lane.windowX - lane.stepX, lane.windowZ - lane.stepZ).toFixed(1)} m behind it`);
+    assert.equal(g.level.state, 'naming', `${time}`); assert.ok(gates.size >= 3, `${gates.size}`); assert.ok(step < 2.6, `${step}`);
+    run(a, 8); assert.ok(Math.hypot(Transform.x[b]! - lane.stepX, Transform.z[b]! - lane.stepZ) < 2.6);
+    const h = Math.hypot(lane.windowX - lane.stepX, lane.windowZ - lane.stepZ); assert.ok(h > 2 && h < 6, `${h}`);
+  }
 });
