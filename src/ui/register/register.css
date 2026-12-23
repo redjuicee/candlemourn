@@ -134,9 +134,12 @@
 .farthing .scarf:disabled { cursor: default; opacity: .62; }
 @media (max-aspect-ratio: 14/10) { .farthing .two { grid-template-columns: 1fr; } }
 
-.leafpage.asked { display: grid; grid-template-columns: 1fr 1fr; gap: min(2rem, 2vh) 3.4rem; }
-.leafpage.asked h4 { margin: 0 0 .7rem; font-size: 2.2rem; font-style: italic; border-bottom: .1rem solid currentColor; }
-.leafpage.asked article { display: grid; grid-template-columns: 3.4rem 1fr; gap: 1.2rem; margin-bottom: 1.1rem; font-size: 1.65rem; line-height: 1.25; }
+/* A row for each place: its name, and the three of them side by side. */
+.leafpage.asked { display: grid; align-content: start; gap: min(1.2rem, 1.2vh); }
+.askedplace { display: grid; grid-template-columns: repeat(auto-fit, minmax(26rem, 1fr)); gap: 0 2.4rem; }
+.askedplace h4, .askedplace .blank { grid-column: 1 / -1; }
+.leafpage.asked h4 { margin: 0 0 min(.7rem, .7vh); font-size: 2.2rem; font-style: italic; border-bottom: .1rem solid currentColor; }
+.leafpage.asked article { display: grid; grid-template-columns: 3.4rem 1fr; gap: 1.2rem; align-items: start; margin-bottom: min(.8rem, .8vh); font-size: 1.65rem; line-height: 1.25; }
 .leafpage.asked article svg { width: 3.4rem; }
 .leafpage.asked article.unmet svg { opacity: .35; }
 .leafpage.asked article b { display: block; font-size: 1.95rem; }
