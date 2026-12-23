@@ -395,14 +395,15 @@ export class Bot {
 
   /** The nearest happening she has seen and not given up. What is asked of her by one that has begun comes first, however far off it is. */
   private aside(x: number, z: number): boolean {
-    let best = -1, least = 30, key = '';
+    // Once she has turned towards one she goes on, even where the way there leads off first.
+    let best = -1, least = this.goal?.key.startsWith('aside') ? 60 : 30, key = '';
     for (let i = 0; i < things.count; i++) {
       const of = things.of[i]!, is = things.is[i]!, part = things.part[i]!;
       if (!things.seen[i] || is === Is.Away || is === Is.Done) continue;
-      const begun = is === Is.Busy || (part === 1 && (of === Happen.boot || of === Happen.dog || of === Happen.eel)), k = `aside${of}.${part}.${is}`;
+      const begun = is === Is.Busy || (part === 1 && (of === Happen.boot || of === Happen.dog || of === Happen.eel || of === Happen.hopscotch)), k = `aside${of}.${part}.${is}${of === Happen.hopscotch && part === 1 ? `.${Math.round(things.held[i]! * 10)}` : ''}`;
       if (this.done.has(k)) continue;
       // Carried, burning, or a matter of staying about.
-      if (is === Is.Busy && ((of === Happen.boot && (part === 1 || things.is[i + 1] !== Is.Busy)) || (of === Happen.eel && part === 0) || of === Happen.breath || of === Happen.dog || of === Happen.gong || of === Happen.draught)) continue;
+      if (is === Is.Busy && ((of === Happen.boot && (part === 1 || things.is[i + 1] !== Is.Busy)) || ((of === Happen.eel || of === Happen.hopscotch) && part === 0) || of === Happen.breath || of === Happen.dog || of === Happen.gong || of === Happen.draught)) continue;
       if (of === Happen.stones && things.asked && part !== things.asked.right) continue;
       const d = begun ? 0 : Math.hypot(things.x[i]! - x, things.z[i]! - z);
       if (d < least) { least = d; best = i; key = k; }
@@ -410,7 +411,7 @@ export class Bot {
     if (best < 0) return false;
     const of = things.of[best]!;
     this.doing = `aside: ${HAPPEN_IDS[of]}`;
-    this.setGoal({ key, x: things.x[best]!, z: things.z[best]!, near: of === Happen.dinner ? 1.6 : of === Happen.breath || of === Happen.letter || of === Happen.stones ? 0.6 : 1, stay: of === Happen.dinner ? 28 : of === Happen.situp ? 22 : 4 });
+    this.setGoal({ key, x: things.x[best]!, z: things.z[best]!, near: of === Happen.dinner ? 1.6 : of === Happen.hopscotch ? 0.3 : of === Happen.breath || of === Happen.letter || of === Happen.stones ? 0.6 : 1, stay: of === Happen.dinner ? 28 : of === Happen.situp ? 22 : 4 });
     return true;
   }
 

@@ -73,7 +73,7 @@ test('no text at all, and any rubbish, gives null or a save that plays; it never
 
 test('version 2 reads whole, and whoever finished nights has put out the abbey\'s candle that often', () => {
   const s2 = { ...newSave(2), v: 2, night: 4, nightsDone: 3, pennies: 12 } as Record<string, unknown>; for (const k of ['run', 'board', 'longest', 'trade', 'candles', 'register']) delete s2[k];
-  const s = readSave(JSON.stringify(s2))!; assert.deepEqual(s.candles, [3, 0, 0]); assert.equal(s.pennies, 12); assert.equal(s.run.stubs, 3); assert.deepEqual(s.run.gifts, []);
+  const s = readSave(JSON.stringify(s2))!; assert.deepEqual(s.candles, [3, 0, 0, 0]); assert.equal(s.pennies, 12); assert.equal(s.run.stubs, 3); assert.deepEqual(s.run.gifts, []);
 });
 test('a sitting is kept: kindnesses, stubs, level; and what could not have been taken is not', () => {
   const run = { area: 0, notice: { area: 0, condition: 3, pay: 0, slot: -1, pennies: 260 }, gifts: ['bread', 'bread', 'bread', 'bread', 'dog', 'bothSides', 'nonsense'], offered: 5, depth: 2, stubs: 1, level: 9, xp: 40 };

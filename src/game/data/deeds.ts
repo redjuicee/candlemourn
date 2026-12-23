@@ -30,8 +30,11 @@ export interface DeedRow {
 export const C = {
   chests: 'chests', atOnce: 'atOnce', bought: 'bought', sold: 'sold', strengthened: 'strengthened', fiveCoats: 'fiveCoats', changed: 'changed', evenings: 'evenings', heavy: 'notices.heavy',
   years: 'years', kindnesses: 'kindnesses', thrice: 'thrice', worn: 'worn', wornCherished: 'worn.cherished', together: 'worn.together', beloved: 'found.beloved', fondest: 'fondest', night: 'night', deepest: 'deepest', whole: 'whole', dry: 'dry', quick: 'quick', lastStub: 'lastStub', thread: 'thread', busiest: 'busiest',
+  /** At the Ferry School: ropes pulled with somebody there to sit down, a Monitor stopped before the bell, what the dog had, lamps lit with no hand on her since the last. All four lights in one sitting. */
+  ropes: 'rope', bellStopped: 'bell.stopped', fetched: 'fetched', slateFree: 'slate.free', allFour: 'allFour',
   /** Not for anybody to read: the last night (night * 10 + ClassId) on which somebody went out, or drank. */
   wentOut: 'last.out', drank: 'last.drank',
+  /** Nor this: the places whose light was put out in this sitting, a bit for each. */ satIn: 'last.places',
 } as const;
 /** By ClassId: finished, candles put out, longest sitting, and finished in the moments after the skill on R. */
 export const BY_CLASS = CLASS_KEYS.map((c) => ({ finished: `by.${c}`, candles: `candles.${c}`, sitting: `sitting.${c}`, last: `after.${c}` }));
@@ -73,6 +76,14 @@ export const DEED_ROWS: readonly DeedRow[] = [
   { id: 'crowmen', chapter: 'others', area: 2, of: kill('crowman'), steps: [[15, 100], [100, 400]] },
   { id: 'mowers', chapter: 'others', area: 2, of: kill('mower'), steps: [[5, 100], [40, 500]] },
   { id: 'three', chapter: 'others', area: 1, of: ['candles.abbey', 'candles.weir', 'candles.field'], each: true, steps: [[3, 300]] },
+  { id: 'school', chapter: 'others', area: 3, of: ['candles.school'], steps: [[1, 'point'], [10, 'thing']] },
+  { id: 'slates', chapter: 'others', area: 3, of: kill('slate'), steps: [[90, 100], [600, 500]] },
+  { id: 'monitors', chapter: 'others', area: 3, of: kill('monitor'), steps: [[5, 100], [40, 500]] },
+  { id: 'ropes', chapter: 'others', area: 3, of: [C.ropes], steps: [[3, 100], [30, 400]] },
+  { id: 'bellStopped', chapter: 'others', area: 3, of: [C.bellStopped], steps: [[5, 150]] },
+  { id: 'fetched', chapter: 'others', area: 3, of: [C.fetched], steps: [[1, 75], [12, 300]] },
+  { id: 'slateFree', chapter: 'others', area: 3, of: [C.slateFree], steps: [[1, 200], [9, 'thing']] },
+  { id: 'allFour', chapter: 'others', area: 3, of: [C.allFour], steps: [[1, 'thing']] },
 
   { id: 'pennies', chapter: 'trade', of: ['pennies'], steps: [[1000, opens('change')], [10_000, 'point'], [50_000, 'thing']] },
   { id: 'bought', chapter: 'trade', of: [C.bought], steps: [[5, 50], [40, 400]] },

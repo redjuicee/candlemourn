@@ -4,7 +4,7 @@ import test from 'node:test';
 import { Ev } from '../../src/core/events.ts';
 import { Brain, Corpse, Fighter, Health, Loot, Model, Motion, Transform as T } from '../../src/game/components.ts';
 import { damage } from '../../src/game/damage.ts';
-import { HAPPEN as N, HAPPEN_COUNTS, HAPPEN_IDS, Happen, Is, LETTERS, Now, OWN, TURNS } from '../../src/game/data/happenings.ts';
+import { HAPPEN as N, HAPPEN_COUNTS, HAPPEN_IDS, Happen, HOPS, hopX, hopZ, Is, LETTERS, Now, OWN, TURNS } from '../../src/game/data/happenings.ts';
 import { Kind } from '../../src/game/data/nights.ts';
 import { draught } from '../../src/game/draught.ts';
 import { layOut, ownTonight, tonights } from '../../src/game/happenspots.ts';
@@ -14,7 +14,7 @@ import { dogAt } from '../../src/game/systems/dog.ts';
 import { S } from '../../src/game/enemies/mind.ts';
 import { things as H } from '../../src/game/systems/happenings.ts';
 import { INSCRIPTIONS } from '../../src/game/text.ts';
-import { EEL, FOUND, HAPPENINGS, REMEMBER, RIDDLES, THERE } from '../../src/game/words/happenings.ts';
+import { EEL, FOUND, HAPPENINGS, HOP, REMEMBER, RIDDLES, THERE } from '../../src/game/words/happenings.ts';
 import { night, savedNight } from './night.ts';
 import { everything } from './util.ts';
 
@@ -42,8 +42,8 @@ test('none on the first night; never the same two nights running; all eight with
   }
 });
 
-test('in all three places there is room for each of them, aside from lamps, chests and each other, where she can walk to', () => {
-  for (const area of [0, 1, 2]) for (const seed of [3, 5]) {
+test('in all four places there is room for each of them, aside from lamps, chests and each other, where she can walk to', () => {
+  for (const area of [0, 1, 2, 3]) for (const seed of [3, 5]) {
     const { g, d } = night(savedNight(3), seed, area);
     for (let of = 0; of < HAPPEN_IDS.length; of++) {
       if (OWN.includes(of) && OWN[area] !== of) continue;
@@ -150,6 +150,18 @@ test('an eel in a bucket: he goes where she goes, back into the water, and at th
   assert.equal(H.is[i], Is.Done); assert.equal(b.counted(), 0); assert.equal(H.is[at(Happen.eel, 1)], Is.Done);
 });
 
+test('hopscotch: one to nine in order and the ten beside it; out of turn or too slow is from the beginning', () => {
+  for (const seed of [3, 5, 8]) {
+    const h = on(Happen.hopscotch, 3, seed), { g } = h, i = at(Happen.hopscotch), to = at(Happen.hopscotch, 1), had = g.ps.pennies, square = (k: number) => h.go(hopX(k, H.x[i]!, H.rot[i]!), hopZ(k, H.z[i]!, H.rot[i]!));
+    assert.equal(H.is[to], Is.Away); square(3); h.run(0.3, h.calm); assert.equal(H.is[i], Is.Waits, 'one begins at one');
+    square(0); h.run(1.2, h.calm); assert.equal(h.said(Now.Begins), 1); assert.equal(H.is[to], Is.Waits);
+    square(1); h.run(0.1, h.calm); square(4); h.run(0.1, h.calm); assert.equal(H.is[i], Is.Waits, 'out of turn'); assert.equal(H.is[to], Is.Away);
+    square(0); h.run(1, h.calm); assert.equal(H.is[i], Is.Busy); h.run(N.hopscotch.each + 0.2, h.calm); assert.equal(H.is[i], Is.Waits, 'too slow'); h.run(1, h.calm); assert.equal(H.is[i], Is.Busy);
+    for (let k = 1; k < HOPS.length; k++) { assert.equal(h.counted(), 0); square(k); h.run(0.1, h.calm); }
+    assert.equal(h.counted(), 1); assert.equal(H.is[i], Is.Done); assert.ok(g.ps.pennies >= had + N.hopscotch.pennies); square(0); h.run(2, h.calm); assert.equal(h.counted(), 1);
+  }
+});
+
 test('three in hiding: nobody is there until she has asked, each is found by going there, and the one who counts gets up', () => {
   for (const seed of [3, 5, 8]) {
     const h = on(Happen.hiding, 2, seed), { g } = h, i = at(Happen.hiding), her = g.world.deref(H.ref[i]!); h.to(1); h.run(0.3, h.calm); assert.equal(h.counted(), 0); assert.equal(H.is[at(Happen.hiding, 1)], Is.Away);
@@ -168,6 +180,6 @@ test('whoever walks past pays nothing and gets nothing: nobody is woken, no list
 });
 
 test('words for each, short and plain, and for each place where they differ', () => {
-  const all: string[] = []; const walk = (v: unknown) => { if (typeof v === 'string') all.push(v); else if (v && typeof v === 'object') for (const q of Object.values(v)) walk(q); }; walk(HAPPENINGS); walk(THERE); walk(REMEMBER); walk(EEL); walk(FOUND); walk(RIDDLES.map((r) => [r.asks, r.right, r.wrong]));
+  const all: string[] = []; const walk = (v: unknown) => { if (typeof v === 'string') all.push(v); else if (v && typeof v === 'object') for (const q of Object.values(v)) walk(q); }; walk(HAPPENINGS); walk(THERE); walk(REMEMBER); walk(EEL); walk(FOUND); walk(HOP); walk(RIDDLES.map((r) => [r.asks, r.right, r.wrong]));
   assert.deepEqual(Object.keys(HAPPENINGS), [...HAPPEN_IDS]); for (const s of all) { assert.ok(s.length <= 62, s); assert.ok(!/[\u2013\u2014]/.test(s), s); }
 });

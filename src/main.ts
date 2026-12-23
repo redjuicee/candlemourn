@@ -101,7 +101,7 @@ async function boot() {
   const flames = new Flames(fxScene, time, (d, z) => pipeline.softDepth(d, z)), crowd = new Characters(sky);
   const view: View = { renderer, quality, camera, scene, fxScene, lights, time, shake: (s, t) => rig.shake(s, t), focusX: 0, focusZ: 0, pipeline, crowd, rig, flames };
 
-  await progress(0.15, area === AreaId.Weir ? 'Going down to the river' : area === AreaId.Field ? 'Going out to the Long Field' : 'Digging out the stairs');
+  await progress(0.15, ['Digging out the stairs', 'Going down to the river', 'Going out to the Long Field', 'Crossing by the ferry'][area]!);
   const { dungeon, nav } = await laying;
   if (hall) fightIn(dungeon, url.get('at'));
   // 76 alive keep 62 inside the picture on average: the contract speaks of 60 on the screen, not of 60 somewhere.

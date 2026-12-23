@@ -6,16 +6,19 @@ import { parishMap, placeNow } from '../../src/ui/register/parish.ts';
 
 const count = (s: string, what: RegExp) => (s.match(what) ?? []).length;
 test('a place is an outline, then has a candle burning, then one burnt out with the times', () => {
-  assert.deepEqual([0, 1, 2].map((a) => placeNow([0, 0, 0], a)), ['burning', 'shut', 'shut']);
+  assert.deepEqual([0, 1, 2].map((a) => placeNow([0, 0, 0], a)), ['burning', 'shut', 'shut']); assert.equal(placeNow([9, 9, 0, 0], 3), 'shut');
   assert.deepEqual([0, 1, 2].map((a) => placeNow([3, 1, 0], a)), ['out', 'out', 'burning']);
   const first = parishMap([0, 0, 0]), later = parishMap([7, 1, 0]);
-  assert.equal(count(first, /class="spot shut"/g), 2); assert.equal(count(first, /class="wick/g), 1); assert.equal(count(first, new RegExp(PARISH.shut, 'g')), 2);
-  assert.equal(count(later, /class="spot shut"/g), 0); assert.equal(count(later, /class="wick out"/g), 2); assert.equal(count(later, /class="wick lit"/g), 1);
+  assert.equal(count(first, /class="spot shut"/g), 3); assert.equal(count(first, /class="wick/g), 1); assert.equal(count(first, new RegExp(PARISH.shut, 'g')), 3);
+  assert.equal(count(later, /class="spot shut"/g), 1); assert.equal(count(later, /class="wick out"/g), 2); assert.equal(count(later, /class="wick lit"/g), 1);
   assert.ok(first.includes('to keep the draught out.')); assert.ok(later.includes('The draught got in.'));
   assert.ok(later.includes('put out 7 times')); assert.ok(later.includes(PARISH.once)); assert.doesNotMatch(first + later, /undefined|NaN|#(?!nib|[0-9a-f]{6})/);
 });
-test('five places nobody can go to yet are there from the first night', () => {
-  const map = parishMap([0, 0, 0]); assert.equal(Object.keys(PARISH_UNSEEN).length, 5);
+test('the fourth is a lamp: it hangs there lit, and is turned down', () => {
+  const map = parishMap([7, 2, 1, 1]); assert.ok(map.includes(PARISH.lampOnce)); assert.ok(map.includes('Somebody')); assert.equal(count(map, /class="wick out"/g), 4); assert.ok(parishMap([7, 2, 1, 12]).includes('turned down 12 times'));
+});
+test('four places nobody can go to yet are there from the first night', () => {
+  const map = parishMap([0, 0, 0]); assert.equal(Object.keys(PARISH_UNSEEN).length, 4);
   for (const { name } of Object.values(PARISH_UNSEEN)) assert.ok(map.includes(name), name);
 });
 test('every tag that is opened is shut', () => { const m = parishMap([2, 1, 1]); for (const t of ['g', 'text', 'svg', 'filter', 'defs']) assert.equal(count(m, new RegExp(`<${t}[ >]`, 'g')), count(m, new RegExp(`</${t}>`, 'g')), t); });

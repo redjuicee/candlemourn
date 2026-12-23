@@ -55,7 +55,7 @@
 
 /* ---- places and candles */
 .leafpage.places { display: grid; gap: min(2.6rem, 2.4vh); }
-.three3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; }
+.three3 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.6rem; }
 .stand { display: grid; justify-items: center; margin: 0; text-align: center; } .stand svg { height: min(24rem, 25vh); width: auto; } .stand figcaption { display: grid; gap: .3rem; font-size: var(--t-s); line-height: 1.25; color: var(--ink-2); max-width: 30rem; } .stand b { font-size: 2.6rem; font-style: italic; color: var(--ink); } .stand strong { font-size: 2.4rem; color: #5e1d08; }
 .stand.shut3 svg { opacity: .28; } .stand.shut3 b { opacity: .6; }
 .five { width: 100%; border-collapse: collapse; font-size: 2rem; font-variant-numeric: lining-nums tabular-nums; } .five th { text-align: left; font-weight: 400; } .five thead th { padding: .3rem 1rem .5rem; font-size: var(--t-s); font-variant-caps: small-caps; letter-spacing: .07em; color: var(--ink-2); border-bottom: .15rem solid rgba(60,42,24,.5); }
