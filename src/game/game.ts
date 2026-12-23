@@ -5,7 +5,7 @@ import type { Rng } from '../core/math.ts';
 import type { DungeonData, Nav } from '../world/types.ts';
 import type { SetId } from './data/finds.ts';
 import type { Place } from './ids.ts';
-import type { OwnSave } from './save.ts';
+import type { OwnSave, Waits } from './save.ts';
 
 /** Player input for one step, already turned into world terms. `pressed` bits are set for exactly one step. */
 export interface InputState {
@@ -91,6 +91,8 @@ export interface LevelState {
   /** Which light the Long Field has, for the mood: 0 the evening as it always is, 1 redder and lower (Harvey's second part and all after it), 2 the sun has set. */
   evening: number;
   lamp: LampLight;
+  /** The small job she is on, or null (systems/jobs.ts). */
+  job: JobState | null;
   place: Place; lampsLit: number;
   /** Entity handle of Osmer, or 0. */
   boss: number; bossPhase: number;
@@ -98,6 +100,17 @@ export interface LevelState {
   finished: number[];
   kills: number; seconds: number;
   state: 'playing' | 'dead' | 'naming' | 'ended';
+}
+
+/** How a small job stands. `stage`: 0 she chooses her kindnesses, 1 it is on, 2 done, 3 lost. */
+export interface JobState {
+  stage: number;
+  /** How many kindnesses are still to be chosen; seconds since it began; since the end. */
+  picks: number; seconds: number; since: number;
+  /** The line under the small map: which of the job's goals, the numbers in it, how far it is (0..1), and a second bar, or -1. */
+  goal: number; n: number; of: number; bar: number; danger: number;
+  /** Once it is over: stubs (0 to 3), how it went (0 to 100), what it paid, whether in full; what she got for the first time; whether it is her best, and whether another round has opened. */
+  stubs: number; score: number; pennies: number; years: number; full: boolean; gift: Item | null; best: boolean; opened: boolean;
 }
 
 /** One dish by a lamp, with a kindness on it: `kind` is an index into KINDNESS_IDS. `by`: the vigil lamp, -1 the first stair. held: 0..1 while she stands by it. */
@@ -125,6 +138,8 @@ export interface RunState {
   level: number; xp: number;
   /** It is morning: the last stub has burned down, or she went out on a notice that allows it once. `level.state` is 'ended' and the candle is not out. The next visit is an ordinary night. */
   over: boolean;
+  /** A small job (JobId in data/jobs.ts) instead of a night, 0 for none, and which round of it, 1 to 3. The night she left for it waits in HomeState.waits. */
+  job: number; round: number;
   /** Pennyweights on the scale tonight, 0 to HEAVY.most (data/nights.ts). A sitting keeps them on every stair. */
   heavy: number;
 }
@@ -169,6 +184,8 @@ export interface HomeState {
   trade: { earned: number; knacks: Uint8Array };
   /** The register, for everybody together: numbers and finished deeds by id. */
   register: { counts: Record<string, number>; deeds: string[] };
+  /** The night that waits while she is on a small job, as the save keeps it, or null. */
+  waits: Waits | null;
   /** Everybody who is not out tonight, by ClassId, as the save keeps them (OwnSave in save.ts). Nothing in the game looks inside. */
   others: (OwnSave | null)[];
   /** Bumped when something worth saving changed; `saveAtOnce` when it must not wait for the next round. */
@@ -203,6 +220,8 @@ export interface Commands { equip(bagIndex: number, uid?: number): void; drop(ba
   nextNight(index?: number): void;
   /** After the candle is out: on down the next stair, with everything kept. */
   goDown(): void;
+  /** Off to a small job (JobId) and which round of it; 0: home again, to the night that waited. */
+  toJob(id: number, round?: number): void;
   /** At the board: notice `index` for the next night, or -1 for none. */
   pickNotice(index: number): void;
   /** At the board and on the last page: so many pennyweights on the scale from the next night on. */

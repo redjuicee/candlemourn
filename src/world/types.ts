@@ -67,6 +67,8 @@ export interface DungeonData {
   scarecrows?: PointSpec[];
   /** The Ferry School: the bell rope of each hall, by the way in, in the order of `lamps` (systems/ropes.ts). */
   ropes?: PointSpec[];
+  /** The ground of a small job (world/jobs.ts): which, its middle and how far it goes, and the spots the job knows by their number. */
+  job?: { id: number; x: number; z: number; r: number; marks: PointSpec[] };
   /** x, z, radius for each round light blocker (pillars, statues). */
   pillars: Float32Array;
   lights: LightSpec[];
