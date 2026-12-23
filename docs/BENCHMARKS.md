@@ -143,9 +143,16 @@ Counted in the software renderer on four shared server cores with a load of abou
 
 **First code.** The title page came with the whole interface and the game's words, 423 KB packed, before anything could be dressed. It is a file of its own now (`src/ui/title.ts`), 10 KB; the rest comes behind it as before, 738 KB and three.js 329. `test/perf/files.test.ts` fails when somebody lets the game back in.
 
+**Programs.** `bench/programs.mjs`, from the address to "Go in": five pipelines, among them the three largest (stone, bodies, the dead), were made twice. three.js 0.188 prepares pipelines for a picture without a depth buffer when the window has none, whatever it draws into; so what was made ahead was never used, and the first picture made them again, one after another. Now the abbey on low makes 24 where it was 29 (high was 31), the Round 26 where it was 31, none twice, and all but one (which scales textures down) are drawn with. How many seconds that is on a real card is not known; the largest shaders are the slowest to make, so it should be the best part of what a first visit gains tonight. Nothing is made late: `bench/warm.mjs --area snow --tier low`, 6157 steps, 0 of everything.
+
+The door also waited up to four seconds for the last sounds; it is 0.8 now, because somebody still has to press the button.
+
+**Milliseconds** (`bench/spikes.mjs --mean`, the Round, Sexton, everything of the nights, the Ringer along, main thread without handing over the draw, one 2.1 GHz server core): a step 0.25, everything shown 0.73. Most of it: the walls round the small lights 0.20, poses 0.13, the thoughts of the crowd 0.10, its pushing 0.04. The snow, how deep it lies under each of them and what is trodden, is 0.03; the map of it that goes to the card did not show at all. Company is 0.01: whom each of the dead is after. Longest frame of 1200: 2.8 ms, one in a hundred over 2.5. There was nothing here worth taking out. Those asked after were not measured.
+
 **Bad luck.** `node bench/rough.mjs --only kept,hour,later`:
 
 - **Storage forbidden or full**: the page was loaded again for the second night, and it was the first one again, for ever. What cannot be written down goes along with the tab now (`src/engine/carry.ts`, in the page's place in the history), with whoever went in, straight past the title. Closing the tab still loses it, and the game says so.
+- **An hour in another tab**: the game stands still and goes on where it was. **Nothing arrives behind the open door** (the finest stone, the keepsakes' pictures): the night goes on without them.
 - **The graphics card lost twice within ten minutes**: the tier is noted as too much for the card, so the next start draws less, and it says so. A tier somebody chose is left alone.
 
 ## Single long frames
