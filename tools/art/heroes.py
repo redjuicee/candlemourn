@@ -187,6 +187,7 @@ def bidder():
 # ------------------------------------------------------------------------------------------------ the Sin-Eater
 
 SOOT, PEWTER, PLUM, MAPLE, CRUST = V(.0195, .020, .0275), V(.108, .121, .150), V(.098, .0075, .070), V(.36, .190, .072), V(.25, .115, .036)
+TWEED = PEWTER * V(1.12, 1., .84)   # a warmer grey than the cloak, so that the cap stays what it is in either coat
 
 def patch(p, rows, cols, u0, u1, v0, v1, col, skin, off=.007, n=5, seed=0):
     """A piece of other cloth sewn on a sheet of `rows` by `cols`: across from u0 to u1 and along from v0 to v1 (0..1), with its stitches."""
@@ -208,7 +209,7 @@ def eater():
     P += [kit.trunk([(.90, .205, .165, 0), (.985, .200, .165, .004), (1.06, .204, .170, .010), (1.16, .214, .172, .012), (1.27, .230, .168, .004), (1.37, .240, .162, -.004), (1.46, .215, .135, -.008), (1.53, .11, .10, -.01)], PLUM * .55, folds=.7), kit.under(b, SOOT * .9, .185, .145, .62)]
     ap = P[0]; ap.mix(PEWTER * .8, smooth(.05, .03, np.abs(ap.v[:, 0])) * (ap.v[:, 2] > 0) * .55)   # a shirt where the waistcoat does not meet
     rad = ([.12, .35, .62, .88, .96], [.505, .455, .385, .312, .292]); rows, cols = 11, 7; y2 = b.y2; clothes = [SOOT * 1.75, SOOT * 1.45, SOOT * 1.65, SOOT * 1.5, SOOT * 1.7, SOOT * 1.8]
-    bits = dict(hemFL=((.40, .82, .10, .32, PEWTER * .62, 1), (.18, .50, .50, .66, V(.052, .031, .020), 2)), hemSL=((.25, .72, .30, .52, V(.058, .034, .021), 3),), hemBL=((.15, .62, .08, .30, PLUM * .6, 4), (.45, .85, .52, .70, PEWTER * .55, 5)), hemBR=((.30, .80, .24, .46, PEWTER * .7, 6),), hemSR=((.20, .66, .06, .26, V(.050, .029, .019), 7),), hemFR=((.22, .62, .34, .54, PEWTER * .55, 8), (.45, .82, .05, .20, PLUM * .55, 9)))
+    bits = dict(hemFL=((.40, .82, .10, .32, TWEED * .62, 1), (.18, .50, .50, .66, V(.052, .031, .020), 2)), hemSL=((.25, .72, .30, .52, V(.058, .034, .021), 3),), hemBL=((.15, .62, .08, .30, PLUM * .6, 4), (.45, .85, .52, .70, TWEED * .55, 5)), hemBR=((.30, .80, .24, .46, TWEED * .7, 6),), hemSR=((.20, .66, .06, .26, V(.050, .029, .019), 7),), hemFR=((.22, .62, .34, .54, TWEED * .55, 8), (.45, .82, .05, .20, PLUM * .55, 9)))
     for k, n in enumerate(PN):
         skin = lambda q, n=n: q.skin_chain(['hips', n + '1', n + '2'], np.interp(q.v[:, 1], [y2 - .16, y2 + .08, y2 + .22, .93], [2, 1.1, .95, 0]))
         q = kit.panel(b, n, k, rad, .175 + (.05 if 'F' in n else 0), clothes[k], PLUM * 1.25, None, half=36, rows=rows, cols=cols, wave=.030, flare=.045, ragged=.06, dirt=.45, dark=(-.15, .8), seed=40)
@@ -222,7 +223,7 @@ def eater():
         v = full.reshape(-1, 3)
         @staticmethod
         def vnormals(): return nn.reshape(-1, 3)
-    for u0, u1, v0, v1, c, s in ((.13, .24, .10, .46, PEWTER * .78, 11), (.40, .50, .30, .62, V(.075, .044, .026), 12), (.52, .62, .06, .34, PLUM * .6, 13), (.72, .84, .28, .62, PEWTER * .6, 14)): P.append(patch(wide, 9, 41, u0, u1, v0, v1, c, on_cape, .009, 5, s))
+    for u0, u1, v0, v1, c, s in ((.13, .24, .10, .46, TWEED * .78, 11), (.40, .50, .30, .62, V(.075, .044, .026), 12), (.52, .62, .06, .34, PLUM * .6, 13), (.72, .84, .28, .62, TWEED * .6, 14)): P.append(patch(wide, 9, 41, u0, u1, v0, v1, c, on_cape, .009, 5, s))
     a = np.radians(np.linspace(-142, 142, 17)); col = rg.sheet(np.array([[(sin(t) * r * (1.05 - .05 * cos(t)), y - .055 * smooth(1.9, 2.5, abs(t)) * (y > 1.56) , -cos(t) * r * .92 - .006) for t in a] for y, r in ((1.505, .165), (1.565, .172), (1.625, .196), (1.675, .222))]), .016, deg=75, flip=True); rg.outward(col); d_ = col.v - V(0, 0, -.006); io = np.einsum('ij,ij->i', col.vnormals() * V(1, 0, 1), d_ * V(1, 0, 1)); kit.cloth(col, SOOT * 1.9, 53, inner=1.); col.mix(PLUM * 1.35, (io < 0) * .97); col.mix(PLUM, smooth(1.655, 1.67, col.v[:, 1]) * .8); P.append(col.skin2('chest', 'neck', .25))
     P.append(kit.roll(1.560, .118, .046, PEWTER * 1.15, sq=.92, seed=5, sag=.045, z=.0)); P[-1].mix(PLUM * .8, (np.floor(np.arctan2(P[-1].v[:, 0], P[-1].v[:, 2]) * 2.6 + P[-1].v[:, 1] * 9) % 3 == 0) * .7)
     for u0, u1, s in ((.010, .056, 21), (.944, .990, 22)): P.append(patch(wide, 9, 41, u0, u1, .0, .94, PLUM * 1.1, on_cape, .016, 9, s))   # and its two lapels
@@ -230,11 +231,11 @@ def eater():
     f = kit.face(kit.SKIN * 1.12, c=(0, 1.665, .048), r=(.084, .118, .092), nose=.028); y, z, x = f.v[:, 1] - 1.665, f.v[:, 2] - .048, np.abs(f.v[:, 0]); f.shade(1 - .40 * np.exp(-((x - .040) / .020) ** 2 - ((y + .012) / .012) ** 2) * (z > 0)); f.shade(1 - .45 * np.exp(-(x / .030) ** 2 - ((y + .072) / .008) ** 2) * (z > 0)); f.mix(kit.SKIN * V(1.45, .95, .95), np.exp(-((x - .052) / .022) ** 2 - ((y + .030) / .020) ** 2) * (z > 0) * .5); P.append(f)
     hair = rg.sculpt(lambda p: rg.smax(rg.smin(rg.sd_ball(p, V(0, 1.668, -.006), (.104, .108, .112)), rg.smin(rg.sd_ball(p, V(.082, 1.622, .0), (.036, .060, .048)), rg.sd_ball(p, V(-.082, 1.622, .0), (.036, .060, .048)), .02), .03), p[..., 2] - .058 - .2 * np.maximum(1.66 - p[..., 1], 0) * 0, .02), (-.15, 1.50, -.14), (.15, 1.80, .10), .015, 200); hair.paint(V(.30, .31, .33), .9).mottle(30, .4, 3).edges(.6, .8); hair.shade(1 + .25 * np.sin(np.arctan2(hair.v[:, 0], -hair.v[:, 2]) * 22)); P.append(hair.skin('head'))
     # the cap: eight pieces and a button, worn soft, pulled to one side
-    cc = V(.012, 0, .004); wav = lambda t, r: smooth(.10, .20, r) * (-.020 * np.cos(t) + .016 * np.sin(t)); cap = disc_hat([(.122, 1.690), (.127, 1.716), (.172, 1.722), (.208, 1.740), (.214, 1.760), (.186, 1.792), (.128, 1.815), (.055, 1.826), (.0, 1.828)], 32, tuple(cc), wav, .012, 70); r = np.hypot(cap.v[:, 0] - cc[0], cap.v[:, 2] - cc[2]); th = np.arctan2(cap.v[:, 0] - cc[0], cap.v[:, 2] - cc[2]); kit.cloth(cap, PEWTER * .66, 7, inner=.4); up_ = cap.v[:, 1] > 1.745; cap.shade(np.where(up_ & (np.abs(((th / pi * 4) % 1) - .5) > .42), .50, 1.)); cap.shade(np.where((np.floor(th * 8 / pi * 2) % 2 == 0) & up_, 1.10, .95)); cap.mix(SOOT * 1.5, smooth(1.722, 1.712, cap.v[:, 1]) * .85); P.append(cap.skin('head'))
-    P.append(rg.ellipsoid(cc + V(0, 1.830, 0), (.022, .014, .022), 7, 4).paint(PEWTER * .5, .8).skin('head'))
+    cc = V(.012, 0, .004); wav = lambda t, r: smooth(.10, .20, r) * (-.020 * np.cos(t) + .016 * np.sin(t)); cap = disc_hat([(.122, 1.690), (.127, 1.716), (.172, 1.722), (.208, 1.740), (.214, 1.760), (.186, 1.792), (.128, 1.815), (.055, 1.826), (.0, 1.828)], 32, tuple(cc), wav, .012, 70); r = np.hypot(cap.v[:, 0] - cc[0], cap.v[:, 2] - cc[2]); th = np.arctan2(cap.v[:, 0] - cc[0], cap.v[:, 2] - cc[2]); kit.cloth(cap, TWEED * .66, 7, inner=.4); up_ = cap.v[:, 1] > 1.745; cap.shade(np.where(up_ & (np.abs(((th / pi * 4) % 1) - .5) > .42), .50, 1.)); cap.shade(np.where((np.floor(th * 8 / pi * 2) % 2 == 0) & up_, 1.10, .95)); cap.mix(SOOT * 1.5, smooth(1.722, 1.712, cap.v[:, 1]) * .85); P.append(cap.skin('head'))
+    P.append(rg.ellipsoid(cc + V(0, 1.830, 0), (.022, .014, .022), 7, 4).paint(TWEED * .5, .8).skin('head'))
     a = np.radians(np.linspace(-62, 62, 11)); pk = rg.sheet(np.array([[(cc[0] + sin(t) * lerp(.122, .150, k), 1.706 - .012 * k - .040 * k * k - .012 * abs(sin(t)) * k, cc[2] + cos(t) * .120 + k * (.108 * max(0., 1 - (t / 1.10) ** 2) ** .6)) for t in a] for k in (0, .5, 1)]), .012, deg=70); 
     if pk.vnormals()[:33, 1].mean() < 0: pk = pk.flipped()
-    kit.cloth(pk, PEWTER * .5, 8); pk.shade(1 - .35 * (pk.uv[:, 1] > .9)); P.append(pk.skin('head'))
+    kit.cloth(pk, TWEED * .5, 8); pk.shade(1 - .35 * (pk.uv[:, 1] > .9)); P.append(pk.skin('head'))
     # legs, rolled at the shin, and bare feet
     L = kit.leg(b, SOOT * 1.9, 1.10, kit.SKIN * .95, .40, cuff=SOOT * 2.4, mud=.35); f = L[1]; ax = V(.12 + b.hx, 0, 0); k = smooth(.12, .20, f.v[:, 1]); sl = 1 - .24 * k; f.v[:, 0] = ax[0] + (f.v[:, 0] - ax[0]) * sl; f.v[:, 2] = f.v[:, 2] * sl; toe = smooth(.115, .160, f.v[:, 2]); f.shade(1 - .45 * toe * (np.sin((f.v[:, 0] - ax[0]) * 170) > .55)); f.mix(V(.075, .055, .042), smooth(.10, .0, f.v[:, 1]) * .65); P += kit.both(L)
     A = kit.arm(b, SOOT * 2.0, 1.26, cuff=PLUM * 1.1, fore=PEWTER * .85, hand=kit.SKIN * 1.12, puff=.012, end=.135); P += kit.both(A)
