@@ -40,7 +40,7 @@ try {
   await run(async () => { stick(1, 0); await frames(4); stick(0, 0); await frames(4); }); ok(`who goes in: ${await run(() => document.querySelector('.padat')?.className)}`, true); await shot('3-who');
   }
   for (let i = 0; i < 6 && await run(() => !!document.querySelector('.goes.on')); i++) { await run(async (A) => { const go = document.querySelector('.padat'); await tap(A); }, A); await page.waitForTimeout(700); if (await run(() => !!document.querySelector('.goes.on') && !document.querySelector('.padat.main'))) await run(async () => { stick(0, 1); await frames(4); stick(0, 0); await frames(4); }); }
-  await page.waitForFunction(() => window.__cm?.g.tick > 5 && !document.querySelector('.goes.on'), null, { timeout: 90000 }); ok('she stands at the first stair', true); await run(() => undrawn());
+  await page.waitForFunction(() => window.__cm?.g.tick > 5 && !document.querySelector('.goes.on'), null, { timeout: 90000 }); ok('she stands at the first stair', true); await run(() => { undrawn(); window.__cm.g.ps.godMode = true; /* it is about the buttons */ });
   if (upto < 2) throw 0;
   if (from < 3) {
   // Walking, and the first of them.

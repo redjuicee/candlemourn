@@ -61,7 +61,9 @@ for (const [state, how] of list) {
         for (const [x, y] of [[0, 1], [1, 0], [0, 1], [-1, 0], [0, -1], [1, 0], [0, -1]]) { await push(x, y); where.add(nameOf(document.querySelector('.padat'))); }
         return { at: nameOf(at), n: all.length, lost, went: where.size };
       });
-      line('the choice rests on something', r.at !== 'nothing', `${r.at}, of ${r.n}`); line('everything can be got to', r.lost.length === 0, r.lost.slice(0, 8).join(' | ')); if (r.n > 1) line('the stick goes over it', r.went > 1, `${r.went}`);
+      // Nothing to choose (the map, a page of the story, the end before its book): A goes on, or B leaves.
+      if (r.n === 0) { const [was, is] = await page.evaluate(async () => { const all = () => [...document.querySelectorAll('#ui > .on')].map((e) => e.className + e.textContent.length).join(); const was = all(); await tap(0); await wait(1500); return [was, all()]; }); line('with nothing to choose A goes on, or B leaves', how === 'esc' || was !== is, was.slice(0, 200)); }
+      else line('the choice rests on something', r.at !== 'nothing', `${r.at}, of ${r.n}`); line('everything can be got to', r.lost.length === 0, r.lost.slice(0, 8).join(' | ')); if (r.n > 1) line('the stick goes over it', r.went > 1, `${r.went}`);
     }
     // What is asked while she can still walk: left on the cross is the first, right goes on, A takes it.
     if (/^(notice-offer|road$|road-bench|road-cart)/.test(state)) {
