@@ -8,7 +8,7 @@ import { remarkOf, SAID_IDS, said, threadOf, TOPICS } from '../../src/game/remar
 import { readSave, toSave } from '../../src/game/save.ts';
 import { idaEvening, IDA_EVENINGS, NPC_LINES } from '../../src/game/text.ts';
 import { IDA_LATER, REMARKS, THREAD_NIGHTS, THREADS } from '../../src/game/words/house.ts';
-import { LETTERS } from '../../src/game/words/letters.ts';
+import { LETTERS, STORY } from '../../src/game/words/letters.ts';
 import { greeting } from '../../src/ui/pages/people.ts';
 import { home, thing } from './util.ts';
 
@@ -41,7 +41,8 @@ test('what comes again is remarked on by one of them, once each time', () => {
 test('letters, somebody\'s things, something beloved, and the first candle of each of the five', () => {
   const { g, c } = at();
   c['letters'] = 1; assert.deepEqual(all(g, Ida), [REMARKS.letter.ida![0]]); assert.equal(remarkOf(g, Tobit), null);
-  c['letters'] = LETTERS.length; assert.equal(all(g, Ida)[0], REMARKS.letters.ida![0]); assert.equal(remarkOf(g, Ida), null);
+  c['letters'] = STORY; assert.equal(all(g, Ida)[0], REMARKS.letters.ida![0]); assert.equal(remarkOf(g, Ida), null);
+  c['letters'] = LETTERS.length; assert.equal(all(g, Ida)[0], REMARKS.thursday.ida![0]); assert.equal(remarkOf(g, Ida), null);
   for (let i = 0; i < 4; i++) g.ps.equipped[i] = { ...thing(g, 1), of: 'wroe' }; assert.deepEqual(all(g, Tobit), REMARKS['set.wroe'].tobit);
   g.ps.equipped[0] = { ...thing(g, 2), rarity: Rarity.Beloved }; assert.deepEqual(all(g, Maud), REMARKS.beloved.maud);
   g.ps.cls = ClassId.Teller; c['candles.teller'] = 1; assert.deepEqual(all(g, Bess), [...REMARKS.beloved.bess!, ...REMARKS['first.teller'].bess!]);

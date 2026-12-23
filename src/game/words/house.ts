@@ -8,7 +8,7 @@ import type { SetId } from '../data/finds.ts';
 import type { ClassKey } from '../ids.ts';
 import type { EveningLine, NpcKey } from '../text.ts';
 
-export type RemarkId = 'three' | 'harvey' | 'hester' | 'field' | 'weir' | 'beaten' | 'letters' | 'letter' | 'sitting' | 'beloved' | 'remembered' | `set.${SetId}` | `first.${ClassKey}`;
+export type RemarkId = 'three' | 'harvey' | 'hester' | 'field' | 'weir' | 'beaten' | 'letters' | 'thursday' | 'letter' | 'sitting' | 'beloved' | 'remembered' | `set.${SetId}` | `first.${ClassKey}`;
 
 /** Several lines under one name are said in turn. */
 export const REMARKS: Readonly<Record<RemarkId, Readonly<Partial<Record<NpcKey, readonly string[]>>>>> = {
@@ -85,6 +85,7 @@ export const REMARKS: Readonly<Record<RemarkId, Readonly<Partial<Record<NpcKey, 
   'first.bidder': { ida: ['You asked, and they came. Well, they would.'], maud: ['They all came? Every one? And who stood at the back?'] },
   letter: { ida: ["There was a letter in your coat. I've put it in the book.", 'Another letter. I had to iron it. It is in with the rest.', "I read that last one. I'm sorry. No, I'm not."] },
   letters: { ida: ["That's all twelve. The last one went astray. It got there."] },
+  thursday: { ida: ['He had his soup standing up. He said he was expected Thursday.'] },
 };
 
 /** On which nights of each class the next line of its thread is due. */

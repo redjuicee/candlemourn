@@ -21,7 +21,7 @@ const at = (id: string) => DEED_AT.get(id)!, done = (g: Game, id: string) => isD
 
 test('about sixty deeds in six chapters: words for each, short and plain, and steps that grow', () => {
   assert.deepEqual(Object.keys(CHAPTERS), [...CHAPTER_IDS]); assert.deepEqual(Object.keys(DEEDS_TEXT).sort(), DEED_ROWS.map((r) => r.id).sort());
-  assert.ok(DEED_ROWS.length >= 55 && DEEDS.length <= 133, `${DEED_ROWS.length} rows, ${DEEDS.length} steps`); assert.equal(new Set(DEEDS.map((d) => d.id)).size, DEEDS.length);
+  assert.ok(DEED_ROWS.length >= 55 && DEEDS.length <= 134, `${DEED_ROWS.length} rows, ${DEEDS.length} steps`); assert.equal(new Set(DEEDS.map((d) => d.id)).size, DEEDS.length);
   assert.equal(new Set(Object.values(DEEDS_TEXT).map((t) => t.name)).size, DEED_ROWS.length);
   for (const [id, t] of Object.entries(DEEDS_TEXT)) { assert.ok(t.name.length <= 32, t.name); assert.ok(t.line.length <= 58, t.line); assert.match(t.line, /\.$/, id); }
   assert.ok(!/[\u2013\u2014]/.test(JSON.stringify([DEEDS_TEXT, CHAPTERS])), 'a dash');

@@ -99,6 +99,8 @@ The four know where you have been (`src/game/remarks.ts`): the other places, who
 
 Twelve, never sent or never come (`src/game/words/letters.ts`), found lying about and kept in the register. They begin in the July before it happened and end the morning after: Nan's cough, Wat and an eel, the abbot's girl, the notice; then a miller and a farmer who hardly know each other write about how much candle they have left, and go up by the side door. The last is to whoever minds the abbey's door, from the Late House.
 
+Then twelve more, found after those: Perrin Lowe, who carried the post up one lane for some twenty years and never signed a letter of his own, and Agnes Thew, who gave him the answers to deliver to whoever it was. It was he who took the abbot's notice over the hill, with a cough about. Hers to him is the last, and there was nobody to carry it. He had his soup standing up at the Late House that night, which is all that Ida says of it.
+
 ## What the enemies used to be
 
 | Name | Was | The last thing remembered |
