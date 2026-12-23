@@ -239,6 +239,7 @@ class Interface implements Presenter {
       }
       case Ev.Happen: tell(g, this.notices, i); break;
       case Ev.Remembered: this.names.rich(g, a); break;
+      case Ev.Errand: if (c === 0) this.hints.want('errand'); break;
       case Ev.Caller: this.notices.say('', c === 0 ? HEAVY_UI.notDone : HEAVY_UI.back, 'aside'); break;
       case Ev.Deed: this.deeds.put(c); this.hints.want('register'); break;
       case Ev.Year: this.notices.say('', c === 2 ? TRADE_UI.yearOne : TRADE_UI.yearMore.replace('#', String(c - 1)), 'aside'); this.hints.want('trade'); break; // alloc-ok: when a year begins

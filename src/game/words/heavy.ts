@@ -15,6 +15,8 @@ export const HEAVY_UI = {
   most: 'Most on the scale here',
   /** Said over the stairs: somebody was finished who will be back, and is back. */
   notDone: 'Somebody has not said what they came to say.', back: 'They have thought of how to put it.',
+  /** The first times one of the wounded turns and runs. */
+  errand: 'That one is running for company. A good blow ends the errand.',
   /** On a cherished thing that was found with enough of them on. */
   found: 'Heavy: one coat ahead of its kind, for good.', heavy: 'heavy',
   /** By how many are to be had: what it takes to be given the next. */
