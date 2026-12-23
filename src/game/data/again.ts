@@ -21,7 +21,7 @@ export const AGAIN = {
   /**
    * Miss Allbright calls the register: ten squares of the hopscotch light up in their order, and the count stops at the one she calls. Whoever stands on it has answered. Three
    * times, the last time for the tenth; the first is shown `warn` seconds ahead, the others `next` seconds after the one before. The squares lie `aside` metres from the lamp, on your side
-   * of it. Nobody is asked to go further than `reach` metres to the first of them, and `near` to `far` to the next.
+   * of it. Nobody is asked to go further than `reach` metres to the first of them, and `near` to `far` to the next, at a walk of `pace`.
    */
-  allbright: { damage: 26, warn: 2.6, next: 1.9, calls: 3, aside: 4, reach: 6.5, near: 2, far: 5.6, clear: 2.6, push: 5, count: 0.1, first: 5, again: 26, look: 2 },
+  allbright: { damage: 26, warn: 2.6, next: 1.9, calls: 3, aside: 4, reach: 6.5, pace: 3.9, near: 2, far: 5.6, clear: 2.6, push: 5, count: 0.1, first: 5, again: 26, look: 2 },
 } as const;

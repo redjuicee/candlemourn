@@ -514,9 +514,11 @@ function register(g: Game, e: number, dt: number) {
     play(e, Clip.snuffout, 1, 0.25, true); rest(g, m.look, ST.openArmor);
     return;
   }
-  const n = B.called === 0 ? B.one : B.called === 1 ? B.two : 10, wait = B.called === 0 ? m.warn : m.next, half = SQUARES.size / 2;
+  const n = B.called === 0 ? B.one : B.called === 1 ? B.two : 10, half = SQUARES.size / 2, H = DECK.half;
   square(g, n);
-  const x = spot[0]!, z = spot[1]!, H = DECK.half;
+  const x = spot[0]!, z = spot[1]!, far = Math.sqrt((Transform.x[g.player]! - x) ** 2 + (Transform.z[g.player]! - z) ** 2);
+  // Whoever has strayed is waited for: there is always time to walk it.
+  const wait = Math.max(B.called === 0 ? m.warn : m.next, far / m.pace + 0.45);
   c.called = n; c.calls = ++B.called; c.from = now; c.till = now + wait + 0.3;
   // Everything but the square: a strip on either side of it, and what is left before and behind it.
   const left = x - half - (B.cx - H), right = B.cx + H - (x + half), fore = z - half - (B.cz - H), aft = B.cz + H - (z + half);

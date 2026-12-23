@@ -14,7 +14,13 @@ import { fightBot, type BotOptions } from './bot.ts';
 import { arena, run, type Puppet } from './util.ts';
 
 const HP = 192, X = 22.9, Z = 17.1;
-function meet(seed: number, before = 0) { const a = arena(seed); a.g.run.area = AreaId.School; if (before) a.g.home.register.counts[CANDLE_IDS[AreaId.School]!] = before; return { a, b: spawnAllbright(a.g, X, Z) }; }
+function meet(seed: number, before = 0) { const a = arena(seed); a.g.run.area = AreaId.School; if (before) a.g.home.register.counts[CANDLE_IDS[AreaId.School]!] = before; post(a); return { a, b: spawnAllbright(a.g, X, Z) }; }
+/** The flat room has no lamp in the middle of it. Nobody stands where the post is. */
+function post(a: Puppet) {
+  const { g, p, sim } = a, free = g.nav.free, step = sim.step.bind(sim);
+  g.nav.free = (x, z, r) => free(x, z, r) && Math.hypot(x - 20, z - 20) > 0.5 + r;
+  sim.step = (dt) => { step(dt); const x = Transform.x[p]! - 20, z = Transform.z[p]! - 20, d = Math.hypot(x, z); if (d < 0.9 && d > 0) { Transform.x[p] = 20 + x / d * 0.9; Transform.z[p] = 20 + z / d * 0.9; } };
+}
 function fight(seed: number, o: BotOptions | null, limit = 240) {
   const { a } = meet(seed), { g, p } = a, r = g.events.reader(); Health.max[p] = Health.hp[p] = HP;
   const bot = o ? fightBot(a, { lamps: false, ...o }) : null, log = { time: 0, lost: 0, drunk: 0, by: {} as Record<number, number>, phases: [] as number[], at: [] as number[], says: new Set<number>(), most: 0, last: 0, skills: new Set<number>() }, dead = g.world.query(Brain);
@@ -59,24 +65,27 @@ test('somebody who dodges is through with her in 90 to 135 seconds, and has seen
 test('nothing she does, one after the other or together, needs the dodge step, at wading pace', () => {
   // As in harvey.test.ts: whenever something new is on the floor she thinks for 0.3 s, then walks. Where she can be untouched over all that is still to land must never be nowhere.
   const CELL = 0.3, N = Math.ceil(40 / CELL), STEP = 0.075, PACE = 4.05;
-  let groups = 0, least = Infinity, worst = '';
+  let groups = 0, slept = 0, least = Infinity, worst = '';
   const bad: string[] = [];
   for (let seed = 1; seed <= 6; seed++) {
     const { a, b } = meet(seed, seed % 2), { g, p } = a, r = g.events.reader(), bot = fightBot(a, { dps: 50, reaction: 0.3, lamps: false });
     Health.max[p] = Health.hp[p] = 1e6;
-    let due: { at: number; s: number; e: number[] }[] = [];
+    let due: { at: number; from: number; s: number; e: number[] }[] = [];
     for (let i = 0; i < 60 * 220 && g.level.state === 'playing'; i++) {
       bot(); a.sim.step(1 / 60);
       const older = due.length > 0; let fresh = false;
       while (r.next()) {
         const k = r.i, e = g.events;
         if (e.type[k] === Ev.TelegraphEnd && e.a[k] === b) due = [];
-        if (e.type[k] === Ev.Telegraph && e.a[k] === b) { fresh = true; due.push({ at: g.time + e.w[k]!, s: e.b[k]!, e: [e.c[k]!, e.x[k]!, e.z[k]!, e.dx[k]!, e.dz[k]!, e.v[k]!, e.y[k]!] }); }
+        if (e.type[k] === Ev.Telegraph && e.a[k] === b) { fresh = true; due.push({ at: g.time + e.w[k]!, from: g.time, s: e.b[k]!, e: [e.c[k]!, e.x[k]!, e.z[k]!, e.dx[k]!, e.dz[k]!, e.v[k]!, e.y[k]!] }); }
       }
       due = due.filter((q) => q.at > g.time);
       if (!fresh) continue;
       groups++;
-      const px = Transform.x[p]!, pz = Transform.z[p]!, bx = Transform.x[b]!, bz = Transform.z[b]!, end = Math.max(...due.map((q) => q.at)) + STEP;
+      const px = Transform.x[p]!, pz = Transform.z[p]!;
+      // The test's own player has let something come down on her that had been there to see for long enough: that was not the new one's doing.
+      if (due.some((q) => q.at - g.time < 0.2 && g.time - q.from > 0.7 && inShape(q.e[0]!, q.e[1]!, q.e[2]!, q.e[3]!, q.e[4]!, q.e[5]!, q.e[6]!, px, pz))) { slept++; continue; }
+      const bx = Transform.x[b]!, bz = Transform.z[b]!, end = Math.max(...due.map((q) => q.at)) + STEP;
       let here = new Set([Math.round(pz / CELL) * N + Math.round(px / CELL)]), reach = 0;
       for (let t = g.time; t < end && here.size; t += STEP) {
         if (older || t - g.time >= 0.3) reach += PACE * STEP;
@@ -95,7 +104,7 @@ test('nothing she does, one after the other or together, needs the dodge step, a
       if (here.size === 0) bad.push(`seed ${seed}, ${g.time.toFixed(1)} s, part ${g.level.bossPhase}, act ${allbrightMind.act}, at ${(px - 20).toFixed(1)} ${(pz - 20).toFixed(1)}: ${due.map((q) => `${(q.at - g.time).toFixed(2)}/${q.s}`).join(' ')}`);
     }
   }
-  console.log(`  ${groups} times something new was on the floor; at the tightest there were ${least} places to be (${worst})`);
+  console.log(`  ${groups} times something new was on the floor; at the tightest there were ${least} places to be (${worst}); ${slept} times she had slept`); assert.ok(slept < groups * 0.02);
   assert.equal(bad.length, 0, `nowhere to be ${bad.length} times\n${bad.slice(0, 12).join('\n')}`); assert.ok(groups > 200);
 });
 
@@ -177,7 +186,7 @@ test('she keeps the lamp until she is told; then it goes down, the register is c
   run(a, 12); assert.equal(g.level.state, 'naming'); assert.ok(Model.flame[b]! > 0.5); assert.equal(l.lit, 1); assert.equal(l.held, false); assert.equal(l.windows, 0);
   assert.ok(Math.hypot(Transform.x[b]! - 20, Transform.z[b]! - 22) < 1, 'by the post');
   const nine = g.world.query(Brain); assert.equal(nine.count, 9);
-  g.commands.finishCandle(); run(a, 1); assert.equal(Anim.clip[b], Clip.kneel); assert.equal(l.windows > 0 && l.windows < 3, true);
+  g.commands.finishCandle(); run(a, 1.2); assert.equal(Anim.clip[b], Clip.kneel); assert.equal(l.windows > 0 && l.windows < 3, true);
   let was = l.windows; run(a, 4, () => { assert.ok(l.windows === was || l.windows === was + 1); was = l.windows; });
   assert.equal(g.level.state, 'ended'); assert.equal(Anim.clip[b], Clip.sit); assert.equal(Model.flame[b], 0); assert.equal(l.lit, 0); assert.equal(l.windows, 10);
   for (let i = 0; i < 9; i++) assert.equal(Anim.clip[nine.ids[i]!], Clip.sit);
