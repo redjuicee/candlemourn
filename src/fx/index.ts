@@ -25,6 +25,7 @@ import { Nights } from './nights/index.ts';
 import { forJob, type JobFx } from './jobs.ts';
 import { FieldFx, WARN_FIELD } from './places/field.ts';
 import { FarthingFx } from './farthing.ts';
+import { ExtrasFx } from './places/extras.ts';
 import { RoundFx } from './places/round.ts';
 import { CompanyFx } from './company.ts';
 import { SchoolFx } from './places/school.ts';
@@ -104,6 +105,7 @@ export class Fx implements Presenter {
   /** And only in the Long Field: straw, dust, scythes and birds. */ field: FieldFx | null = null;
   /** And on a small job, what belongs to that. */ job: JobFx | null = null;
   /** And only at the Ferry School: fog, chalk, breath and bells. */ school: SchoolFx | null = null;
+  /** And only where there is a room that is only there on some nights. */ extras: ExtrasFx | null = null;
   /** And only in the Round: snow thrown up, coals, feathers, and the light out of its doors. */ round: RoundFx | null = null;
   /** What the five do for somebody who has been there often. */ private readonly more = new MoreFx(this);
   /** And who keeps the lamp there. */ allbright: AllbrightFx | null = null; /** And the last lane of the Round. */ perrin: PerrinFx | null = null;
@@ -173,6 +175,7 @@ export class Fx implements Presenter {
     if (g.run.area === AreaId.Field) { this.field = new FieldFx(this); this.warn = WARN_FIELD; }
     if (g.run.area === AreaId.Snow) { this.round = new RoundFx(this, g); this.warn = WARN_FIELD; }
     if (g.run.area === AreaId.School || everybody) { this.school = new SchoolFx(this, v, g.run.area === AreaId.School); this.warn = WARN_FIELD; }
+    if (g.dungeon.extras?.length) this.extras = new ExtrasFx(this, v, g);
     this.allbright = forAllbright(this, g.run.area); this.perrin = forPerrin(this, v, g.run.area); this.job = forJob(this, v, g);
     this.attach(g);
   }
@@ -192,7 +195,7 @@ export class Fx implements Presenter {
     this.loot = g.world.query(Loot, Transform);
     this.house.attach(g);
     this.nights.attach(g);
-    this.weir?.clear(); this.field?.attach(g); this.school?.attach(g); this.allbright?.attach(); this.perrin?.attach(g); this.job?.attach(g);
+    this.weir?.clear(); this.field?.attach(g); this.school?.attach(g); this.allbright?.attach(); this.perrin?.attach(g); this.job?.attach(g); this.extras?.attach();
     const d = g.dungeon, name = d.pieceNames.indexOf('great_candle');
     this.great = -1;
     if (name >= 0) for (let i = 0; i < d.pieces.count; i++) if (d.pieces.piece[i] === name) {
@@ -575,7 +578,7 @@ export class Fx implements Presenter {
     this.how = v.crowd?.bodies ?? null; this.on = b;
     while (r.next()) {
       const i = r.i, x = b.x[i]!, z = b.z[i]!;
-      if (this.dog.event(g, i) || this.along.event(g, i) || (this.job !== null && this.job.event(g, i)) || this.house.event(g, i, this) || this.nights.event(g, i) || (this.round !== null && this.round.event(g, i)) || (this.weir !== null && this.weir.event(g, i)) || (this.field !== null && this.field.event(g, i)) || (this.school !== null && this.school.event(g, i))) continue;
+      if ((this.extras !== null && this.extras.event(g, i)) || this.dog.event(g, i) || this.along.event(g, i) || (this.job !== null && this.job.event(g, i)) || this.house.event(g, i, this) || this.nights.event(g, i) || (this.round !== null && this.round.event(g, i)) || (this.weir !== null && this.weir.event(g, i)) || (this.field !== null && this.field.event(g, i)) || (this.school !== null && this.school.event(g, i))) continue;
       switch (b.type[i]) {
         case Ev.Hit: this.onHit(g, i); break;
         case Ev.Death: this.onDeath(g, i); break;
@@ -1037,7 +1040,7 @@ export class Fx implements Presenter {
     this.house.frame(v, g, this.dt);
     this.nights.frame(g, alpha, warm);
     this.dog.frame(g);
-    this.weir?.frame(v, g, alpha, warm); this.field?.frame(v, g); this.school?.frame(v, g, warm); this.round?.frame(v, g); this.job?.frame(v, g, alpha, warm);
+    this.weir?.frame(v, g, alpha, warm); this.field?.frame(v, g); this.school?.frame(v, g, warm); this.round?.frame(v, g); this.job?.frame(v, g, alpha, warm); this.extras?.frame(v, g, alpha, warm);
     this.air(v);
     parts.end(warm); decals.end(warm); this.over.end(warm); arcs.end(warm); solids.end(warm); numbers.end(warm);
     lights.sync(v.lights);

@@ -94,11 +94,11 @@ export const EXTRA_VIGNETTES: readonly Vignette[] = [
     // The chapel for whoever could not get through the snow to the church. The water has frozen in the font.
     id: 'font', place: 'pouring', w: 8, d: 8, against: 'wall',
     pieces: [
-      { piece: 'bench', x: -2.3, z: 0.9, rot: 180 }, { piece: 'bench', x: 2.3, z: 0.9, rot: 180 }, { piece: 'bench', x: -2.3, z: 2.4, rot: 180 }, { piece: 'bench', x: 2.3, z: 2.4, rot: 180 },
+      { piece: 'bench', x: -2.05, z: 0.65, rot: 180 }, { piece: 'bench', x: 2.05, z: 0.65, rot: 180 }, { piece: 'bench', x: -2.05, z: 2.5, rot: 180 }, { piece: 'bench', x: 2.05, z: 2.5, rot: 180 },
       { piece: 'lectern', x: -2.2, z: -2.6, rot: 25 }, { piece: 'candelabrum', x: 2.2, z: -3.1, rot: 0 }, { piece: 'candles_b', x: -3.3, z: -3.3, rot: 0, scale: 0.8 }, { piece: 'snow_heap', x: 3.3, z: -3.5, rot: 0, scale: 0.7 },
     ],
     lights: [{ x: 2, y: 1.9, z: -2.7, kind: 'flame', radius: 6.5, strength: 1 }, { x: -3, y: 1.1, z: -2.9, kind: 'flame', radius: 4.5, strength: 0.6 }, { x: 0, y: 2, z: -1.3, kind: 'night', radius: 4, strength: 0.8 }],
-    figures: [{ kind: 'tallowed', x: -2.3, z: 1.6, rot: 180, clip: 'idle' }, { kind: 'tallowed', x: 1.9, z: 1.6, rot: 180, clip: 'idle' }, { kind: 'tallowed', x: 2.7, z: 1.6, rot: 180, clip: 'idle' }, { kind: 'chandler', x: -2, z: 3.1, rot: 180, clip: 'idle' }],
+    figures: [{ kind: 'tallowed', x: -2.05, z: 1.6, rot: 180, clip: 'idle' }, { kind: 'tallowed', x: 1.6, z: 1.6, rot: 180, clip: 'idle' }, { kind: 'tallowed', x: 2.5, z: 1.6, rot: 180, clip: 'idle' }, { kind: 'chandler', x: -1.7, z: 3.3, rot: 180, clip: 'idle' }],
   },
   {
     // The whole Round's wood for the winter, behind one peg.

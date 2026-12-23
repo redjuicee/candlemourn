@@ -67,14 +67,16 @@ for (let area = 0; area < AREA_COUNT; area++) test(`area ${area}: one walks in a
   assert.equal(both.size, PER_PLACE); assert.ok(got >= want * 0.75, `${got} of ${want} found a place`);
 });
 
+let last: { reset(): void } | null = null;
 function inRoom(kind: number) {
   const area = kind >> 1;
   for (let s = 1; s < 60; s++) {
     if (!(extrasOf(ROOMY + s) & (1 << (kind & 1)))) continue;
     const d = generate(ROOMY + s, area), i = d.extras?.findIndex((e) => e.kind === kind) ?? -1;
     if (i < 0) continue;
-    const g = newGame(d, createLocalNav(d), d.seed), sim = new Simulation(g, systems), p = g.player, e = d.extras![i]!;
-    sim.step(STEP); g.home.inside = false; Health.max[p] = Health.hp[p] = 1000;
+    last?.reset(); const g = newGame(d, createLocalNav(d), d.seed), sim = new Simulation(g, systems), e = d.extras![i]!; last = g.world; g.run.area = area;
+    sim.init(); const p = g.player; sim.step(STEP); g.home.inside = false; g.ps.godMode = true; Transform.x[p] = Transform.px[p] = e.x + e.t * 7; Transform.z[p] = Transform.pz[p] = e.z + (1 - e.t) * 7; Health.max[p] = Health.hp[p] = 1000;
+    for (let k = 0; k < 90; k++) sim.step(STEP);
     const foes: number[] = [], q = g.world.query(Brain, Fighter);
     for (let k = 0; k < q.count; k++) if (Math.hypot(Transform.x[q.ids[k]!]! - e.x, Transform.z[q.ids[k]!]! - e.z) < 5 && Fighter.side[q.ids[k]!] === Side.Dead) { foes.push(q.ids[k]!); Health.max[q.ids[k]!] = Health.hp[q.ids[k]!] = 1e5; }
     return { g, sim, p, e, i, foes, run: (t: number) => { for (let k = 0; k < t / STEP; k++) sim.step(STEP); }, put: (x: number, z: number) => { Transform.x[p] = Transform.px[p] = x; Transform.z[p] = Transform.pz[p] = z; } };
@@ -90,7 +92,7 @@ for (let kind = 0; kind < EXTRA_COUNT; kind++) test(`${EXTRA_SCENES[kind]}: it d
     assert.ok(X.at[i]! >= 0 && g.ps.pennies > pennies); return;
   }
   put(e.at.x, e.at.z); g.ps.godMode = false; Health.hp[p] = 400;
-  if (kind === Extra.Infirmary) { run(0.1); const f = g.ps.flame = g.ps.flameMax; run(3); assert.ok(g.ps.flame < f - 5, 'the draught has some of her flame'); put(e.at.x, e.at.z); }
+  if (kind === Extra.Infirmary) { let f = 0, least = 1e9; for (let k = 0; k < 60; k++) { f = g.ps.flame = Math.max(g.ps.flame, g.ps.flameMax); put(e.at.x, e.at.z); run(0.2); least = Math.min(least, g.ps.flame); } assert.ok(least < f - 5, 'the draught has some of her flame'); put(e.at.x, e.at.z); }
   const life = Health.hp[p]!;
   g.commands.doExtra(); run(0.05);
   assert.ok(X.at[i]! >= 0, 'done');
