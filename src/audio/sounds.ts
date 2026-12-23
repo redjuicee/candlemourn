@@ -32,6 +32,8 @@ export interface SoundSpec {
   gap?: number;
   /** Seconds folded over to make it go round without a seam. */
   loop?: number;
+  /** A note of a tune: played exactly as high as it is asked for. */
+  tuned?: boolean;
   make(b: Bench, take: number): void;
 }
 const S = <T extends Record<string, SoundSpec>>(t: T) => t;

@@ -70,6 +70,14 @@ export const NIGHTS_SOUNDS = {
   /** Soft pencil, on paper with a tooth to it. */
   pencil: { len: 1.1, takes: 2, gap: 0.3, loud: -25, prio: 4, room: 0.2, make(b) { for (let i = 0; i < 5; i++) b.noise({ t: 0.02 + i * 0.17 + b.rng.next() * 0.04, a: 0.02, d: 0.09, type: 'bp', f0: 2300 + (i % 2) * 900, f1: 3300 - (i % 2) * 900, q: 1, gain: 0.8, flutter: 0.8, rate: 60 }); } },
 
+  // ---------------------------------------------------------------- the twelve asked after: one note of each instrument, an A, and never a hair off it (kits/askedtunes.ts)
+  tuneBox: { len: 1.3, takes: 1, tuned: true, loud: -22, prio: 6, room: 0.45, make(b) { b.modes({ f: [880, 1762, 2652, 5180], g: [1, 0.35, 0.3, 0.12], d: [0.9, 0.5, 0.25, 0.08], gain: 0.8 }).noise({ a: 0.0006, d: 0.02, type: 'bp', f0: 5200, f1: 3000, q: 0.8, gain: 0.25 }); } },
+  /** Somebody humming to themselves. */
+  tuneHum: { len: 0.95, takes: 1, tuned: true, loud: -21, prio: 6, room: 0.5, make(b) { b.throat({ a: 0.09, hold: 0.22, d: 0.5, f0: 218, f1: 220, vowel: MM, vowel2: MM, buzz: 0.5, air: 0.12, gain: 1 }); b.tone({ a: 0.09, d: 0.55, f0: 220, gain: 0.35 }).tone({ a: 0.1, d: 0.4, f0: 440, gain: 0.12 }); } },
+  tuneString: { len: 1.1, takes: 1, tuned: true, loud: -22, prio: 6, room: 0.4, make(b) { b.modes({ f: [440, 881, 1323, 1766, 2212], g: [1, 0.6, 0.42, 0.24, 0.12], d: [0.75, 0.5, 0.34, 0.2, 0.12], gain: 0.7 }).noise({ a: 0.001, d: 0.02, type: 'bp', f0: 1900, f1: 900, q: 0.8, gain: 0.35 }); } },
+  /** Hand-held, and a small one. */
+  tuneBell: { len: 1.8, takes: 1, tuned: true, loud: -22, prio: 6, room: 0.6, make(b) { b.modes({ f: [440, 880, 1052, 1318, 1764, 2640], g: [0.5, 1, 0.4, 0.3, 0.35, 0.2], d: [1.5, 1.2, 0.8, 0.6, 0.5, 0.25], gain: 0.6 }).noise({ a: 0.0005, d: 0.015, type: 'bp', f0: 4200, f1: 2600, q: 0.8, gain: 0.3 }); } },
+
   // ---------------------------------------------------------------- the well-remembered
   /** Six small flames catch, one after the other, over somebody who clears their throat. */
   traitThere: { len: 2.6, takes: 2, loud: -17, prio: 8, room: 0.6, make(b) { for (let i = 0; i < 6; i++) wick(b, 0.05 + i * 0.13, 0.5); b.throat({ t: 0.1, a: 0.3, hold: 0.25, d: 0.8, f0: 82, f1: 70, vowel: MM, vowel2: AH, buzz: 0.6, air: 0.45, rough: 0.35, roughRate: 19, gain: 1 }); glow(b, 0.1, [38, 45, 50, 53], 0.35, 1.9, 0.14); b.modes({ t: 0.84, f: [294, 706, 1180], g: [1, 0.5, 0.25], d: [1.4, 0.8, 0.4], gain: 0.3 }); } },
