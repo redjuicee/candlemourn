@@ -191,7 +191,8 @@ function close(g: Game, e: number) {
     return;
   }
   const far = Math.sqrt((Transform.x[p]! - x) ** 2 + (Transform.z[p]! - z) ** 2), wait = Math.max(X.n ? m.next : m.warn, (far - m.near) / m.pace + 1.1);
-  strike(g, e, m.skill, SHAPE.Ring, x, z, 0, 1, m.far, m.near, wait, m.damage, 0, true);
+  // Strips and a lit square, as under Osmer's lamps: one ring over half the floor could not be read from its far side.
+  allBut(g, e, m.skill, x, z, m.near, MORE.boat.floor, wait, m.damage, 0);
   play(e, Clip.circle, 1, 0.3, true, true);
   X.next = g.time + wait;
 }

@@ -20,7 +20,7 @@ export const MORE = {
    */
   boat: { ...row, parts: [1, 2], rest: 1.2, skill: SkillId.HesterBoat, rows: 7, each: 0.13, warn: 1.5, show: 1, behind: 1.35, half: 1.75, edge: 8, floor: 13, damage: 21, push: 4 },
   /** Hester feels for him and thinks she has him: the water comes from all sides but the one spot round her, and then she lets go of whoever it was. `calls` times. */
-  close: { ...row, parts: [3], rest: 1.8, skill: SkillId.HesterClose, calls: 2, near: 3.6, far: 19, warn: 2.1, next: 1.9, off: 3.7, offWarn: 1.45, pace: 3.2, damage: 22, push: 7 },
+  close: { ...row, parts: [3], rest: 1.8, skill: SkillId.HesterClose, calls: 2, near: 3.1, warn: 2.1, next: 1.9, off: 3.7, offWarn: 1.45, pace: 3.2, damage: 22, push: 7 },
   /** Harvey takes the field from the outside in, as one does: three times round, `each` seconds from one stroke to the next, and last what is left in the middle. What is cut is safe. */
   round: { ...row, parts: [1], first: 5, rest: 2.2, skill: SkillId.HarveyRound, strokes: [8, 6, 4], out: 12.7, warn: 1.5, each: 0.27, damage: 28, push: 5 },
   /** Harvey threshes: one side of him and then the other, `count` times, with you beside the line between. Over it, and back, and over it. */

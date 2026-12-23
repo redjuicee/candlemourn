@@ -37,10 +37,8 @@ export class MoreFx {
     switch (skill) {
       case SkillId.HesterClose: {
         // In from everywhere, or up from round her.
-        const out = shape === TelegraphShape.Circle, from = out ? 0.6 : MORE.close.near;
-        fx.stamp(D.Shock, x, y, z, out ? r : 9, 0, 1, 0.3, FOAM, 0.7, 0.3, 0.7);
-        p.ring(splash, out ? 34 : 56, x, y + 0.1, z, from + 0.3, out ? 5 : 1.2, out ? 3.6 : 2.6, 1.3); p.ring(spray, out ? 14 : 24, x, y + 0.15, z, from + 0.5, out ? 3 : 1, 0.7, 1.2);
-        if (!out) for (let i = 0; i < 70 * p.share; i++) { const a = rnd() * 6.2832, d = from + 0.5 + rnd() * 8, q = Math.sin(a), c = Math.cos(a); p.spawn(splash, x + q * d, y + 0.08, z + c * d, -q * 2, 1.2 + rnd(), -c * 2, 1.1, rnd() * 0.12); }
+        if (shape === TelegraphShape.Line) { for (let i = 0; i < r * 5 * p.share; i++) { const d = rnd() * r, off = spread(wide); p.spawn(i % 4 ? splash : spray, x + dx * d + dz * off, y + 0.08, z + dz * d - dx * off, spread(0.8), 1.4 + rnd(), spread(0.8), 1.1, rnd() * 0.12); } return true; }
+        fx.stamp(D.Shock, x, y, z, r, 0, 1, 0.3, FOAM, 0.7, 0.3, 0.7); p.ring(splash, 34, x, y + 0.1, z, 0.9, 5, 3.6, 1.3); p.ring(spray, 14, x, y + 0.15, z, 1.1, 3, 0.7, 1.2);
         return true;
       }
       case SkillId.HarveyRound: {
