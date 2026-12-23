@@ -115,7 +115,7 @@ export const NOT_KEPT_MARK = 'This night is not being kept';
 /** What the slips over the skills say. */
 export const HUD_WORDS = {
   leftClick: 'Left click', rightClick: 'Right click', pennies: 'Pennies', opens: 'Opens at level',
-  burning: 'Alight', slowed: 'Stuck in wax', stunned: 'Seeing stars',
+  burning: 'Alight', slowed: 'Stuck in wax', /** In the Ferry School, where it is ink and other people's hands. */ slowedAtSchool: 'Held back', stunned: 'Seeing stars',
   facts: { damage: 'damage', flame: 'Flame', burn: 'more over', turn: 'each turn', held: 'Flame a second', second: 'a second', stands: 'stands', finishes: 'finishes below', least: 'at least', steps: 'steps', health: 'health', left: 'left', costs: 'Costs', rest: 'between' },
 } as const;
 export const READING = 'Reading';
