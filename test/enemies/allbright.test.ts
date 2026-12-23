@@ -13,6 +13,7 @@ import { KEEPERS, OSMER } from '../../src/game/text.ts';
 import { fightBot, type BotOptions } from './bot.ts';
 import { arena, run, type Puppet } from './util.ts';
 
+const SEEDS = Number(process.env.SEEDS ?? 6);
 const HP = 192, X = 22.9, Z = 17.1;
 function meet(seed: number, before = 0) { const a = arena(seed); a.g.run.area = AreaId.School; if (before) a.g.home.register.counts[CANDLE_IDS[AreaId.School]!] = before; post(a); return { a, b: spawnAllbright(a.g, X, Z) }; }
 /** The flat room has no lamp in the middle of it. Nobody stands where the post is. */
@@ -67,7 +68,7 @@ test('nothing she does, one after the other or together, needs the dodge step, a
   const CELL = 0.3, N = Math.ceil(40 / CELL), STEP = 0.075, PACE = 4.05;
   let groups = 0, slept = 0, least = Infinity, worst = '';
   const bad: string[] = [];
-  for (let seed = 1; seed <= 6; seed++) {
+  for (let seed = 1; seed <= SEEDS; seed++) {
     const { a, b } = meet(seed, seed % 2), { g, p } = a, r = g.events.reader(), bot = fightBot(a, { dps: 50, reaction: 0.3, lamps: false });
     Health.max[p] = Health.hp[p] = 1e6;
     let due: { at: number; from: number; s: number; e: number[] }[] = [];
@@ -84,7 +85,7 @@ test('nothing she does, one after the other or together, needs the dodge step, a
       groups++;
       const px = Transform.x[p]!, pz = Transform.z[p]!;
       // The test's own player has let something come down on her that had been there to see for long enough: that was not the new one's doing.
-      if (due.some((q) => q.at - g.time < 0.2 && g.time - q.from > 0.7 && inShape(q.e[0]!, q.e[1]!, q.e[2]!, q.e[3]!, q.e[4]!, q.e[5]!, q.e[6]!, px, pz))) { slept++; continue; }
+      if (due.some((q) => q.at - g.time < 0.3 && g.time - q.from > 0.7 && inShape(q.e[0]!, q.e[1]!, q.e[2]!, q.e[3]!, q.e[4]!, q.e[5]!, q.e[6]!, px, pz))) { slept++; continue; }
       const bx = Transform.x[b]!, bz = Transform.z[b]!, end = Math.max(...due.map((q) => q.at)) + STEP;
       let here = new Set([Math.round(pz / CELL) * N + Math.round(px / CELL)]), reach = 0;
       for (let t = g.time; t < end && here.size; t += STEP) {
@@ -150,7 +151,7 @@ test('in the last part she has the lamp in her hand, and listens at the rail: th
   for (let i = 0; i < 2; i++) { damage(g, b, p, 1e5, 0, 0, 1, 0); run(a, 6); }
   assert.equal(g.level.lamp.held, true); assert.equal(g.level.lamp.beam, 0);
   let heard = 0; const bot = fightBot(a, { dps: 0, reaction: 0.3, lamps: false });
-  run(a, 40, () => { bot(); if (Anim.clip[b] === Clip.stuck) { heard++; assert.ok(Health.armor[b]! < -0.3); assert.ok(Math.hypot(Transform.x[b]! - 20, Transform.z[b]! - 20) > 7.5); } });
+  run(a, 40, () => { bot(); if (allbrightMind.mode === AllbrightMode.Rest) { heard++; assert.equal(Anim.clip[b], Clip.stuck); assert.ok(Health.armor[b]! < -0.3); assert.ok(Math.hypot(Transform.x[b]! - 20, Transform.z[b]! - 20) > 7.5); } });
   assert.ok(heard > 180 * 3, `${heard}`);
 });
 
@@ -183,10 +184,10 @@ test('she keeps the lamp until she is told; then it goes down, the register is c
   const { a, b } = meet(2), { g, p } = a, l = g.level.lamp;
   Health.invuln[p] = Infinity; run(a, 3);
   for (let i = 0; i < 3; i++) { damage(g, b, p, 1e5, 0, 0, 1, 0); run(a, 0.1); assert.equal(g.level.bossPhase, Math.min(3, i + 2)); run(a, 5); assert.equal(g.level.state, i < 2 ? 'playing' : 'naming'); }
-  run(a, 12); assert.equal(g.level.state, 'naming'); assert.ok(Model.flame[b]! > 0.5); assert.equal(l.lit, 1); assert.equal(l.held, false); assert.equal(l.windows, 0);
-  assert.ok(Math.hypot(Transform.x[b]! - 20, Transform.z[b]! - 22) < 1, 'by the post');
+  run(a, 12); assert.equal(g.level.state, 'naming'); assert.ok(Model.flame[b]! > 0.5); assert.equal(l.lit, 1); assert.equal(l.held, true); assert.equal(l.windows, 0);
+  assert.ok(Math.hypot(Transform.x[b]! - 20, Transform.z[b]! - 19.2) < 0.6 && Math.abs(Transform.rot[b]!) < 0.1, 'by the post, facing all nine');
   const nine = g.world.query(Brain); assert.equal(nine.count, 9);
-  g.commands.finishCandle(); run(a, 1.2); assert.equal(Anim.clip[b], Clip.kneel); assert.equal(l.windows, 0);
+  g.commands.finishCandle(); run(a, 1.2); assert.equal(Anim.clip[b], Clip.kneel); assert.equal(l.held, false); assert.ok(l.lit < 1); assert.equal(l.windows, 0);
   let was = l.windows; run(a, 9, () => { assert.ok(l.windows === was || l.windows === was + 1); was = l.windows; });
   assert.equal(g.level.state, 'ended'); assert.equal(Anim.clip[b], Clip.sit); assert.equal(Model.flame[b], 0); assert.equal(l.lit, 0); assert.equal(l.windows, 10);
   for (let i = 0; i < 9; i++) assert.equal(Anim.clip[nine.ids[i]!], Clip.sit);

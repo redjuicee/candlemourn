@@ -82,7 +82,7 @@ def board_b():
     r = rng_of(3003)
     p = Piece('board_b', ground=False, tile='floor', ao_reach=0.25, ao_power=0.7)
     p.add(boards(r, LINES, (0.25, -0.5, 0.1, 0.6, -0.3, 0.45, -0.6, 0.3), layer='tarred', wear=0.012), dark())
-    return p.add(quad((0.20, 0.006, 0.20), (0.36, 0.006, 0.20), (0.36, 0.006, 0.05), (0.20, 0.006, 0.05), 'iron', tint=0.9))
+    return p.add(quad((0.20, 0.006, 0.20), (0.36, 0.006, 0.20), (0.36, 0.006, 0.05), (0.20, 0.006, 0.05), 'iron', soot=0.55, tint=0.2))
 
 
 def setts(name, seed, depth, sunk=()):
@@ -107,7 +107,7 @@ def stage(name, seed, cut, new=-1):
     p = Piece(name, ground=False, tile='floor', ao_reach=0.25, ao_power=0.7)
     q = boards(r, [-1.0, -0.68, -0.34, 0.0, 0.33, 0.67, 1.0], cut, layer='wood', wear=0.012)
     for i, b in enumerate(q):
-        b.soot, b.tint = (0.0, 1.0) if i // 2 == new else (0.10 + 0.16 * r.random(), 0.4 + 0.5 * r.random())
+        b.soot, b.tint = (0.0, 1.0) if i // 2 == new else (0.08 * r.random(), 0.55 + 0.45 * r.random())
     return p.add(q, dark())
 
 
@@ -230,7 +230,7 @@ def lime_wall_b():
         p.add(brown(b[0] - a[0], 0.05, 0.05, r, bevel=0.008, drop=('-z',)), m=xf(((a[0] + b[0]) / 2, a[1], 0.05)))
     for x in (x0, x1):
         p.add(upright(y1 - y0, 0.05, 0.05, r, bevel=0.008, drop=('-z', '+x', '-x')), m=xf((x, y0, 0.05)))
-    z = 0.060
+    z = 0.070
     for k in range(3):
         for i in range(4):
             x, y = x0 + 0.14 + i * 0.27, y1 - 0.22 - k * 0.22
@@ -348,7 +348,7 @@ def doorway():
         p.add(tube([(x, 3.12, -0.10), (x, 3.24, -0.12)], 0.008, 3, 'iron', caps=False))
     x = -1.10
     for l in (0.16, 0.09, 0.2, 0.12, 0.22):                      # it has been written on
-        p.add(strip((x, 3.0 + 0.006 * r.uniform(-1, 1), -0.080), (x + l, 3.0, -0.080), 0.055, dye=CHARCOAL, soot=0.3))
+        p.add(strip((x, 3.0 + 0.006 * r.uniform(-1, 1), -0.066), (x + l, 3.0, -0.066), 0.055, dye=CHARCOAL, soot=0.3))
         x += l + 0.05
     lantern(p, 0.75, 2.62, -0.18, 1.25, hang=0.40)
     return p
@@ -390,9 +390,9 @@ def form_desk():
     m = xf((0, 0.74, 0.17), rx=-13)
     # a slate with its sum, and a book nobody shut
     p.add(brown(0.27, 0.016, 0.20, r, bevel=0.0, drop=('-y',), tint=0.9, soot=0), m=m @ xf((-0.34, 0.030, -0.02), ry=8))
-    p.add(orient(quad((-0.11, 0.041, 0.075), (0.11, 0.041, 0.075), (0.11, 0.041, -0.075), (-0.11, 0.041, -0.075), 'slate', tint=0.3), (0, 1, 0)), m=m @ xf((-0.34, 0, -0.02), ry=8))
+    p.add(orient(quad((-0.11, 0.050, 0.075), (0.11, 0.050, 0.075), (0.11, 0.050, -0.075), (-0.11, 0.050, -0.075), 'slate', tint=0.3), (0, 1, 0)), m=m @ xf((-0.34, 0, -0.02), ry=8))
     for k in range(3):
-        p.add(strip((-0.08, 0.044, -0.045 + k * 0.04), (0.0 + 0.03 * k, 0.044, -0.045 + k * 0.04), 0.010, face=(0, 1, 0)), m=m @ xf((-0.34, 0, -0.02), ry=8))
+        p.add(strip((-0.08, 0.062, -0.045 + k * 0.04), (0.0 + 0.03 * k, 0.062, -0.045 + k * 0.04), 0.010, face=(0, 1, 0)), m=m @ xf((-0.34, 0, -0.02), ry=8))
     p.add(cloth((0.24, 0.022, 0.17), r, bevel=0.0, jitter=0.02, pale=True, tint=0.9, drop=('-y',)), m=m @ xf((0.38, 0.032, -0.01), ry=-11))
     return p
 
@@ -421,8 +421,8 @@ def high_desk():
     for s in (-1, 1):                                             # a register, open
         p.add(cloth((0.21, 0.035, 0.30), r, bevel=0.008, jitter=0.01, pale=True, tint=1.0, drop=('-y',)), m=m @ xf((s * 0.11 - 0.08, 0.02, 0), rz=s * 3))
     for k in range(7):
-        p.add(strip((-0.16, 0.043, -0.10 + k * 0.032), (-0.04 - 0.01 * (k % 3), 0.043, -0.10 + k * 0.032), 0.007, face=(0, 1, 0), dye=CHARCOAL, soot=0.3), m=m @ xf((-0.08, 0, 0)))
-    p.add(strip((-0.055, 0.043, -0.13), (-0.055, 0.043, 0.13), 0.006, face=(0, 1, 0), dye=MADDER), m=m @ xf((0.17, 0, 0)))
+        p.add(strip((-0.16, 0.054, -0.10 + k * 0.032), (-0.04 - 0.01 * (k % 3), 0.054, -0.10 + k * 0.032), 0.007, face=(0, 1, 0), dye=CHARCOAL, soot=0.3), m=m @ xf((-0.08, 0, 0)))
+    p.add(strip((-0.055, 0.054, -0.13), (-0.055, 0.054, 0.13), 0.006, face=(0, 1, 0), dye=MADDER), m=m @ xf((0.17, 0, 0)))
     # a hand bell
     p.add(lathe([(0.055, 0.0), (0.058, 0.012), (0.04, 0.05), (0.025, 0.075), (0.0, 0.08)], 9, 'iron', dye=MUSTARD, tint=1.0), tube([(0, 0.075, 0), (0, 0.17, 0)], [0.012, 0.017], 6, 'wood', soot=0.4), m=xf((0.42, 1.465, 0.33)))
     p.add(lathe([(0.035, 0.0), (0.042, 0.05), (0.024, 0.052), (0.0, 0.03)], 8, 'iron', soot=0.3), m=xf((-0.40, 1.465, 0.33)))
@@ -443,7 +443,7 @@ def blackboard():
         p.add(brown(2 * w + 0.12, 0.06, 0.05, r, bevel=0.008, tint=0.9, soot=0.05), m=m @ xf((0, y, 0)))
     for x in (-w, w):
         p.add(upright(2 * h, 0.06, 0.05, r, bevel=0.008, tint=0.9, soot=0.05, drop=('+x', '-x')), m=m @ xf((x, -h, 0)))
-    z = 0.016
+    z = 0.030
     for k in range(5):
         y = h - 0.18 - k * 0.20
         p.add(strip((-w + 0.05, y, z), (w - 0.05, y, z), 0.007, soot=0.45), m=m)
@@ -553,7 +553,7 @@ def pegs():
         last = i == 9
         p.add(tube([(x, 1.50, 0.06), (x, 1.51, 0.14), (x, 1.555, 0.17)], [0.016, 0.013, 0.020], 5, 'wood', tint=0.2 if last else 1.0, soot=0.5 if last else 0.0))
         p.add(slab_cut(rect(-0.10, -0.045, 0.10, 0.045), 0, 0.006, 'cloth_bone', bevel=0.0, back=False, half=1, dye=LINEN, tint=0.8).moved(xf((x, 1.70, 0.045), rz=r.uniform(-4, 4))))
-        p.add(strip((x - 0.06, 1.70, 0.054), (x + 0.05 - 0.02 * (i % 3), 1.70, 0.054), 0.020, dye=CHARCOAL, soot=0.2))
+        p.add(strip((x - 0.06, 1.70, 0.064), (x + 0.05 - 0.02 * (i % 3), 1.70, 0.064), 0.020, dye=CHARCOAL, soot=0.2))
     coat(p, r, X[9], 0.17, 0.92, 0.08, INDIGO, 5, tint=0.9, top=1.50)
     p.add(cloth((0.24, 0.28, 0.09), r, bevel=0.03, dye=0, soot=0.4, tint=0.3), m=xf((X[2], 1.26, 0.12)))
     p.add(tube([(X[2] - 0.08, 1.38, 0.11), (X[2], 1.52, 0.13), (X[2] + 0.08, 1.38, 0.11)], 0.012, 4, 'wood', caps=False, soot=0.4))
@@ -609,10 +609,10 @@ def slate_pile():
     for k in range(6):
         m = xf((r.uniform(-0.015, 0.015), 0.012 + k * 0.024, r.uniform(-0.015, 0.015)), ry=r.uniform(-9, 9))
         p.add(brown(0.34, 0.020, 0.25, r, bevel=0.0, tint=r.random(), soot=0.1), m=m)
-    p.add(orient(quad((-0.14, 0.012, 0.095), (0.14, 0.012, 0.095), (0.14, 0.012, -0.095), (-0.14, 0.012, -0.095), 'slate', tint=0.4), (0, 1, 0)), m=m)
+    p.add(orient(quad((-0.14, 0.022, 0.095), (0.14, 0.022, 0.095), (0.14, 0.022, -0.095), (-0.14, 0.022, -0.095), 'slate', tint=0.4), (0, 1, 0)), m=m)
     for i, d in enumerate((2, 7)):
         for path in DIGITS[d]:
-            p.add(strokes([(-0.08 + i * 0.09 + u * 0.07, 0.05 - v * 0.07) for u, v in path], 0.010, lambda a, b: (a, 0.015, b), face=(0, 1, 0)), m=m)
+            p.add(strokes([(-0.08 + i * 0.09 + u * 0.07, 0.05 - v * 0.07) for u, v in path], 0.010, lambda a, b: (a, 0.036, b), face=(0, 1, 0)), m=m)
     return p
 
 
@@ -685,7 +685,7 @@ def pump():
         p.add(stone((1.24, 0.44, 0.11), r, bevel=0.025, chips=1, drop=('-y',), layer='sett', tint=0.8), m=m @ xf((0, 0.22, z)))
     for x in (-0.57, 0.57):
         p.add(stone((0.11, 0.43, 0.42), r, bevel=0.02, chips=0, drop=('-y', '-z', '+z'), layer='sett', tint=0.7), m=m @ xf((x, 0.215, 0)))
-    p.add(orient(quad((-0.52, 0.36, 0.21), (0.52, 0.36, 0.21), (0.52, 0.36, -0.21), (-0.52, 0.36, -0.21), 'iron', soot=0.15, tint=1.0, wear=0), (0, 1, 0)), m=m)
+    p.add(orient(quad((-0.52, 0.36, 0.21), (0.52, 0.36, 0.21), (0.52, 0.36, -0.21), (-0.52, 0.36, -0.21), 'slate', soot=0.1, tint=0.9, wear=0), (0, 1, 0)), m=m)
     p.add(tube([(0.38, 1.02, -0.33 + 0.10), (0.36, 1.0, -0.2)], 0.01, 3, 'iron'), lathe([(0.04, 0), (0.05, 0.08), (0.04, 0.08), (0.0, 0.02)], 7, 'iron', tint=1.0).moved(xf((0.35, 0.45, 0.42))))
     return p
 
@@ -702,7 +702,7 @@ def bell_post():
     p.add(rope([(0.50, 1.95, 0), (0.51, 1.55, 0.03), (0.49, 1.15, 0.05), (0.50, 0.92, 0.05)], 0.017, 5), lathe([(0.018, 0.0), (0.045, 0.03), (0.04, 0.10), (0.018, 0.13)], 7, 'cloth_bone', dye=MADDER, tint=1.0, wear=0).moved(xf((0.50, 0.80, 0.05))))
     p.add(slab_cut(rect(-0.21, -0.15, 0.21, 0.15), 0, 0.02, 'lime', bevel=0.004, tint=1.0).moved(xf((0, 1.32, 0.105), rz=-2)))
     for y, l in ((0.07, 0.30), (0.0, 0.24), (-0.07, 0.28)):
-        p.add(strip((-l / 2, 1.32 + y, 0.128), (l / 2, 1.32 + y, 0.128), 0.026, dye=CHARCOAL, soot=0.3))
+        p.add(strip((-l / 2, 1.32 + y, 0.140), (l / 2, 1.32 + y, 0.140), 0.026, dye=CHARCOAL, soot=0.3))
     return p
 
 

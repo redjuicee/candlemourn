@@ -126,7 +126,7 @@ async function boot() {
   // Effects hide behind the world through the pipeline's depth, and sit on the real bones.
   setSceneDistance(() => pipeline.sceneDistance());
   const BONES = ['flame', 'lantern', 'weapon'];
-  setBoneSource((e, bone, out) => crowd.socket(e, BONES[bone]!, out));
+  setBoneSource((e, bone, out) => crowd.socket(e, BONES[bone]!, out) || (bone === 1 && crowd.socket(e, 'lamp', out)));
   setWicks(new Float32Array(5), 0);
   fxOptions.numbers = false; fxOptions.headLights = 0;
   shell.lootItem = (i) => g.ps.floorItems[i];

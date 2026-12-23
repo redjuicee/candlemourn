@@ -243,7 +243,7 @@ export class Dungeon implements Presenter {
         const size = (b.name === 'hearth' && b.piece.flames[f + 1]! > 1 ? CANDLE : FLAME_SIZE[b.name] ?? 0.2) * sc, tongues = size < 0.3 ? ONE : TONGUES[b.name] ?? ONE;
         for (let t = 0; t < tongues.length; t += 4) {
           const side = tongues[t]! * size * Math.SQRT1_2, near = tongues[t + 1]! * size * Math.SQRT1_2;
-          this.wicks.push({ x: pos.x + side + near, y: pos.y - tongues[t + 2]! * size, z: pos.z - side + near, size: size * tongues[t + 3]!, seed: (x * 12.9898 + z * 78.233 + f + t * 0.37) % 1, lamp, batch: b, slot: k, after: door + 1, great: b.name === 'great_candle', hall: lamp >= 0 || door >= 0 ? -1 : hallOf(x, z) });
+          this.wicks.push({ x: pos.x + side + near, y: pos.y - tongues[t + 2]! * size, z: pos.z - side + near, size: size * tongues[t + 3]!, seed: (x * 12.9898 + z * 78.233 + f + t * 0.37) % 1, lamp, batch: b, slot: k, after: door + 1, great: b.name === 'great_candle' || b.name === 'lamp_post', hall: lamp >= 0 || door >= 0 ? -1 : hallOf(x, z) });
         }
       }
       if (GATE_WAY[b.name] !== undefined || SWINGS.test(b.name)) { const gate = nearest(d.gates, x, z, 3); if (gate >= 0) this.gateSlots.push({ batch: b, slot: k, gate, y, way: GATE_WAY[b.name] ?? 0, x, z, rot }); }
@@ -283,7 +283,10 @@ export class Dungeon implements Presenter {
     this.wicks.forEach((w, i) => this.wickData.set([w.x, w.y, w.z, w.size, w.seed, 1], i * 6));
     // The great candle hangs its own light over the whole Keeping.
     this.greatLight = -1; this.greatAt.value.set(-99, -99, 0);
-    for (const w of this.wicks) if (w.great && this.greatLight < 0) {
+    // The landing lamp has the light the plan gave it.
+    const post = this.wicks.find((w) => w.batch.name === 'lamp_post'), its = post ? nearest(d.lights, post.x, post.z, 1.5) : -1;
+    if (its >= 0) this.greatLight = this.ownLights[its] ?? -1;
+    for (const w of this.wicks) if (w.great && !post && this.greatLight < 0) {
       const id = this.greatLight = v.lights.add(w.x, w.y - 0.6, w.z, 85, 40, 12, 19, LightFlag.Flicker);
       this.greatAt.value.set(w.x, w.z, 1);
       if (id >= 0) { v.lights.soft[id] = 6; this.ownLights.push(id); }
@@ -345,7 +348,8 @@ export class Dungeon implements Presenter {
       this.dirty = true;
     }
 
-    this.great = damp(this.great, level.state === 'ended' ? 0 : 1, level.state === 'ended' ? 2.4 : 4, dt);
+    // The landing lamp of the Ferry School is off its post for as long as she has it in her hand (enemies/allbright.ts).
+    this.great = damp(this.great, level.state === 'ended' || level.lamp.held ? 0 : 1, level.state === 'ended' ? 2.4 : 4, dt);
     // First the great flame, then the hall after it. At the Weir nothing goes dark: the river goes by, and every lamp burns up.
     v.lights.hush = level.state === 'ended' ? damp(v.lights.hush, g.run.area === AreaId.Weir ? 1.3 : this.great < 0.25 ? 0.1 : 1, 1.1, dt) : 1;
     this.sky.night.value = NIGHT * (1.3 - 0.3 * v.lights.hush);
