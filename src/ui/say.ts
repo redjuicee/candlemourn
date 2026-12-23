@@ -54,6 +54,7 @@ export const HINT = {
   secondNight: { key: '', text: HINTS.secondNight },
   coats: { key: '', text: HINTS.coats },
   trade: { key: 'K', text: 'opens your trade. There is a point to spend.' },
+  table: { key: '', text: 'Somebody sits at the long table. Ask, and they go in with you.' },
   board: { key: '', text: HINTS.board },
   jobs: { key: '', text: 'Small jobs, at the foot of the board. A few minutes, and it pays.' },
   scale: { key: '', text: 'A scale, under the board. Put a weight on, and they pay for it.' },
@@ -71,7 +72,7 @@ export const URGENT: ReadonlySet<HintId> = new Set<HintId>(['chrism', 'wickstep'
 /** Shown this often, a hint has had its say: it waits behind all that have not. */
 export const ENOUGH = 2;
 /** Only good to know. After any hint these wait a while (BREATH), so that nobody is read to while they are finding their feet. */
-export const CALM: ReadonlySet<HintId> = new Set<HintId>(['flame', 'name', 'pennies', 'hounds', 'loose', 'panel', 'trade', 'register', 'remembered', 'secondNight', 'goal', 'stand', 'censer', 'coats', 'jobs', 'scale', 'leaf']);
+export const CALM: ReadonlySet<HintId> = new Set<HintId>(['flame', 'name', 'pennies', 'hounds', 'loose', 'panel', 'trade', 'register', 'remembered', 'secondNight', 'goal', 'stand', 'censer', 'coats', 'table', 'jobs', 'scale', 'leaf']);
 export const BREATH = 9;
 /** Which of those that are wanted now is shown next. `times`: how often each has been. `soon`: something has only just been said, so what is only good to know waits. */
 export function nextHint(wanted: Readonly<Record<HintId, boolean>>, known: Readonly<Record<HintId, boolean>>, times: Readonly<Record<HintId, number>>, soon = false): HintId | '' {

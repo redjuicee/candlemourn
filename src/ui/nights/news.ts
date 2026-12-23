@@ -4,13 +4,14 @@
  * Nothing is locked: whoever clicks on it earlier finds it.
  */
 import { candlesOut } from '../../game/coats.ts';
+import { offersCompany } from '../../game/along.ts';
 import { jobOpen } from '../../game/areas.ts';
 import { openWeights } from '../../game/foes.ts';
 import type { Game } from '../../game/game.ts';
 import { leafHangs } from '../../game/systems/almanack.ts';
 import { readStored, store } from '../settings.ts';
 
-export type News = 'board' | 'strengthen' | 'coats' | 'register' | 'jobs' | 'scale' | 'leaf';
+export type News = 'board' | 'strengthen' | 'coats' | 'register' | 'jobs' | 'scale' | 'leaf' | 'table';
 /** All of these are to be found at the board. */
 export const AT_BOARD = ['jobs', 'scale', 'leaf'] as const;
 
@@ -22,7 +23,9 @@ export function isOut(g: Game, id: string): boolean {
     case 'board': return out > 0 && home.board.length > 0;
     case 'strengthen': return out > 0;
     case 'coats': return out > 1;
-    case 'register': return out > 1 && home.register.deeds.length > 0;
+    // Somebody at the long table might come along: a second candle too, but another one.
+    case 'table': return offersCompany(g);
+    case 'register': return out > 2 && home.register.deeds.length > 0;
     case 'jobs': return jobOpen(home.candles, 1);
     case 'scale': return out > 2 && openWeights(home.register.counts, home.candles) > 0;
     case 'leaf': return out > 3 && leafHangs(g);
@@ -30,7 +33,7 @@ export function isOut(g: Game, id: string): boolean {
   }
 }
 
-const KEY = 'candlemourn.been.1', NONE: Record<News, boolean> = { board: false, strengthen: false, coats: false, register: false, jobs: false, scale: false, leaf: false };
+const KEY = 'candlemourn.been.1', NONE: Record<News, boolean> = { board: false, strengthen: false, coats: false, register: false, jobs: false, scale: false, leaf: false, table: false };
 let been: Record<News, boolean> | null = null;
 /** What has been looked at. Whoever was told about a thing before there were lanterns has seen it. */
 const seen = () => (been ??= readStored(KEY, { ...NONE, ...readStored('candlemourn.hints.2', { ...NONE }) })); // alloc-ok: once

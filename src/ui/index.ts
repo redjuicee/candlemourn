@@ -76,7 +76,7 @@ import { points } from '../game/trade.ts';
 import { met } from '../game/enemies/again.ts';
 import { HEAVY_UI } from '../game/words/heavy.ts';
 import { supperDue } from '../game/supper.ts';
-import { AT_BOARD, isOut } from './nights/news.ts';
+import { AT_BOARD, isOut, wentTo } from './nights/news.ts';
 import { bookOpen } from './story/story.ts';
 import { sitDown } from './story/supper.ts';
 
@@ -84,7 +84,7 @@ export { settings, onSetting, changeSetting } from './settings.ts';
 export { shell } from './shell.ts';
 
 /** What the house has to explain, in this order, two in one visit. The first evening it is the fire, and the two who buy and sell; the rest is there from the first candle on (nights/news.ts). */
-const AT_HOME = ['house', 'board', 'strengthen', 'jobs', 'cupboard', 'register', 'scale', 'leaf', 'coats'] as const;
+const AT_HOME = ['house', 'board', 'strengthen', 'table', 'jobs', 'cupboard', 'coats', 'register', 'scale', 'leaf'] as const;
 /** Ev.Speak arrives with the enemies; until then there is no such event. */
 const SPEAK = (Ev as Record<string, number>)['Speak'] ?? -1;
 
@@ -225,7 +225,7 @@ class Interface implements Presenter {
     if (scene !== this.scene) { this.scene = scene; this.root.classList.toggle('scene', scene); if (scene) { this.panel.toggle(g, false); this.map.toggle(false); } }
     // She has come up to the coats, or walked off from them.
     if (g.home.coats !== this.atCoats) { this.atCoats = g.home.coats; if (this.atCoats && !scene) { this.panel.toggle(g, false); this.hints.done('coats'); this.who.show(g, false); } }
-    if (g.home.asking !== this.atTable) { this.atTable = g.home.asking; if (this.atTable && !scene) { this.panel.toggle(g, false); this.table.show(g); } else if (!this.atTable) this.table.close(); }
+    if (g.home.asking !== this.atTable) { this.atTable = g.home.asking; if (this.atTable) { this.hints.done('table'); wentTo(g, 'table'); } if (this.atTable && !scene) { this.panel.toggle(g, false); this.table.show(g); } else if (!this.atTable) this.table.close(); }
     // Or to the board by the door.
     const reads = boardReading(g); if (reads !== this.atBoard) { this.atBoard = reads; if (reads && !scene) { this.panel.toggle(g, false); this.hints.done('board'); for (let i = 0; i < AT_BOARD.length; i++) if (isOut(g, AT_BOARD[i]!)) this.hints.done(AT_BOARD[i]!); this.board.show(g, false); } else if (!reads && this.board.open && !scene) this.board.close(); }
     // Or to the book.
