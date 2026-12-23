@@ -16,7 +16,7 @@ import { AFFIX_IDS, EffectBit, hasEffect } from '../../data/items.ts';
 import { KNACK, Knack, knack, lasts } from '../../data/trade.ts';
 import { KINDNESS, Kind } from '../../data/nights.ts';
 import { isBoss } from '../../data/skills.ts';
-import { COURT, HONEY, PACKED, SHROUD, SMEARED, TIED } from '../../data/teller.ts';
+import { QUEEN, COURT, HONEY, PACKED, SHROUD, SMEARED, TIED } from '../../data/teller.ts';
 import type { Game } from '../../game.ts';
 import { Bar, Side, SkillId } from '../../ids.ts';
 import { collectCircle, hits, hitStop, shake } from '../../systems/combat.ts';
@@ -271,6 +271,7 @@ function stepCourt(g: Game) {
     const ox = Transform.x[o]!, oz = Transform.z[o]!;
     say(g, SkillId.QueenWay, 4, o, ox, oz, k, ox - fx, oz - fz);
     if (damage(g, o, p, amount * COURT.share * keener(g, o), over ? HitFlag.Heavy : HitFlag.Burn, 0, 0, 0) > 0) sting(g, o);
+    if (!over && !isBoss(Model.id[o]!) && Motion.mass[o]! < 5) { const ax = tx - ox, az = tz - oz, l = Math.sqrt(ax * ax + az * az); if (l > QUEEN.stop) { Motion.kx[o] = ax / l * COURT.pull; Motion.kz[o] = az / l * COURT.pull; } }
     fx = ox; fz = oz;
   }
   say(g, SkillId.QueenWay, over ? 2 : 1, t, tx, tz, Motion.radius[t]!, court.stungAt > g.time - 1 ? court.x - tx : x - tx, court.stungAt > g.time - 1 ? court.z - tz : z - tz);

@@ -51,7 +51,7 @@ test('Lift, the other way: up he goes, over everybody, hurt less, and down with 
   near(Health.armor[p]!, own, 0.001); run(0.5); for (const o of them(g)) assert.equal(Motion.ghost[o], 0);
 });
 test('Lift, the other way: a second press lets him down for nothing; with nobody there it is the staff', () => {
-  const { g, run, p } = room(Bar.Q); tap(g, Button.Q, 25, 20); run(1); const f = g.ps.flame; tap(g, Button.Q, 25, 20); run(0.8); assert.equal(litter.until, 0); assert.ok(g.ps.flame >= f);
+  const { g, run, p } = room(Bar.Q); tap(g, Button.Q, 25, 20); run(0.3); tap(g, Button.Q, 25, 20); run(0.7); assert.ok(litter.until > g.time, 'a hand that is too quick'); const f = g.ps.flame; tap(g, Button.Q, 25, 20); run(0.8); assert.equal(litter.until, 0); assert.ok(g.ps.flame >= f);
   for (const o of them(g)) damage(g, o, -1, 1e9, 0, 0, 0, 0); run(3); g.ps.flame = 100; g.ps.cooldown.fill(0); const e = post(g, Transform.x[p]! + 1.4, Transform.z[p]!); tap(g, Button.Q, Transform.x[e]!, Transform.z[e]!, e); run(0.4); assert.ok(lost(e) > 0); assert.equal(litter.until, 0);
 });
 

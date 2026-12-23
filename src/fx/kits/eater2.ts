@@ -95,7 +95,7 @@ export function frame2(fx: Fx, g: Game, alpha: number) {
     const left = saturate((theirs.until - g.time) / THEIRS.life), on = saturate((g.time - theirs.from) * 4), r = lit(g);
     fx.decals.push(D.Vigil, fx.px, fx.py, fx.pz, r, 0, 1, 0, COPPER, 0.4 * on, 0.03, 0.75 * on, 0.4); fx.decals.push(D.Hearth, fx.px, fx.py, fx.pz, 1.5, 0, 1, 0, COPPER, 0.9 * on, 0.12, 0, 3);
     fx.over.push(D.Life, fx.px, fx.py, fx.pz, 1.1, Math.SQRT1_2, Math.SQRT1_2, 0, PALE, 0.9, 0.4, left, 0, left);
-    p.show(P.Flare, PALE, 0.5 + 0.2 * Math.sin(fx.time * 8), fx.px, fx.py + 2.05, fx.pz, 0, 1, 0, 0.8, 0.8, 0.3, 0.3); p.show(P.Glow, COPPER, 0.35, fx.px, fx.py + 2.05, fx.pz, 0, 1, 0, 0.7, 0.7, 0.4, 0.4);
+    p.show(P.Flare, PALE, 0.35 + 0.12 * Math.sin(fx.time * 8), fx.px, fx.py + 2.2, fx.pz, 0, 1, 0, 0.5, 0.5, 0.3, 0.3); p.show(P.Glow, COPPER, 0.3, fx.px, fx.py + 2.2, fx.pz, 0, 1, 0, 0.6, 0.6, 0.4, 0.4);
     fx.lights.hold(4210, fx.px, fx.py + 2.2, fx.pz, PALE, 1.1 * on, r, LightFlag.NoShadow);
   }
   if (small.until > g.time) table(fx, g);

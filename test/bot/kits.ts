@@ -64,6 +64,8 @@ export interface Habits {
   uses: readonly Use[];
   /** Place of what she still throws while backing off, too hurt to trade blows. */
   parting?: number;
+  /** Just now he is best off right among them. */
+  among?: (g: Game) => boolean;
 }
 
 const mourner: Habits = {
@@ -122,31 +124,31 @@ const teller: Habits = {
   cls: 3, near: 3, wide: 7, shot: 9,
   uses: [
     { at: Bar.R, aim: 'crowd', always: true, when: (m) => m.flame >= (m.save ? 60 : 40) && m.d < QUEEN.reach && (m.wide >= 6 || (m.boss && m.flame > 55)) },
+    { at: Bar.R, way: 1, always: true, when: (m) => m.flame >= (m.save ? 60 : 40) && m.d < COURT.reach && (m.wide >= 6 || (m.boss && m.flame > 55)) },
     { at: Bar.Q, always: true, when: (m) => m.spare > m.cost && m.d < 6 && (m.wide >= 2 || m.most > 100 || m.boss) },
+    { at: Bar.Q, way: 1, always: true, when: (m) => m.spare > m.cost && pack.until === 0 && m.d < PACKED.reach && (m.wide >= 2 || m.most > 100 || m.boss) },
     { at: Bar.E, always: true, when: (m) => m.spare > m.cost && m.d < CRAPE.reach && (m.wide >= 3 || m.most > 100 || m.boss) },
+    { at: Bar.E, way: 1, always: true, when: (m) => m.spare > m.cost && m.d < TIED.reach && (m.wide >= 2 || m.most > 100 || m.boss) },
     { at: Bar.W, when: (m) => m.spare > m.cost && m.d < 5 && m.wide >= 4 && !m.boss },
+    { at: Bar.W, way: 1, when: (m) => m.spare > m.cost && m.d < 4 && (m.near >= 2 || m.boss || m.most > 100) },
     { at: Bar.Second, when: (m) => m.spare > m.cost + 10 && m.d < SMOKE.reach && m.foe >= 0 && !smoked(m.g, m.foe) && (m.wide >= 3 || m.most > 100 || m.boss) },
     { at: Bar.Second, way: 1, when: (m) => m.spare > m.cost && m.foe >= 0 && m.d < 9 && ((m.near >= 2 && m.hp < 0.75) || (!smoked(m.g, m.foe) && (m.wide >= 2 || m.most > 100 || m.boss))) },
-    { at: Bar.Q, way: 1, always: true, when: (m) => m.spare > m.cost && pack.until === 0 && m.d < PACKED.reach && (m.wide >= 2 || m.most > 100 || m.boss) },
-    { at: Bar.W, way: 1, when: (m) => m.spare > m.cost && m.d < 4 && (m.near >= 2 || m.boss || m.most > 100) },
-    { at: Bar.E, way: 1, always: true, when: (m) => m.spare > m.cost && m.d < TIED.reach && (m.wide >= 2 || m.most > 100 || m.boss) },
-    { at: Bar.R, way: 1, always: true, when: (m) => m.flame >= (m.save ? 60 : 40) && m.d < COURT.reach && (m.wide >= 6 || (m.boss && m.flame > 55)) },
   ],
 };
 /** Never without company, asked for when nobody is about too. Has them close in when she is hurt. */
 const bidder: Habits = {
-  cls: 4, near: LIFT.radius, wide: 7, shot: HORSE.length - 2,
+  cls: 4, near: LIFT.radius, wide: 7, shot: HORSE.length - 2, among: () => litter.until > 0,
   uses: [
     { at: Bar.R, always: true, when: (m) => m.flame >= (m.save ? 60 : 40) && (m.wide >= 6 || (m.boss && m.d < 7 && m.flame > 55)) },
-    { at: Bar.Second, calm: true, always: true, when: (m) => company.staying < mayKeep(m.g) },
-    { at: Bar.W, always: true, when: (m) => company.all >= 2 && m.near >= 2 && m.hp < 0.6 },
-    { at: Bar.Q, aim: 'crowd', when: (m) => m.spare > m.cost && m.d < LIFT.reach && (m.wide >= 3 || m.boss || m.most > 100) },
-    { at: Bar.E, when: (m) => m.spare > m.cost && m.d < HORSE.length - 3 && (m.lined() >= 2 || m.wide >= 4 || m.boss || m.most > 100) },
-    { at: Bar.Second, way: 1, calm: true, always: true, when: (m) => (greats(m.g) < mayKeep(m.g) ? m.g.time - company.greatFell > GREAT.away : m.foe >= 0 && m.spare > m.cost && m.d < GREAT.reach && (m.wide >= 3 || m.boss || m.most > 100)) },
-    { at: Bar.Q, way: 1, when: (m) => litter.until === 0 && m.spare > m.cost && company.all > 0 && m.d < 5 && (m.wide >= 3 || m.boss || m.most > 100) },
-    { at: Bar.W, way: 1, when: (m) => m.spare > m.cost && m.d < 5 && (m.wide >= 3 || m.boss || m.most > 100) },
-    { at: Bar.E, way: 1, aim: 'crowd', when: (m) => m.spare > m.cost && m.d < 9 && (m.wide >= 3 || m.boss || m.most > 100) },
     { at: Bar.R, way: 1, always: true, when: (m) => m.flame >= (m.save ? 60 : 40) && m.d < 5 && (m.wide >= 5 || (m.boss && m.flame > 55)) },
+    { at: Bar.Second, calm: true, always: true, when: (m) => company.staying < mayKeep(m.g) },
+    { at: Bar.Second, way: 1, calm: true, always: true, when: (m) => (greats(m.g) < mayKeep(m.g) ? m.g.time - company.greatFell > GREAT.away : m.foe >= 0 && m.spare > m.cost && m.d < GREAT.reach && (m.wide >= 3 || m.boss || m.most > 100)) },
+    { at: Bar.W, always: true, when: (m) => company.all >= 2 && m.near >= 2 && m.hp < 0.6 },
+    { at: Bar.W, way: 1, when: (m) => m.spare > m.cost && m.d < 5 && (m.wide >= 3 || m.boss || m.most > 100) },
+    { at: Bar.Q, aim: 'crowd', when: (m) => m.spare > m.cost && m.d < LIFT.reach && (m.wide >= 3 || m.boss || m.most > 100) },
+    { at: Bar.Q, way: 1, when: (m) => litter.until === 0 && m.spare > m.cost && company.all > 0 && m.d < 5 && (m.wide >= 3 || m.boss || m.most > 100) },
+    { at: Bar.E, when: (m) => m.spare > m.cost && m.d < HORSE.length - 3 && (m.lined() >= 2 || m.wide >= 4 || m.boss || m.most > 100) },
+    { at: Bar.E, way: 1, aim: 'crowd', when: (m) => m.spare > m.cost && m.d < 9 && (m.wide >= 3 || m.boss || m.most > 100) },
   ],
 };
 /** Fills the bowl while it goes well, puts it down when it does not, and lays the table when it is full. */
@@ -154,15 +156,15 @@ const eater: Habits = {
   cls: 5, near: 2.8, wide: SECOND.radius, shot: CRUST.reach, parting: Bar.Second,
   uses: [
     { at: Bar.E, always: true, when: (m) => (sins.headUntil > 0 ? sins.blows >= 5 || (sins.blows > 0 && sins.headUntil - m.g.time < 0.7) : m.flame >= m.cost && ((m.hp < 0.6 && m.near >= 2) || m.near >= 5 || (m.danger && m.boss && m.d < 3))) },
+    { at: Bar.E, way: 1, always: true, when: (m) => m.flame >= m.cost && ((m.hp < 0.7 && m.near >= 2) || m.near >= 4 || (m.boss && m.danger && m.d < 3)) },
     { at: Bar.R, always: true, when: (m) => m.flame >= (m.save ? 55 : 40) && ((m.wide >= 5 && m.d < TABLE.length - 3 && (sins.count >= 5 || m.wide >= 9)) || (m.boss && m.d < 5 && sins.count >= 8)) },
+    { at: Bar.R, way: 1, always: true, when: (m) => m.flame >= (m.save ? 55 : 40) && ((m.wide >= 5 && m.d < 4) || (m.boss && m.d < 3.5)) },
     { at: Bar.W, always: true, when: (m) => m.flame >= m.cost && m.d < LOAF.reach && ((m.hp < 0.45 && sins.count >= 4) || (sins.count >= SINS.heavy && !m.save && (m.wide >= 3 || m.boss || m.most > 100))) },
+    { at: Bar.W, way: 1, always: true, when: (m) => m.flame >= m.cost && m.foe >= 0 && m.d < SWALLOWED.reach && sins.count >= 3 && !(m.save && m.hp > 0.5) && (m.wide >= 2 || m.boss || m.most > 100) },
     { at: Bar.Q, when: (m) => m.spare > m.cost && (m.wide >= 3 || (m.boss && m.d < 4)) && sins.count < SINS.most - 1 },
+    { at: Bar.Q, way: 1, when: (m) => m.spare > m.cost && ((m.near >= 3 && sins.count >= 4) || (m.boss && m.d < 3 && sins.count >= 6)) },
     { at: Bar.Second, when: (m) => m.spare > m.cost && m.d < CRUST.reach && m.foe >= 0 && owesFor(m.g, m.foe) < 1 && (m.d > 2.8 || m.near >= 2 || m.most > 100) },
     { at: Bar.Second, way: 1, when: (m) => m.spare > m.cost && m.d < CRUMBS.reach && m.foe >= 0 && owesFor(m.g, m.foe) < 1 && (m.d > 2.8 || m.wide >= 2 || m.most > 100) },
-    { at: Bar.Q, way: 1, when: (m) => m.spare > m.cost && ((m.near >= 3 && sins.count >= 4) || (m.boss && m.d < 3 && sins.count >= 6)) },
-    { at: Bar.W, way: 1, always: true, when: (m) => m.flame >= m.cost && m.foe >= 0 && m.d < SWALLOWED.reach && sins.count >= 3 && !(m.save && m.hp > 0.5) && (m.wide >= 2 || m.boss || m.most > 100) },
-    { at: Bar.E, way: 1, always: true, when: (m) => m.flame >= m.cost && ((m.hp < 0.7 && m.near >= 2) || m.near >= 4 || (m.boss && m.danger && m.d < 3)) },
-    { at: Bar.R, way: 1, always: true, when: (m) => m.flame >= (m.save ? 55 : 40) && ((m.wide >= 5 && m.d < 4) || (m.boss && m.d < 3.5)) },
   ],
 };
 

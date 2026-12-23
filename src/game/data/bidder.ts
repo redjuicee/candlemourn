@@ -114,7 +114,9 @@ export const CARRIED = {
   /** Up there only this share of a blow gets to him. Four carry. */
   less: 0.6, bearers: 4,
   /** What the feet of the others do underneath: every so often, to whoever is this near, and more for each of them. */
-  every: 0.4, radius: 1.85, damage: 5, each: 1.3, push: 4,
+  every: 0.4, radius: 2.2, damage: 6, each: 1.9, push: 3,
+  /** A press as soon after the first as this was meant for the first. */
+  sure: 0.7,
   /** Set down again, they heave after all, with this share of the first way's. */
   down: 0.75,
 } as const;
@@ -127,6 +129,8 @@ export const ROW = {
   least: 5, poor: 0.5,
   /** The depth of what is pushed along in front, and what it feels every so often: this, and more for each in the row. */
   deep: 0.95, every: 0.45, damage: 4.2, each: 0.55, push: 1.5,
+  /** Who can't be pushed gets all of it: this many times. */
+  stands: 2.2,
 } as const;
 
 /** Black Horse: he is on it. */

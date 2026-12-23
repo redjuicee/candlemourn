@@ -65,9 +65,9 @@ The other ways (`kits/teller2.ts`, numbers beside the first ones in `data/teller
 
 - **Round Yourself** (right, 14). Smoke drawn round herself, 4 s: the dead go on to where they last saw her and raise no hand (`player/unseen.ts`, read by `enemies/mind.ts`). The first of her bees to arrive hits 70% harder, tells on her, and carries the smoke along: everybody within 2.4 m of him smells of it.
 - **On Your Shoulders** (Q). The hive on her back, 9 s: two bees every 0.55 s to the nearest within 6 m, and whoever comes within 2 m has them in his face, slower and pushed off.
-- **All Over** (W). Honey on herself, 6 s: 45% of every blow stays in it; whoever strikes her by hand sticks for 1.6 s and is stung. Her ring, the Sticky Hood and Comb and All work on it.
+- **All Over** (W). Honey on herself, 6 s: half of every blow stays in it; whoever strikes her by hand sticks for 2 s and is stung. Her ring, the Sticky Hood and Comb and All work on it.
 - **A Bow Between Two** (E). Tied to him and the nearest, 6 s: 55% of every blow one of them takes from her side the other takes too, once; it is 3.6 m long and pulls. When one is finished the free end goes to the next, up to six times. With nobody to tie him to he feels 30% of it again.
-- **Lady at Your Side** (R). The Queen flies with her for 10 s and stings whoever the pointer means every 0.4 s, then up to five more from one to the next; the last time four times as hard. The hives send there.
+- **Lady at Your Side** (R). The Queen flies with her for 8.5 s and stings whoever the pointer means three times a second, then up to six more from one to the next, and draws them to him; the last time four times as hard. The hives send there.
 
 ## The Bidder
 

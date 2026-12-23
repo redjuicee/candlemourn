@@ -99,7 +99,7 @@ export const CRUMBS = {
 /** Second Helping, poured out: everything the bowl holds goes over whoever stands round. */
 export const POURED = {
   cost: 18, cooldown: 8, contact: 0.24, total: 0.7,
-  radius: 4.6, wider: 0.12, damage: 12, each: 4.1, push: 11, speed: 16, stun: 0.35,
+  radius: 4.6, wider: 0.12, damage: 12, each: 3.4, push: 11, speed: 16, stun: 0.35,
 } as const;
 
 /** Let It Lie, in one of them: he carries it in among the others, and then he goes off. */

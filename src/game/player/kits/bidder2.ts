@@ -80,6 +80,7 @@ export function askGreat(g: Game) {
 
 /** Up, or down again when he is up already. False when there is nobody to do it. */
 export function upYouGet(g: Game): boolean {
+  if (litter.until > g.time && P.free <= 0 && g.time - litter.from < CARRIED.sure) return true;
   if (litter.until > g.time) { if (P.free > 0) litter.until += CARRIED.life * P.free; else setDown(g); return true; }
   if (company.all === 0) return false;
   spend(g, g.ps.cost[SkillId.Lift]!);
@@ -131,7 +132,7 @@ function stepRow(g: Game, dt: number) {
   for (let i = 0; i < n; i++) {
     const t = hits[i]!, on = (Transform.x[t]! - row.x) * dx + (Transform.z[t]! - row.z) * dz;
     if (!g.nav.sight(row.x, row.z, Transform.x[t]!, Transform.z[t]!)) continue;
-    if (hurts && strike(g, g.player, t, amount, 0, dx, dz, ROW.push) > 0) any++;
+    if (hurts && strike(g, g.player, t, amount * (isBoss(Model.id[t]!) || Motion.mass[t]! >= 5 ? ROW.stands : 1), 0, dx, dz, ROW.push) > 0) any++;
     if (isBoss(Model.id[t]!) || Motion.mass[t]! >= 5 || !row.moves) continue;
     // Nobody gets through: whoever is in front goes along, and whoever is in the middle of it gets out in front.
     const want = ROW.speed + clamp(ROW.deep - on, 0, 1.4) * 5, has = Motion.kx[t]! * dx + Motion.kz[t]! * dz;
