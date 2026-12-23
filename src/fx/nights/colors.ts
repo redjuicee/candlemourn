@@ -34,4 +34,5 @@ export const ASKED_LIGHTS: readonly Rgb[] = [
   [2.4, 1.3, 0.35], [0.4, 2.1, 1.6], [2.2, 2.2, 2.0], // a supper kept warm, a wet net, the back lamp
   [2.5, 0.7, 0.6], [1.6, 1.2, 2.3], [1.3, 2.3, 0.5], // a Sunday dress, dusk on the far field, cut grass
   [2.5, 2.1, 0.9], [2.1, 0.7, 2.2], [0.7, 1.8, 2.4], // the sun out, a party hat, a desk lamp's green glass
+  [2.3, 0.9, 1.1], [2.5, 1.7, 0.4], [2.4, 0.8, 0.3], // a red scarf in the snow, a match, a coal
 ];

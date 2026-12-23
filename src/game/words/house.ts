@@ -63,7 +63,7 @@ export const REMARKS: Readonly<Record<WrittenId, Readonly<Partial<Record<NpcKey,
   thaw: {
     ida: ["There's one lane over there where it's snowed since I don't know when.", "Knock, if you go. They'll be in. It's not weather for being out."],
     bess: ['You will want wool under that, where you are going. I know the lane.'],
-    tobit: ["This came here by mistake. It's for a Miss Thew. It isn't signed."],
+    tobit: ["This came here by mistake. It's for a Miss Thew. It isn't signed.", "Would you take it up? Last house. He'd have had it there by Thursday."],
     maud: ['No, that light is not one of ours. It was lent, off one of ours.'],
   },
   snow: {

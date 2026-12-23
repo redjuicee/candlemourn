@@ -51,11 +51,13 @@ export const moonOf = (day: number) => Math.floor((((day * 1000 + 500 - FIRST) %
 
 export interface Leaf { date: string; day: number; seed: number; area: number; notice: Notice; heavy: number; kind: number; moon: number; saint: string; advice: string }
 const shake = (n: number) => { let h = Math.imul(n ^ 0x5bd1e995, 0x9e3779b1); h = Math.imul(h ^ (h >>> 15), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return (h ^ (h >>> 16)) >>> 0; };
+/** A date that has been read once stays what it was: the Round is only in the almanack from this one on, the first that nobody had seen when it opened. */
+const ROUND_FROM = partsOf('2026-12-25')!.day;
 /** One place where it says what a date is. `date` has to be one (isDate). */
 export function leafOn(date: string, candles: readonly number[]): Leaf {
   const { day } = partsOf(date)!, seed = 1 + shake(day) % 999_999, rng = new Rng(seed ^ 0x1eaf);
   // Drawn whether or not she may go there, so that everything after it is the same for everybody.
-  const meant = BUILT[rng.int(0, BUILT.length)]!, at = rng.int(0, PAIRS.length), more = rng.int(LEAF_HEAVY.least, LEAF_HEAVY.most + 1), kind = LEAF_KINDS[rng.int(0, LEAF_KINDS.length)]!;
+  const meant = BUILT[rng.int(0, day < ROUND_FROM ? AreaId.Snow : BUILT.length)]!, at = rng.int(0, PAIRS.length), more = rng.int(LEAF_HEAVY.least, LEAF_HEAVY.most + 1), kind = LEAF_KINDS[rng.int(0, LEAF_KINDS.length)]!;
   let i = at;
   while (!PAIRS[i]!.every((c) => happensIn(c, meant))) i = (i + 1) % PAIRS.length;
   const [a, b] = PAIRS[i]!, first = CONDITION_IDS.indexOf(a), second = CONDITION_IDS.indexOf(b), weight = CONDITION_WEIGHT[first]! + CONDITION_WEIGHT[second]!, area = areaOpen(candles, meant) ? meant : AreaId.Abbey;

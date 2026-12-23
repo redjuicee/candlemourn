@@ -11,7 +11,7 @@
 import fs from 'node:fs';
 import { hands, KEY } from './hands.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; };
-const cls = opt('cls', 'mourner'), CLS = ['mourner', 'ringer', 'sexton', 'teller', 'bidder', 'eater'].indexOf(cls), area = ['abbey', 'weir', 'field', 'school'].indexOf(opt('area', 'weir')), sitting = a.includes('--sitting');
+const cls = opt('cls', 'mourner'), CLS = ['mourner', 'ringer', 'sexton', 'teller', 'bidder', 'eater'].indexOf(cls), area = ['abbey', 'weir', 'field', 'school', 'snow'].indexOf(opt('area', 'weir')), sitting = a.includes('--sitting');
 const me = await hands({ W: +opt('w', 960), H: +opt('h', 540), dist: opt('dist', 'dist'), shots: opt('shots', `bench/out/${sitting ? 'sitting' : opt('area', 'weir')}`), draw: a.includes('--draw'), from: opt('from') });
 const { W, H, page, look, wait, shot, until, need, point, click, walk, clear, press, leave, loaded, goIn, same, part, finishKeeper, name, throughLedger, reloads, url } = me;
 page.strong = true;
@@ -57,7 +57,7 @@ const oneNight = async () => {
   await part('the title, and in on the last page', async () => {
     // Taken up later than the board: by the fire of a night in that place.
     if (opt('from')) { await lay(save({ night: 3, nightsDone: 2, candles: area === 2 ? [2, 1, 0] : [2, 0, 0], run: { area, level: 1, xp: 0, gifts: [], stubs: 3 } })); await page.goto(url('_=1'), { timeout: 60000 }); await enter(); await until('the night', (s) => s.state === 'playing', 20); r = await run(); return; }
-    await lay(save(area === 2 ? { night: 2, nightsDone: 2, candles: [1, 1, 0], run: { area: 1, level: 9, xp: 0, gifts: ['bread'], stubs: 3 } } : area === 1 ? {} : { night: 3, nightsDone: 3, candles: [2, 1, 1], run: { area: 2, level: 9, xp: 0, gifts: [], stubs: 3 } }));
+    await lay(save(area === 2 ? { night: 2, nightsDone: 2, candles: [1, 1, 0], run: { area: 1, level: 9, xp: 0, gifts: ['bread'], stubs: 3 } } : area === 1 ? {} : area === 4 ? { night: 4, nightsDone: 4, candles: [2, 1, 1, 1], run: { area: 3, level: 9, xp: 0, gifts: ['bread'], stubs: 3 } } : { night: 3, nightsDone: 3, candles: [2, 1, 1], run: { area: 2, level: 9, xp: 0, gifts: [], stubs: 3 } }));
     await page.goto(url('_=1'), { timeout: 60000 }); await enter(); await until('the last page', (s) => s.state === 'ended', 20); await button('.ending .onward button'); await wait(500); await shot('01-lastpage'); r = await run(); need(r.area === (area + 2) % 3, `the last page is of area ${r.area}`);
   });
   await part('the board', async () => {

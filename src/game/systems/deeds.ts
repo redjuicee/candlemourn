@@ -147,7 +147,6 @@ export const deedSystem: System = {
     }
     if (bellBy >= 0 && g.time > bellAt) { bellBy = -1; if (!ps.dead) count(g, C.bellStopped); }
     if (g.tick % 60 === 0 || run.over) look(g);
-    if (hurry === 0 && (g.tick & 1) === 1) return;
     reread(g);
     for (let k = hurry > 0 ? 32 : 1; k > 0; k--) {
       at = (at + 1) % DEEDS.length; if (hurry > 0) hurry--;

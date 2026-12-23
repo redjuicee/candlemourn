@@ -109,15 +109,15 @@ export const NpcId = { Nobody: 0, Ida: 1, Bess: 2, Tobit: 3, Maud: 4 } as const;
 export type NpcId = (typeof NpcId)[keyof typeof NpcId];
 export const UiSound = { Hover: 0, Click: 1, Open: 2, Close: 3, Equip: 4, Error: 5, Title: 6, Coins: 7, Strengthen: 8, Change: 9, Stash: 10, /** A point of the trade given, all of them back, a leaf of the register. */ Spend: 11, Unspend: 12, Leaf: 13 } as const;
 
-/** Where a night is spent: the abbey, the Weir, the Long Field (docs/PLACES.md), the Ferry School (docs/PLACES-4.md), the Round (docs/PLACES-5.md: not open yet). */
+/** Where a night is spent: the abbey, the Weir, the Long Field (docs/PLACES.md), the Ferry School (docs/PLACES-4.md), the Round (docs/PLACES-5.md). */
 export const AreaId = { Abbey: 0, Weir: 1, Field: 2, School: 3, Snow: 4 } as const;
 export type AreaId = (typeof AreaId)[keyof typeof AreaId];
-export const AREA_COUNT = 4;
+export const AREA_COUNT = 5;
 /** Whether the Round is open: raising AREA_COUNT is enough for its deeds, its likenesses and its lane on the maps. */
 export const ROUND_OPEN: boolean = (AREA_COUNT as number) > AreaId.Snow;
-export const AREA_KEYS = ['abbey', 'weir', 'field', 'school'] as const;
+export const AREA_KEYS = ['abbey', 'weir', 'field', 'school', 'snow'] as const;
 /** All of them that there are ids for, also one that is still being built: for ?area=, the bots and its files. */
-export const PLACE_KEYS = [...AREA_KEYS, 'snow'] as const;
+export const PLACE_KEYS = AREA_KEYS;
 /** Who is met in one place only, by AreaId. Whoever is on none of these lists (heroes, company, the Late House, the dogs) may turn up anywhere. */
 const ONLY_IN: readonly (readonly ModelId[])[] = [
   [ModelId.TallowedA, ModelId.TallowedB, ModelId.Chandler, ModelId.Tollman, ModelId.Osmer],
@@ -140,8 +140,8 @@ const ONLY_WITH: readonly (readonly ModelId[])[] = [
 ];
 /** The ModelIds a night in `area` needs whoever goes in, and those `cls` adds. */
 export const modelsOfPlace = (area: number, dog = false): ModelId[] => modelsFor(area, dog).filter((id) => !ONLY_WITH.some((who) => who.includes(id)));
-/** Who may come to the Wake (jobs/wake.ts): everybody's dead, none of those who keep a light, and nobody from a place that is not open yet: there may be no file of them. */
-export const modelsOfAll = (dog = false): ModelId[] => MODEL_FILES.map((_, id) => id as ModelId).filter((id) => (id !== ModelId.FerryDog || dog) && !ONLY_IN.some((who, a) => a >= AREA_COUNT && who.includes(id)) && id !== ModelId.Osmer && id !== ModelId.Hester && id !== ModelId.Harvey && id !== ModelId.Allbright && !ONLY_WITH.some((who) => who.includes(id)));
+/** Who may come to the Wake (jobs/wake.ts): the dead of the first four places and none of those who keep a light. Nobody comes from the Round: they are seeing each other home, and it is five bodies less to fetch. */
+export const modelsOfAll = (dog = false): ModelId[] => MODEL_FILES.map((_, id) => id as ModelId).filter((id) => (id !== ModelId.FerryDog || dog) && !ONLY_IN[AreaId.Snow]!.includes(id) && id !== ModelId.Osmer && id !== ModelId.Hester && id !== ModelId.Harvey && id !== ModelId.Allbright && !ONLY_WITH.some((who) => who.includes(id)));
 /** Whose body each of the six has, by ClassId. */
 export const BODY_OF: readonly ModelId[] = [ModelId.Mourner, ModelId.Ringer, ModelId.Sexton, ModelId.Teller, ModelId.Bidder, ModelId.Eater];
 export const modelsWith = (cls: number): readonly ModelId[] => ONLY_WITH[cls] ?? ONLY_WITH[0]!;

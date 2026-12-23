@@ -66,13 +66,16 @@ export function unwrap(g: Game): number {
   return n;
 }
 
-/** How the house stands on an evening. Pictures: a bit for each place, in the order of AreaId, and one more for everybody together. */
+/** How the house stands on an evening. Pictures: a bit for each of the first four places, in the order of AreaId, one for everybody together, and one for the Round. */
 export interface Room { readonly steps: readonly number[]; readonly plates: number; readonly pictures: number; readonly grown: number; /** A number of its own for each evening: where the cat is. */ readonly evening: number }
 const platesFor = (deeds: number) => Math.min(PLATES.most, PLATES.first + Math.floor(deeds / PLATES.every));
+/** Four places had a picture before there was a fifth: the one of everybody hangs once those four are done, and stays the fifth in the list. The Round's comes behind it. */
+const HUNG_FIRST = 4;
 export function picturesOf(candles: readonly number[]): number {
-  let bits = 0, all = candles.length > 0;
-  for (let a = 0; a < candles.length; a++) if (candles[a]! > 0) bits |= 1 << a; else all = false;
-  return all ? bits | (1 << candles.length) : bits;
+  let bits = 0, all = true;
+  for (let a = 0; a < HUNG_FIRST; a++) if (candles[a]! > 0) bits |= 1 << a; else all = false;
+  if (all) bits |= 1 << HUNG_FIRST;
+  return candles[HUNG_FIRST]! > 0 ? bits | (1 << (HUNG_FIRST + 1)) : bits;
 }
 /** How many hang there now. */
 export function hung(g: Game): number { if (stands(g, Mend.pictures) === 0) return 0; let n = 0; for (let b = picturesOf(g.home.candles); b > 0; b >>= 1) n += b & 1; return n; }
@@ -89,6 +92,6 @@ export function asMended(which: string): { candles?: number[]; register: { count
   MEND_IDS.forEach((id, i) => { const n = MEND_AT[i]!.prices.length; if (whole) counts[PAID[i]!] = n; else if (half && i % 2 === 0) counts[PAID[i]!] = 1; });
   if (!whole && !half) for (const w of which.split(',')) { const [id, n] = w.split('.'), i = MEND_IDS.indexOf(id as (typeof MEND_IDS)[number]); if (i >= 0) counts[PAID[i]!] = Math.min(MEND_AT[i]!.prices.length, Number(n) || 1); }
   if (whole) counts[PLANTED] = 0;
-  return { ...(whole ? { candles: [1, 1, 1, 1] } : half ? { candles: [1, 1, 0, 0] } : {}), register: { counts, deeds: DEEDS_DONE.slice(0, whole ? 90 : half ? 30 : 0) } };
+  return { ...(whole ? { candles: [1, 1, 1, 1, 1] } : half ? { candles: [1, 1, 0, 0, 0] } : {}), register: { counts, deeds: DEEDS_DONE.slice(0, whole ? 90 : half ? 30 : 0) } };
 }
 const DEEDS_DONE: readonly string[] = Array.from({ length: 90 }, (_, i) => `seen.${i}`);

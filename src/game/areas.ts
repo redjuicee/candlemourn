@@ -4,7 +4,7 @@ import { JOB_AFTER, JOB_AFTER_ANY } from './data/jobs.ts';
 import { AREA_COUNT, AreaId } from './ids.ts';
 
 /** Places that are built. The board and the stair speak of no other. */
-export const BUILT: readonly AreaId[] = [AreaId.Abbey, AreaId.Weir, AreaId.Field, AreaId.School];
+export const BUILT: readonly AreaId[] = [AreaId.Abbey, AreaId.Weir, AreaId.Field, AreaId.School, AreaId.Snow];
 /** Whether one may go there: the abbey always, each other once the candle before it has been put out. */
 export const areaOpen = (candles: readonly number[], area: number) => BUILT.includes(area as AreaId) && (area === 0 || candles[area - 1]! > 0);
 /** Whether anybody asks her for a small job yet: once the light it hangs on is out. Round 2 and 3 follow the one before (counts by JOB_COUNTS). */

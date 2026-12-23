@@ -1,5 +1,5 @@
 /**
- * Asked After: one of the twelve somebody at home has asked for (data/asked.ts, words/asked.ts, askedafter.ts), in a hall far from the first stair.
+ * Asked After: one of the fifteen somebody at home has asked for (data/asked.ts, words/asked.ts, askedafter.ts), in a hall far from the first stair.
  * On a night when nobody is there this does nothing at all: no draw from g.rng, no body, no event.
  *
  * Everything that hurts goes through `strike`, so it is on the floor first. Ev.Asked, by `c`: AskedNews; v: who (place in ASKED).
@@ -16,7 +16,7 @@ import { Brain, Corpse, Fighter, Health, Model, Motion, Transform } from '../com
 import { spawnEnemy, wake } from '../enemies/index.ts';
 import { enter, her, Mind, S } from '../enemies/mind.ts';
 import { landed, strike } from '../enemies/strikes.ts';
-import type { Game, Item, System } from '../game.ts';
+import { STEP, type Game, type Item, type System } from '../game.ts';
 import { Clip, Rarity, roleOf, SkillId, TelegraphShape } from '../ids.ts';
 import { findItem, rollItem } from '../keepsakes.ts';
 import { count, earn, foundCherished } from '../register.ts';
@@ -32,7 +32,7 @@ export const ASKED_NAME = -20;
 /** Places she stood in a moment ago. */
 const MARKS = 4;
 /** Tonight's. `who` -1: nobody. `n`: how far it has got with what only it does. */
-export const tonightsOne = { who: -1, e: 0, x: 0, z: 0, there: false, met: false, over: false, n: 0, due: 0, step: 0, till: 0, held: 0, power: 1, mate1: 0, mate2: 0, touched: 0, markAt: 0, mark: 0, gift: null as Item | null };
+export const tonightsOne = { who: -1, e: 0, x: 0, z: 0, there: false, met: false, over: false, n: 0, due: 0, step: 0, till: 0, held: 0, power: 1, mate1: 0, mate2: 0, touched: 0, markAt: 0, mark: 0, ux: 0, uz: 0, gift: null as Item | null };
 const A = tonightsOne, clean = { ...A }, markX = new Float32Array(MARKS), markZ = new Float32Array(MARKS), spot = new Float32Array(2);
 let news: EventReader | null = null;
 
@@ -151,6 +151,51 @@ function doing(g: Game, e: number, quirk: number, x: number, z: number) {
     case Quirk.statues: {
       if (!may) return;
       const T = Q.statues; A.due = now + T.every; call(e, T.warn + 0.2); ring(g, e, her.x, her.z, T.radius, T.inner, T.warn, T.damage);
+      return;
+    }
+    case Quirk.arm: {
+      const W = Q.arm;
+      if (A.step > 0) {
+        // Somebody has stopped her: then she sees nobody home for now.
+        if (Brain.state[e] !== S.Call) { A.step = 0; return; }
+        if (A.step > 1) {
+          const v = W.stride / W.then * STEP; Transform.x[e] = x + A.ux * v; Transform.z[e] = z + A.uz * v; Transform.rot[e] = Math.atan2(A.ux, A.uz);
+        }
+        if (now < A.till) return;
+        if (A.step >= W.times) { A.step = 0; return; }
+        if (A.step++ === 1) play(e, Clip.walk, 1, 0.2, true, true);
+        A.till = now + W.then; ring(g, e, x + A.ux * W.stride, z + A.uz * W.stride, W.radius, W.inner, W.then, W.damage);
+        return;
+      }
+      if (!may) return;
+      // Some way or other that is free for all of it, from her side of the lane first.
+      const turn = Math.atan2(dx, dz), far = W.stride * (W.times - 1);
+      for (let i = 0; i < 9; i++) {
+        const a = turn + (i % 2 ? 1 : -1) * ((i + 1) >> 1) * 0.7; A.ux = Math.sin(a); A.uz = Math.cos(a);
+        if (!g.nav.lineClear(x, z, x + A.ux * far, z + A.uz * far, 0.6)) continue;
+        A.due = now + W.every; A.step = 1; A.till = now + W.warn; call(e, W.warn + W.then * (W.times - 1) + 0.2); ring(g, e, x, z, W.radius, W.inner, W.warn, W.damage);
+        return;
+      }
+      A.due = now + 1;
+      return;
+    }
+    case Quirk.lamps: {
+      if (!may) return;
+      const L = Q.lamps, turn = Math.atan2(dx, dz);
+      A.due = now + L.every; call(e, L.warn);
+      for (let i = 0; i < L.many; i++) { const a = turn + i * 2 * Math.PI / L.many; circle(g, e, her.x + Math.sin(a) * L.out, her.z + Math.cos(a) * L.out, L.radius, L.warn + (i % 2) * L.then, L.damage); }
+      circle(g, e, her.x, her.z, L.radius, L.warn + L.then, L.damage);
+      return;
+    }
+    case Quirk.coat: {
+      const C = Q.coat, st = Brain.state[e]!, open = A.step === 2 && now < A.till && st === S.Call;
+      Health.armor[e] = open ? C.bare : st === S.Stun || st === S.Stagger ? ENEMIES[Model.id[e]!]!.armor : C.armor;
+      if (A.step === 1 && now >= A.till) { A.step = 0; if (st === S.Call || idle(e)) { A.step = 2; A.till = now + C.open; enter(e, S.Call, C.open); play(e, Clip.stuck, 1, 0.2, true, true); } return; }
+      if (A.step === 2 && !open) A.step = 0;
+      if (!may || A.step > 0) return;
+      call(e, C.warn); A.step = 1; A.till = now + C.warn; A.due = now + C.warn + C.open + C.every;
+      circle(g, e, x, z, C.radius, C.warn, C.damage, C.push);
+      for (let i = 0, a = Math.atan2(dx, dz); i < C.coals; i++, a += 2 * Math.PI / C.coals) circle(g, e, x + Math.sin(a) * C.out, z + Math.cos(a) * C.out, C.coal, C.warn + C.later, C.hot);
       return;
     }
     case Quirk.drawer: {

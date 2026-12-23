@@ -116,13 +116,19 @@ export function candleOut(g: Game) {
     home.longest = Math.max(home.longest, run.depth + 1);
   }
   // The way to another place is open: somebody has written about it already.
-  for (let a = 1; a < AREA_COUNT; a++) if (isNew(home.candles, a) && !areaOpen(was, a) && home.board.length && !home.board.some((n) => n.area === a)) {
+  tellOfNew(g, was);
+  home.saveVersion++; home.saveAtOnce++;
+}
+/** Every place that is open and new to her is on the board. `was`: only what has opened since then. */
+function tellOfNew(g: Game, was: readonly number[] | null) {
+  const { home } = g;
+  for (let a = 1; a < AREA_COUNT; a++) if (isNew(home.candles, a) && !(was && areaOpen(was, a)) && home.board.length && !home.board.some((n) => n.area === a)) {
     let i = home.board.findIndex((n, k) => k !== home.picked && happensIn(CONDITION_IDS[n.condition]!, a));
     if (i < 0) i = home.picked === 0 ? 1 : 0;
     const n = home.board[i]!;
     home.board[i] = { ...n, area: a, condition: happensIn(CONDITION_IDS[n.condition]!, a) ? n.condition : CONDITION_IDS.indexOf('coffee') };
+    home.saveVersion++;
   }
-  home.saveVersion++; home.saveAtOnce++;
 }
 
 // ------------------------------------------------------------------------------------ the night
@@ -150,6 +156,8 @@ export const noticeSystem: System = {
     g.commands.weigh = (n) => { const { home, level } = g; if ((home.reading || level.state === 'ended') && Number.isInteger(n) && n >= 0 && n <= openWeights(home.register.counts, home.candles) && n !== home.heavy) { home.heavy = n; home.register.counts[SURE_IDS[g.ps.cls]!] = 0; home.saveVersion++; } };
     g.commands.readOffer = () => { g.home.register.counts[SURE_IDS[g.ps.cls]!] = 0; g.home.saveVersion++; };
     if (g.home.board.length === 0) { g.home.board = writeBoard(g); hangSlip(g); g.home.picked = -1; g.home.saveVersion++; }
+    // A board from before there was such a place: somebody has written about it meanwhile.
+    else tellOfNew(g, null);
   },
   step(g) {
     const { home, events: ev, run, ps } = g, r = news!;

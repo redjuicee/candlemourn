@@ -1,4 +1,4 @@
-/** Asked After: who is on the slip, who is there, what each of the twelve does that nobody else does, and what they leave. */
+/** Asked After: who is on the slip, who is there, what each of the fifteen does that nobody else does, and what they leave. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Ev } from '../../src/core/events.ts';
@@ -10,8 +10,6 @@ import { CAME_LATER } from '../../src/game/data/finds.ts';
 import { wake } from '../../src/game/enemies/index.ts';
 import { S } from '../../src/game/enemies/mind.ts';
 import { STEP } from '../../src/game/game.ts';
-import { ASKED_SNOW } from '../../src/game/data/asked.ts';
-import { ASKED_SNOW_TEXT } from '../../src/game/words/asked.ts';
 import { conditionIn, CONDITIONS } from '../../src/game/words/nights.ts';
 import { AREA_COUNT, CLASS_COUNT, NpcId, Rarity } from '../../src/game/ids.ts';
 import { treasuresOf } from '../../src/game/keepsakes.ts';
@@ -28,7 +26,7 @@ import { generate } from '../../src/world/gen.ts';
 import { createLocalNav } from '../../src/world/localnav.ts';
 import { night, savedNight } from './night.ts';
 
-const after = (n: number, open = 4): Save => { const s = savedNight(n); s.candles = [2, 1, 1, 1].map((v, a) => (a < open ? v : 0)); return s; };
+const after = (n: number, open = 5): Save => { const s = savedNight(n); s.candles = [2, 1, 1, 1, 1].map((v, a) => (a < open ? v : 0)); return s; };
 /** The night of one of them, with her beside them and nobody else about. */
 function meet(who: number, save = after(8), seed = 5) {
   save.run.area = placeOf(who); save.register.counts[OUT[0]!] = who + 1;
@@ -40,15 +38,15 @@ function meet(who: number, save = after(8), seed = 5) {
   return { ...r, r, e: () => (e = ONE.e ? g.world.deref(ONE.e) : -1), counts: g.home.register.counts, beside };
 }
 
-test('twelve of them, three to a place, each with something nobody else does; and the words fit', () => {
-  assert.equal(ASKED.length, AREA_COUNT * EACH); assert.equal(new Set(ASKED.map((a) => a.quirk)).size, 12); assert.equal(ASKED_TEXT.length, 12); assert.equal(new Set(ASKED_TEXT.map((t) => t.name)).size, 12);
-  for (const t of ASKED_TEXT) { assert.ok(t.line.length <= 62 && !t.line.endsWith('.'), t.line); assert.ok(t.slip.length <= 120, t.slip); assert.ok(t.does.length <= 70, t.does); assert.ok(t.after.length <= 140, t.after); }
+test('fifteen of them, three to a place, each with something nobody else does; and the words fit', () => {
+  assert.equal(ASKED.length, AREA_COUNT * EACH); assert.equal(new Set(ASKED.map((a) => a.quirk)).size, 15); assert.equal(ASKED_TEXT.length, 15); assert.equal(new Set(ASKED_TEXT.map((t) => t.name)).size, 15);
+  for (const t of ASKED_TEXT) { assert.match(t.line, /^who /); assert.ok(t.line.length <= 62 && !t.line.endsWith('.'), t.line); assert.ok(t.slip.length <= 120, t.slip); assert.ok(t.does.length <= 70, t.does); assert.ok(t.after.length <= 140, t.after); }
   assert.equal([...ASKED_TEXT.flatMap((t) => Object.values(t)), ...Object.values(ASKED_UI)].filter((s) => /[\u2013\u2014]/.test(s)).length, 0);
-  for (const k of NPC_KEYS) assert.equal(ASKED_TEXT.filter((t) => t.by === k).length, 3, k);
+  for (const k of NPC_KEYS) assert.ok(ASKED_TEXT.filter((t) => t.by === k).length >= 3, k);
 });
 
 test('what they leave is had nowhere else, by everybody, and does something', () => {
-  assert.equal(new Set(ASKED_GIFTS).size, 12);
+  assert.equal(new Set(ASKED_GIFTS).size, 15);
   for (const id of ASKED_GIFTS) {
     const b = CHERISHED.find((c) => c.id === id)!; assert.ok(b && !b.for, id); assert.ok(b.effect in TWO_IN_ONE || (CAME_LATER as readonly string[]).includes(b.effect), id);
     for (let c = 0; c < CLASS_COUNT; c++) assert.ok(!treasuresOf(c).includes(b), id);
@@ -108,15 +106,31 @@ test('the gate only gives from behind, three of her cover for each other, and th
   { const m = meet(11), { ps } = m.g; ps.godMode = false; let took = false; m.run(25, () => { Health.hp[m.p] = Health.max[m.p]!; if (ONE.held > 0) took = true; }); assert.ok(took, 'took one'); const had = ps.chrism, held = ONE.held; m.finish(m.e()); m.run(0.1); assert.equal(ps.chrism, had + held); }
 });
 
+test('up the lane: close beside her nothing happens, the lamps between come second, and the coat hangs open', () => {
+  // Eunice Hobb: at her side all the way nothing of hers lands; six metres off it does. She goes along while she does it.
+  for (const near of [true, false]) {
+    const m = meet(12), { g } = m, e = m.e(), read = g.events.reader(); let hurt = 0, steps = 0, x0 = 0, z0 = 0, far = 0; g.ps.godMode = false; ONE.due = g.time + 0.4;
+    m.run(QUIRKS.arm.warn + QUIRKS.arm.then * 2 + 1.2, () => {
+      Health.hp[m.p] = Health.max[m.p]!; for (const o of m.foes()) if (o !== e) m.finish(o);
+      if (ONE.step === 1 && steps === 0) { x0 = Transform.x[e]!; z0 = Transform.z[e]!; } steps = Math.max(steps, ONE.step); if (ONE.step > 1) far = Math.max(far, Math.hypot(Transform.x[e]! - x0, Transform.z[e]! - z0));
+      const off = near || ONE.step === 0 ? 1.3 : 5.5; Transform.x[m.p] = Transform.px[m.p] = Transform.x[e]! - ONE.ux * off; Transform.z[m.p] = Transform.pz[m.p] = Transform.z[e]! - ONE.uz * off;
+      while (read.next()) if (g.events.type[read.i] === Ev.Hit && g.events.a[read.i] === m.p && ONE.step > 0) hurt++;
+    });
+    assert.equal(steps, QUIRKS.arm.times, 'all of the way'); assert.ok(far > QUIRKS.arm.stride * 1.6, `${far}`); assert.ok(near ? hurt === 0 : hurt >= 2, `${near} ${hurt}`);
+  }
+  // Jonas Tapley: four at once, and as many again with the middle a moment later.
+  { const m = meet(13), { g } = m, e = m.e(), read = g.events.reader(), when: number[] = []; ONE.due = g.time; m.run(3, () => { while (read.next()) if (g.events.type[read.i] === Ev.Telegraph && g.events.a[read.i] === e && when.length < 9) when.push(g.tick); }); assert.equal(when.length, QUIRKS.lamps.many + 1); assert.equal(new Set(when).size, 1, 'all on the floor together'); }
+  // Goliath Binns: hardly to be hurt, but for three seconds after he has beaten it.
+  { const m = meet(14), { g } = m, e = m.e(); let open = 0, shut = 0; ONE.due = g.time; m.run(QUIRKS.coat.warn + QUIRKS.coat.open + 1.5, () => { if (Health.armor[e] === QUIRKS.coat.bare) open++; else if (Math.abs(Health.armor[e]! - QUIRKS.coat.armor) < 1e-6) shut++; }); assert.ok(open * STEP > QUIRKS.coat.open - 0.2 && open * STEP < QUIRKS.coat.open + 0.1, `${open * STEP}`); assert.ok(shut > 30); }
+});
+
 test('two things in one: both are worth something as soon as it is worn', () => {
   const r = night(after(4)), { g } = r;
   for (const id of ASKED_GIFTS) { const base = findItem(id)!; for (let s = 0; s < g.ps.equipped.length; s++) g.ps.equipped[s] = null; const effect = CHERISHED.find((c) => c.id === base.id)!.effect; g.ps.equipped[0] = { effect, affixes: [], rarity: Rarity.Cherished, count: -1, of: null, steps: 0 } as never; refreshStats(g); const two = TWO_IN_ONE[effect as keyof typeof TWO_IN_ONE]; assert.ok(two ? g.ps.found === two.finds.length && (two.bits.length === 0 || g.ps.effects !== 0) : g.ps.found === 1, id); }
 });
-test('three more wait up the lane, in a list of their own, with a word for each and nobody\'s name twice', () => {
-  assert.equal(ASKED_SNOW.length, EACH); assert.equal(ASKED_SNOW_TEXT.length, EACH); const ids = new Set(ASKED.map((a) => a.id)), names = new Set(ASKED_TEXT.map((t) => t.name));
-  for (const a of ASKED_SNOW) assert.ok(!ids.has(a.id) && !ASKED.includes(a)); for (const t of ASKED_SNOW_TEXT) { assert.ok(!names.has(t.name)); assert.match(t.line, /^who /); assert.ok(t.does.length <= 72 && t.slip.length <= 130 && t.after.length <= 140, t.name); assert.ok(!/[\u2013\u2014]/.test(Object.values(t).join())); }
-  // What a night is called up the lane: only the name of it, never what it does.
-  for (const id of ['fog', 'noMoon', 'warm'] as const) { assert.notEqual(conditionIn(id, 4).name, CONDITIONS[id].name); assert.equal(conditionIn(id, 4).line, CONDITIONS[id].line); assert.equal(conditionIn(id, 3), CONDITIONS[id]); }
+test('what a night is called up the lane', () => {
+  // What a night is called up the lane: only the name of it, never what it does (geese go for dogs there).
+  for (const id of ['fog', 'noMoon', 'warm', 'dogs'] as const) { assert.notEqual(conditionIn(id, 4).name, CONDITIONS[id].name); if (id !== 'dogs') assert.equal(conditionIn(id, 4).line, CONDITIONS[id].line); assert.equal(conditionIn(id, 3), CONDITIONS[id]); }
 });
 
 test('nights go on: the slip is used up when she goes out', () => { const r = night(after(6)); r.run(0.05); const who = onSlip(r.g); assert.ok(who >= 0); const s = nextNight(r.kept(), { area: placeOf(who), condition: 0, pay: 0, slot: -1, pennies: 1 }); assert.equal(s.register.counts[OUT[0]!], who + 1); assert.ok(!(SLIP[0]! in s.register.counts)); });

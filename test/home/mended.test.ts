@@ -90,7 +90,7 @@ test('what each gives, and nothing while it is only paid for', () => {
   g = one('garden'); assert.equal(g.ps.chrismMax, was.chrism + 1); const heals = Array.from(g.ps.stats); assert.deepEqual(heals, was.stats); g = one('garden.2'); assert.equal(g.ps.stats.reduce((a, b) => a + b, 0) - was.stats.reduce((a, b) => a + b, 0), GIVES.garden.heals);
   g = one('rug'); assert.equal(g.ps.stats.reduce((a, b) => a + b, 0) - was.stats.reduce((a, b) => a + b, 0), GIVES.rug.speed);
   g = one('pot'); assert.ok(Math.abs(strengthenPrice(it) / was.coat - 0.95) < 0.01); g = one('pot.2'); assert.ok(Math.abs(strengthenPrice(it) / was.coat - 0.9) < 0.01);
-  g = at('pictures', { candles: [3, 1, 0, 0] }); assert.equal(hung(g), 2); near(bossPower(g), was.keeper * 0.98); g = at('pictures', { candles: [1, 1, 1, 1] }); assert.equal(hung(g), 5);
+  g = at('pictures', { candles: [3, 1, 0, 0, 0] }); assert.equal(hung(g), 2); near(bossPower(g), was.keeper * 0.98); g = at('pictures', { candles: [1, 1, 1, 1, 0] }); assert.equal(hung(g), 5, 'everybody together hangs there as it did when there were four'); g = at('pictures', { candles: [1, 1, 1, 1, 2] }); assert.equal(hung(g), 6);
   // The cat.
   g = one('cat'); assert.deepEqual([Health.max[g.player], g.ps.flameMax, g.ps.chrismMax, herLight(g), bossPower(g), lessons(g), pennyShare(g), ...g.ps.stats], [hp, was.flame, was.chrism, was.light, was.keeper, was.learn, was.pay, ...was.stats]);
   // Still being made.

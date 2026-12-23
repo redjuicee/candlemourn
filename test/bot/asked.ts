@@ -1,5 +1,5 @@
 /**
- * The twelve who were asked after, each on a night of their own: how long the fight is, what it costs, whether she wins it.
+ * The fifteen who were asked after, each on a night of their own: how long the fight is, what it costs, whether she wins it.
  *   node test/bot/asked.ts [--who careless,average,good] [--class mourner,ringer] [--asked 0,1,2] [--night 8] [--seeds 2]
  * She begins beside their hall in the things of that night (kept ones, with coats of wax), and is not healed by any lamp on the way.
  */

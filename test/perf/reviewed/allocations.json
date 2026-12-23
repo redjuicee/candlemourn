@@ -76,6 +76,7 @@
   {"file": "src/game/systems/notices.ts", "fn": "settleUp", "why": "a notice is paid when the candle is out: once a night"},
   {"file": "src/game/systems/notices.ts", "fn": "hand", "why": "a notice is paid when the candle is out: once a night"},
   {"file": "src/game/systems/notices.ts", "fn": "candleOut", "why": "the candle is out: once a night"},
+  {"file": "src/game/systems/notices.ts", "fn": "tellOfNew", "why": "a place has opened: when a candle is out, or as a night begins"},
   {"file": "src/engine/overlay.ts", "fn": "frame", "why": "the debug overlay, off unless F3 or ?debug, and then five times a second"},
   {"file": "src/engine/pipeline.ts", "fn": "resize", "why": "only when the window changes size"},
   {"file": "src/ui/scenes.ts", "fn": "write", "why": "the last page of the book, written once at the end of a run"},

@@ -6,19 +6,19 @@
 import { candlesOut } from './coats.ts';
 import { BY_CLASS } from './data/deeds.ts';
 import type { Game } from './game.ts';
-import { AREA_COUNT, CLASS_COUNT } from './ids.ts';
+import { CLASS_COUNT } from './ids.ts';
 import { count, NAMED_IDS } from './register.ts';
 import { FINISHED_READ_BACK, keeperOf } from './text.ts';
 
 export const SUPPER_AT = {
-  /** All four lights out, and this many of the six have each put out as many as there are places; or simply so many nights. */
-  classes: 3, each: AREA_COUNT, nights: 30,
+  /** The three candles and the lamp at the landing are out, and this many of the six have each put out as many as those are; or simply so many nights. What came later (the lamp in the last window) is not asked for: that one was only lent. */
+  classes: 3, lights: 4, each: 4, nights: 30,
 } as const;
 
 export function supperEarned(g: Game): boolean {
   const { candles, register } = g.home; let many = 0;
   if (candlesOut(g) >= SUPPER_AT.nights) return true;
-  for (let a = 0; a < AREA_COUNT; a++) if (!((candles[a] ?? 0) > 0)) return false;
+  for (let a = 0; a < SUPPER_AT.lights; a++) if (!((candles[a] ?? 0) > 0)) return false;
   for (let c = 0; c < CLASS_COUNT; c++) if ((register.counts[BY_CLASS[c]!.candles] ?? 0) >= SUPPER_AT.each) many++;
   return many >= SUPPER_AT.classes;
 }
@@ -32,6 +32,6 @@ export function everyName(g: Game): { readonly line: string; readonly keeper: bo
   const { counts } = g.home.register, out: { line: string; keeper: boolean }[] = [];
   const tonight = new Set(g.level.finished);
   NAMED_IDS.forEach((id, i) => { const l = FINISHED_READ_BACK[i]; if (l && ((counts[id] ?? 0) > 0 || tonight.has(i))) out.push({ line: l, keeper: false }); });
-  for (const a of [1, 2, 3, 0]) if ((g.home.candles[a] ?? 0) > 0) for (const line of keeperOf(a).last) out.push({ line, keeper: true });
+  for (const a of [1, 2, 3, 4, 0]) if ((g.home.candles[a] ?? 0) > 0) for (const line of keeperOf(a).last) out.push({ line, keeper: true });
   return out;
 }

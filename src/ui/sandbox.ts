@@ -82,7 +82,7 @@ if (q.has('finds')) { const of = BELONGINGS.filter((b) => b.of === (q.get('of') 
 for (let s = 0; s < 8; s++) if (s !== n('bare', 5)) ps.equipped[s] = steps(inSlot(s, s === 4 || s === 2 ? 2 : 1), s === 2 ? 3 : s === 0 ? 1 : 0);
 if (q.has('finds')) for (const b of BELONGINGS.filter((x) => x.of === (q.get('of') ?? 'voss') && (!x.for || x.for === CLASS_KEYS[cls])).slice(0, 2)) { const it = rollItem(rng, b, 1, 6); ps.equipped[it.slot] = it; }
 const { home } = g;
-ps.pennies = n('pennies', state === 'trade-poor' ? 23 : 486); home.night = n('night', 1); home.told = state.startsWith('talk') ? n('told', home.night - 1) : home.night; if (q.has('asked')) { const { counts } = home.register, found = n('asked', 0); home.candles = [2, 1, 1, 1]; for (let i = 0; i < found; i++) counts[FOUND_IDS[i]!] = 1 + (i % 3); counts[HOW_MANY] = found; counts[SLIP[g.ps.cls]!] = found + 1; } if (q.has('letters')) home.register.counts['letters'] = n('letters', 0);
+ps.pennies = n('pennies', state === 'trade-poor' ? 23 : 486); home.night = n('night', 1); home.told = state.startsWith('talk') ? n('told', home.night - 1) : home.night; if (q.has('asked')) { const { counts } = home.register, found = n('asked', 0); home.candles = [2, 1, 1, 1, 1]; for (let i = 0; i < found; i++) counts[FOUND_IDS[i]!] = 1 + (i % 3); counts[HOW_MANY] = found; counts[SLIP[g.ps.cls]!] = found + 1; } if (q.has('letters')) home.register.counts['letters'] = n('letters', 0);
 if (state !== 'cupboard-empty') for (let i = 0; i < n('stash', 19); i++) ps.stash.push(steps(item(i % 5 === 0 ? 2 : 1), i % 4));
 for (let i = 0; i < 4; i++) home.shelf[i + 1] = i === 1 ? [0, 1, 4, 5, 6].map((s) => inSlot(s, s === 6 ? 0 : 1)) : i === 2 ? [3, 7, 2].map((s) => inSlot(s, 1)) : [];
 if (state !== 'trade-poor') for (let i = 0; i < 3; i++) { const it = item(i ? 1 : 0); home.soldBack.push(it); home.soldFor.push(sellPrice(it)); }
@@ -254,7 +254,7 @@ function act(t: number) {
     if (state === 'death') { ps.dead = true; Health.hp[g.player] = 0; }
     if (state.startsWith('naming')) { lv.state = 'naming'; }
     if (['ending', 'ledger', 'bill', 'board', 'three'].includes(state)) lv.state = 'ended';
-    if (state === 'three') { home.candles = [1, 1, 1]; home.register.counts['three'] = 3; if (q.has('lamp')) { home.candles = [1, 1, 1, 1]; home.register.counts['lampDown'] = 4; run.area = 3; } }
+    if (state === 'three') { home.candles = [1, 1, 1]; home.register.counts['three'] = 3; if (q.has('lamp')) { home.candles = [1, 1, 1, 1]; home.register.counts['lampDown'] = 4; run.area = 3; } if (q.has('window')) { home.candles = [1, 1, 1, 1, 1]; home.register.counts['windowDown'] = 5; run.area = 4; } }
     if (state === 'denied') events.emit(Ev.Denied, g.player, -1, SkillId.Dawnfall);
     if (state === 'memory') { uiParts.notices.clear(); events.emit(Ev.BrazierLit, -1, -1, 0); }
     if (state === 'learned') { uiParts.notices.clear(); ps.unlocked[SkillId.Dawnfall] = 1; events.emit(Ev.LevelUp, g.player); }

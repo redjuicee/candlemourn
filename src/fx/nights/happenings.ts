@@ -27,7 +27,7 @@ const CHALK: Rgb = [0.8, 0.8, 0.74];
 const PAPER: Rgb = [0.78, 0.72, 0.58], WOOD: Rgb = [0.2, 0.125, 0.07], PEWTER: Rgb = [0.34, 0.35, 0.37], SACK: Rgb = [0.3, 0.24, 0.15], BLACK: Rgb = [0, 0, 0], EEL_SKIN: Rgb = [0.045, 0.06, 0.05], EEL_WATER: Rgb = [0.1, 0.16, 0.16];
 const ICING: Rgb = [0.82, 0.78, 0.7], CLOTH: Rgb = [0.5, 0.47, 0.42], STONE: Rgb = [0.2, 0.2, 0.19], DEEP: Rgb = [0.012, 0.018, 0.022], INK: Rgb = [0.03, 0.025, 0.02], ROSE: Rgb = [0.45, 0.1, 0.1];
 /** What lies two rooms on, by AreaId: boot leather, a cup, a collar, a mitten. */
-const LOST: readonly Rgb[] = [[0.16, 0.09, 0.05], [0.7, 0.68, 0.62], [0.32, 0.08, 0.06], [0.42, 0.045, 0.035]];
+const LOST: readonly Rgb[] = [[0.16, 0.09, 0.05], [0.7, 0.68, 0.62], [0.32, 0.08, 0.06], [0.42, 0.045, 0.035], [0.13, 0.12, 0.2]];
 const mote: Spec = { ...R.mote, color: [1.5, 1.8, 1.4], life: 2.1, size: 0.034, gravity: -0.3 };
 const done: Spec = { ...R.goldMote };
 /** Nothing is drawn further off than this. */
@@ -128,6 +128,8 @@ export class Happenings {
   private lost(area: number, x: number, y: number, z: number) {
     const { solids: s } = this.fx, c = LOST[area]!;
     if (area === 3) { s.show(S.Glob, c, 1, 0, x, y + 0.045, z, 0.075, 0.04, 0.105, 0, 1, 0, 0.6, 0.3); s.show(S.Glob, c, 1, 0, x + 0.075, y + 0.045, z + 0.01, 0.028, 0.03, 0.05, 0, 1, 0, 1.2, 0.5); s.show(S.Parcel, c, 0.7, 0, x - 0.06, y + 0.045, z - 0.1, 0.05, 0.034, 0.04, 0, 1, 0, 0.6, 0.6); return; }
+    // A hat, lying as it fell: the brim, the crown, and a ribbon round it.
+    if (area === 4) { s.show(S.Plate, c, 1, 0, x, y + 0.035, z, 0.2, 0.2, 0.022, 1, 0, 0, -Math.PI / 2, 0.2); s.show(S.Glob, c, 1, 0, x, y + 0.09, z, 0.105, 0.085, 0.115, 0, 1, 0, 0.6, 0.4); s.show(S.Glob, LOST[3]!, 1, 0, x, y + 0.062, z, 0.112, 0.028, 0.122, 0, 1, 0, 0.6, 0.4); return; }
     if (area === 1) { s.show(S.Plate, PEWTER, 1, 0, x, y + 0.03, z, 0.17, 0.17, 0.02, 1, 0, 0, -Math.PI / 2, 0.2); s.show(S.Candle, c, 1, 0, x, y + 0.11, z, 0.085, 0.075, 0.085, 0, 1, 0, 0, 0.5); }
     else if (area === 2) for (let k = 0; k < 8; k++) { const a = (k / 8) * TAU; s.show(S.Plank, k === 0 ? PEWTER : c, 1, 0, x + Math.sin(a) * 0.13, y + 0.05, z + Math.cos(a) * 0.13, 0.055, 0.03, 0.014, 0, 1, 0, a, 0.3); }
     else { s.show(S.Parcel, c, 1, 0, x, y + 0.08, z, 0.085, 0.07, 0.19, 0, 1, 0, 0.6, 0.2); s.show(S.Parcel, c, 1, 0, x - 0.06, y + 0.24, z - 0.09, 0.085, 0.17, 0.09, 0, 1, 0, 0.6, 0.6); }

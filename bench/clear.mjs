@@ -1,7 +1,7 @@
 // Can she be told at a glance? Pictures of the thick of it, one after another out of one browser: 76 of the dead, all skills, with the interface.
 //   npx vite build && node bench/clear.mjs /tmp/x [--on abbey,orchard] [--class bidder,teller] [--t 9,13] [--tier high] [--w 960 --h 540] [--q odd] [--dist dist]
 import fs from 'node:fs'; import { launch, open, serve } from './browser.mjs';
-const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, out = a[0], PLACES = ['abbey', 'weir', 'field', 'school'], tier = opt('tier', 'high');
+const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, out = a[0], PLACES = ['abbey', 'weir', 'field', 'school', 'snow'], tier = opt('tier', 'high');
 fs.mkdirSync(out, { recursive: true });
 const site = await serve(opt('dist', 'dist')), browser = await launch(a.includes('--webgl'));
 try {
