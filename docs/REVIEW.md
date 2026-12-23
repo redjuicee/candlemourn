@@ -2,7 +2,37 @@
 
 Findings first, worst first, then how to run the checks. Every finding was reproduced with a script unless it says "read".
 
-**Pass 1:** `main` at `3e6d625`, 2026-12-22. **Pass 2:** the merged build at `14e4927`. **Pass 3:** round two at `cd427dd`. **Pass 4:** round three at `f692d68`. **Pass 5:** the Late House at `6ae2b04`. **Pass 6:** round five at `a7cdd9c`. **Pass 7:** the save fixes and the five classes at `72f83fb`. **Pass 8:** more nights at `2ee98c0`. **Pass 9:** the Weir, the trade and the register at `f1d9eb8`. **Pass 10:** the Long Field, the places' effects and sound, save version 5 at `40304e5`. **Pass 11:** happenings, letters and what the house says at `a1be052`. **Pass 12:** the scale, the new boss moves, visitors and the parish at `a82e370`, 2026-12-23. **Pass 13:** the Ferry School at `8e8c535`, the same day. **Pass 14:** the sixth class, the almanack and the small jobs at `34eb28e`, the same day. Nothing here says anything about 60 fps: this review runs without a graphics card. The QA play tests measure that
+**Pass 1:** `main` at `3e6d625`, 2026-12-22. **Pass 2:** the merged build at `14e4927`. **Pass 3:** round two at `cd427dd`. **Pass 4:** round three at `f692d68`. **Pass 5:** the Late House at `6ae2b04`. **Pass 6:** round five at `a7cdd9c`. **Pass 7:** the save fixes and the five classes at `72f83fb`. **Pass 8:** more nights at `2ee98c0`. **Pass 9:** the Weir, the trade and the register at `f1d9eb8`. **Pass 10:** the Long Field, the places' effects and sound, save version 5 at `40304e5`. **Pass 11:** happenings, letters and what the house says at `a1be052`. **Pass 12:** the scale, the new boss moves, visitors and the parish at `a82e370`, 2026-12-23. **Pass 13:** the Ferry School at `8e8c535`, the same day. **Pass 14:** the sixth class, the almanack and the small jobs at `34eb28e`, the same day. **Pass 15:** second ways, the Late House, Farthing and the Wake at `e9cc425`, the same day. Nothing here says anything about 60 fps: this review runs without a graphics card. The QA play tests measure that
+
+## Pass 15: second ways, the Late House made better, Farthing, the lighter load and the Wake, main at `f52ca1e`, `c1a7b97` and `e9cc425`
+
+"Run" = reproduced. "Read" = from the code only. Compared with `a77aec1`. Patch for A2: `handover/review-stageC-testplayer.patch`, on top of `e9cc425`.
+
+**In short:** nothing serious. Nothing is lost by saves, purchases, second ways or the Wake, and a page that loads one class at first never misses anything.
+
+### A. To fix when there is time, worst first
+
+1. **Garbage stands at the limit, with nothing to spare** (run): 9 to 16.5 KB a frame of 16 in the abbey and the Long Field, and 17.0 once (the Ringer, the abbey, 10.8 the next time in the same room). Sixty awake, one in ten remembered, five pennyweights. The second ways and Farthing are not the reason: the same fights without them give 9 to 16.5 as well. It is spread thin, no single place gives more than 0.8 KB. The largest: the dishes on the table while she fights beside them (`frame` of the kindness cards, 0.75), `along` in `enemies/way.ts` (0.7), `press` (0.5), `here` of the ground's distances (0.5), `sign` of the remembered (0.45). Nothing to do today; whatever comes next has to bring its own savings.
+2. **The test player gets lost for good now and then, and calls it "no progress"** (run): 3 of 192 nights. `test/bot/player.ts` asks for its way in path slot 7, and `enemies/way.ts` uses 5, 6 and 7: one of the dead who can't reach her keeps writing over the answer. The game is right, she herself uses slot 0. Fix: slot 2, which nobody uses. With it the three nights finish.
+3. **One file that doesn't arrive keeps a whole save shut** (run): with anything bought for the Late House, `kit_mended.glb` is waited for before the title, and if it never comes the game says "Part of the game did not arrive" and does not open. The message is clear and nothing is lost. The night could begin without the furniture, as it does without the finest stone.
+4. **`bench/coats.mjs` said once "he has somebody else's things"** (run, once in twelve): changing from the Mourner to the Ringer at the coats, with a save of version 1. The other eleven were right, and so were all the changes of class in the random visits below. I could not make it happen again and don't know the reason. If it shows up in somebody else's run, please keep the line it prints.
+
+### B. Checked and holds
+
+- **Older saves** (run): 561 full saves of versions 1 to 8, written by the older versions' own code, read whole into 9; 401 were also played for nine seconds, kept, and sent round all six classes.
+- **Closing the page on nights** (run, at `085f014`): 6,056 visits over all four places with 3,152 changes of a skill's way, 62 purchases for the house and 1,349 orders to Farthing. Nothing lost, nothing paid twice. The 40 pennies under the pillow come once an evening, however often the page is opened again.
+- **The almanack and the small jobs** (run): 3,917 more visits, nothing lost.
+- **The Wake** (run): 2,284 visits, 420 of them to a Wake, closed at the start, while she fights, while she is asked to choose, after going out and after going home early. Closing it in the middle begins it anew and pays nothing; her night, things and pennies are as she left them. Going home early pays once. Sixteen minutes without an end: no broken numbers, at most 25 bodies with the dead finished as they come, no step over 2.5 ms.
+- **One class first** (run, in the browser): the other five eight seconds late, the sixth picked at once; the sixth failing twice; the sixth never coming (a clear message); the finest stone never coming (the night begins without it). Whoever goes in always has a body.
+- **The keeper's door** (`f9bacb9`, run): right. On 240 grounds nothing inside the shut door counts as outside, so it can't open in the middle of the fight.
+- **192 whole nights by the test player** (run): six classes with all five second ways and Farthing, four places, 16 notices, 0 to 5 pennyweights. All finished, three of them only with A2's fix.
+- **Drawing** (run): at most 148 draws and 1.08 M triangles, 59 MB on the card at a small size. The Wake: 139 draws, 1.02 M triangles, 7.8 to 8.8 KB of garbage.
+- **Hitches** (run, `bench/warm.mjs`, WebGL 2): nothing is compiled after loading, for the Sin-Eater and in the Wake.
+- `npm test`: 1,025 pass. `test/perf`: 151 pass.
+
+### Not checked
+
+The frame rate on a real card, the sounds, WebGPU (it doesn't start on this computer today, in the older jobs either, so everything here is WebGL 2), the Weir and the School with the new things for all six classes, and how the second ways feel to a person.
 
 ## Pass 14: the sixth class, the almanack, the small jobs and five steps on the scale, main at `34eb28e`
 
