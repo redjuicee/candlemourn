@@ -78,7 +78,10 @@ export class NightSounds {
         if (c === Kind.fullCircles) { m.playAt(back, x, z, 1, 1, before(m.ctx.currentTime, ev.w[i]!, BACK)); return true; }
         m.playAt(DOES[c] ?? some, x, z);
         return true;
-      case Ev.Find: { const k = LIKE_KIND[c] ?? -1; if (ev.v[i]! < 0) { if (ev.v[i]! <= -1 || c === Find.heldOut) m.playAt(does, x, z, 0.9); } else if (k >= 0) { m.playAt(DOES[k] ?? some, x, z); m.playAt(does, x, z, 0.8); } else if (Math.abs(m.ctx.currentTime - quietly) > 0.6) { quietly = m.ctx.currentTime; m.playAt(does, x, z, 0.4); } return true; }
+      case Ev.Find: { const k = LIKE_KIND[c] ?? -1; if (ev.v[i]! < 0) { if (ev.v[i]! <= -1 || c === Find.heldOut) m.playAt(does, x, z, 0.9); }
+        // It is in the hand again: heard every time, for the next throw waits on it.
+        else if ((c === Find.comesHome || c === Find.throwStaff) && ev.v[i]! > 0) m.playAt(does, x, z, 1, 1.3);
+        else if (k >= 0) { m.playAt(DOES[k] ?? some, x, z); m.playAt(does, x, z, 0.8); } else if (Math.abs(m.ctx.currentTime - quietly) > 0.6) { quietly = m.ctx.currentTime; m.playAt(does, x, z, 0.4); } return true; }
       case Ev.Way: if (g.events.c[i] === 0) { m.play(year, 1, 1.12, 0, 18000, m.ctx.currentTime + 0.2); m.duck(0.4, 2); } return true;
       case Ev.Year: m.play(year, 1, 1, 0, 18000, m.ctx.currentTime + 0.3); m.duck(0.35, 2.2); return true;
       case Ev.Fond: m.play(fonder, 1); m.duck(0.5, 1.6); return true;
