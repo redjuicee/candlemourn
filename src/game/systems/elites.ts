@@ -353,7 +353,7 @@ export const eliteSystem: System = {
         const k = ev.emit(Ev.Remembered, e, b, a, Transform.x[e], 0, Transform.z[e]);
         ev.v[k] = Model.scale[e]!;
       }
-      if (!awake || Brain.state[e] === S.Rise || Brain.state[e] === S.Alert) continue;
+      if (!awake || Brain.state[e] === S.Rise || Brain.state[e] === S.Alert || Brain.state[e] === S.Seated) continue;
       run(g, e, a, dt);
       if (b !== 0) run(g, e, b, dt);
     }

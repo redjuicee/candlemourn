@@ -9,7 +9,7 @@ import type { Sky } from './sky.ts';
 import type { CameraRig } from './camera.ts';
 
 /** What the picture is made of besides lights: the abbey is cold between its flames, the Late House is warm all through. */
-interface Look { fog: Color; density: number; haze: number; tint: Color; night: number; saturation: number; vignette: number; exposure: number; near: number; /** The moon: its colour, and how strong it comes in. */ moon: Color; /** How bright its light hangs in the air. */ shafts: number }
+interface Look { fog: Color; density: number; haze: number; tint: Color; night: number; saturation: number; vignette: number; exposure: number; near: number; /** The moon: its colour, and how strong it comes in. */ moon: Color; /** How bright its light hangs in the air. */ shafts: number; /** Air that is clear round her and shut from `from` metres on: how much thicker it is out there. */ wall?: number; from?: number }
 const ABBEY: Look = { fog: new Color(0.05, 0.085, 0.145), density: 0.02, haze: 0.22, tint: new Color(1, 1, 1), night: 1, saturation: 0.94, vignette: 0.32, exposure: 1, near: 1, moon: new Color(0.55, 0.72, 1).multiplyScalar(5.5), shafts: 1.5 };
 /** Out of doors under a moon: greener, and the mist lies low on the water. */
 const WEIR: Look = { fog: new Color(0.040, 0.092, 0.084), density: 0.020, haze: 0.24, tint: new Color(0.86, 1.02, 0.80), night: 1.08, saturation: 0.98, vignette: 0.34, exposure: 1.06, near: 1, moon: new Color(0.62, 0.92, 0.80).multiplyScalar(4.7), shafts: 0.7 };
@@ -18,17 +18,20 @@ const FIELD: Look = { fog: new Color(0.15, 0.092, 0.066), density: 0.012, haze: 
 /** The same evening, once Harvey has looked at the sun: it is redder, lower and longer. Then it has set, and what is left is the blue behind the hill. */
 const LATE: Look = { fog: new Color(0.17, 0.074, 0.050), density: 0.014, haze: 0.19, tint: new Color(1.02, 0.92, 1.26), night: 1.34, saturation: 1.05, vignette: 0.40, exposure: 1.06, near: 1, moon: new Color(1, 0.30, 0.085).multiplyScalar(7.0), shafts: 0.3 };
 const DUSK: Look = { fog: new Color(0.055, 0.066, 0.105), density: 0.016, haze: 0.14, tint: new Color(0.86, 0.98, 1.34), night: 1.25, saturation: 0.9, vignette: 0.40, exposure: 1.02, near: 1, moon: new Color(0.55, 0.36, 0.46).multiplyScalar(0.7), shafts: 0.05 };
+/** Four in the afternoon in November, on the river: white air with dark things in it. What is near is plain; what is far is a shape first. */
+const SCHOOL: Look = { fog: new Color(0.37, 0.41, 0.43), density: 0.010, haze: 0.30, tint: new Color(1.02, 1.12, 1.10), night: 1.9, saturation: 0.86, vignette: 0.22, exposure: 1.04, near: 1, moon: new Color(0.80, 0.93, 1).multiplyScalar(3.4), shafts: 0.35, wall: 9, from: 9 };
 /** Seconds the sun takes for either. */
 const SINKS = 3.2;
 /**
  * What a lamp does for its whole hall, and for the way to it, for as long as one stays there: the night comes a little nearer and warmer, the
  * air clears and the colours come back. It is only in the numbers of the picture and costs nothing. `night` and `moon` by colour, the rest are factors, `vignette` is taken off.
  */
-interface Lit { night: Color; moon: Color; fog: Color; density: number; saturation: number; vignette: number; exposure: number }
+interface Lit { night: Color; moon: Color; fog: Color; density: number; saturation: number; vignette: number; exposure: number; /** Of the shut air, what stays. */ wall?: number }
 const LIT: readonly Lit[] = [
   { night: new Color(1.86, 1.36, 0.98), moon: new Color(1.12, 1.06, 1), fog: new Color(1.7, 1.05, 0.66), density: 0.72, saturation: 1.12, vignette: 0.10, exposure: 1.08 },
   { night: new Color(1.62, 1.34, 1.16), moon: new Color(1.34, 1.30, 1.24), fog: new Color(1.6, 1.12, 0.92), density: 0.62, saturation: 1.12, vignette: 0.10, exposure: 1.08 },
   { night: new Color(1.34, 1.20, 0.98), moon: new Color(1.14, 1.16, 1.12), fog: new Color(1.1, 1.0, 0.8), density: 0.65, saturation: 1.12, vignette: 0.12, exposure: 1.05 },
+  { night: new Color(1.30, 1.16, 1.0), moon: new Color(1.16, 1.12, 1.02), fog: new Color(0.62, 0.62, 0.66), density: 0.5, saturation: 1.2, vignette: 0.06, exposure: 1.04, wall: 0.12 },
 ];
 const WHITE = new Color(1, 1, 1);
 /** What is added while the last of a hall goes. */
@@ -36,9 +39,9 @@ const UP = { exposure: 0.16, night: 0.3, vignette: 0.1 } as const;
 /** How quickly it comes, a second, and how quickly it is left behind. */
 const BRIGHTENS = 1.5, LEAVES = 1.1;
 /** What her lantern is worth where the sun still shines. */
-const LANTERN_BY_DAY = 0.55;
+const LANTERN_BY_DAY = 0.55, LANTERN_IN_FOG = 0.75;
 /** By AreaId. */
-const OUTSIDE: readonly Look[] = [ABBEY, WEIR, FIELD];
+const OUTSIDE: readonly Look[] = [ABBEY, WEIR, FIELD, SCHOOL];
 const HOUSE: Look = { fog: new Color(0.075, 0.05, 0.034), density: 0.013, haze: 0.2, tint: new Color(2.5, 1.12, 0.5), night: 0.72, saturation: 1.1, vignette: 0.36, exposure: 1.15, near: 0.92, moon: new Color(0.55, 0.72, 1).multiplyScalar(5.5), shafts: 1.5 };
 /** How the lantern burns at home: the hearth is the light there. */
 export const LANTERN_AT_HOME = 0.3;
@@ -89,7 +92,7 @@ export class Mood {
     const { lamps, place, lampsLit } = g.level; let has = lampsLit / 3 * 0.6;
     for (let i = 0; i < lamps.length; i++) if (g.dungeon.lamps[i]!.place === place) has = lamps[i]!.lit ? 1 : 0;
     this.lit = g.world !== this.world ? has : damp(this.lit, has, has > this.lit ? BRIGHTENS : LEAVES, dt);
-    this.lantern = g.home.inside ? LANTERN_AT_HOME : g.run.area === AreaId.Field ? lerp(LANTERN_BY_DAY, 1, Math.max(0, this.late - 1)) : 1;
+    this.lantern = g.home.inside ? LANTERN_AT_HOME : g.run.area === AreaId.Field ? lerp(LANTERN_BY_DAY, 1, Math.max(0, this.late - 1)) : g.run.area === AreaId.School ? LANTERN_IN_FOG : 1;
     if (g.world !== this.world) { this.world = g.world; this.stubs = g.run.stubs; this.since[0] = 99; this.since[1] = g.run.depth > 0 && g.level.seconds < 1 ? 0 : 99; }
     const c = g.run.notice ? g.run.notice.condition : -1, t = this.since;
     this.weather = g.home.inside ? CLEAR_NIGHT : c === Condition.noMoon ? NO_MOON : c === Condition.fog ? FOG : CLEAR_NIGHT;
@@ -123,7 +126,7 @@ export class Mood {
   after(pipeline: Pipeline, sky: Sky, rig: CameraRig, calm = false) {
     const l = this.home ? HOUSE : this.outside, w = this.wash, a = this.weather, b = LIT[OUTSIDE.indexOf(l)] ?? LIT[2]!, k = this.home ? 0 : this.lit * (1 - Math.min(1, this.late)), t = this.by;
     (sky.color.value as Color).copy(l.moon).multiplyScalar(a.moon).multiply(t.lerpColors(WHITE, b.moon, k)); pipeline.shaftStrength.value = l.shafts;
-    (pipeline.fogTint.value as Color).copy(l.fog).multiply(a.fog).multiply(t.lerpColors(WHITE, b.fog, k)); pipeline.fogDensity.value = l.density * a.density * lerp(1, b.density, k); pipeline.fogLightStrength.value = l.haze * a.haze; pipeline.fogWall.value = a.wall; pipeline.fogFrom.value = a.from;
+    (pipeline.fogTint.value as Color).copy(l.fog).multiply(a.fog).multiply(t.lerpColors(WHITE, b.fog, k)); pipeline.fogDensity.value = l.density * a.density * lerp(1, b.density, k); pipeline.fogLightStrength.value = l.haze * a.haze; const shut = (l.wall ?? 0) * lerp(1, b.wall ?? 1, k); pipeline.fogWall.value = Math.max(shut, a.wall); pipeline.fogFrom.value = a.wall > shut ? a.from : l.from ?? a.from;
     pipeline.saturation.value = l.saturation * a.saturation * lerp(1, b.saturation, k); pipeline.vignette.value = l.vignette + a.vignette - b.vignette * k - UP.vignette * this.lift;
     const over = w * w * (3 - 2 * w), up = (0.18 + 0.82 * smooth(0, COMES_UP, this.since[1]!)) * (1 + UP.exposure * this.lift);
     pipeline.exposure.value = l.exposure * lerp(1, b.exposure, k) * a.exposure * (1 - DARK * over) * up * (this.since[0]! < DIP * 2 ? this.since[2]! : 1); pipeline.wash.value = calm ? 0 : over * GLOW;

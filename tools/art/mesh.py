@@ -133,9 +133,10 @@ def hash_str(s):
 
 
 def layer_index(name):
-    from layout import FIELD_LAYERS, LAYERS, WEIR_LAYERS
-    if name in FIELD_LAYERS:
-        return len(LAYERS) + FIELD_LAYERS.index(name)
+    from layout import FIELD_LAYERS, LAYERS, SCHOOL_LAYERS, WEIR_LAYERS
+    for own in (FIELD_LAYERS, SCHOOL_LAYERS):
+        if name in own:
+            return len(LAYERS) + own.index(name)
     return (LAYERS + WEIR_LAYERS).index(name)
 
 
