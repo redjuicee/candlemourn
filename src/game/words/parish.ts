@@ -16,3 +16,5 @@ export const PARISH_UNSEEN = {
   gate: { name: 'The Sea Gate', line: 'Shut eleven years. The tide still tries the handle.' },
   wake: { name: 'The Wake', line: 'Somebody ought to sit up.' },
 } as const;
+/** The sixth, once it is shown (JOBS_SHOWN). */
+export const PARISH_LONGWAY = { name: 'The Long Way Home', line: 'Only that it is long.' } as const;

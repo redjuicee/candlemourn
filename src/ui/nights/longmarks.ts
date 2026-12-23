@@ -75,7 +75,5 @@ export const BENDS: readonly (readonly [number, number])[] = [[8, 41], [33, 34],
 export const HOUSE_AT: readonly [number, number] = [233, 10];
 const along = BENDS.map(([x, y], i) => { if (i === 0) return `M${x} ${y}`; const [a, b] = BENDS[i - 1]!; return `C${(a + x) / 2} ${b} ${(a + x) / 2} ${y} ${x} ${y}`; }).join('');
 export const ROAD_LINE = `${along}C222 22 226 18 ${HOUSE_AT[0]} ${HOUSE_AT[1] + 8}`;
-/** On the page of small jobs and on the map of the parish: one post with two arms, a road that goes up behind it, five lights. */
-export const longwayDrawing = () => `<path d="M10 96c30-4 44-18 70-20s36-10 40-24 20-18 34-22" fill="none" stroke-width="1.700" stroke-dasharray="7 5"/><path d="M140 34l9-9 9 9v12h-18z" /><path d="M146 38h6v5h-6z" fill="#e39a3c"/><path d="M44 96V30h6v66z"/><path d="M50 34h34l8 6-8 6H50zM44 50H14l-7 6 7 6h30z"/><path d="M56 40h22M20 56h18" fill="none" stroke-width="1.300"/>${[[84, 74], [96, 71], [107, 64], [115, 55], [121, 45]].map(([x, y]) => `<path d="M${x! - 3} ${y}c0-8 1-10 3-10s3 2 3 10z"/><circle cx="${x! + 4.5}" cy="${y! - 3}" r="2.200" fill="#e39a3c" stroke="none"/>`).join('')}`; // alloc-ok: on a page
 export const KIN_CLASS = ['hearth', 'field', 'water'] as const;
 export const kinClass = (who: number) => KIN_CLASS[KIN_OF[who]!]!;

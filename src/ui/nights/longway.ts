@@ -105,7 +105,7 @@ export class LongRoad {
   private choose(i: number) { if (!this.atPost() || i >= road.choices.n) return; uiSound(UiSound.Click); chooseArm(i); this.left = true; }
   /** Before anybody else hears of it: 1, 2, 3 at a post are the arms, and at a stop whatever lies there. */
   private key(e: KeyboardEvent) {
-    const g = this.g; if (!g || !this.was || e.ctrlKey || e.metaKey || e.altKey || this.root.classList.contains('scene') || this.root.classList.contains('covered')) return;
+    const g = this.g; if (!g || !this.was || e.ctrlKey || e.metaKey || e.altKey || this.root.classList.contains('scene') || this.hidden) return;
     const n = /^(?:Digit|Numpad)([1-6])$/.exec(e.code); if (!n) return; const i = +n[1]! - 1; // alloc-ok: a key was pressed
     if (this.stop.open ? i < 6 : this.atPost() && i < road.choices.n) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) { if (this.stop.open) this.stop.key(i); else this.choose(i); } }
   }
@@ -133,7 +133,7 @@ export class LongRoad {
         else if (e.v[i] === Room.Bench) this.another(Occasion.Bench, b % BEHIND, 1.6);
         break;
       case News.Joined: this.speaks(place, 0, 0, this.say.line(b, Occasion.Joins), 0.5); this.faces[place] && replay(this.faces[place]!.pop); break;
-      case News.WentOut: this.queue.length = 0; this.left2 = 0; this.speaks(-1, x, z, this.say.line(b, Occasion.Own), 0.2); this.another(Occasion.Other, place, 1.4); if (this.faces[place]) replay(this.faces[place]!.pop); break;
+      case News.WentOut: this.queue.length = 0; this.left2 = 0; this.saysOn.set(false); this.speaks(-1, x, z, this.say.line(b, Occasion.Own), 0.2); this.another(Occasion.Other, place, 1.4); if (this.faces[place]) replay(this.faces[place]!.pop); break;
       case News.LitAgain: if (this.faces[place]) replay(this.faces[place]!.pop); break;
       case News.Door: this.speaks(-1, x, z, this.say.line(b, Occasion.Door), 0); break;
       case News.Chosen: if (this.queue.length === 0 && this.quiet > 12) { const w = road.walkers; for (let k = 0; k < BEHIND; k++) { const at = (k + b + road.stretch) % BEHIND; if (w.who[at]! >= 0 && w.lit[at]) { this.speaks(at, 0, 0, this.say.going(), 0.4); break; } } } break;
@@ -160,7 +160,7 @@ export class LongRoad {
 
   // ------------------------------------------------------------------------------------------------ the frame
   frame(v: View, g: Game, dt: number, covered: boolean) {
-    this.g = g; if (road.on !== this.was) { this.was = road.on; this.shown.set(road.on); this.drawn.classList.toggle('on', road.on); if (!road.on) this.reset(); }
+    this.g = g; this.hidden = covered; if (road.on !== this.was) { this.was = road.on; this.shown.set(road.on); this.drawn.classList.toggle('on', road.on); if (!road.on) this.reset(); }
     if (!road.on) return;
     this.p.read(v); this.signs(g, covered); this.stops(g, covered); this.line(); this.path(); this.talk(dt);
     const who = road.waits, on = who >= 0 && !covered; this.waitOn.set(on);
@@ -194,7 +194,7 @@ export class LongRoad {
     else this.open2 = -1;
     this.stop.show(open); this.deaf.set(open);
   }
-  private open2 = -1; private readonly leaves = () => { uiSound(UiSound.Close); this.left = true; };
+  private open2 = -1; private hidden = false; private readonly leaves = () => { uiSound(UiSound.Close); this.left = true; };
   /** Five faces, or as many as there are. */
   private line() {
     const w = road.walkers;
@@ -209,5 +209,3 @@ export class LongRoad {
     this.beads.forEach((b, i) => b.setAttribute('class', `bead${i < at ? ' been' : ''}`)); const [x, y] = at >= 9 ? [HOUSE_AT[0], HOUSE_AT[1] + 3] : BENDS[at]!; this.here.style.transform = `translate(${x}px,${y}px)`; this.window2.setAttribute('class', `house${at >= 9 ? ' lit' : ''}`); // alloc-ok: nine times in a road
   }
 }
-/** How the last gate is called tonight, for the pages. */
-export const lastName = () => LASTS[Math.max(0, Math.min(2, road.ending))]!.name;

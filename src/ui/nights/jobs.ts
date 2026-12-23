@@ -8,11 +8,12 @@ import { JOB_GIFTS } from '../../game/data/jobgifts.ts';
 import type { Game } from '../../game/game.ts';
 import { UiSound } from '../../game/ids.ts';
 import { wake } from '../../game/jobs/tally.ts';
-import { gotHome, endOf } from './walked.ts';
+import { endOf, furtherName, gotHome, idaAsks } from './walked.ts';
+import { homeSoFar } from '../register/walked.ts';
 import { JobId } from '../../game/data/jobs.ts';
 import { JOB_COUNTS, payFor, paysFull, roundOpen, sitPay, stubsOf } from '../../game/systems/jobs.ts';
 import { clock, JOB_WORDS, JOBS_UI as W, WAKE_UI } from '../../game/words/jobs.ts';
-import { PARISH_UNSEEN } from '../../game/words/parish.ts';
+import { PARISH_LONGWAY, PARISH_UNSEEN } from '../../game/words/parish.ts';
 import { Flag, h, num, ready, replay, Scale, svg, Txt } from '../dom.ts';
 import { button } from '../look/look.ts';
 import { CROSS } from '../pages/drawings.ts';
@@ -25,7 +26,7 @@ import { wood } from './wood.ts';
 
 const PART = 256;
 const stubs = (n: number, of = 3) => Array.from({ length: of }, (_, i) => svg(STUB_MARK, i < n ? 'on' : ''));
-const LINES = Object.values(PARISH_UNSEEN);
+const LINES = [...Object.values(PARISH_UNSEEN), PARISH_LONGWAY];
 
 /** "Wave 2 of 6" and how far that is, under the small map in the place of what the lamps want; and `big`, for the top of the picture: what must not go down, or who has to. */
 export class JobCorner {
@@ -60,7 +61,7 @@ export class JobCorner {
 
 /** Five papers on the board, and which round of it. */
 export class JobPage {
-  private readonly el: HTMLElement; private readonly on: Flag; private readonly row = h('div', 'pinned five'); private readonly rounds = h('div', 'rounds'); private readonly note = h('p', 'note'); private readonly go: HTMLButtonElement; private readonly back: HTMLButtonElement;
+  private readonly el: HTMLElement; private readonly on: Flag; private readonly row = h('div', `pinned five${JOBS_SHOWN > 5 ? ' six' : ''}`); private readonly rounds = h('div', 'rounds'); private readonly note = h('p', 'note'); private readonly go: HTMLButtonElement; private readonly back: HTMLButtonElement;
   private papers: HTMLButtonElement[] = []; private g: Game | null = null; private at = 1; private round = 1; private busy = false; open = false;
   constructor(root: HTMLElement) {
     this.go = button(W.go, () => this.take(), { main: true }); this.back = button(W.back, () => this.leave());
@@ -72,7 +73,7 @@ export class JobPage {
   }
   private paperFor(g: Game, id: number) {
     const { counts } = g.home.register, w = JOB_WORDS[id]!, open = jobOpen(g.home.candles, id), done = counts[JOB_COUNTS[id]!.done] ?? 0, all = counts[JOB_COUNTS[id]!.stubs] ?? 0;
-    const b = h('button', `slipp n${(id - 1) % 3}${open ? '' : ' closed'}`, h('i', 'pin'), h('span', 'where', w.name), h('span', 'print', svg(jobDrawing(id))), h('b', '', open ? w.task : W.shut), h('span', 'terms', open ? w.what : LINES[id - 1]!.line), h('span', 'hand', open ? w.asks : ''),
+    const b = h('button', `slipp n${(id - 1) % 3}${open ? '' : ' closed'}`, h('i', 'pin'), h('span', 'where', w.name), h('span', 'print', svg(jobDrawing(id))), h('b', '', open ? w.task : W.shut), h('span', 'terms', open ? w.what : LINES[id - 1]!.line), h('span', 'hand', !open ? '' : id === JobId.Home ? idaAsks(done, homeSoFar(g) === 12) : w.asks),
       h('span', 'won', ...(open ? stubs(all, 3 * JOB_ROUNDS[id]!) : [])), h('span', 'pays', ...(open ? [h('span', '', done ? `${done === 1 ? W.once : W.done.replace('#', String(done))}. ${w.best.replace('#', w.timed ? clock(counts[JOB_COUNTS[id]!.best] ?? 0) : String(counts[JOB_COUNTS[id]!.best] ?? 0))}.` : W.never)] : [])));
     b.type = 'button'; b.tabIndex = -1; b.setAttribute('role', 'radio'); b.setAttribute('aria-label', `${w.name}. ${open ? `${w.task}. ${w.what}` : W.shut}`);
     const sheet = h('span', 'sheet'); paper(sheet); b.prepend(sheet);
@@ -131,7 +132,7 @@ export class JobOver {
     const sum = (a: string, b: string, cls = '') => h('p', `sum ${cls}`, h('span', '', a), h('i'), h('b', '', b));
     const best = g.home.register.counts[JOB_COUNTS[run.job]!.best] ?? 0;
     this.el.classList.toggle('undone', !won); this.slip.hide();
-    this.book.replaceChildren(h('p', 'place2', w.timed ? w.name : `${w.name}, ${W.rounds[run.round - 1]}`), h('h2', '', w.timed ? `${WAKE_UI.over} ${clock(j.score)}` : won ? W.overDone[j.stubs]! : W.overLost), h('div', 'burned', ...stubs(j.stubs)), h('p', 'under', run.job === JobId.Home ? endOf(won) : w.after[j.stubs]!), ...(run.job === JobId.Home ? gotHome(won) : []),
+    this.book.replaceChildren(h('p', 'place2', w.timed ? w.name : `${w.name}, ${run.job === JobId.Home ? furtherName(W.rounds[run.round - 1]!) : W.rounds[run.round - 1]}`), h('h2', '', w.timed ? `${WAKE_UI.over} ${clock(j.score)}` : won ? W.overDone[j.stubs]! : W.overLost), h('div', 'burned', ...stubs(j.stubs)), h('p', 'under', run.job === JobId.Home ? endOf(won) : w.after[j.stubs]!), ...(run.job === JobId.Home ? gotHome(won) : []),
       ...(w.timed ? [sum(j.best ? W.isBest2 : W.best, j.best ? '' : clock(best), j.best ? 'bare' : ''), sum(WAKE_UI.finished, num(j.finished)), sum(WAKE_UI.candle, wake.rings === 1 ? WAKE_UI.ring1 : WAKE_UI.rings.replace('#', num(wake.rings))), ...(j.pennies ? [sum(W.paid, W.pennies.replace('#', String(j.pennies)), 'owed')] : [])] : won ? [sum(w.best.replace('#', String(j.score)), j.best ? '' : `${W.best} ${best}`, j.best ? 'bare' : ''), sum(W.paid, W.pennies.replace('#', String(j.pennies)), 'owed')] : [h('p', 'said2', W.lostLine)]), ...(w.timed ? [] : [sum(W.time, clock(s))]),
       ...(j.best && won && !w.timed ? [h('p', 'said2', W.isBest)] : []), ...(j.opened ? [h('p', 'said2 opened', W.opened.replace('#', W.rounds[run.round]!))] : []),
       ...(j.gift ? [h('div', 'gift2', h('span', '', W.keep), h('b', '', j.gift.name), h('em', '', j.gift.effectText), h('p', '', j.gift.line))] : []));

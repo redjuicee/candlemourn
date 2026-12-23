@@ -18,7 +18,7 @@ import type { JobFx } from './jobs.ts';
 import { Props } from './nights/props.ts';
 import { HOME, type Rgb } from './palette.ts';
 import { P, rnd, spread, type Spec } from './particles.ts';
-import { Barrels, LANTERN, LIGHTS, sheepGeometry, Walkers } from './places/walkerart.ts';
+import { Barrels, LANTERN, LIGHTS, sheepGeometry, TALL, Walkers } from './places/walkerart.ts';
 import { drop, dust, ember, flash, goldMote, smoke, wisp } from './recipes.ts';
 import { makeNoise } from './textures.ts';
 
@@ -83,7 +83,7 @@ export class LongwayFx implements JobFx {
     const { fx, folk } = this, q = folk.q, c = LIGHTS[who]!, turned = ((turn % 6.2832) + 6.2832) % 6.2832, flicker = 1 + 0.08 * Math.sin(t * 11 + i * 2.3) + 0.05 * Math.sin(t * 17.3 + i);
     q[0] = x; q[1] = 0; q[2] = z; q[3] = duck; q[4] = who; q[5] = turned; q[6] = phase; q[7] = wide; q[8] = lit * flicker; q[9] = sits; folk.put();
     if (lit < 0.03) return;
-    const s = Math.sin(turned), k = Math.cos(turned), lx = x + LANTERN[0] * k + LANTERN[2] * s, lz = z - LANTERN[0] * s + LANTERN[2] * k, ly = (LANTERN[1] - sits * 0.62) * (1 - duck * 0.34);
+    const s = Math.sin(turned), k = Math.cos(turned), lx = x + LANTERN[0] * k + LANTERN[2] * s, lz = z - LANTERN[0] * s + LANTERN[2] * k, ly = (LANTERN[1] * TALL[who]! - sits * 0.62) * (1 - duck * 0.34);
     fx.parts.show(P.Glow, c, 0.34 * lit * flicker, lx, ly, lz, 0, 1, 0, 0.62, 0.62, 0.1 + i * 0.07, 0.2);
     const o = fx.decals.q; o[0] = lx; o[2] = lz; o[3] = 2.1; o[7] = 0.13 * lit * flicker; fx.decals.pool(D.Glow, c);
     if (this.near++ < REAL) { const l = fx.lights.q; l[0] = lx; l[1] = ly + 0.25; l[2] = lz; l[3] = 2.6 * lit * flicker; l[4] = 4.6; fx.lights.keep(KEY + i, c, LightFlag.NoShadow); }
