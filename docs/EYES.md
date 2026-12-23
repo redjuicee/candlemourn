@@ -21,3 +21,10 @@ Somebody looked at the game as if for the first time: what they found, what is m
 
 - Pause, settings, keepsakes, the trade, Maud's pot, Ida's cupboard, Bess, the board, the class page, the ledger at 1024x576 and at 1920x1080 with the largest text: nothing cut, nothing outside, no lettering under 10.5 pixels.
 - The register's longer pages (the dead, long nights, letters) scroll at every size, and are meant to: up and down turn them. Asked after fits at 1080p with the usual text; at 720p and with the largest text it scrolls.
+
+**Left**
+
+- *Not played through:* without a graphics card the first night runs at about a tenth of its speed here. The title, the opening, the class page and the first fights were seen, with their hints (walk, strike, second skill, step: five in the first fifteen seconds, each when it is wanted). The first lamp, the kindnesses beside it and the first way home were not.
+- *The big ones by hand:* the goose is a small thing on a wide yard. If players lose sight of her, a print of webbed feet in the snow behind her would be the way.
+- The Round's doors, hats coming off and feathers were not looked at again this night. Its damage was put right before (docs/BALANCE.md, last table).
+- The words at the foot of the opening's pages ("Click for the next page") are pale on brown paper: readable, not good.
