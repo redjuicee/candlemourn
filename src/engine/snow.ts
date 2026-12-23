@@ -35,9 +35,9 @@ export class Winter {
     v.fxScene.add(this.flakes);
   }
 
-  /** How deep it lies at a point of the floor, 0..1, and which way it falls off (x, z). */
-  depth(p: N): N {
-    const uv: N = p.xz.div(SIDE * SNOW_CELL), e = 0.55 / (SIDE * SNOW_CELL); // shader-ok: a fixed size
+  /** How deep it lies at a point of the floor, 0..1, and which way it falls off (x, z). `crumbs`: noise about 0, by which its edges are broken up. */
+  depth(p: N, crumbs: N): N {
+    const uv: N = p.xz.add(vec2(crumbs, crumbs.mul(-0.7))).div(SIDE * SNOW_CELL), e = 0.55 / (SIDE * SNOW_CELL); // shader-ok: a fixed size
     const read = (a: number, b: number): N => (texture(this.tex, uv.add(vec2(a, b))) as N).level(0).x;
     return Fn(() => {
       // Three readings: what it costs is paid for every point of floor in the picture.
@@ -76,9 +76,16 @@ export class Winter {
 
   /** On a new level. */
   lay() { this.version = -1; this.wait = 0; this.at.value.w = 1; }
-  private copy(from: Uint8Array, w: number, x0: number, z0: number, x1: number, z1: number) {
-    const X = Math.min(x1, SIDE - 1), Z = Math.min(z1, SIDE - 1);
-    for (let z = z0; z <= Z; z++) for (let x = x0, i = z * w + x0, o = z * SIDE + x0; x <= X; x++, i++, o++) this.data[o] = from[i]!;
+  /** Each cell with a little of those round it (1 4 1 both ways), and so one cell further than what has changed: the rules know squares, and nobody is to see them. */
+  private copy(from: Uint8Array, w: number, h: number, x0: number, z0: number, x1: number, z1: number) {
+    const X = Math.min(x1 + 1, SIDE - 1, w - 1), Z = Math.min(z1 + 1, SIDE - 1, h - 1);
+    for (let z = Math.max(0, z0 - 1); z <= Z; z++) {
+      const up = z > 0 ? -w : 0, down = z < h - 1 ? w : 0;
+      for (let x = Math.max(0, x0 - 1), i = z * w + x, o = z * SIDE + x; x <= X; x++, i++, o++) {
+        const a = x > 0 ? -1 : 0, b = x < w - 1 ? 1 : 0, u = i + up, d = i + down;
+        this.data[o] = (from[i]! * 16 + (from[i + a]! + from[i + b]! + from[u]! + from[d]!) * 4 + from[u + a]! + from[u + b]! + from[d + a]! + from[d + b]! + 18) / 36;
+      }
+    }
     this.tex.needsUpdate = true;
   }
   frame(v: View, g: Game, dt: number) {
@@ -90,8 +97,8 @@ export class Winter {
     this.wait = EVERY;
     const { dirty: b, w, h } = snow;
     if (!snow.on) return;
-    if (snow.version !== this.version) { this.version = snow.version; this.data.fill(255); this.copy(snow.deep, w, 0, 0, w - 1, h - 1); snowDrawn(); }
-    else if (b.x1 >= b.x0) { this.copy(snow.deep, w, b.x0, b.z0, b.x1, b.z1); snowDrawn(); }
+    if (snow.version !== this.version) { this.version = snow.version; this.data.fill(255); this.copy(snow.deep, w, h, 0, 0, w - 1, h - 1); snowDrawn(); }
+    else if (b.x1 >= b.x0) { this.copy(snow.deep, w, h, b.x0, b.z0, b.x1, b.z1); snowDrawn(); }
   }
   dispose(v: View) { v.fxScene.remove(this.flakes); this.flakes.geometry.dispose(); (this.flakes.material as MeshBasicNodeMaterial).dispose(); this.tex.dispose(); }
 }

@@ -143,7 +143,7 @@ export class Dungeon implements Presenter {
       DYES.forEach((d, i) => { c.assign(select(n.equal(i + 1), vec3(...d), c)); });
       return c;
     })(), 'vDye');
-    const rough: N = from(orm).toVar(), been: N = floor ? this.sky.ground(positionWorld).toVar() : null, lies: N = floor && this.winter ? this.winter.depth(positionWorld).toVar() : null, white: N = lies ? saturate(extra.x.sub(8).abs().mul(4).oneMinus()).toVar() : null, lane: N = lies ? saturate(extra.x.sub(10).abs().mul(4).oneMinus()).toVar() : null, base: N = lies ? trodden(from(albedo).rgb.mul(dyed), rough.r.sub(0.5).mul(0.3), lies, smoothstep(0.2, 0.8, been.x).mul(0.8), white, lane) : floor ? this.earth(from(albedo).rgb.mul(dyed), rough, been) : from(albedo).rgb.mul(dyed);
+    const rough: N = from(orm).toVar(), been: N = floor ? this.sky.ground(positionWorld).toVar() : null, lies: N = floor && this.winter ? this.winter.depth(positionWorld, rough.r.sub(0.5).mul(0.3)).toVar() : null, white: N = lies ? saturate(extra.x.sub(8).abs().mul(4).oneMinus()).toVar() : null, lane: N = lies ? saturate(extra.x.sub(10).abs().mul(4).oneMinus()).toVar() : null, base: N = lies ? trodden(from(albedo).rgb.mul(dyed), rough.r.sub(0.5).mul(0.3), lies, smoothstep(0.2, 0.8, been.x).mul(0.8), white, lane) : floor ? this.earth(from(albedo).rgb.mul(dyed), rough, been) : from(albedo).rgb.mul(dyed);
     // Broad stains break up the repeat of the tiles, and drag damp and soot across several of them.
     const p: N = positionWorld;
     const stain: N = saturate(sin(p.x.mul(0.61).add(sin(p.z.mul(0.43)).mul(1.7))).mul(sin(p.z.mul(0.53).add(sin(p.x.mul(0.37).add(p.y)).mul(1.9)))).mul(0.5).add(0.5)).toVar();

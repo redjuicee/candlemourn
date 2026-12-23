@@ -9,6 +9,12 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 export interface KitPiece { geometry: BufferGeometry; /** wick positions, x y z each */ flames: number[]; triangles: number }
 const [SLAB, BRICK, TRIM, ROUGH, WAX, IRON, WOOD, BONE] = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 
+/** The rim of a square of snow looks straight up, so that where two of them meet the light finds no line. */
+function level(g: BufferGeometry) {
+  const p = g.getAttribute('position'), n = g.getAttribute('normal'); g.computeBoundingBox(); const b = g.boundingBox!, near = (b.max.x - b.min.x) * 0.004;
+  for (let i = 0; i < p.count; i++) if (p.getX(i) - b.min.x < near || b.max.x - p.getX(i) < near || p.getZ(i) - b.min.z < near || b.max.z - p.getZ(i) < near) n.setXYZ(i, 0, 1, 0);
+}
+
 /** Reads tonight's kit: what every place has (lamps, chests, benches, the Late House), then the place's own, and what has been bought for the house when there is any of it. Pieces it lacks (or all of them, when the file is missing) become plain boxes of about the right size. What has been bought is the one thing a night can begin without: whatever of it does not arrive is not there this evening. */
 export async function loadKit(light: boolean, area: number, mended = false): Promise<(name: string) => KitPiece> {
   const pieces = new Map<string, KitPiece>();
@@ -39,6 +45,7 @@ async function read(pieces: Map<string, KitPiece>, file: string, light: boolean)
         const local = new Matrix4().copy(m.matrixWorld), root = new Vector3().setFromMatrixPosition(owner === m ? m.matrixWorld : owner.matrixWorld);
         const quantised = src.getAttribute('position').normalized;
         if (quantised || owner !== m) g.applyMatrix4(owner === m ? local : inv.copy(owner.matrixWorld).invert().multiply(local));
+        if (/^snow(bed|field)/.test(owner.name)) level(g);
         const flames: number[] = [];
         const holder = owner === m ? m : owner;
         holder.traverse((c) => { if (/^flame/i.test(c.name)) { c.getWorldPosition(v); if (owner !== m) v.sub(root); flames.push(v.x, v.y, v.z); } });
