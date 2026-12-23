@@ -36,7 +36,7 @@ import { NOT_KEPT, NOT_KEPT_MARK, SOUND_NONE, SOUND_OFF, SOUND_ON } from './say.
 import { Hints, Learning, NameFeed, Notices, Rank, Speech, memoryNotice, opening, placeNotice } from './words.ts';
 import { WorldLayer } from './world.ts';
 import { CONDITION_IDS, KINDNESS_IDS } from '../game/data/nights.ts';
-import { CONDITIONS, KINDNESSES } from '../game/words/nights.ts';
+import { conditionIn, KINDNESSES } from '../game/words/nights.ts';
 import { MEND_IDS } from '../game/data/house.ts';
 import { stands } from '../game/mending.ts';
 import { MENDED } from '../game/words/mended.ts';
@@ -56,6 +56,8 @@ import { TRADE_UI } from '../game/words/register.ts';
 import { dogTold } from './nights/farthing.ts';
 import { DogNews } from '../game/data/farthing.ts';
 import { ROPE_UI } from '../game/words/ropes.ts';
+import { doors } from '../game/systems/knock.ts';
+import { DOOR_UI } from '../game/words/doors.ts';
 import { Register } from './register/register.ts';
 import { points } from '../game/trade.ts';
 import { met } from '../game/enemies/again.ts';
@@ -155,8 +157,8 @@ class Interface implements Presenter {
   /** What was said yes to at the board, or how deep the sitting has got: said once, after the name of the place. */
   private agreed(g: Game) {
     const { run } = g, c = run.notice ? CONDITION_IDS[run.notice.condition] : undefined;
-    if (run.leaf) this.notices.say(ALMANACK.begins.replace('~', dayName(run.leaf.date)), conditionsOf(run.notice!).map((k) => CONDITIONS[k].name).join(', and ').concat('.'), 'agreed'); // alloc-ok: once in a night
-    else if (c) this.notices.say(CONDITIONS[c].name, CONDITIONS[c].line, 'agreed'); else if (run.depth > 0) this.notices.say(nthCandle(g), stubsLeft(g), 'agreed');
+    if (run.leaf) this.notices.say(ALMANACK.begins.replace('~', dayName(run.leaf.date)), conditionsOf(run.notice!).map((k) => conditionIn(k, run.area).name).join(', and ').concat('.'), 'agreed'); // alloc-ok: once in a night
+    else if (c) this.notices.say(conditionIn(c, run.area).name, conditionIn(c, run.area).line, 'agreed'); else if (run.depth > 0) this.notices.say(nthCandle(g), stubsLeft(g), 'agreed');
   }
 
   private clear() {
@@ -212,7 +214,7 @@ class Interface implements Presenter {
       }
       this.world.hint = this.hints.up; this.world.title = this.notices.rank !== Rank.None; this.world.large = this.notices.rank === Rank.Title; this.world.hush = this.speech.up || this.notices.rank !== Rank.None || this.hints.up || this.busy > 0;
       this.world.busy = this.busy > 0; this.world.covered = this.map.open || shell.reading || this.menu.open; this.world.frame(v, g, dt); this.hud.frame(g, dt); if (moments.told !== this.crowds) { this.crowds = moments.told; if (!this.speech.up && !this.hints.up) this.hud.many(moments.total, moments.told); } this.map.frame(g, dt); this.tonight.frame(g); this.corner.frame(g, dt);
-      if ((this.lampClock -= dt) <= 0) { this.lampClock = 0.5; this.nearLamp(g); this.atHome(g); if (this.world.byRope) this.hints.want('rope'); if (this.world.byDog) this.hints.want('farthing'); }
+      if ((this.lampClock -= dt) <= 0) { this.lampClock = 0.5; this.nearLamp(g); this.atHome(g); if (this.world.byRope) this.hints.want('rope'); if (this.world.byDoor) this.hints.want('knock'); if (this.world.byDog) this.hints.want('farthing'); }
       const why = g.home.saveFailed; this.unkept.set(why !== 0 && this.began); if (why !== this.kept && this.began && g.time > 12 && this.notices.rank === Rank.None) { this.kept = why; this.notices.say('', NOT_KEPT[why]!, 'aside'); }
       this.names.frame(g, dt); this.learning.frame(g, this.notices); this.panel.frame(g);
     }
@@ -280,9 +282,10 @@ class Interface implements Presenter {
       case Ev.Fond: { const it = g.ps.equipped[e.b[i]!]; if (it) this.notices.say(it.name, FINDS_UI.remembers.replace('#', String(it.count)), 'kindly'); break; } // alloc-ok: once in a hundred of the dead
       case Ev.Stare: if (c !== 1) this.hints.want('slates'); break;
       case Ev.HandBell: if (c === 1 && e.b[i]! > 0) this.hints.want('rung'); break;
-      case Ev.Telegraph: if (e.b[i] === SkillId.InkThrow) this.hints.want('ink'); break;
+      case Ev.Telegraph: { const s = e.b[i]!; if (s === SkillId.InkThrow) this.hints.want('ink'); else if (s === SkillId.NeighbourSweep) this.hints.want('neighbours'); else if (s === SkillId.GeeseRun) this.hints.want('geese'); else if (s === SkillId.CoalSack) this.hints.want('coalman'); break; }
       case Ev.Farthing: dogTold(g, this.notices, i); if (c === DogNews.Petted) this.hints.done('farthing'); break;
       case Ev.Rope: if (e.v[i]! > 0) { this.hints.done('rope'); this.notices.say('', ROPE_UI.sat[c ? 1 : 0], 'aside'); } else this.notices.say('', ROPE_UI.nobody, 'aside'); break;
+      case Ev.Knock: if (c === 0) { this.hints.done('knock'); const l = doors.lamp[e.b[i]!]!; this.notices.say('', e.v[i]! > 0 ? DOOR_UI.opened[l >= 0 && g.level.lamps[l]!.lit ? 1 : 0] : DOOR_UI.brick, 'aside'); } break;
       case Ev.Job: {
         const w = JOB_WORDS[g.run.job]!; if (c === JobNews.Begins) this.notices.say(w.begin, w.rule, 'agreed'); else if (c === JobNews.Says) this.notices.say('', w.says[e.b[i]!] ?? '', 'aside'); else if (c === JobNews.Done) this.notices.say(w.timed ? `${WAKE_UI.over} ${clock(g.level.job!.score)}` : JOBS_UI.overDone[e.b[i]!]!, '', 'agreed'); else if (c === JobNews.Who) { const b = w.bigs?.[e.b[i]!]; if (b) this.notices.say(b.name, b.line, 'agreed'); } else if (c === JobNews.Lost) this.notices.say(JOBS_UI.overLost, '', 'agreed'); // alloc-ok: once, when it is over
         break;

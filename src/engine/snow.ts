@@ -2,20 +2,14 @@ import { BufferAttribute, DataTexture, InstancedBufferAttribute, InstancedBuffer
 import { Discard, Fn, attribute, cameraProjectionMatrix, cameraViewMatrix, dot, float, fract, max, min, mix, saturate, sin, smoothstep, texture, uniform, varyingProperty, vec2, vec3, vec4 } from './tsl.ts';
 import { sceneDistance } from '../fx/depth.ts';
 import { premultiplied } from '../fx/particles.ts';
-import { Transform } from '../game/components.ts';
 import type { Game } from '../game/game.ts';
-import { SNOW_CELL, snowAsItFell } from '../world/snow.ts';
-import type { DungeonData } from '../world/types.ts';
+import { snow, snowDrawn } from '../game/systems/snow.ts';
+import { SNOW_CELL } from '../world/snow.ts';
 import type { View } from './view.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
 
-/** The map of the snow as the rules keep it (game/systems/snow.ts): 255 deep, 0 trodden, cells of 0.4 m, and the box that has changed since it was last drawn. */
-export interface SnowLies { on: boolean; w: number; h: number; deep: Uint8Array; dirty: { x0: number; z0: number; x1: number; z1: number }; version: number }
-let rules: SnowLies | null = null, taken: () => void = () => {};
-/** Hands over the map the rules keep. Without one the picture keeps its own, in which only she treads anything down. */
-export function drawSnowOf(map: SnowLies, drawn: () => void) { rules = map; taken = drawn; }
 
 /** Cells along one side of the sheet, the largest level there is; seconds between two looks at the map; flakes, and the box they fall in round where one looks. */
 const SIDE = 324, EVERY = 1 / 14, FLAKES = 900, BOX = 34, HIGH = 11;
@@ -27,7 +21,7 @@ export class Winter {
   private readonly flakes: Mesh;
   /** Where one looks, x and z, the time, and how much of it comes down. */
   private readonly at: { value: Vector4 } = uniform(new Vector4(0, 0, 0, 1)) as N;
-  private version = -1; private wait = 0; private own: Uint8Array = new Uint8Array(0); private cols = 0; private rows = 0; private x = 0; private z = 0;
+  private version = -1; private wait = 0;
 
   constructor(v: View) {
     this.tex.minFilter = this.tex.magFilter = LinearFilter; this.tex.needsUpdate = true;
@@ -79,10 +73,7 @@ export class Winter {
   }
 
   /** On a new level. */
-  lay(d: DungeonData) {
-    this.own = snowAsItFell(d); this.cols = Math.ceil(d.w / SNOW_CELL); this.rows = Math.ceil(d.h / SNOW_CELL); this.version = -1; this.at.value.w = 1;
-    this.data.fill(0); this.copy(this.own, this.cols, 0, 0, this.cols - 1, this.rows - 1);
-  }
+  lay() { this.version = -1; this.wait = 0; this.at.value.w = 1; }
   private copy(from: Uint8Array, w: number, x0: number, z0: number, x1: number, z1: number) {
     const X = Math.min(x1, SIDE - 1), Z = Math.min(z1, SIDE - 1);
     for (let z = z0; z <= Z; z++) for (let x = x0, i = z * w + x0, o = z * SIDE + x0; x <= X; x++, i++, o++) this.data[o] = from[i]!;
@@ -95,18 +86,10 @@ export class Winter {
     const to = g.home.inside ? 0 : over ? 0 : 1; at.w = g.home.inside ? 0 : at.w + Math.max(-dt / 5, Math.min(dt, to - at.w));
     if ((this.wait -= dt) > 0) return;
     this.wait = EVERY;
-    if (rules !== null && rules.on) {
-      const { dirty: b, w, h } = rules;
-      if (rules.version !== this.version) { this.version = rules.version; this.data.fill(0); this.copy(rules.deep, w, 0, 0, w - 1, h - 1); taken(); }
-      else if (b.x1 >= b.x0) { this.copy(rules.deep, w, b.x0, b.z0, b.x1, b.z1); taken(); }
-      return;
-    }
-    const e = g.player; if (e < 0) return;
-    const x = Transform.x[e]!, z = Transform.z[e]!; if (Math.abs(x - this.x) + Math.abs(z - this.z) < 0.1) return;
-    this.x = x; this.z = z;
-    const r = 0.6, x0 = Math.max(0, Math.floor((x - r) / SNOW_CELL)), x1 = Math.min(this.cols - 1, Math.floor((x + r) / SNOW_CELL)), z0 = Math.max(0, Math.floor((z - r) / SNOW_CELL)), z1 = Math.min(this.rows - 1, Math.floor((z + r) / SNOW_CELL));
-    for (let b = z0; b <= z1; b++) for (let a = x0; a <= x1; a++) { const u = (a + 0.5) * SNOW_CELL - x, w = (b + 0.5) * SNOW_CELL - z, i = b * this.cols + a; if (u * u + w * w < r * r) this.own[i] = Math.max(0, this.own[i]! - 160); }
-    if (x1 >= x0 && z1 >= z0) this.copy(this.own, this.cols, x0, z0, x1, z1);
+    const { dirty: b, w, h } = snow;
+    if (!snow.on) return;
+    if (snow.version !== this.version) { this.version = snow.version; this.data.fill(0); this.copy(snow.deep, w, 0, 0, w - 1, h - 1); snowDrawn(); }
+    else if (b.x1 >= b.x0) { this.copy(snow.deep, w, b.x0, b.z0, b.x1, b.z1); snowDrawn(); }
   }
   dispose(v: View) { v.fxScene.remove(this.flakes); this.flakes.geometry.dispose(); (this.flakes.material as MeshBasicNodeMaterial).dispose(); this.tex.dispose(); }
 }

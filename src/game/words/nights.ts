@@ -122,6 +122,14 @@ export const CONDITIONS: Readonly<Record<ConditionId, ConditionText>> = {
   fog: { name: 'Fog', line: 'You cannot see far. Neither can they.', hand: 'Follow the wall. There is a wall.' },
   quiet: { name: 'Keep Your Voice Down', line: 'Bigger packs, and they sleep deeply.', hand: 'The baby has only just gone off.' },
 };
+/** What some of them are called up the lane, where it has been snowing for eleven years (docs/PLACES-5.md). The same in every number. */
+const IN_SNOW: Partial<Readonly<Record<ConditionId, ConditionText>>> = {
+  fog: { name: 'Coming Down', line: 'You cannot see far. Neither can they.', hand: 'Follow the tracks. They were going somewhere.' },
+  noMoon: { name: 'Cloud Over', line: 'Your light reaches half as far.', hand: 'He has been round with a match. Not everywhere.' },
+  warm: { name: 'The Good Coal', line: 'What burns on the floor burns three times as long.', hand: 'Two sacks. Only one of them was paid for.' },
+};
+/** What a condition is called where it happens, by AreaId. */
+export const conditionIn = (id: ConditionId, area: number): ConditionText => (area === 4 ? IN_SNOW[id] : undefined) ?? CONDITIONS[id];
 /** `#` is a number, `~` the slot of a thing. */
 export const PAYS: Readonly<Record<PayId, string>> = {
   pennies: '# pennies on top', finds: 'Four more good things to find', years: 'Half as much again for your years in the trade', twoAtLamps: 'Two kindnesses at every lamp',
@@ -139,9 +147,9 @@ export const NIGHTS_UI = {
   stub: ['The last stub.', 'One stub after this.', 'Two stubs after this.', 'Three stubs after this.', 'Four stubs after this.'], sitting: 'Candles in one sitting', longest: 'Your longest sitting', sittingOver: 'Morning', sittingOverLine: 'You sat up as long as there was a candle to sit by.', onceOverLine: 'It did say once only. The candle is still burning down there.',
   remembered: 'Well remembered',
   /** By AreaId: where a notice sends one, and where the next stair goes. */
-  areas: ['The abbey', 'The Weir', 'The Long Field', 'The Ferry School'],
+  areas: ['The abbey', 'The Weir', 'The Long Field', 'The Ferry School', 'The Round'],
   /** By AreaId: under the map once the third lamp burns. */
-  wayOpen: ['The last stair is open', 'The way to the Wheelhouse is open', 'The way to the Top Field is open', 'The way to the Lamp is open'],
+  wayOpen: ['The last stair is open', 'The way to the Wheelhouse is open', 'The way to the Top Field is open', 'The way to the Lamp is open', 'The way to the last house is open'],
   /** By how many of one kindness she has. */
   times: ['', 'You have one', 'You have two', 'You have three'],
   nth: 'Candle # of this sitting', stubLine: 'Going out burns one down. After the last it is morning.', late: 'Past midnight',

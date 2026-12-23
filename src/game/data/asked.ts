@@ -24,6 +24,12 @@ export const ASKED: readonly AskedFor[] = [
   { id: 'toby', model: ModelId.Slate, trait: Trait.toldNot, trait2: Trait.temper, quirk: Quirk.statues, hp: 6.5, damage: 1.1, scale: 1.2 },
   { id: 'grace', model: ModelId.Slate, trait: Trait.cold, trait2: Trait.knewAll, quirk: Quirk.drawer, hp: 6.2, damage: 1.1, scale: 1.2 },
 ];
+/** Three more, up the lane: in ASKED behind the others on the day the Round opens, and not before. Their quirks are the nearest there are; each still wants one of its own. */
+export const ASKED_SNOW: readonly AskedFor[] = [
+  { id: 'eunice', model: ModelId.Neighbour, trait: Trait.lookedAfter, trait2: Trait.twice, quirk: Quirk.company, hp: 6, damage: 1, scale: 1.15 },
+  { id: 'jonas', model: ModelId.Lamplighter, trait: Trait.late, trait2: Trait.temper, quirk: Quirk.swathes, hp: 5.8, damage: 1, scale: 1.15 },
+  { id: 'binns', model: ModelId.Coalman, trait: Trait.toldNot, trait2: Trait.lookedAfter, quirk: Quirk.gate, hp: 1.7, damage: 0.85, scale: 1.12 },
+];
 export const EACH = 3;
 
 /** When one comes: with so many candles out a slip hangs on the board, and that often somebody is there whom nobody has mentioned. */

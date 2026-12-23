@@ -32,6 +32,7 @@ import { eater } from './kits/eater.ts';
 import { mourner } from './kits/mourner.ts';
 import { ringer } from './kits/ringer.ts';
 import { school } from './kits/school.ts';
+import { snowKit } from './kits/snow.ts';
 import { sexton } from './kits/sexton.ts';
 import { teller } from './kits/teller.ts';
 import { jobHeard, jobRoom } from './kits/jobs.ts';
@@ -69,7 +70,7 @@ const NOTICE = list({ [ModelId.Wickhound]: 'noticeHound', [ModelId.Chandler]: 'n
 /** How the other classes sound, by ClassId. The Mourner's own are in this file. */
 const KITS: readonly (KitSounds | null)[] = [mourner, ringer, sexton, teller, bidder, eater];
 /** How the other places sound, by AreaId. The abbey's own are in this file. */
-const PLACES: readonly (PlaceSounds | null)[] = [null, weir, field, school];
+const PLACES: readonly (PlaceSounds | null)[] = [null, weir, field, school, snowKit];
 const SMALL_ID = SMALL.map((n) => id(n));
 /** What a night needs baked. */
 const nightOf = (g: Game): Night => { const who = modelsFor(g.run.area), all = g.run.job === JobId.Wake; return { all, area: g.run.area, abbeys: all || who.includes(ModelId.TallowedA) || who.includes(ModelId.Osmer), cls: g.ps.cls, job: g.run.job, dog: isHers(g.home.candles) }; };
@@ -222,7 +223,7 @@ export class Sound implements Presenter {
     const m = s.mixer, ev = g.events, p = g.player, lv = g.level;
     m.x = v.focusX; m.z = v.focusZ;
     const held = shell.paused || shell.reading; if (held !== this.pausedFor) { this.pausedFor = held; this.volumes(); }
-    const air = tonightsAir(g); if (lv.place !== this.place || air !== this.air) { this.place = lv.place; this.air = air; this.voice = g.run.area === AreaId.Weir ? 1.28 : g.run.area === AreaId.School ? 1.36 : 1; s.enter(lv.place, air); }
+    const air = tonightsAir(g); if (lv.place !== this.place || air !== this.air) { this.place = lv.place; this.air = air; this.voice = g.run.area === AreaId.Weir ? 1.28 : g.run.area === AreaId.School ? 1.36 : g.run.area === AreaId.Snow ? 1.1 : 1; s.enter(lv.place, air); }
     while (r.next()) this.event(g, s, ev.type[r.i]!, r.i);
     s.music.tick(m.ctx.currentTime);
     if (shell.paused) return;
