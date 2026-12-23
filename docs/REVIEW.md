@@ -2,7 +2,45 @@
 
 Findings first, worst first, then how to run the checks. Every finding was reproduced with a script unless it says "read".
 
-**Pass 1:** `main` at `3e6d625`, 2026-12-22. **Pass 2:** the merged build at `14e4927`. **Pass 3:** round two at `cd427dd`. **Pass 4:** round three at `f692d68`. **Pass 5:** the Late House at `6ae2b04`. **Pass 6:** round five at `a7cdd9c`. **Pass 7:** the save fixes and the five classes at `72f83fb`. **Pass 8:** more nights at `2ee98c0`. **Pass 9:** the Weir, the trade and the register at `f1d9eb8`. **Pass 10:** the Long Field, the places' effects and sound, save version 5 at `40304e5`. **Pass 11:** happenings, letters and what the house says at `a1be052`. **Pass 12:** the scale, the new boss moves, visitors and the parish at `a82e370`, 2026-12-23. **Pass 13:** the Ferry School at `8e8c535`, the same day. Nothing here says anything about 60 fps: this review runs without a graphics card. The QA play tests measure that
+**Pass 1:** `main` at `3e6d625`, 2026-12-22. **Pass 2:** the merged build at `14e4927`. **Pass 3:** round two at `cd427dd`. **Pass 4:** round three at `f692d68`. **Pass 5:** the Late House at `6ae2b04`. **Pass 6:** round five at `a7cdd9c`. **Pass 7:** the save fixes and the five classes at `72f83fb`. **Pass 8:** more nights at `2ee98c0`. **Pass 9:** the Weir, the trade and the register at `f1d9eb8`. **Pass 10:** the Long Field, the places' effects and sound, save version 5 at `40304e5`. **Pass 11:** happenings, letters and what the house says at `a1be052`. **Pass 12:** the scale, the new boss moves, visitors and the parish at `a82e370`, 2026-12-23. **Pass 13:** the Ferry School at `8e8c535`, the same day. **Pass 14:** the sixth class, the almanack and the small jobs at `34eb28e`, the same day. Nothing here says anything about 60 fps: this review runs without a graphics card. The QA play tests measure that
+
+## Pass 14: the sixth class, the almanack, the small jobs and five steps on the scale, main at `34eb28e`
+
+"Run" = reproduced. "Read" = from the code only. Compared with `8e8c535`. Patch for A2 to A5: `handover/review-stageB-fix.patch`, made on top of `af4118e`.
+
+**In short:** one bug hangs the page and one loses a thing for good. Both have a tried fix. Everything else about saves, nights, jobs and drawing holds.
+
+### A. To fix, worst first
+
+1. **The page hangs for good while it loads a night at the School with five pennyweights** (run, in the browser as well). `systems/elites.ts`, `leadersFor`. The one who walks after her may not be twins, and is asked again until he is not; twins is all that suits the Ferryman's Dog. 100 of 2,160 School nights (60 seeds, nights 5 to 40). `Keeper` writes the seed down only once she has gone in, so a fresh night gets another seed when the tab is opened again. A School night that was begun with five on the *older* version and is opened in this one hangs every time: that player can't get back in.
+   Fix: `af4118e` on `stage-b-balance`. **Checked:** the same bug; 0 of the same 2,160 hang, the stuck save opens, and he leads nobody any more.
+2. **A cherished thing laid down on a small job is gone for good** (run, in the browser with a right click in the keepsakes, then a reload; also on simply going home). `save.ts`, `toSave`: it goes into `s.bundle`, and `...home.waits` then writes the night's own bundle over it. On a night the same thing comes back in the bundle at the first stair.
+   Fix: `bundle: [...home.waits.bundle, ...s.bundle]`. Before it 165 things went missing in 2,400 random visits, after it none in 12,667.
+3. **Garbage goes just over the limit** (run): 16.3 KB of 16 in one of the Weir's rooms, with the Sin-Eater, five pennyweights and one in ten remembered. `along` in `enemies/way.ts` and the crumbs in `fx/kits/eater.ts` hand over fractions, and each is made anew. Fix: by way of a small array. 13.8 there, 15.3 at the most anywhere.
+4. **The ground of a job is another one each time the page is opened** (run). `world/jobs.ts` builds from `seed * 7 + job` and writes that number into the save as the seed. Nothing is lost by it, but it is not "its own ground". Fix: the seed that was asked for goes into `d.seed`.
+5. **Job pay goes past the most a purse holds** (run): 1,000,479 on the page, 999,999 after a reload. `systems/jobs.ts` and the purses in `jobs/gate.ts`. Fix: `Math.min(PENNIES.most, ...)`.
+
+### B. For the balance
+
+The test player can't do **the Sea Gate as the Teller**: 1 of 72 tries (good and average, all three rounds). As a good player the other five finish round one every time. On **round three of the Top Orchard** the good player gets through 1 of 6 as the Mourner and 0 of 6 as the Ringer.
+
+`test/bot/jobs2.ts --class` takes a number only: a name becomes NaN and the Mourner is played, without a word.
+
+### C. Checked and holds
+
+- **Older saves** (run): 461 full saves of versions 1 to 7, written by the older versions' own code, read whole into 8; 341 were also played for nine seconds, kept, and sent round all six classes.
+- **The almanack** (run): 5,476 visits to nights with a leaf, 1,409 of them to the candle's end, closed at random, died in, left for a job, left for another night, taken again, taken at the board and left overnight, the clock moved on. Her own things always came back, nothing lent stayed with her, nothing was paid twice, and the number of her nights was right. Ten years of dates each give a place and eight things for all six.
+- **The small jobs** (run): 3,467 visits, closed at every stage, lost, won, done again. The night she left was as she left it, but for A2.
+- **Closing the page on ordinary nights** (run): 12,159 more visits over all four places with six classes, nothing lost.
+- **204 whole nights by the test player** (run): the Sin-Eater in all four places under all 16 notices, the other five as a sample, 0 to 5 pennyweights, and 36 leaves. All finished, no broken numbers. A2's patch was in for these; A1 did not turn up among them.
+- **Drawing** (run, sixty awake, one in ten remembered, five pennyweights): at most 148 draws and 0.97 M triangles, 65 MB on the card.
+- **Hitches** (run, `bench/warm.mjs`, WebGL 2): nothing is compiled after loading, for the Sin-Eater and in each of the four jobs.
+- **In the browser** (run): `bench/leaf.mjs` from the board to home again. No page errors.
+- `npm test`: 924 pass; 928 with both fixes and their tests.
+
+### Not checked
+
+The frame rate on a real card, the new sounds, and what the new difficulty feels like to a person.
 
 ## Pass 13: the Ferry School and save version 7, main at `8e8c535`
 
