@@ -123,7 +123,7 @@ export class Water {
       });
       const silt: N = plain ? s1.x.add(0.502) : texture(small, x.mul(0.061)).x, scum: N = smoothstep(0.50, 0.60, near.add(silt.sub(0.5).mul(0.34)).add(s2.x.mul(0.2))).toVar();
       // Bottle green where light gets into it, tar where none does; a pale line of scum along its edges.
-      const body: N = mix(pale ? vec3(0.034, 0.043, 0.046) : vec3(0.007, 0.032, 0.025), pale ? vec3(0.060, 0.070, 0.070) : vec3(0.016, 0.046, 0.032), smoothstep(0.15, 0.55, wide)).add(vec3(0.085, 0.125, 0.092).mul(scum));
+      const body: N = mix(pale ? vec3(0.090, 0.104, 0.108) : vec3(0.007, 0.032, 0.025), pale ? vec3(0.125, 0.138, 0.136) : vec3(0.016, 0.046, 0.032), smoothstep(0.15, 0.55, wide)).add(vec3(0.085, 0.125, 0.092).mul(scum));
       const deep: N = mix(mix(float(0.86), float(0.60), smoothstep(0.12, 0.6, near)), float(1), river).add(scum.mul(0.15)).toVar(); deep.assign(saturate(deep));
       return vec4(body.mul(inside).mul(deep).add(shine), deep);
     })();

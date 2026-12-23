@@ -41,7 +41,7 @@ export const SCHOOL_PIECES = [
   'lime_wall_a', 'lime_wall_b', 'window_wall', 'shed_wall', 'low_wall', 'quay_rail', 'corner_post', 'stub_post', 'doorway', 'school_gate',
   'form_desk', 'low_bench', 'high_desk', 'blackboard', 'globe', 'stove', 'coat_row_a', 'coat_row_b', 'pegs', 'mitten_line', 'towel_line',
   'school_cap', 'slate_pile', 'dinner', 'dog_dish', 'rest_mat', 'teacher_chair', 'boot_shelf',
-  'pump', 'bell_post', 'landing_stage', 'ferry_boat', 'lamp_post', 'rushes', 'far_bank', 'far_window', 'deck_lantern', 'hook_lamp',
+  'pump', 'bell_post', 'landing_stage', 'ferry_boat', 'lamp_post', 'rushes', 'far_bank', 'far_bank_b', 'far_window', 'deck_lantern', 'hook_lamp',
 ] as const;
 export type SchoolPiece = (typeof SCHOOL_PIECES)[number];
 export type Piece = (typeof PIECES)[number] | WeirPiece | FieldPiece | SchoolPiece;

@@ -202,7 +202,7 @@ def wall_head(p, r):
     p.add(quad((-1, H + 0.03, 0.0), (1, H + 0.03, 0.0), (1, H + 0.03, 0.22), (-1, H + 0.03, 0.22), 'slate', soot=0.9))
     p.add(quad((1, 0, -0.5), (-1, 0, -0.5), (-1, H + 0.44, -0.5), (1, H + 0.44, -0.5), 'tarred', soot=0.6))
     for s in (-1, 1):
-        p.add(orient(quad((s, 0, -0.5), (s, 0, 0), (s, H, 0), (s, H + 0.42, -0.5), 'tarred', soot=0.6), (s, 0, 0)))
+        p.add(orient(quad((s * 0.95, 0, -0.5), (s * 0.95, 0, -0.02), (s * 0.95, H, -0.02), (s * 0.95, H + 0.42, -0.5), 'tarred', soot=0.6), (s, 0, 0)))
 
 
 DAMP = lambda v: np.clip(0.30 - (v[:, 1] - 1.0) * 0.45, 0, 0.30) + np.clip((v[:, 1] - 2.9) * 0.4, 0, 0.2)
@@ -791,28 +791,38 @@ def house(p, x, z, w, h, r, ry=0, chimney=True):
 HOUSES = ((-9.4, -1.8, 3.0, 1.9, 8), (-5.6, -2.6, 3.6, 2.2, -4), (-1.6, -1.7, 2.8, 1.8, 6), (2.2, -2.9, 4.2, 2.3, 0), (6.6, -2.0, 3.0, 1.9, -7), (10.4, -1.2, 2.2, 1.6, 10))
 
 
-def far_bank():
-    """The other side, 26 m of it: a dark slope, a lane, six roofs, and nobody has lit anything yet. Seen from +z. The waterline is at 0."""
-    r = rng_of(3331)
-    p = Piece('far_bank', ground=False, ao_reach=0.8)
-    n, m = 14, 5
-    zs, ys = (1.6, 0.9, -1.2, -4.6, -8.0), (-0.25, 0.22, 0.32, 1.1, 0.9)
+def bank(name, seed, half, houses, trees, stair=None):
+    r = rng_of(seed)
+    p = Piece(name, ground=False, ao_reach=0.8)
+    n, m = int(round(half * 1.08)), 7
+    deep = 1 if half > 7 else 0.75
+    # It widens as it goes back, and goes on past the edge of the picture.
+    zs, ys, wide = (1.6, 0.9, -1.2, -4.6, -9.0, -15.0, -24.0 * deep), (-0.25, 0.22, 0.32, 1.1, 1.5, 2.6, 3.4), (1.0, 1.0, 1.1, 1.3, 1.6, 1.9, 2.2)
     v = []
     for j in range(m):
         for i in range(n + 1):
-            x = -13 + 26 * i / n
-            edge = min(1, (13 - abs(x)) / 3.0)
-            v.append((x, -0.25 + (ys[j] + 0.25) * edge + (r.uniform(-0.10, 0.16) if 0 < j else 0) * edge, zs[j] * (0.35 + 0.65 * edge if j else 1) + r.uniform(-0.3, 0.3) * edge))
+            x = -half + 2 * half * i / n
+            edge = min(1, (half - abs(x)) / 3.0)
+            v.append((x * wide[j], -0.25 + (ys[j] + 0.25) * edge + (r.uniform(-0.10, 0.16) if 0 < j else 0) * edge, zs[j] + r.uniform(-0.3, 0.3) * edge))
     f = [t for j in range(m - 1) for i in range(n) for a in [j * (n + 1) + i] for t in ((a, a + 1, a + n + 2), (a, a + n + 2, a + n + 1))]
-    p.add(orient(Part(v, f, 'cloth_bone', dye=GREEN, soot=0.62, tint=0.3, wear=0, angle=80), (0, 1, 0)))
-    for x, z, w, h, ry in HOUSES:
+    p.add(orient(Part(v, f, 'cloth_bone', dye=CHARCOAL, soot=lambda v: np.clip(0.30 - v[:, 2] * 0.03, 0.3, 0.8), tint=0.3, wear=0, angle=80), (0, 1, 0)))
+    for x, z, w, h, ry in houses:
         house(p, x, z, w, h, r, ry)
-    for x, z, s in ((-11.6, -0.6, 1.0), (-7.6, -4.6, 1.3), (-3.6, -4.8, 1.1), (4.9, -4.9, 1.4), (8.6, -4.2, 1.2), (12.0, -3.0, 1.0)):
-        p.add(lathe([(0.10, 0.0), (0.08, 1.0), (0.75, 1.3), (0.95, 2.0), (0.6, 2.9), (0.0, 3.3)], 7, 'cloth_bone', dye=GREEN, soot=0.62, tint=0.2, wear=0, angle=60, wobble=lambda a, y: 1 + 0.14 * np.sin(3 * a + 4 * y)), m=xf((x, 0.3, z), s=s))
-    # the mill stair
-    for k in range(4):
-        p.add(stone((1.3, 0.16, 0.32), r, bevel=0.0, chips=0, drop=('-y', '-z'), layer='sett'), m=xf((8.5, -0.12 + k * 0.13, 1.7 - k * 0.3)))
+    for x, z, s in trees:
+        p.add(lathe([(0.10, 0.0), (0.08, 1.0), (0.75, 1.3), (0.95, 2.0), (0.6, 2.9), (0.0, 3.3)], 7, 'cloth_bone', dye=CHARCOAL, soot=0.72, tint=0.1, wear=0, angle=60, wobble=lambda a, y: 1 + 0.14 * np.sin(3 * a + 4 * y)), m=xf((x, 0.3, z), s=s))
+    for k in range(4 if stair else 0):
+        p.add(stone((1.3, 0.16, 0.32), r, bevel=0.0, chips=0, drop=('-y', '-z'), layer='sett'), m=xf((stair, -0.12 + k * 0.13, 1.7 - k * 0.3)))
     return p
+
+
+def far_bank():
+    """The other side, 26 m of it: a dark slope, six roofs, the mill stair, and nobody has lit anything yet. Seen from +z. The waterline is at 0."""
+    return bank('far_bank', 3331, 13, HOUSES, ((-11.6, -0.6, 1.0), (-7.6, -4.6, 1.3), (-3.6, -4.8, 1.1), (4.9, -4.9, 1.4), (8.6, -4.2, 1.2), (12.0, -3.0, 1.0)), 8.5)
+
+
+def far_bank_b():
+    """Eleven metres of it, for where there is less room."""
+    return bank('far_bank_b', 3333, 5.6, ((-2.3, -1.9, 3.0, 1.9, 7), (1.9, -2.7, 3.2, 2.1, -5)), ((-4.4, -2.8, 0.9), (0.0, -5.4, 1.3), (4.5, -2.4, 1.0)))
 
 
 def far_window():
@@ -848,7 +858,7 @@ def hook_lamp():
 
 SCHOOL = [board_a, board_b, sett_a, sett_b, stage_a, stage_b, stage_new, kerb_board, hopscotch, lime_wall_a, lime_wall_b, window_wall, shed_wall, low_wall, quay_rail, corner_post, stub_post, doorway, school_gate,
           form_desk, low_bench, high_desk, blackboard, globe, stove, coat_row_a, coat_row_b, pegs, mitten_line, towel_line, school_cap, slate_pile, dinner, dog_dish, rest_mat, teacher_chair, boot_shelf,
-          pump, bell_post, landing_stage, ferry_boat, lamp_post, rushes, far_bank, far_window, deck_lantern, hook_lamp]
+          pump, bell_post, landing_stage, ferry_boat, lamp_post, rushes, far_bank, far_bank_b, far_window, deck_lantern, hook_lamp]
 SCHOOL_LIMIT = dict(board_a=170, board_b=180, sett_a=160, sett_b=160, stage_a=120, stage_b=120, stage_new=140, kerb_board=60, hopscotch=260, lime_wall_a=360, lime_wall_b=560, window_wall=560, shed_wall=260, low_wall=260, quay_rail=300,
                     corner_post=200, stub_post=120, doorway=500, school_gate=700, form_desk=480, low_bench=180, high_desk=560, blackboard=560, globe=900, stove=700, coat_row_a=1550, coat_row_b=1550, pegs=800, mitten_line=1700, towel_line=460,
-                    school_cap=140, slate_pile=260, dinner=300, dog_dish=100, rest_mat=260, teacher_chair=460, boot_shelf=760, pump=520, bell_post=420, landing_stage=1000, ferry_boat=760, lamp_post=700, rushes=200, far_bank=700, far_window=20, deck_lantern=360, hook_lamp=300)
+                    school_cap=140, slate_pile=260, dinner=300, dog_dish=100, rest_mat=260, teacher_chair=460, boot_shelf=760, pump=520, bell_post=420, landing_stage=1000, ferry_boat=760, lamp_post=700, rushes=200, far_bank=760, far_bank_b=360, far_window=20, deck_lantern=360, hook_lamp=300)

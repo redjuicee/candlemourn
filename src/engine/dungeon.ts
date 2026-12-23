@@ -21,7 +21,7 @@ import { Water } from './water.ts';
 type N = any;
 
 /** All placed copies of one kit piece. Only the ones near the camera are copied into the draw. */
-interface Batch { name: string; piece: KitPiece; mesh: InstancedMesh; count: number; matrices: Float32Array; x: Float32Array; z: Float32Array; y: Float32Array; shown: Float32Array; /** 1 where the piece can stand in the way of the moon */ casts: Uint8Array; casters: number; /** per piece: how brightly its own fire burns, and how high it sits */ burns: Float32Array; burn: InstancedBufferAttribute }
+interface Batch { name: string; /** how far outside the picture its middle can be while some of it is still in */ margin: number; piece: KitPiece; mesh: InstancedMesh; count: number; matrices: Float32Array; x: Float32Array; z: Float32Array; y: Float32Array; shown: Float32Array; /** 1 where the piece can stand in the way of the moon */ casts: Uint8Array; casters: number; /** per piece: how brightly its own fire burns, and how high it sits */ burns: Float32Array; burn: InstancedBufferAttribute }
 interface Wick { x: number; y: number; z: number; size: number; seed: number; lamp: number; batch: Batch; slot: number; /** burns once this many lamps are lit */ after: number; /** the one that goes out at the end */ great: boolean; /** the vigil lamp of the hall it burns in, or -1 */ hall: number }
 
 /**
@@ -45,6 +45,7 @@ const STILL = /^(floor|candles|drip|shoes|bones|door_light|house|rug|beam|kettle
 /** Flat on the ground, drawn after everything that may hide it, and never dissolved. */
 const FLOOR = /^(floor|house_floor|rug|deck|cobble|shingle|bed|stubble|track|thresh|board|sett|stage)/;
 const FLAME_SIZE: Record<string, number> = { brazier: 0.8, vigil_lamp: 0.95, wall_torch: 0.6, great_candle: 2.3, candelabrum: 0.24, vat: 0.3, hearth: 0.68, dipping_pot: 0.26, hanging_lamp: 0.17, ferry_lantern: 0.2, wall_lantern: 0.18, gateway: 0.2, stake_lantern: 0.2, wall_lamp: 0.19, gateposts: 0.2, doorway: 0.2, stove: 0.34, deck_lantern: 0.2, hook_lamp: 0.19, lamp_post: 0.5 };
+const BROAD: Record<string, number> = { great_wheel: 9, far_bank: 16, far_bank_b: 11, landing_stage: 7 };
 /** What lets one through: the abbey's grilles go up, Hester's sluices go down into the river. Metres. */
 const GATE_WAY: Record<string, number> = { gate: 3.55, sluice_gate: -2.75 };
 /** The gates of the Field and of the school swing on their left post instead: where that is from their middle, and how far they open, away from whoever comes. */
@@ -222,7 +223,7 @@ export class Dungeon implements Presenter {
       piece.geometry.setAttribute('burn', burn);
       const mesh = new InstancedMesh(piece.geometry, FLOOR.test(name) ? this.ground : this.material, n);
       mesh.name = `kit ${name}`; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true; mesh.castShadow = !STILL.test(name); mesh.count = 0; mesh.visible = false;
-      return { name, piece, mesh, count: per[id]!, matrices: new Float32Array(n * 16), x: new Float32Array(n), y: new Float32Array(n), z: new Float32Array(n), shown: new Float32Array(n).fill(1), casts: new Uint8Array(n), casters: 0, burns, burn };
+      return { name, margin: BROAD[name] ?? 5, piece, mesh, count: per[id]!, matrices: new Float32Array(n * 16), x: new Float32Array(n), y: new Float32Array(n), z: new Float32Array(n), shown: new Float32Array(n).fill(1), casts: new Uint8Array(n), casters: 0, burns, burn };
     });
     const m = new Matrix4(), q = new Quaternion(), up = new Vector3(0, 1, 0), pos = new Vector3(), s = new Vector3();
     const nearest = (list: { x: number; z: number }[], x: number, z: number, r: number) => { let best = -1, bd = r * r; list.forEach((p, i) => { const k = (p.x - x) ** 2 + (p.z - z) ** 2; if (k < bd) { bd = k; best = i; } }); return best; };
@@ -420,7 +421,7 @@ export class Dungeon implements Presenter {
       // Those with a shadow come first, so that the shadow pass can stop after them.
       for (let casts = 1; casts >= 0; casts--) {
         for (let k = 0; k < b.count; k++) {
-          if (!b.shown[k] || b.casts[k] !== casts || !this.inView(v, b.x[k]!, b.z[k]!, b === this.wheels ? 9 : 5)) continue;
+          if (!b.shown[k] || b.casts[k] !== casts || !this.inView(v, b.x[k]!, b.z[k]!, b.margin)) continue;
           if (b === this.wheels) this.near[k] = 1;
           const o = n++ * 16, s = k * 16;
           for (let j = 0; j < 16; j++) out[o + j] = src[s + j]!;
