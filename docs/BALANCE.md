@@ -210,3 +210,26 @@ Main a1be052, nights 1 to 9 round the three places, five classes, 4 seeds, 2,160
 | **210%** | **140%** | **20%** | **85%** | **2.0** | **0.5** |
 
 The first three rows are night 6 alone. A straight 16% for each pennyweight was hardly felt: what she wears by then takes it back, so blows grow faster than the count. Eight Mourners are few, so read it as a direction.
+
+### All five classes, better things, and eight instead of five
+
+Main a82e370 and 8e8c535, December 23. `PLAY.heavy=5` keeps so many on, `PLAY.climbs=1` puts one more on after a night with at most one going out and takes one off after four, `PLAY.gives=10` gives a night up after ten.
+
+- **With five as the most, average and good players of every class stand on five by the sixth night.** Good ones go out 0.05 to 0.35 times a night there (the Bidder 1.7), and whoever keeps the candle puts out nobody.
+- **With eight** (branch `heavier`) an average player settles on 6 to 8 and goes out 1 to 3 times a night, a good one on 8 and goes out 0 to 1 times (the Bidder 1.3 to 2). 20 nights round all four places, five classes, three kinds of player, 900 nights: none got stuck, 23 were given up, none of them by a good player.
+- **What is strengthened up to fifteen times outgrew everything**: by night 32 without weights Osmer fell in 38 s instead of 70, and from night 20 on nobody ever went out, whatever was on the scale. With `NIGHT.long` at +60% health, +70% damage and +70% for the keepers, all by night 40 (branches `heavier` and `school-balance`), a keeper stands 60 to 85 s through night 28 without weights and a good player on eight still goes out now and then.
+- **Pennies are right**: 2,000 to 2,500 a night without weights, 6,000 to 7,000 on eight.
+
+## The Ferry School
+
+Main 8e8c535, nights 4 to 7 there after three elsewhere, 6 seeds, all five classes. `--set PLAY.school=3` stays there from the fourth night on, `PLAY.round=4` goes round all four.
+
+| | Night | Miss Allbright | Times out a night |
+| --- | --- | --- | --- |
+| careless | 7:54 | 1:25 | 0.35 (abbey 0.34, Weir 0.07, Field 0.17) |
+| average | 8:01 | 1:30 | 0.01 |
+| good | 7:51 | 1:38 | 0.02 |
+
+- **Fair**: every blow over 10% of health is announced. The classes are close together; the Bidder takes about a minute longer.
+- **Nearly everybody who goes out does so in the Long Room**, to the Slates, a third of them by the ink burning on the floor. Miss Allbright puts out hardly anybody without weights; with weights she is the hardest of the four keepers for an average player.
+- **Two things kept the door home shut in the Coat Room**, 4 nights of 360: Farthing sitting round the corner counted as somebody awake, and a Monitor wedged for good in a gap of a metre. Both mended on `school-balance`: 840 nights, 480 of them at the School, all finish.
