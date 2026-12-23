@@ -39,6 +39,7 @@ import { snowKit } from './kits/snow.ts';
 import { sexton } from './kits/sexton.ts';
 import { teller } from './kits/teller.ts';
 import { jobHeard, jobRoom } from './kits/jobs.ts';
+import { moreBegins, moreLands, moreWarned } from './kits/more.ts';
 import { fromAll, JobId } from '../game/data/jobs.ts';
 import { wakeSounds } from './kits/wake.ts';
 import { noticeHeard, noticeRoom } from './kits/notice.ts';
@@ -338,9 +339,11 @@ export class Sound implements Presenter {
       case Ev.Death: this.finished(g, m, i); break;
       case Ev.Cast: this.cast(m, c, b, x, z, ev.w[i]!); break;
       case Ev.WayDone: s.impact(c, x, z, 100 + b); break;
-      case Ev.Impact: { const k = likeOf(c); if (!here?.impact(m, a, k, x, z, v)) s.impact(k, x, z, b); break; }
+      case Ev.Impact: { if (moreLands(m, g, i)) break; const k = likeOf(c); if (!here?.impact(m, a, k, x, z, v)) s.impact(k, x, z, b); break; }
       case Ev.ProjectileEnd: if (c === SkillId.Lance) m.playAt(N.lanceBurst, x, z, 0.7); break;
-      case Ev.Telegraph: { const k = likeOf(b); if (!here?.warned(m, a, a >= 0 ? Model.id[a]! : -1, k, c, x, z, ev.w[i]!, v)) this.warned(m, k, c, x, z, ev.w[i]!); break; }
+      case Ev.Telegraph: { if (moreWarned(m, g, i)) break; const k = likeOf(b); if (!here?.warned(m, a, a >= 0 ? Model.id[a]! : -1, k, c, x, z, ev.w[i]!, v)) this.warned(m, k, c, x, z, ev.w[i]!); break; }
+      // They say something to it, and it is said aloud.
+      case Ev.More: this.murmur(m, this.voice); moreBegins(m, c, x, z); break;
       case Ev.Step: {
         const k = a >= 0 ? Model.id[a]! : 0;
         if (k === ModelId.FerryDog && a >= 0 && !g.world.has(a, Fighter)) { m.playAt(hisPaw, x, z); break; }

@@ -123,6 +123,8 @@ export class NameFeed {
 const ORDER = ['0', '1', '2', '3'];
 
 const MOMENTS = Object.keys(OSMER) as OsmerMoment[];
+/** What is said in passing, and may wait for another time. */
+const LIGHTLY: ReadonlySet<OsmerMoment> = new Set(['sweep', 'lampRelit', 'summon', 'playerLow']);
 /** What whoever keeps the candle says in the fight: under his name, never waiting. */
 export class Speech {
   private readonly text: Txt; private readonly anim: Animation; private readonly turn = new Uint8Array(MOMENTS.length);
@@ -145,7 +147,7 @@ export class Speech {
   }
   /** moment: index in the key order of OSMER. line: which one, or below 0 to take the next. */
   say(moment: number, line: number) {
-    const m = MOMENTS[moment]; if (!m || this.quiet) return;
+    const m = MOMENTS[moment]; if (!m || this.quiet || (this.keeps > 0 && LIGHTLY.has(m))) return;
     if (OSMER_IN_ORDER.includes(m)) return;
     // The first thing he says without the wax is said to this one alone.
     const n = this.turn[moment]!, hers = m === 'phase3' ? 1 : 0;
@@ -157,11 +159,13 @@ export class Speech {
     this.left = 4.2; replay(this.anim);
   }
   /** One of the things she has to come often for (data/more.ts): in turn, the first line the first time. */
-  more(kind: number) { const l = MORE_SAYS[kind]; if (l === undefined || this.quiet) return; this.line(l[this.told[kind]! % l.length]!); this.told[kind] = this.told[kind]! + 1; }
+  more(kind: number) { const l = MORE_SAYS[kind]; if (l === undefined || this.quiet) return; this.line(l[this.told[kind]! % l.length]!); this.told[kind] = this.told[kind]! + 1; this.keeps = 3.4; }
+  /** So long nothing that is only said in passing talks over it. */
+  private keeps = 0;
   private readonly told = new Uint8Array(MORE_SAYS.length);
   /** Any line, for the scenes. */
   line(s: string) { this.text.set(s); this.left = 4.2; replay(this.anim); }
-  frame(dt: number) { if (this.left > 0) this.left -= dt; }
+  frame(dt: number) { if (this.left > 0) this.left -= dt; if (this.keeps > 0) this.keeps -= dt; }
   hold(on: boolean) { if (this.left > 0) { if (on) this.anim.pause(); else this.anim.play(); } }
   clear() { this.quiet = false; this.left = 0; this.turn.fill(0); this.anim.finish(); }
 }
