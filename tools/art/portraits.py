@@ -12,6 +12,7 @@ W, H = 480, 640
 # yaw of the body, what the camera looks at, metres from top to bottom of the picture, and how high it looks from
 FRAME = dict(mourner=(24, (-.20, 1.22, 0), 2.15, 4), ringer=(20, (-.10, 1.30, 0), 2.05, 4), sexton=(26, (0, 1.12, .10), 1.85, 0), teller=(-38, (-.10, 1.14, 0), 2.15, 24), bidder=(20, (-.10, 1.36, 0), 2.10, 2), eater=(16, (-.04, 1.14, 0), 2.05, 6))
 
+KEY = dict(eater=1.9)   # the lantern hangs behind this one's hip
 LOOK = dict(mourner=-14, ringer=-20, sexton=-24, teller=-6, bidder=-10, eater=-20)   # degrees the head comes up
 
 def standing(who):
@@ -35,7 +36,7 @@ def portrait(who, out, samples):
     def area(p, to, col, e, size):
         l = bpy.data.lights.new('a', 'AREA'); l.energy = e; l.color = col; l.size = size; o = bpy.data.objects.new('a', l); o.location = P(p); o.rotation_euler = (P(to) - P(p)).to_track_quat('-Z', 'Y').to_euler(); sc.collection.objects.link(o)
     lamp = model.skinned(*fr)[0][model.emis > .3]; lp = (lamp.mean(0) if len(lamp) and who != 'teller' else fr[1][model.rig.index['lantern']]) @ Q.T; side = 1 if lp[0] > 0 else -1   # the warm light comes from where the lantern hangs
-    head = (0, 1.5, 0); area((side * 1.7, 1.15, 1.7), (0, 1.25, 0), (1., .50, .18), 62, .5); area((-side * 1.5, 2.5, -1.7), head, (.36, .56, 1.), 250, .6); area((side * 1.6, 2.2, -1.8), head, (.42, .60, 1.), 95, .5); area((-side * 1.8, 1.9, 2.2), head, (.55, .62, .9), 11, 1.6)
+    head = (0, 1.5, 0); area((side * 1.7, 1.15, 1.7), (0, 1.25, 0), (1., .50, .18), 62 * KEY.get(who, 1.), .5); area((-side * 1.5, 2.5, -1.7), head, (.36, .56, 1.), 250, .6); area((side * 1.6, 2.2, -1.8), head, (.42, .60, 1.), 95, .5); area((-side * 1.8, 1.9, 2.2), head, (.55, .62, .9), 11, 1.6)
     pl = bpy.data.lights.new('p', 'POINT'); pl.energy = 11; pl.color = (1., .50, .18); pl.shadow_soft_size = .06; po = bpy.data.objects.new('p', pl); po.location = P(lp + np.array([0, .0, .26])); sc.collection.objects.link(po)
     w = bpy.data.worlds.new('w'); w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.30, .38, .6, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .06; sc.world = w
     cam = bpy.data.cameras.new('c'); cam.sensor_fit = 'VERTICAL'; D = 7.; cam.angle = 2 * math.atan(tall / 2 / D); co = bpy.data.objects.new('c', cam); ph = math.radians(pitch); eye = np.array(at) + D * np.array([0, math.sin(ph), math.cos(ph)]); co.location = P(eye); co.rotation_euler = (P(at) - P(eye)).to_track_quat('-Z', 'Y').to_euler(); sc.collection.objects.link(co); sc.camera = co

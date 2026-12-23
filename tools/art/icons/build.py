@@ -19,6 +19,7 @@ sys.path.insert(0, HERE)
 import numpy as np
 
 import bidder
+import eater
 import keepsakes
 import lib
 import marks
@@ -30,7 +31,7 @@ import ringer  # adds the Ringer's to both
 import finds  # the second two dozen of cherished things and the belongings
 
 # The other classes, each in a file of its own.
-CLASSES = [bidder, sexton]
+CLASSES = [bidder, sexton, eater]
 for c in CLASSES:
     skills.SKILLS.update(c.SKILLS)
     keepsakes.ICONS.update(c.KEEPSAKES)
