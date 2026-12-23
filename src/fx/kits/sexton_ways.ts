@@ -31,7 +31,7 @@ export function wayImpact(fx: Fx, i: number, _g: Game) {
       for (let s = 0; s < 26 * p.share; s++) { const a = yaw + spread(WAIST.arc), v = 5 + rnd() * 7; p.spawn(clod, x + Math.sin(a) * 0.8, y + 0.7 + spread(0.2), z + Math.cos(a) * 0.8, Math.sin(a) * v, 1.6 + rnd() * 1.4, Math.cos(a) * v, 0.8 + rnd() * 0.7); }
       for (let s = 0; s < 30 * p.share; s++) { const a = yaw + spread(WAIST.arc), v = 6 + rnd() * 8; p.spawn(s % 3 ? crumb : rime, x + Math.sin(a) * 0.8, y + 0.8, z + Math.cos(a) * 0.8, Math.sin(a) * v, 1.5 + rnd() * 2, Math.cos(a) * v, 1.2); }
       fx.solids.chips(CLAY, 0, 14, x + dx * 0.9, y + 0.6, z + dz * 0.9, y, dx * 8, dz * 8, 2.4, 2.6, 0.17, WAIST.hold);
-      for (let s = 0; s < 3; s++) { const d = 1.3 + s * 1.15, w = 0.6 + d * 0.26; fx.stamp(D.Scorch, x + dx * d, y, z + dz * d, w, 0, 1, 0, BLACK, 0.01, 0.62, WAIST.hold + 0.4, d * 0.02); fx.stamp(D.Cracks, x + dx * d, y, z + dz * d, w * 1.1, 0, 1, 0, FROST, 0.6, 0.5, WAIST.hold, d * 0.02); }
+      for (let s = 0; s < 3; s++) { const d = 1.3 + s * 1.15, w = 0.6 + d * 0.26; fx.stamp(D.Scorch, x + dx * d, y, z + dz * d, w, 0, 1, 0, BLACK, 0.01, 0.62, WAIST.hold + 0.4, d * 0.02); fx.stamp(D.Cracks, x + dx * d, y, z + dz * d, w * 1.1, 0, 1, 0, FROST, 0.16, 0.6, WAIST.hold, d * 0.02); }
       fx.lights.flash(x + dx * 1.8, y + 1, z + dz * 1.8, FROST, 1.3, 4.5, 0.2);
       break;
     }
@@ -50,7 +50,7 @@ export function wayImpact(fx: Fx, i: number, _g: Game) {
       // A shove from below: the floor domes, and lets go.
       fx.solids.chips(rnd() < 0.5 ? STONE : EARTH, 0, 9, x, y + 0.1, z, y, 0, 0, 1.8, 6, 0.24, 2.6);
       p.ring(clod, 8, x, y + 0.2, z, 0.35, 1.7, 2.6, 1.1); p.burst(crumb, 9, x, y + 0.2, z, 0.3, 1.2, 6); p.burst(rime, 8, x, y + 0.3, z, 0.3, 1.6, 5); p.burst(breath, 2, x, y + 0.3, z, 0.3, 0.4, 1.4);
-      fx.stamp(D.Cracks, x, y, z, r * 1.15, 0, 1, 0, FROST, 1.3, 0.85, 3.4); fx.stamp(D.Shock, x, y, z, r * 1.5, 0, 1, 0.24, ICE, 0.9, 0.3, 0.32); fx.stamp(D.Scorch, x, y, z, r * 0.7, 0, 1, 0, BLACK, 0.01, 0.8, 3.4);
+      fx.stamp(D.Cracks, x, y, z, r * 1.15, 0, 1, 0, FROST, 1.3, 0.85, 3.4); fx.stamp(D.Shock, x, y, z, r * 1.5, 0, 1, 0.24, FROST, 0.9, 0.25, 0.32); fx.stamp(D.Scorch, x, y, z, r * 0.7, 0, 1, 0, BLACK, 0.01, 0.8, 3.4);
       p.spawn(glint, x, y + 0.5, z, 0, 0, 0, 1.2); fx.lights.flash(x, y + 1, z, ICE, 2.2, 5, 0.22);
       break;
   }
@@ -59,11 +59,11 @@ export function wayImpact(fx: Fx, i: number, _g: Game) {
 export function wayPatch(fx: Fx, e: number, x: number, y: number, z: number, age: number, left: number) {
   const dx = Zone.dx[e]!, dz = Zone.dz[e]!, len = Zone.len[e]!, k = smooth(0.1, 0.6, age) * smooth(0, 0.7, left), p = fx.parts, id = (e * 0.137) % 1;
   for (let s = 0.7; s < len; s += 1.35) fx.decals.push(D.Scorch, x + dx * s, y, z + dz * s, OLD_ROAD.half * 1.05, 0, 1, 0, BLACK, 0.01, 0.62 * k, 0.2, (id + s * 0.31) % 1);
-  // Wheel ruts, a load at a time.
-  for (let s = 0; s < 5; s++) {
-    const u = (fx.time * OLD_ROAD.carries / len + s / 5) % 1, f = k * smooth(0, 0.12, u) * smooth(1, 0.85, u), at = u * len;
-    fx.decals.push(D.Shock, x + dx * at, y, z + dz * at, OLD_ROAD.half * 0.95, 0, 1, 0.2, FROST, 1.1 * f, 0.1 * f, 0.72);
-    fx.decals.push(D.Glow, x + dx * at, y, z + dz * at, OLD_ROAD.half * 1.2, 0, 1, 0, FROST, 0.3 * f, 0, 0);
+  // Two ruts, and something that runs down them all the time.
+  for (let o = -1; o <= 1; o += 2) {
+    const ox = dz * o * OLD_ROAD.half * 0.55, oz = -dx * o * OLD_ROAD.half * 0.55, half = len / 2;
+    fx.decals.push(D.FireLine, x + dx * half + ox, y, z + dz * half + oz, 0.13, dx, dz, half, FROST, 0.24 * k, 0, 0.35, id);
+    for (let s = 0; s < 4; s++) { const u = (fx.time * OLD_ROAD.carries / len + s / 4 + (o > 0 ? 0.11 : 0)) % 1, f = k * smooth(0, 0.12, u) * smooth(1, 0.85, u); fx.decals.push(D.FireLine, x + dx * u * len + ox, y, z + dz * u * len + oz, 0.2, dx, dz, 0.55, FROST, 0.75 * f, 0, 0.1, (id + s * 0.2) % 1); }
   }
   fx.decals.push(D.Vigil, x + dx * len, y, z + dz * len, OLD_ROAD.half * 0.9, 0, 1, 0, ICE, 0.7 * k, 0.1, k, id);
   for (let s = 0; s < 2; s++) if (rnd() < fx.dt * 26 * p.share) { const at = rnd() * len, o = spread(OLD_ROAD.half); p.spawn(s ? mote : rime, x + dx * at + dz * o, y + 0.15, z + dz * at - dx * o, dx * 2.4, 0.5, dz * 2.4, 1); }
@@ -85,5 +85,5 @@ export function wayFrame(fx: Fx, g: Game) {
     ox = x - gone.x; oz = z - gone.z;
   }
   fx.lights.hold(4020, x, y + 1.2, z, ICE, 2.3, 5.5, LightFlag.NoShadow);
-  fx.decals.push(D.Shock, x, y, z, SENT.half * 1.3, 0, 1, 0.3, ICE, 0.9, 0.2, 0.75);
+  fx.decals.push(D.Vigil, x, y, z, SENT.half * 1.15, 0, 1, 0, FROST, 0.8, 0.1, 1, 0.3);
 }

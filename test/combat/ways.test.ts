@@ -206,5 +206,5 @@ test('Everybody Up: as many pushes as have been seen off tonight, spread over wh
     for (const e of [a, b]) near(lost(e, 5000), all, 0.12); assert.equal(lost(far, 5000), 0); near(Transform.y[a]!, 0);
     return n;
   };
-  assert.equal(pushes(0), PUSHES.many); assert.equal(pushes(50), PUSHES.many + 5); assert.equal(pushes(5000), PUSHES.most);
+  assert.equal(pushes(0), PUSHES.many); assert.equal(pushes(60), PUSHES.many + 5); assert.equal(pushes(5000), PUSHES.most);
 });
