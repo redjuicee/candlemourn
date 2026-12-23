@@ -29,6 +29,7 @@ import { fighters } from '../spatial.ts';
 import { waterAt } from '../water.ts';
 import { dogAt, romp } from './dog.ts';
 import { things } from './happenings.ts';
+import { snow } from './snow.ts';
 import { putThere } from './loot.ts';
 import { pay } from './trade.ts';
 import { awake } from './wakeful.ts';
@@ -567,7 +568,7 @@ export const farthingSystem: System = {
           F.errand = g.time + 1.2;
         }
         // By the river there is always some of it left in him.
-        if (H.still > 5 && g.time - F.shaken > 70 && (g.run.area === AreaId.Weir || g.run.area === AreaId.School)) { shakeOff(g, e); return; }
+        if (H.still > 5 && g.time - F.shaken > 70 && (g.run.area === AreaId.Weir || g.run.area === AreaId.School || snow.on)) { shakeOff(g, e); return; }
       }
       if (H.doing === Do.Sit || H.doing === Do.Lie) {
         const hp = Health.hp[p]!, most = Health.max[p]! * N.warm;

@@ -93,4 +93,5 @@ Numbers are in `data/snowdead.ts`, what they do in `enemies/snow.ts`, who stands
 - What a wedge of geese does is on the floor in three pieces, each due as they get there; whoever has been hit by one is not hit by the next.
 - Neighbours, Lamplighters and geese take their hats off, the big one only looks up. Whoever walks into the light later does the same for as long as it falls.
 - Deep snow slows whoever is about to tread in it (`snowBefore`, 0.3 m before the body), since what is under a foot is trodden already. The test player is slowed for about 14% of a night.
-- Beside the School, twelve nights each (test player, two seeds, six classes): see docs/BALANCE.md.
+- The Lamplighter puts out torches within 2.6 m of him (`enemies/dark.ts`); within 4.5 m of one that is out the others are 1.12 times as quick. The hall's lamp lights them all again. A lamp in a window is somebody's and he leaves it.
+- Beside the School (docs/BALANCE.md): a little kinder, on a plain night and with two on the scale.
