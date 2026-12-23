@@ -16,23 +16,24 @@ import { play } from '../anim.ts';
 import { Brain, Corpse, Elite, Fighter, Health, Model, Motion, Transform } from '../components.ts';
 import { CONDITIONS_DO, ENEMIES, REMEMBERED, TOLLMAN, TRAITS_DO as T } from '../data/enemies.ts';
 import { growth, YEARS } from '../data/home.ts';
-import { Trait, TRAIT_IDS } from '../data/nights.ts';
+import { ON_SCALE, Trait, TRAIT_IDS } from '../data/nights.ts';
 import { spawnEnemy, wake } from '../enemies/index.ts';
 import { hasTrait, landed, setPuddle, strike } from '../enemies/strikes.ts';
 import { enter, her, isSmall, Mind, S } from '../enemies/mind.ts';
-import { isBig, moreRemembered, smallOne, under } from '../foes.ts';
+import { isBig, moreRemembered, onScale, smallOne, under } from '../foes.ts';
 import type { Game, System } from '../game.ts';
 import { Clip, ModelId, Rarity, Side, SkillId, TelegraphShape, roleOf } from '../ids.ts';
 import { TRAIT_COUNTS } from '../data/deeds.ts';
 import { count, earn } from '../register.ts';
 import { fighters } from '../spatial.ts';
+import { comesBack } from './caller.ts';
 import { dropLoot, levelOf } from './loot.ts';
 import { pay } from './trade.ts';
 
 // ------------------------------------------------------------------------------------ who leads
 
 /** pack: index into DungeonData.packs, or -1 for the one that gets up when the third lamp catches. at: which of its spawns. bit: its place in Tonight.led. */
-export interface Leader { pack: number; at: number; trait: number; trait2: number; bit: number }
+export interface Leader { pack: number; at: number; trait: number; trait2: number; bit: number; /** The one who walks after her (systems/caller.ts). */ calls?: boolean }
 
 /** What does not suit a kind: a dog never stands near you, a Chandler never comes close, nor does an Eelwife, a Lockman has a hook of his own to fetch her with, a Crowman comes in by the back as it is, and so does a Slate, who is quick enough. A Monitor keeps away from her, and the Ferryman's Dog has nothing to do with any of it. */
 const NOT_FOR: Partial<Record<number, readonly number[]>> = {
@@ -83,6 +84,15 @@ export function leadersFor(g: Game): Leader[] {
     const at = rng.int(0, Math.max(1, Math.floor(k.count * 0.6)));
     add(k.id, at, spawns[k.first + at]!.model);
   }
+  // With enough on the scale the last of them has two traits for certain, and one whom she meets in a hall does not let go of her. Nobody comes apart who has to come back.
+  const modelOf = (l: Leader) => (l.pack < 0 ? ModelId.TallowedA : spawns[packs[l.pack]!.first + l.at]!.model), lead = out[out.length - 1];
+  if (lead && onScale(g, ON_SCALE.more) && lead.trait2 === 0) lead.trait2 = next(modelOf(lead), lead.trait);
+  const calls = onScale(g, ON_SCALE.caller) ? out.find((l) => l.pack >= 0) : undefined;
+  if (calls) {
+    calls.calls = true;
+    while (calls.trait === Trait.twins) calls.trait = next(modelOf(calls), calls.trait2);
+    while (calls.trait2 === Trait.twins) calls.trait2 = next(modelOf(calls), calls.trait);
+  }
   return out;
 }
 function shuffle<V>(rng: Rng, a: V[]): V[] { for (let i = a.length - 1; i > 0; i--) { const j = rng.int(0, i + 1), q = a[i]!; a[i] = a[j]!; a[j] = q; } return a; }
@@ -126,8 +136,12 @@ function begin(g: Game, e: number, bit: number) {
 
 /** The other half of one that came apart, if it still stands. */
 const other = (g: Game, e: number) => { const m = g.world.deref(mate[e]!); return m >= 0 && !g.world.has(m, Corpse) ? m : -1; };
-/** Whether nobody of the same name is left standing: only then is it read out and paid. */
-export const lastOf = (g: Game, e: number) => other(g, e) < 0;
+/** Whether nobody of the same name is left standing or still to come: only then is it read out and paid. */
+export const lastOf = (g: Game, e: number) => other(g, e) < 0 && !comesBack(g, e);
+/** The same one again, and more of it: times this health, damage and size. */
+export function stronger(e: number, hp: number, damage: number, scale: number) {
+  Health.hp[e] = Health.max[e] = Health.max[e]! * hp; power[e] = Fighter.power[e] = power[e]! * damage; size[e] = Model.scale[e] = size[e]! * scale;
+}
 
 function say(g: Game, e: number, trait: number, x: number, z: number, radius: number, seconds: number) {
   const i = g.events.emit(Ev.TraitDone, e, -1, trait, x, 0, z, radius);

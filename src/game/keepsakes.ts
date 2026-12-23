@@ -31,6 +31,9 @@ export const strengthened = (first: number, steps: number) => (steps > 0 ? neat(
 
 const line = (stat: AffixId, first: number, steps: number, better = 1): Affix => { const value = better === 1 ? strengthened(first, steps) : neat(strengthened(first, steps) * better); return { stat, value, text: AFFIXES[stat].stat.replace('#', String(value)) }; };
 
+/** How many coats of wax its lines have in them: a heavy one is always one ahead. */
+const coatsOf = (steps: number, heavy: boolean) => (heavy ? steps + 1 : steps);
+
 const scoreOf = (affixes: readonly Affix[], effect: string | null, worth = 1) =>
   Math.max(1, Math.round(affixes.reduce((s, a) => s + a.value * AFFIX_VALUE[a.stat as AffixId].weight, 0) + (effect ? EFFECT_SCORE * worth : 0)));
 
@@ -67,12 +70,12 @@ export { BELONGINGS };
 /** The number of the last thing made. */
 let made = 0;
 /** Puts an item together from what makes it that one: also how a save is read. Name, texts and score follow from it. */
-export function buildItem(base: ItemBase, level: number, stats: readonly AffixId[], first: number[], steps = 0, changed = 0, count = -1): Item {
-  const special = isCherished(base) ? base : null, beloved = count >= 0 && special !== null && canBeLoved(special), affixes = stats.map((s, i) => line(s, first[i]!, steps, beloved ? fond(count) : 1));
+export function buildItem(base: ItemBase, level: number, stats: readonly AffixId[], first: number[], steps = 0, changed = 0, count = -1, dense = false): Item {
+  const special = isCherished(base) ? base : null, heavy = dense && special !== null, beloved = count >= 0 && special !== null && canBeLoved(special), affixes = stats.map((s, i) => line(s, first[i]!, coatsOf(steps, heavy), beloved ? fond(count) : 1));
   const rarity = beloved ? Rarity.Beloved : special ? Rarity.Cherished : stats.length > 1 ? Rarity.Kept : Rarity.Plain;
   return {
     name: rarity === Rarity.Kept && !base.of ? keptName(base.name, stats[1]!, stats[2]) : base.name, slot: slotOf(base), rarity, level, line: base.flavour,
-    affixes, effect: special ? special.effect : null, effectText: special ? special.effectText : '', score: scoreOf(affixes, special ? special.effect : null, beloved ? BELOVED.stronger * fond(count) : 1), base: base.id, cls: classOf(base), uid: ++made, steps, changed, first, count: beloved ? count : 0, of: base.of ?? null,
+    affixes, effect: special ? special.effect : null, effectText: special ? special.effectText : '', score: scoreOf(affixes, special ? special.effect : null, beloved ? BELOVED.stronger * fond(count) : 1), base: base.id, cls: classOf(base), uid: ++made, steps, changed, first, count: beloved ? count : 0, of: base.of ?? null, heavy,
   };
 }
 
@@ -87,6 +90,9 @@ export function rollItem(rng: Rng, base: ItemBase, rarity: number, level: number
   return buildItem(base, level, stats, stats.map((s) => rollValue(rng, s, slot, level)), 0, 0, rarity === Rarity.Beloved ? 0 : -1);
 }
 
+/** Makes a cherished thing a heavy one (HEAVY.coat); anything else stays what it is. */
+export function makeHeavy(it: Item): Item { if (it.rarity >= Rarity.Cherished && !it.heavy) { it.heavy = true; rewrite(it); } return it; }
+
 /** Whether there is anything to find for a slot. */
 export const hasBases = (slot: number) => ITEMS.some((b) => b.slot === SLOT_IDS[slot]);
 export const cherishedIndex = (id: string) => CHERISHED.findIndex((c) => c.id === id);
@@ -94,7 +100,7 @@ export const cherishedIndex = (id: string) => CHERISHED.findIndex((c) => c.id ==
 /** Works the words and the score of an item out again after its lines changed. */
 function rewrite(it: Item) {
   const base = findItem(it.base), better = it.rarity === Rarity.Beloved ? fond(it.count) : 1;
-  for (let i = 0; i < it.affixes.length; i++) it.affixes[i] = line(it.affixes[i]!.stat as AffixId, it.first[i]!, it.steps, better);
+  for (let i = 0; i < it.affixes.length; i++) it.affixes[i] = line(it.affixes[i]!.stat as AffixId, it.first[i]!, coatsOf(it.steps, it.heavy), better);
   if (base && it.rarity === Rarity.Kept && !it.of) it.name = keptName(base.name, it.affixes[1]!.stat as AffixId, it.affixes[2]?.stat as AffixId | undefined);
   it.score = scoreOf(it.affixes, it.effect, worthOf(it));
 }
@@ -124,7 +130,7 @@ export const canChange = (it: Item, line: number) => line >= 1 && line < it.affi
 export const lineChoices = (it: Item): AffixId[] => (SLOT_AFFIXES[it.slot] ?? []).filter((s) => !it.affixes.some((a) => a.stat === s));
 
 /** Its lines as they would read after one more step, for the page that asks for the money. */
-export const afterStrengthen = (it: Item): Affix[] => it.affixes.map((a, i) => line(a.stat as AffixId, it.first[i]!, it.steps + 1, it.rarity === Rarity.Beloved ? fond(it.count) : 1));
+export const afterStrengthen = (it: Item): Affix[] => it.affixes.map((a, i) => line(a.stat as AffixId, it.first[i]!, coatsOf(it.steps + 1, it.heavy), it.rarity === Rarity.Beloved ? fond(it.count) : 1));
 
 export function strengthenItem(it: Item) { it.steps++; rewrite(it); }
 export function changeLine(rng: Rng, it: Item, at: number) {

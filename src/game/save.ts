@@ -33,7 +33,7 @@ export const SAVE_KEY = 'candlemourn.save.1';
 export const SPARE_KEY = 'candlemourn.save.1.spare';
 
 /** b: base, l: level, a: its lines as [stat, first value], s: steps, c: times changed. */
-export interface SavedItem { b: string; l: number; a: [string, number][]; s: number; c: number; /** Only for a beloved thing: how many were finished with it on. */ n?: number }
+export interface SavedItem { b: string; l: number; a: [string, number][]; s: number; c: number; /** Only for a beloved thing: how many were finished with it on. */ n?: number; /** 1: a heavy one (Item.heavy). */ h?: 1 }
 /** What belongs to a night or a sitting (RunState). gifts: ids in the order they were taken, one for each time. */
 export interface RunSave { area: number; notice: Notice | null; gifts: string[]; offered: number; owed: number[]; /** Good things still to be found (RunState.finds, treasures). */ finds: number; treasures: number; depth: number; stubs: number; level: number; xp: number; over: boolean; heavy: number }
 /** What is each one's own: a night, what is worn and carried, and what the night has given. */
@@ -67,7 +67,7 @@ export interface Save extends OwnSave {
 /** A bundle can hold more than the bag: what lay on the floor when she changed coats goes in on top (game/coats.ts). */
 const BAG = 20, STASH = 32, NIGHTS = 9999, SHELF = 12, BUNDLE = 96;
 
-export const pack = (it: Item): SavedItem => ({ b: it.base, l: it.level, a: it.affixes.map((a, i) => [a.stat, it.first[i] ?? a.value]), s: it.steps, c: it.changed, ...(it.rarity === Rarity.Beloved ? { n: it.count } : {}) });
+export const pack = (it: Item): SavedItem => ({ b: it.base, l: it.level, a: it.affixes.map((a, i) => [a.stat, it.first[i] ?? a.value]), s: it.steps, c: it.changed, ...(it.rarity === Rarity.Beloved ? { n: it.count } : {}), ...(it.heavy ? { h: 1 as const } : {}) });
 
 /** `floor`: a cherished thing that still lies about goes into the bundle at the first stair, for the abbey it lies in is gone when the page is opened again. */
 export function toSave(g: Game, floor = true): Save {
@@ -160,10 +160,10 @@ function readItem(v: unknown): SavedItem | null {
     const stat = SLOT_AFFIXES[slot]!.find((s) => s === q[0]);
     if (stat && lines.length < (special && !beloved ? 2 : 3) && !lines.some((x) => x[0] === stat)) lines.push([stat, value(stat, q[1])]);
   }
-  return { b: base.id, l, a: lines, s: whole(v.s, 0, STRENGTHEN.steps), c: lines.length > 1 ? whole(v.c, 0, 999) : 0, ...(beloved ? { n: whole(v.n, 0, BELOVED.each * BELOVED.most) } : {}) };
+  return { b: base.id, l, a: lines, s: whole(v.s, 0, STRENGTHEN.steps), c: lines.length > 1 ? whole(v.c, 0, 999) : 0, ...(beloved ? { n: whole(v.n, 0, BELOVED.each * BELOVED.most) } : {}), ...(special && v.h === 1 ? { h: 1 as const } : {}) };
 }
 
-const unpack = (s: SavedItem): Item => buildItem(findItem(s.b)!, s.l, s.a.map((q) => q[0] as AffixId), s.a.map((q) => q[1]), s.s, s.c, s.n ?? -1);
+const unpack = (s: SavedItem): Item => buildItem(findItem(s.b)!, s.l, s.a.map((q) => q[0] as AffixId), s.a.map((q) => q[1]), s.s, s.c, s.n ?? -1, s.h === 1);
 
 /** From an older version to the next, step by step: LIFT[n] takes version n to n + 1. */
 const LIFT: Readonly<Record<number, (s: Loose) => Loose>> = {

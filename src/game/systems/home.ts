@@ -13,7 +13,7 @@ import { Button, type Game, type System } from '../game.ts';
 import { Clip, ModelId, NpcId, Side, UiSound } from '../ids.ts';
 import { PLAYER } from '../data/skills.ts';
 import { dragged, P, resetPlayerState } from '../player/state.ts';
-import { lampsMend } from '../foes.ts';
+import { lampShare, lampsMend } from '../foes.ts';
 import { fighters } from '../spatial.ts';
 import { onLevelFloor } from './movement.ts';
 
@@ -247,8 +247,9 @@ export function createHomeSystem(): System {
       home.inside = true; home.cameBy = through;
       put(g, h.mat, 'house');
       // The fire in here is the one in the lamps: when they are unwell, so is it.
-      const got = lampsMend(g) ? Health.max[e]! - Health.hp[e]! : 0;
-      if (lampsMend(g)) { Health.hp[e] = Health.max[e]!; ps.chrism = Math.max(ps.chrism, ps.chrismMax); }
+      const got = Math.max(0, Health.max[e]! * lampShare(g) - Health.hp[e]!);
+      Health.hp[e] = Math.max(Health.hp[e]!, Health.max[e]! * lampShare(g));
+      if (lampsMend(g)) ps.chrism = Math.max(ps.chrism, ps.chrismMax);
       if (got >= 1) g.events.emit(Ev.Heal, e, -1, 0, Transform.x[e], 1.1, Transform.z[e], got);
       g.events.emit(Ev.Door, HOUSE_DOOR, -1, 2, h.door.x, 0, h.door.z);
     } else {

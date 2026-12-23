@@ -43,13 +43,13 @@ import { pct } from './summary.ts';
  * shop, pot: whether she buys, and strengthens. fetch: whether she goes back for her things. gifts: whether she takes a kindness at each lamp. knacks: whether she spends her years in the trade.
  * heavy: how many pennyweights she puts on the scale, as soon as there are so many to be had.
  */
-const PLAY = { home: 1, shop: 1, pot: 1, fetch: 1, gifts: 1, knacks: 1, heavy: 0 };
+export const PLAY = { home: 1, shop: 1, pot: 1, fetch: 1, gifts: 1, knacks: 1, heavy: 0 };
 /** What a kit copies out of its numbers when it is made, by class: KIT.bidder.hp, KIT.bidder.numbers.1.cost. */
 const kitsOf = Object.fromEntries(CLASS_KEYS.map((name, cls) => [name, kitFor(cls)]));
 const SETTINGS = { ...ringerData, ...sextonData, ...tellerData, ...bidderData, KIT: kitsOf, KINDNESS, SITTING, HEAVY, PLAY, NIGHT, TRADE, STRENGTHEN, CHANGE, PENNIES, DEATH, OSMER: OSMER_STATS, DROPS };
 
 export interface Night {
-  night: number; ending: Ending; seconds: number; boss: number; tries: number; deaths: number;
+  night: number; ending: Ending; seconds: number; boss: number; tries: number; deaths: number; /** What ended her, and where. */ by: string[];
   /** Pennies: from the dead and chests and Osmer, from selling, spent on things, spent on strengthening, left at the end. */
   earned: number; sold: number; bought: number; strengthened: number; purse: number;
   /** On meeting Osmer the last time. */
@@ -69,20 +69,32 @@ export interface Night {
 /** The level of tonight, in the place it is in, once there is more than one. */
 const place = (seed: number, area: number) => (generate as (seed: number, area?: number) => ReturnType<typeof generate>)(seed, area);
 let last: Game | null = null;
-/** `nights` ordinary nights, and then on down after the last of them for as long as her stubs of candle last, or `sit` candles more. */
-export function campaign(who: string, seed: number, nights: number, cls = 0, sit = 0): Night[] {
+/** `nights` ordinary nights, and then on down after the last of them for as long as her stubs of candle last, or `sit` candles more. `keep`: hears of every night's save as it ends. */
+export function campaign(who: string, seed: number, nights: number, cls = 0, sit = 0, keep: (save: Save, night: number) => void = () => {}): Night[] {
   const out: Night[] = [];
   let save: Save | null = cls > 0 ? newSave(cls) : null;
   let gone = 0;
   for (let n = 0; n < nights + sit; n++) {
+    const { r, kept } = oneNight(who, seed * 100 + n, n, save, gone);
+    if (r.depth > 0) gone += r.deaths;
+    r.stubs = r.depth > 0 ? SITTING.stubs - gone : SITTING.stubs;
+    out.push(r);
+    if (r.ending !== 'finished' && n >= nights) break;
+    keep(kept(), n + 1);
+    save = n + 1 < nights ? nextNight(kept()) : deeper(kept(), nextArea(last!), last!.ps.level, last!.ps.xp);
+  }
+  return out;
+}
+/** One of them, from a save or from the very beginning: what happened, and the save it leaves. `n`: nights before it, `gone`: stubs burned already in this sitting. */
+export function oneNight(who: string, seed: number, n: number, save: Save | null, gone = 0): { r: Night; kept: () => Save } {
     last?.world.reset();
-    const d = place(seed * 100 + n, save?.run.area ?? 0), g: Game = newGame(d, createLocalNav(d), seed * 100 + n, save), sim = new Simulation(g, systems);
+    const d = place(seed, save?.run.area ?? 0), g: Game = newGame(d, createLocalNav(d), seed, save), sim = new Simulation(g, systems);
     last = g;
     sim.init();
     const { ps, home, commands: ask } = g;
-    const bot = new Bot(g, PROFILES[who]!, seed * 100 + n), rec = new Recorder(g, bot, seed), ev = g.events.reader(), seen = new Set<unknown>();
-    const r: Night = { night: n + 1, ending: 'too long', seconds: 0, boss: 0, tries: 0, deaths: 0, earned: 0, sold: 0, bought: 0, strengthened: 0, purse: 0, power: 0, health: 0, armour: 0, steps: 0, crit: 0, worn: 0, bossMax: 0, trips: 0, housed: 0, worst: 0, unannounced: 0, found: [], dropped: 0, droppedRare: 0, fetched: 0, lost: 0, lostScore: 0, fetchSeconds: [], first: 0, low: 1, depth: g.run.depth, level: 1, gifts: [], stubs: SITTING.stubs };
-    if (PLAY.knacks) learnAtRandom(g, seed * 100 + n);
+    const bot = new Bot(g, PROFILES[who]!, seed), rec = new Recorder(g, bot, seed), ev = g.events.reader(), seen = new Set<unknown>();
+    const r: Night = { night: n + 1, ending: 'too long', seconds: 0, boss: 0, tries: 0, deaths: 0, by: [], earned: 0, sold: 0, bought: 0, strengthened: 0, purse: 0, power: 0, health: 0, armour: 0, steps: 0, crit: 0, worn: 0, bossMax: 0, trips: 0, housed: 0, worst: 0, unannounced: 0, found: [], dropped: 0, droppedRare: 0, fetched: 0, lost: 0, lostScore: 0, fetchSeconds: [], first: 0, low: 1, depth: g.run.depth, level: 1, gifts: [], stubs: SITTING.stubs };
+    if (PLAY.knacks) learnAtRandom(g, seed);
     bot.gifts = PLAY.gifts > 0;
     let wasDead = false, upAt = 0, visits = 0, lying: Item[] = [];
 
@@ -146,24 +158,18 @@ export function campaign(who: string, seed: number, nights: number, cls = 0, sit
       if (process.env.TRACE && end && end !== 'finished') console.log(who, seed, n + 1, end, 'at', Transform.x[g.player]!.toFixed(1), Transform.z[g.player]!.toFixed(1), g.level.place, 'lamps', g.level.lampsLit, 'doing', bot.doing, JSON.stringify(bot.goal), 'fetch', !!bot.fetch);
     }
     const q = rec.r;
-    r.ending = q.ending; r.seconds = q.seconds - r.housed; r.boss = q.boss.seconds; r.tries = q.boss.tries; r.deaths = q.deaths.length; r.purse = ps.pennies + ps.bag.reduce((s, it) => s + sellPrice(it), 0); r.first = q.halls[0] ? q.time[q.halls[0]] : 0; r.low = q.bossLow; r.worst = q.worstSecond; r.unannounced = q.unannounced;
-    if (g.run.depth > 0) gone += r.deaths;
-    r.level = ps.level; r.gifts = g.run.order.map((k) => KINDNESS_IDS[k]!); r.stubs = g.run.depth > 0 ? SITTING.stubs - gone : SITTING.stubs;
-    out.push(r);
-    if (r.ending !== 'finished' && n >= nights) break;
+    r.ending = q.ending; r.seconds = q.seconds - r.housed; r.boss = q.boss.seconds; r.tries = q.boss.tries; r.deaths = q.deaths.length; r.by = q.deaths.map((x) => `${x.by}@${x.place}`); r.purse = ps.pennies + ps.bag.reduce((s, it) => s + sellPrice(it), 0); r.first = q.halls[0] ? q.time[q.halls[0]] : 0; r.low = q.bossLow; r.worst = q.worstSecond; r.unannounced = q.unannounced;
+    r.level = ps.level; r.gifts = g.run.order.map((k) => KINDNESS_IDS[k]!);
     home.heavy = Math.min(PLAY.heavy, openWeights(home.register.counts, home.candles));
     // Through the text and back, as the page does it.
-    const kept = readSave(JSON.stringify(toSave(g)))!;
-    save = n + 1 < nights ? nextNight(kept) : deeper(kept, nextArea(g), ps.level, ps.xp);
-  }
-  return out;
+    return { r, kept: () => readSave(JSON.stringify(toSave(g)))! };
 }
 
-function trySet(list: string[]) {
+export function trySet(list: string[]) {
   for (const s of list) { const [path, v] = s.split('=') as [string, string], keys = path.split('.'), key = keys.pop()!; let at = SETTINGS as unknown as Record<string, unknown>; for (const k of keys) at = at?.[k] as Record<string, unknown>; if (typeof at?.[key] !== 'number') throw new Error(`no number at ${path}`); at[key] = +v!; }
 }
 
-if (!isMainThread && workerData?.economy) {
+if (!isMainThread && workerData?.economy === true) {
   trySet(workerData.settings as string[]);
   parentPort!.on('message', (j: { who: string; seed: number }) => parentPort!.postMessage({ who: j.who, seed: j.seed, nights: campaign(j.who, j.seed, workerData.nights as number, workerData.cls as number, workerData.sit as number) }));
   parentPort!.postMessage('ready');
