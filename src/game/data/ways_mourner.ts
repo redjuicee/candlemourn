@@ -4,11 +4,11 @@ import type { Patch, Shot } from './skills.ts';
 
 /** Leave It In: a wick that stays where it lands, and burns its way back to her when she calls it. */
 export const STAKE = {
-  cost: 14, contact: 0.2, total: 0.45, damage: 8, speed: 22, radius: 0.4, life: 0.42,
+  cost: 16, contact: 0.2, total: 0.45, damage: 7, speed: 22, radius: 0.4, life: 0.42,
   /** While it stands, by itself. */
-  stands: 7, near: 0.9, dps: 7,
+  stands: 7, near: 0.9, dps: 4,
   /** On its way home: how fast, how wide, what it does to whoever is between, and what it leaves on the floor. */
-  home: 30, width: 0.75, back: 17, burnDps: 3, burnFor: 3, push: 3, trail: 1.1, trailDps: 8, trailWidth: 0.55,
+  home: 30, width: 0.75, back: 14, burnDps: 3, burnFor: 2, push: 3, trail: 1.1, trailDps: 8, trailWidth: 0.55,
   /** Called without it having hit a wall or the end of its way it comes from where it is. The Hobleys' Toasting Fork: so much harder on the way home. */
   fork: 0.35,
 } as const;
@@ -23,6 +23,8 @@ export const ROUND = {
 /** Lights Out: he stands there without his flame and hits whoever is nearest, which is never her. */
 export const BLIND = {
   cost: 18, cooldown: 7, damage: 15, boss: 38, time: 5, every: 0.85, first: 0.45, reach: 2.1, blow: 13, heavy: 1.7, push: 4.5, self: 0.7, lunge: 4, most: 4,
+  /** So many get the whole of it, the rest a share. */
+  full: 4, rest: 0.4,
 } as const;
 
 /** Keep My Place: a candle to change places with, as often as she likes while it burns. */
@@ -34,9 +36,9 @@ export const PLACE = {
 
 /** Small Mornings: one under each of the nearest. */
 export const MORNINGS = {
-  reach: 11, most: 9, least: 3, first: 0.05, every: 0.1, radius: 1.9,
+  reach: 11, most: 14, least: 3, first: 0.05, every: 0.07, radius: 1.9,
   /** Per Flame: to whoever one breaks under, and to those beside; nobody gets more than two of the latter. Dawn's Echo: more of them. */
-  damagePerFlame: 0.84, beside: 0.2, besides: 2, push: 4, stun: 0.6, echo: 4,
+  damagePerFlame: 0.95, beside: 0.22, besides: 2, push: 4, stun: 0.6, echo: 4,
 } as const;
 
 export const MOURNER_WAY_SHOTS: Readonly<Record<number, Partial<Shot>>> = { [SkillId.LanceWay]: { push: 1.6, through: 0.92 } };
