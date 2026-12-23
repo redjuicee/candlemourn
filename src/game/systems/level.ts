@@ -329,7 +329,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
   }
   function awake(g: Game, x: number, z: number): boolean {
     const n = fighters.near(x, z, LEVEL.rest.peace);
-    for (let i = 0; i < n; i++) { const e = fighters.found[i]!; if (Fighter.side[e] === Side.Dead && g.world.has(e, Brain) && Brain.state[e]! >= S.Alert && Brain.state[e] !== S.Return) return true; }
+    for (let i = 0; i < n; i++) { const e = fighters.found[i]!; if (Fighter.side[e] === Side.Dead && g.world.has(e, Brain) && Brain.state[e]! >= S.Alert && Brain.state[e] !== S.Return && Brain.kind[e] !== ModelId.FerryDog) return true; }
     return false;
   }
   /** The hush is over: the whole hall, and those who got up, turn to the lamp. */

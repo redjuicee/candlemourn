@@ -68,7 +68,8 @@ export interface Night {
 
 /** The level of tonight, in the place it is in, once there is more than one. */
 const place = (seed: number, area: number) => (generate as (seed: number, area?: number) => ReturnType<typeof generate>)(seed, area);
-let last: Game | null = null;
+/** The game that was played last, for looking into it. */
+export let last: Game | null = null;
 /** `nights` ordinary nights, and then on down after the last of them for as long as her stubs of candle last, or `sit` candles more. `keep`: hears of every night's save as it ends. */
 export function campaign(who: string, seed: number, nights: number, cls = 0, sit = 0, keep: (save: Save, night: number) => void = () => {}): Night[] {
   const out: Night[] = [];
