@@ -16,7 +16,7 @@ export const ASKED: readonly AskedFor[] = [
   { id: 'miriam', model: ModelId.Chandler, trait: Trait.twice, trait2: Trait.toldNot, quirk: Quirk.dropped, hp: 5.6, damage: 1, scale: 1.15 },
   { id: 'edwin', model: ModelId.Drowned, trait: Trait.backDoor, trait2: Trait.late, quirk: Quirk.walksOff, hp: 4, damage: 1.1, scale: 1.15 },
   { id: 'peg', model: ModelId.Eelwife, trait: Trait.twice, trait2: Trait.lookedAfter, quirk: Quirk.net, hp: 6, damage: 1, scale: 1.15 },
-  { id: 'silas', model: ModelId.Lockman, trait: Trait.toldNot, trait2: Trait.temper, quirk: Quirk.gate, hp: 1.2, damage: 0.85, scale: 1.12 },
+  { id: 'silas', model: ModelId.Lockman, trait: Trait.toldNot, trait2: Trait.temper, quirk: Quirk.gate, hp: 1.6, damage: 0.85, scale: 1.12 },
   { id: 'ada', model: ModelId.Gleaner, trait: Trait.lookedAfter, trait2: Trait.late, quirk: Quirk.three, hp: 6, damage: 1, scale: 1.2 },
   { id: 'gabriel', model: ModelId.Crowman, trait: Trait.toldNot, trait2: Trait.lookedAfter, quirk: Quirk.company, hp: 6.5, damage: 1, scale: 1.15 },
   { id: 'luke', model: ModelId.Mower, trait: Trait.toldNot, trait2: Trait.temper, quirk: Quirk.swathes, hp: 1.7, damage: 0.7, scale: 1.12 },

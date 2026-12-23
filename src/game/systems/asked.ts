@@ -32,7 +32,7 @@ export const ASKED_NAME = -20;
 /** Places she stood in a moment ago. */
 const MARKS = 4;
 /** Tonight's. `who` -1: nobody. `n`: how far it has got with what only it does. */
-export const tonightsOne = { who: -1, e: 0, x: 0, z: 0, there: false, met: false, over: false, n: 0, due: 0, step: 0, till: 0, held: 0, hp: 0, mate1: 0, mate2: 0, touched: 0, markAt: 0, mark: 0, gift: null as Item | null };
+export const tonightsOne = { who: -1, e: 0, x: 0, z: 0, there: false, met: false, over: false, n: 0, due: 0, step: 0, till: 0, held: 0, power: 1, mate1: 0, mate2: 0, touched: 0, markAt: 0, mark: 0, gift: null as Item | null };
 const A = tonightsOne, clean = { ...A }, markX = new Float32Array(MARKS), markZ = new Float32Array(MARKS), spot = new Float32Array(2);
 let news: EventReader | null = null;
 
@@ -213,7 +213,7 @@ function back(g: Game) {
     if (d < 0.2) { bx = x + her.fx * -2.6; bz = z + her.fz * -2.6; }
     if (!g.nav.nearestFree(bx, bz, 0.6, spot) || !g.nav.lineClear(x, z, spot[0]!, spot[1]!, 0.3)) { spot[0] = x; spot[1] = z; }
     A.x = spot[0]!; A.z = spot[1]!; A.n = 2; A.till = g.time + C.warn;
-    strike(g, p, SkillId.Remembered, TelegraphShape.Circle, A.x, A.z, 0, 1, C.radius, 0, C.warn, C.damage * A.hp / Math.max(0.01, Fighter.power[p]!), C.push, false);
+    strike(g, -1, SkillId.Remembered, TelegraphShape.Circle, A.x, A.z, 0, 1, C.radius, 0, C.warn, C.damage * A.power, C.push, false);
     return;
   }
   A.n = 3;
@@ -241,7 +241,7 @@ export const askedSystem: System = {
     if (A.e === 0) { if ((A.n === 1 || A.n === 2) && g.time >= A.till) back(g); return; }
     const e = g.world.deref(A.e);
     if (e < 0 || g.world.has(e, Corpse) || !g.world.has(e, Brain)) return;
-    A.hp = Fighter.power[e]!;
+    A.power = Fighter.power[e]!;
     const st = Brain.state[e]!, role = roleOf(g.level.place);
     if (st < S.Alert || st === S.Alert || st === S.Rise || st === S.Return || st === S.Calm || st === S.Seated || role === 'keep') return;
     if (!A.met) { A.met = true; say(g, AskedNews.Met, e, Transform.x[e]!, Transform.z[e]!); }
