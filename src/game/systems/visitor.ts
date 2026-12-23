@@ -40,10 +40,10 @@ export const visitorSystem: System = {
     Transform.rot[v.e] = turn(Transform.rot[v.e]!, want, VISIT.turn * dt);
     if (!near || elsewhere(g)) return;
     v.speaks = true; visited(g, v.n);
-    // The last of them stays up for as long as she does.
-    if (v.line < linesOf(v.n).length - 1 && (t += dt) >= VISIT.line) { t = 0; v.line++; }
   },
 };
+/** The line has been on the screen for `dt` more: told by whoever shows it, so that nothing is said behind a title. The last of them stays. */
+export function goOn(dt: number) { if (visitor.line < linesOf(visitor.n).length - 1 && (t += dt) >= VISIT.line) { t = 0; visitor.line++; } }
 /** Once a night, the first time she comes in. */
 function comes(g: Game, ox: number, oz: number) {
   const v = visitor, n = visitOf(g), { world } = g, e = n < 0 ? -1 : world.spawn();

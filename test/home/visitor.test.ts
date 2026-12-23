@@ -10,7 +10,7 @@ import { readSave, toSave } from '../../src/game/save.ts';
 import { newGame } from '../../src/game/state.ts';
 import { systems } from '../../src/game/systems.ts';
 import { boardAt, boardStand, bookStand } from '../../src/game/systems/home.ts';
-import { VISIT, visitor as V } from '../../src/game/systems/visitor.ts';
+import { goOn, VISIT, visitor as V } from '../../src/game/systems/visitor.ts';
 import { linesOf, looksIn, visited, visitOf, VISITS, whoVisits } from '../../src/game/visitors.ts';
 import { VISITORS } from '../../src/game/words/visitors.ts';
 import { generate } from '../../src/world/gen.ts';
@@ -23,7 +23,7 @@ function evening(night: number, before?: (g: Game) => void) {
   for (const c of Object.values(C)) if (typeof c === 'object' && 'clear' in c) for (let e = 0; e < MAX_ENTITIES; e++) c.clear(e);
   const d = generate(5), g = newGame(d, createLocalNav(d), 5), sim = new Simulation(g, systems);
   g.home.night = night; before?.(g); sim.init();
-  return { d, g, h: d.home!, run: (s: number) => { for (let i = 0; i < s * 60; i++) sim.step(STEP); }, go: (x: number, z: number) => { const p = g.player; T.x[p] = T.px[p] = x; T.z[p] = T.pz[p] = z; } };
+  return { d, g, h: d.home!, run: (s: number, shown = true) => { for (let i = 0; i < s * 60; i++) { sim.step(STEP); if (shown && V.speaks) goOn(STEP); } }, go: (x: number, z: number) => { const p = g.player; T.x[p] = T.px[p] = x; T.z[p] = T.pz[p] = z; } };
 }
 const nightOf = (yes: boolean, cls = 0) => { for (let n = 2; ; n++) if (looksIn(cls, n) === yes) return n; };
 
@@ -56,6 +56,7 @@ test('in the house: stands there on his evening and on no other, speaks when she
   const r = evening(nightOf(true)), { g, h } = r; r.run(0.3);
   assert.ok(g.home.inside && V.e >= 0); assert.equal(Model.id[V.e], ModelId.Guest); assert.equal(V.n, 0);
   assert.ok(V.speaks); assert.equal(g.home.register.counts['visits'], 1); assert.equal(V.line, 0);
+  r.run(9, false); assert.equal(V.line, 0, 'not behind a title');
   r.run(VISIT.line); assert.equal(V.line, 1); r.go(h.hearth.x, h.hearth.z + 3); r.run(6); assert.ok(!V.speaks); assert.equal(V.line, 1, 'waits until she is back');
   r.go(V.x - 1.2, V.z); r.run(12); assert.equal(V.line, 2); assert.equal(g.home.register.counts['visits'], 1);
   const at = h.stand[NpcId.Maud]!; r.go(at.x, at.z); r.run(0.1); assert.ok(V.speaks); g.home.talking = NpcId.Maud; r.run(0.1); assert.equal(g.home.talking, NpcId.Maud); assert.ok(!V.speaks, 'Maud is talking');
