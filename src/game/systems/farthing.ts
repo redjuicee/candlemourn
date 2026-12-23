@@ -16,14 +16,14 @@ import { Anim, Brain, Corpse, Doorway, Elite, Fighter, Health, Loot, Model, Moti
 import { BOWL, DOG, DogAsk, DogNews, FARTHING as N, HIS, Learn, LEARNS, Nose } from '../data/farthing.ts';
 import { Is, LETTERS } from '../data/happenings.ts';
 import { growth } from '../data/home.ts';
-import { isBoss } from '../data/skills.ts';
+import { isBoss, PLAYER } from '../data/skills.ts';
 import { sleepers } from '../enemies/index.ts';
 import { Mind, S } from '../enemies/mind.ts';
 import { inShape } from '../enemies/strikes.ts';
 import { isBig } from '../foes.ts';
 import { Button, type Game, type System } from '../game.ts';
 import { AreaId, Clip, ModelId, Rarity, roleOf, Side, TelegraphShape, UiSound } from '../ids.ts';
-import { P } from '../player/state.ts';
+import { dragged, P } from '../player/state.ts';
 import { count } from '../register.ts';
 import { fighters } from '../spatial.ts';
 import { waterAt } from '../water.ts';
@@ -527,7 +527,8 @@ export const farthingSystem: System = {
     if (g.tick % 6 === 0) { const c = home.inside || peace(g, H.calm ? N.peace : N.fight); if (c !== H.calm) { H.calm = c; F.calmAt = g.time; if (!c) { F.fightAt = g.time; F.barkAt = Math.max(F.barkAt, g.time + N.first); } } }
     if (H.lean > 0 && H.doing !== Do.Pet && H.doing !== Do.Roll) H.lean = Math.max(0, H.lean - dt * 5);
     if (home.passing > 0) { halt(e, dt); if (home.inside || H.doing === Do.Heel) gait(e); return; }
-    if (F.held) P.led = F.held = (g.input.held & Button.Move) !== 0;
+    // Pressed anew, or drawn well away from him, the button is an order to go again.
+    if (F.held) P.led = F.held = (g.input.held & Button.Move) !== 0 && !(g.input.pressed & Button.Move) && !dragged(g, PLAYER.dragged);
     clicked(g, e, stood);
     if (F.held) P.led = true;
     if (F.toBowl) { const b = H.bowl === 0 ? -1 : g.world.deref(H.bowl); if (b < 0 || !home.inside) F.toBowl = false; else if ((Transform.x[b]! - Transform.x[p]!) ** 2 + (Transform.z[b]! - Transform.z[p]!) ** 2 < 2.9) { F.toBowl = false; P.going = false; answer(g, DogAsk.Bowl); } }
