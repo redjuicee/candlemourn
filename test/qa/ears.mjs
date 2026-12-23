@@ -1,6 +1,6 @@
 // How loud it is: a real fight and a visit home, through the whole mix, measured in LUFS (ITU-R BS.1770) with the loudest sample.
 //   node test/qa/ears.mjs [folder for the WAVs] [--nights: only the fights and what docs/NIGHTS.md adds]
-//   node test/qa/ears.mjs [folder] --area=1 [--quick: only the fights]     the Weir (1) or the Long Field (2): its fights, its keeper, its music, its rooms.
+//   node test/qa/ears.mjs [folder] --area=1 [--quick: only the fights]     the Weir (1), the Long Field (2) or the Ferry School (3): its fights, its keeper, its music, its rooms.
 //       Under each fight stands how far the warnings rise over everything else while they sound. --area=0 does the same for the abbey.
 import { chromium } from 'playwright-core';
 import spx from '@sparticuz/chromium';
@@ -26,7 +26,7 @@ try {
   const get = async (name, code) => { const r = await page.evaluate(`(async () => (await ${code}).wav)()`); if (out) fs.writeFileSync(`${out}/${name}.wav`, Buffer.from(r, 'base64')); return read(r); };
   if (asked) {
     const about = await page.evaluate('({ baked, failed, places, names })'); console.log(`baked in ${(about.baked / 1000).toFixed(1)} s, ${about.names.length} sounds`);
-    const WARN = [['leap', 'slamRise', 'sweepIron', 'osmerSweep', 'osmerRise', 'osmerReach', 'osmerGasp'], ['armsOpen', 'netWhirl', 'hookSweep', 'hookDraw', 'keySwing', 'keyThrust', 'keyLift', 'waveCome', 'paddleCome', 'hesterRun', 'hesterReach'], ['crowStrike', 'birds', 'scytheOne', 'scytheTwo', 'scytheWide', 'overhead', 'inCorn']][area];
+    const WARN = [['leap', 'slamRise', 'sweepIron', 'osmerSweep', 'osmerRise', 'osmerReach', 'osmerGasp'], ['armsOpen', 'netWhirl', 'hookSweep', 'hookDraw', 'keySwing', 'keyThrust', 'keyLift', 'waveCome', 'paddleCome', 'hesterRun', 'hesterReach'], ['crowStrike', 'birds', 'scytheOne', 'scytheTwo', 'scytheWide', 'overhead', 'inCorn'], ['bellUp', 'bellRing', 'bellSwing', 'ruleLine', 'pointer', 'clap', 'lampSwing', 'crankBack']][area];
     // Over the moments when a warning is sounding: how loud it is alone, less how loud everything else is alone.
     const rises = ([, , l, r], [, , L, R]) => { const n = 4410, d = []; for (let i = 0; i + n <= l.length; i += n) { let a = 0, b = 0; for (let k = i; k < i + n; k++) { a += l[k] ** 2 + r[k] ** 2; b += L[k] ** 2 + R[k] ** 2; } a = 10 * Math.log10(a / n + 1e-9); b = 10 * Math.log10(b / n + 1e-9); if (a > -34) d.push(a - b); } d.sort((x, y) => x - y); const at = (q) => (d.length ? d[Math.floor((d.length - 1) * q)].toFixed(1) : '-'); return `${d.length / 10} s of warnings, over the rest by ${at(0.5)} dB (middle), ${at(0.9)} (best tenth)`; };
     for (const [name, spec, s] of [['a fight, 24 of them', 'crowd: 24', 30], ['the keeper, one', 'boss: true, phase: 1', 24], ['the keeper, two', 'boss: true, phase: 2', 24], ['the keeper, three', 'boss: true, phase: 3', 24]]) {

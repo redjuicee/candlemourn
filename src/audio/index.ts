@@ -27,6 +27,7 @@ import type { KitSounds } from './kits/kit.ts';
 import { NightSounds, tonightsAir, type Tonight } from './kits/nights.ts';
 import { before, warn, type PlaceSounds } from './kits/place.ts';
 import { ringer } from './kits/ringer.ts';
+import { school } from './kits/school.ts';
 import { sexton } from './kits/sexton.ts';
 import { teller } from './kits/teller.ts';
 import { weir } from './kits/weir.ts';
@@ -55,7 +56,7 @@ const NOTICE = list({ [ModelId.Wickhound]: 'noticeHound', [ModelId.Chandler]: 'n
 /** How the other classes sound, by ClassId. The Mourner's own are in this file. */
 const KITS: readonly (KitSounds | null)[] = [null, ringer, sexton, teller, bidder];
 /** How the other places sound, by AreaId. The abbey's own are in this file. */
-const PLACES: readonly (PlaceSounds | null)[] = [null, weir, field];
+const PLACES: readonly (PlaceSounds | null)[] = [null, weir, field, school];
 const SMALL_ID = SMALL.map((n) => id(n));
 /** What a night needs baked. */
 const nightOf = (g: Game): Night => { const who = modelsFor(g.run.area); return { area: g.run.area, abbeys: who.includes(ModelId.TallowedA) || who.includes(ModelId.Osmer), cls: g.ps.cls }; };
@@ -200,7 +201,7 @@ export class Sound implements Presenter {
     const m = s.mixer, ev = g.events, p = g.player, lv = g.level;
     m.x = v.focusX; m.z = v.focusZ;
     const held = shell.paused || shell.reading; if (held !== this.pausedFor) { this.pausedFor = held; this.volumes(); }
-    const air = tonightsAir(g); if (lv.place !== this.place || air !== this.air) { this.place = lv.place; this.air = air; this.voice = g.run.area === AreaId.Weir ? 1.28 : 1; s.enter(lv.place, air); }
+    const air = tonightsAir(g); if (lv.place !== this.place || air !== this.air) { this.place = lv.place; this.air = air; this.voice = g.run.area === AreaId.Weir ? 1.28 : g.run.area === AreaId.School ? 1.36 : 1; s.enter(lv.place, air); }
     while (r.next()) this.event(g, s, ev.type[r.i]!, r.i);
     s.music.tick(m.ctx.currentTime);
     if (shell.paused) return;
@@ -273,7 +274,7 @@ export class Sound implements Presenter {
   private turn(g: Game, s: SoundStage, to: Game['level']['state']) {
     this.state = to;
     // The last page opened again: that candle has been out for a while.
-    if (to === 'ended' && g.level.seconds > 0) { s.mixer.duck(0, 3); s.mixer.play(N.greatOut, 1); s.hush(1, 0.4); this.endAt = 6; }
+    if (to === 'ended' && g.level.seconds > 0) { s.mixer.duck(0, 3); s.mixer.play(this.here?.out ?? N.greatOut, 1); s.hush(1, 0.4); this.endAt = this.here?.songAt ?? 6; }
     if (to === 'naming') s.hush(0.3, 3);
   }
 

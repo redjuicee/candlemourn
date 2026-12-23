@@ -18,6 +18,7 @@ import { hesterBlow, hesterFlame, hesterPhase } from './hester.ts';
 import { House } from './house.ts';
 import { Nights } from './nights/index.ts';
 import { FieldFx, WARN_FIELD } from './places/field.ts';
+import { SchoolFx } from './places/school.ts';
 import { WeirFx } from './places/weir.ts';
 import { herDog } from './nights/kind.ts';
 import { bidder } from './kits/bidder.ts';
@@ -85,6 +86,7 @@ export class Fx implements Presenter {
   /** Dishes, kindnesses, the well-remembered, stubs of candle. */ nights!: Nights;
   /** Only in its own place: the water, the net and the river of the Weir. */ weir: WeirFx | null = null;
   /** And only in the Long Field: straw, dust, scythes and birds. */ field: FieldFx | null = null;
+  /** And only at the Ferry School: fog, chalk, breath and bells. */ school: SchoolFx | null = null;
   private warn: Rgb = WARN;
   private reader!: EventReader;
   private bodies!: Query; private shots!: Query; private zones!: Query; private loot!: Query;
@@ -143,6 +145,7 @@ export class Fx implements Presenter {
     this.nights = new Nights(this, v);
     if (g.run.area === AreaId.Weir) this.weir = new WeirFx(this, v);
     if (g.run.area === AreaId.Field) { this.field = new FieldFx(this); this.warn = WARN_FIELD; }
+    if (g.run.area === AreaId.School) { this.school = new SchoolFx(this); this.warn = WARN_FIELD; }
     this.attach(g);
   }
 
@@ -161,7 +164,7 @@ export class Fx implements Presenter {
     this.loot = g.world.query(Loot, Transform);
     this.house.attach(g);
     this.nights.attach(g);
-    this.weir?.clear(); this.field?.attach(g);
+    this.weir?.clear(); this.field?.attach(g); this.school?.attach(g);
     const d = g.dungeon, name = d.pieceNames.indexOf('great_candle');
     this.great = -1;
     if (name >= 0) for (let i = 0; i < d.pieces.count; i++) if (d.pieces.piece[i] === name) {
@@ -446,6 +449,7 @@ export class Fx implements Presenter {
     const b = g.events, p = this.parts, e = b.a[i]!, x = b.x[i]!, z = b.z[i]!, r = b.v[i]!, floor = this.wY[k]!, dx = this.wDx[k]!, dz = this.wDz[k]!, yaw = Math.atan2(dx, dz), who = e >= 0 ? g.world.ref(e) : 0;
     if (this.weir !== null && this.weir.blow(g, b.c[i]!, who, x, floor, z, dx, dz, r)) return;
     if (this.field !== null && this.field.blow(b.c[i]!, who, x, floor, z, dx, dz, r, this.wR[k]!)) return;
+    if (this.school !== null && this.school.blow(b.c[i]!, who, x, floor, z, dx, dz, r)) return;
     switch (b.c[i]) {
       case SkillId.TallowSwipe: case SkillId.DrownedSlap: case SkillId.DrownedHold: this.smear(R.tallow, x, floor, z, yaw, r, who); break;
       case SkillId.TallowLunge: this.smear(R.tallow, x + dx * r * 0.35, floor, z + dz * r * 0.35, yaw, r * 0.7, 0); p.burst(R.dust, 2, x, floor + 0.12, z, 0.2, 0.7, 0.2, dx, dz, 0.8); break;
@@ -495,7 +499,7 @@ export class Fx implements Presenter {
     const r = this.reader, b = g.events, p = this.parts;
     while (r.next()) {
       const i = r.i, x = b.x[i]!, z = b.z[i]!;
-      if (this.house.event(g, i, this.px, this.py, this.pz) || this.nights.event(g, i) || (this.weir !== null && this.weir.event(g, i)) || (this.field !== null && this.field.event(g, i))) continue;
+      if (this.house.event(g, i, this.px, this.py, this.pz) || this.nights.event(g, i) || (this.weir !== null && this.weir.event(g, i)) || (this.field !== null && this.field.event(g, i)) || (this.school !== null && this.school.event(g, i))) continue;
       switch (b.type[i]) {
         case Ev.Hit: this.onHit(g, i); break;
         case Ev.Death: this.onDeath(g, i); break;
@@ -926,6 +930,7 @@ export class Fx implements Presenter {
     this.events(v, g);
     for (let i = 0; i < moments.fell; i++) this.goodnight(moments.x[i]!, moments.y[i]!, moments.z[i]!);
     arcs.follow(g.world, alpha);
+    this.school?.fog(v, g);
     this.showMarks(g);
     this.showZones(g);
     KITS[g.ps.cls]?.frame?.(this, g, alpha);
@@ -936,7 +941,7 @@ export class Fx implements Presenter {
     this.showWicks(v, g);
     this.house.frame(v, g, this.dt);
     this.nights.frame(g, alpha, warm);
-    this.weir?.frame(v, g, alpha, warm); this.field?.frame(v, g);
+    this.weir?.frame(v, g, alpha, warm); this.field?.frame(v, g); this.school?.frame(v, g);
     this.air(v);
     parts.end(warm); decals.end(warm); this.over.end(warm); arcs.end(warm); solids.end(warm); numbers.end(warm);
     lights.sync(v.lights);

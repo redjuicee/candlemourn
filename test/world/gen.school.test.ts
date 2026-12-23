@@ -1,20 +1,22 @@
-/** The Ferry School, held to the same promises as the other places (gen.weir.test.ts), though nobody can go there yet. */
+/** The Ferry School, held to the same promises as the other places (gen.weir.test.ts). */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generate, buffersOf } from '../../src/world/gen.ts';
 import { NavCore } from '../../src/world/navcore.ts';
 import { createLocalNav } from '../../src/world/localnav.ts';
 import { SUNK } from '../../src/world/kit.ts';
-import { School, SCHOOL_AREA, SCHOOL_PLACES, type Read } from '../../src/world/school.ts';
+import { School } from '../../src/world/school.ts';
 import { SCHOOL_VIGNETTES } from '../../src/game/data/vignettes_school.ts';
-import { BUILT } from '../../src/game/areas.ts';
-import { ModelId, roleOf, type Place } from '../../src/game/ids.ts';
-import { Tile, type DungeonData, type PointSpec } from '../../src/world/types.ts';
+import { AREA_PLACES, AreaId, ModelId, roleOf } from '../../src/game/ids.ts';
+import { INSCRIPTIONS } from '../../src/game/text.ts';
+import { Tile, type DungeonData } from '../../src/world/types.ts';
 
 const SEEDS = 60, TOLL = ModelId.Tollman;
-const levels: { d: DungeonData; nav: NavCore; abbey: DungeonData; reads: Read[]; ropes: PointSpec[] }[] = [];
-for (let s = 1; s <= SEEDS; s++) { const g = new School(s), d = g.build(); levels.push({ d, nav: new NavCore(d), abbey: generate(s), reads: g.reads, ropes: g.ropes }); }
-const each = (fn: (d: DungeonData, nav: NavCore, abbey: DungeonData, reads: Read[]) => void) => { for (const { d, nav, abbey, reads } of levels) { try { fn(d, nav, abbey, reads); } catch (e) { throw new Error(`seed ${d.seed}: ${(e as Error).message}`); } } };
+const levels: { d: DungeonData; nav: NavCore; abbey: DungeonData }[] = [];
+for (let s = 1; s <= SEEDS; s++) { const d = generate(s, AreaId.School); levels.push({ d, nav: new NavCore(d), abbey: generate(s) }); }
+/** What can be read, by id. */
+const readsOf = (d: DungeonData) => d.inscriptions.map((i) => ({ id: INSCRIPTIONS[i.place][i.index]!.id, place: i.place, x: i.x, z: i.z }));
+const each = (fn: (d: DungeonData, nav: NavCore, abbey: DungeonData, reads: ReturnType<typeof readsOf>) => void) => { for (const { d, nav, abbey } of levels) { try { fn(d, nav, abbey, readsOf(d)); } catch (e) { throw new Error(`seed ${d.seed}: ${(e as Error).message}`); } } };
 
 function reach(d: DungeonData, nav: NavCore, x: number, z: number, radius: number): (x: number, z: number, within?: number) => boolean {
   const W = d.w * 2 + 1, H = d.h * 2 + 1, seen = new Uint8Array(W * H), q = [Math.round(z * 2) * W + Math.round(x * 2)];
@@ -46,7 +48,7 @@ test('budgets: pieces, lights, size', () => {
   let most = 0, lights = 0, crowd = 0;
   each((d) => {
     most = Math.max(most, d.pieces.count); lights = Math.max(lights, d.lights.length);
-    assert.equal(d.area, SCHOOL_AREA);
+    assert.equal(d.area, AreaId.School);
     assert.ok(d.pieces.count < 2500 && d.lights.length <= 95 && d.w <= 128 && d.h <= 128, `${d.pieces.count} pieces, ${d.lights.length} lights, ${d.w} x ${d.h}`);
     for (let z = 0.5; z < d.h; z += 1) for (let x = 0.5; x < d.w; x += 1) {
       if (d.tile[Math.floor(z) * d.w + Math.floor(x)] !== Tile.Floor) continue;
@@ -61,7 +63,7 @@ test('budgets: pieces, lights, size', () => {
 
 test('the order holds: gates block, three lamps in any order open the way, everything can be reached', () => {
   each((d, nav, _abbey, reads) => {
-    assert.deepEqual(d.lamps.map((l) => l.place), ['pouring', 'belfry', 'names']);
+    assert.deepEqual(d.lamps.map((l) => l.place), ['infants', 'cloaks', 'longroom']);
     assert.equal(d.arenaLamps.length, 4); assert.equal(d.gates[0]!.lamps, 3); assert.equal(d.gates[1]!.lamps, -1);
     const shut = reach(d, nav, d.start.x, d.start.z, 0.5);
     for (const l of d.lamps) assert.ok(shut(l.x, l.z, 1.4), `${l.place} lamp`);
@@ -130,18 +132,18 @@ test('every scene that must be there is there, whole, and nothing from an abbey'
     assert.equal(count(d, 'vigil_lamp'), 3); assert.equal(count(d, 'field_gate'), 2); assert.equal(count(d, 'punt'), 1); assert.equal(count(d, 'ferry_bell'), 4);
     for (const not of ['shoes', 'great_candle', 'wall_a', 'floor_a', 'arch', 'gate', 'pillar', 'sluice_gate']) assert.equal(count(d, not), 0, not);
     assert.equal(count(d, 'chest'), d.chests.length); assert.equal(d.gateBraziers!.length, 3);
-    for (const p of Object.keys(SCHOOL_PLACES) as Place[]) assert.ok(d.rooms.some((r) => r.place === p), p);
-    assert.equal(d.inscriptions.length, 0, 'it has no words yet');
+    for (const p of AREA_PLACES[AreaId.School]!) assert.ok(d.rooms.some((r) => r.place === p), p);
     for (const i of reads) read.add(i.id);
     for (const v of SCHOOL_VIGNETTES) if (v.required && v.inscription) assert.ok(reads.some((r) => r.id === v.inscription), v.id);
   });
   for (const v of SCHOOL_VIGNETTES) if (v.inscription) assert.ok(read.has(v.inscription), `nobody ever comes to ${v.id}`);
+  for (const p of AREA_PLACES[AreaId.School]!) for (const i of INSCRIPTIONS[p]) assert.ok(read.has(i.id), `nobody ever reads ${i.id}`);
 });
 
 test('benches stand in rows before the desk, with an aisle up the middle a big one can walk', () => {
   let least = Infinity;
   each((d, nav) => {
-    const big = d.rooms.filter((r) => r.place === 'names').sort((a, b) => b.w * b.d - a.w * a.d)[0]!, rows = new Map<number, number>();
+    const big = d.rooms.filter((r) => r.place === 'longroom').sort((a, b) => b.w * b.d - a.w * a.d)[0]!, rows = new Map<number, number>();
     const along = big.w > big.d;
     for (let i = 0; i < d.pieces.count; i++) {
       const x = d.pieces.x[i]!, z = d.pieces.z[i]!;
@@ -158,8 +160,8 @@ test('benches stand in rows before the desk, with an aisle up the middle a big o
 
 test('a bell rope by the way into each hall, and coats that hide and do not stop anybody', () => {
   let coats = Infinity;
-  for (const { d, nav, ropes } of levels) {
-    const at = reach(d, nav, d.start.x, d.start.z, 0.5), sight = createLocalNav(d);
+  for (const { d, nav } of levels) {
+    const at = reach(d, nav, d.start.x, d.start.z, 0.5), sight = createLocalNav(d), ropes = d.ropes!;
     assert.deepEqual(ropes.map((r) => r.place), d.lamps.map((l) => l.place));
     for (const r of ropes) assert.ok(at(r.x, r.z, 1.4), `seed ${d.seed}: the rope of ${r.place}`);
     let n = 0;
@@ -183,5 +185,3 @@ test('water: in every room, round the stage for good, and never at the start or 
     for (const p of [d.start, ...d.lamps, ...d.home!.doors, d.boss]) assert.equal(at(p.x, p.z), 0, p.place);
   });
 });
-
-test('nobody can go there yet', () => { assert.ok(!(BUILT as readonly number[]).includes(SCHOOL_AREA)); assert.equal(generate(1, SCHOOL_AREA).area, undefined); });

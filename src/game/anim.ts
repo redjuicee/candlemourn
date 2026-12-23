@@ -1,9 +1,8 @@
 import type { World } from '../core/ecs.ts';
 import { Anim } from './components.ts';
-import { MODEL_FILES } from './ids.ts';
 
 /** Clip lengths in seconds by [ModelId][Clip], filled by the asset loader (or by data/clips.ts in headless tests). */
-export const clipLength: Float32Array[] = Array.from({ length: MODEL_FILES.length }, () => new Float32Array(64).fill(1));
+export const clipLength: Float32Array[] = Array.from({ length: 48 }, () => new Float32Array(64).fill(1));
 
 /** Starts a clip with a cross-fade. Restarting the clip that is already playing needs `restart`. */
 export function play(e: number, clip: number, rate = 1, fade = 0.12, loop = false, restart = false) {

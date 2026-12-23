@@ -19,7 +19,7 @@ import { growth, YEARS } from '../data/home.ts';
 import { Trait, TRAIT_IDS } from '../data/nights.ts';
 import { spawnEnemy, wake } from '../enemies/index.ts';
 import { hasTrait, landed, setPuddle, strike } from '../enemies/strikes.ts';
-import { enter, her, isTallowed, Mind, S } from '../enemies/mind.ts';
+import { enter, her, isSmall, Mind, S } from '../enemies/mind.ts';
 import { isBig, moreRemembered, smallOne, under } from '../foes.ts';
 import type { Game, System } from '../game.ts';
 import { Clip, ModelId, Rarity, Side, SkillId, TelegraphShape, roleOf } from '../ids.ts';
@@ -34,13 +34,16 @@ import { pay } from './trade.ts';
 /** pack: index into DungeonData.packs, or -1 for the one that gets up when the third lamp catches. at: which of its spawns. bit: its place in Tonight.led. */
 export interface Leader { pack: number; at: number; trait: number; trait2: number; bit: number }
 
-/** What does not suit a kind: a dog never stands near you, a Chandler never comes close, nor does an Eelwife, a Lockman has a hook of his own to fetch her with, and a Crowman comes in by the back as it is. */
+/** What does not suit a kind: a dog never stands near you, a Chandler never comes close, nor does an Eelwife, a Lockman has a hook of his own to fetch her with, a Crowman comes in by the back as it is, and so does a Slate, who is quick enough. A Monitor keeps away from her, and the Ferryman's Dog has nothing to do with any of it. */
 const NOT_FOR: Partial<Record<number, readonly number[]>> = {
   [ModelId.Wickhound]: [Trait.cold, Trait.backDoor, Trait.letGo, Trait.lookedAfter, Trait.knewAll],
   [ModelId.Chandler]: [Trait.backDoor, Trait.letGo],
   [ModelId.Eelwife]: [Trait.backDoor, Trait.letGo],
   [ModelId.Lockman]: [Trait.letGo],
   [ModelId.Crowman]: [Trait.backDoor, Trait.letGo],
+  [ModelId.Slate]: [Trait.backDoor, Trait.letGo, Trait.late],
+  [ModelId.Monitor]: [Trait.letGo],
+  [ModelId.FerryDog]: [Trait.plates, Trait.twice, Trait.stove, Trait.cold, Trait.backDoor, Trait.lookedAfter, Trait.toldNot, Trait.late, Trait.knewAll, Trait.letGo, Trait.temper],
 };
 export const suits = (model: number, trait: number) => !(NOT_FOR[model] ?? []).includes(trait);
 /** For the first one anybody meets. */
@@ -265,7 +268,7 @@ function apart(g: Game, e: number, k: number) {
 
 /** Everybody within hearing turns round, and a few who had stopped listening get up out of the wax beside it. */
 function come(g: Game, e: number) {
-  const C = T.knewAll, x = Transform.x[e]!, z = Transform.z[e]!, kind = isTallowed(Brain.kind[e]!) ? Brain.kind[e]! : smallOne(g);
+  const C = T.knewAll, x = Transform.x[e]!, z = Transform.z[e]!, kind = isSmall(Brain.kind[e]!) ? Brain.kind[e]! : smallOne(g);
   for (let i = 0; i < brains.count; i++) {
     const o = brains.ids[i]!, dx = Transform.x[o]! - x, dz = Transform.z[o]! - z;
     if (Brain.state[o]! < S.Alert && dx * dx + dz * dz < C.hears * C.hears) wake(g, o, 0.1 + Math.sqrt(dx * dx + dz * dz) * 0.05);
