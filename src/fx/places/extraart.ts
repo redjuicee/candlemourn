@@ -22,7 +22,8 @@ class Make {
     const dx = bx - ax, dy = by - ay, dz = bz - az, l = Math.hypot(dx, dy, dz), flat = Math.hypot(dx, dz);
     return this.add(new CylinderGeometry(r, r, l, sides).rotateX(Math.atan2(flat, dy)).rotateY(Math.atan2(dx, dz)).translate((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2), s);
   }
-  done() { return mergeGeometries(this.list.map((g) => (g.index ? g.toNonIndexed() : g)))!; }
+  /** `k`: how light all of it is, so that it stands among the pieces of its kit and not in front of them. */
+  done(k = 0.72) { const g = mergeGeometries(this.list.map((q) => (q.index ? q.toNonIndexed() : q)))!, d = g.getAttribute('dye').array as Float32Array; for (let i = 0; i < d.length; i++) d[i] = d[i]! * k; return g; }
 }
 /** The room may lie along the world's z instead of its x: what is made in its metres changes places then, and so does which side of a face is out. */
 export function laid(g: BufferGeometry, t: 0 | 1): BufferGeometry {
@@ -78,7 +79,7 @@ export function standing(kind: number): BufferGeometry | null {
       // A foot deep in the middle, and nothing at its edge.
       const disc = new SphereGeometry(1, 44, 14), p = disc.getAttribute('position');
       for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), r = Math.hypot(p.getX(i), p.getZ(i)), wide = 2.75 + 0.22 * Math.sin(a * 3 + 1) + 0.14 * Math.sin(a * 7); p.setXYZ(i, Math.cos(a) * r * wide, Math.max(-0.02, p.getY(i)) * (0.12 + 0.05 * Math.sin(a * 5 + r * 6)), Math.sin(a) * r * wide); }
-      disc.computeVertexNormals(); m.add(disc.translate(0.6, 0, 0.2), straw);
+      disc.computeVertexNormals(); m.add(disc.translate(0.6, 0, 0.2), (x, _y, z) => { const k = 0.8 + 0.22 * Math.sin(x * 3.1 + z * 1.7) * Math.sin(z * 2.6 - x) + 0.2 * hash(Math.round(x * 6) + Math.round(z * 6) * 31); return { ...straw, c: [straw.c[0] * k, straw.c[1] * k * 0.97, straw.c[2] * k * 0.85] }; });
       for (let i = 0; i < 150; i++) { const a = hash(i) * 6.283, r = Math.sqrt(hash(i + 200)) * 3.1; m.box(0.018, 0.012, 0.2 + 0.2 * hash(i + 90), 0.6 + Math.sin(a) * r, 0.13 * Math.max(0.1, 1 - (r / 2.9) ** 2) + 0.012, 0.2 + Math.cos(a) * r, st(0.62, 0.47, 0.2, 0.9, 0, 1), hash(i + 7) * 3.1, 0.12 * (hash(i + 3) - 0.5)); }
       break;
     }
@@ -149,8 +150,11 @@ export function standing(kind: number): BufferGeometry | null {
     }
     default: return null;
   }
-  return m.done();
+  return m.done(light(kind));
 }
+
+/** The Long Field lies in the evening sun, and everything of its kit is darker for it. */
+const light = (kind: number) => (kind === Extra.Chaff || kind === Extra.Well ? 0.5 : 0.72);
 
 /** What moves: one of it, around its own middle. How many there can be is in `MOVING`. */
 export const MOVING: Readonly<Partial<Record<number, number>>> = { [Extra.Infirmary]: 2, [Extra.Loft]: 1, [Extra.Eels]: 22, [Extra.Lock]: 14, [Extra.Well]: 1, [Extra.Maps]: 5, [Extra.Font]: 6, [Extra.Logs]: 9 };
@@ -202,5 +206,5 @@ export function moving(kind: number): BufferGeometry | null {
     }
     default: return null;
   }
-  return m.done();
+  return m.done(light(kind));
 }
