@@ -80,13 +80,16 @@ export class Sky {
     }
     if (this.open) this.clouds(data, n);
     this.tex.needsUpdate = true;
-    for (let z = 0; z < this.side; z++) for (let x = 0; x < this.side; x++) this.near[z * this.side + x] = this.reaches(x + 0.5, z + 0.5, 1.1, 3.2) ? 1 : 0;
+    // Nobody stands past the edge of the plan, and a long narrow one leaves most of the sheet empty.
+    this.near.fill(0);
+    for (let z = 0; z < Math.min(this.side, d.h); z++) for (let x = 0; x < Math.min(this.side, d.w); x++) this.near[z * this.side + x] = this.reaches(x + 0.5, z + 0.5, 1.1, 3.2) ? 1 : 0;
   }
 
-  /** Metres to quarters of a metre, blended; past the edge of the plan it goes on as at the edge. */
+  /** Metres to quarters of a metre, blended; past the edge of the plan it goes on as at the edge, for as far as anybody sees. */
   private till(d: DungeonData, data: Uint8Array, n: number) {
     const s = soil(d), { w, h } = d;
-    for (let tz = 0; tz < n; tz++) for (let tx = 0; tx < n; tx++) {
+    const nw = Math.min(n, (w + 40) * TEXELS), nh = Math.min(n, (h + 40) * TEXELS);
+    for (let tz = 0; tz < nh; tz++) for (let tx = 0; tx < nw; tx++) {
       const x = Math.max(0, Math.min(w - 1.001, (tx + 0.5) / TEXELS - 0.5)), z = Math.max(0, Math.min(h - 1.001, (tz + 0.5) / TEXELS - 0.5)), X = x | 0, Z = z | 0, a = x - X, b = z - Z, o = (Z * w + X) * SOIL, to = (tz * n + tx) * 4;
       for (let k = 0; k < SOIL; k++) data[to + 1 + k] = (s[o + k]! * (1 - a) + s[o + SOIL + k]! * a) * (1 - b) + (s[o + w * SOIL + k]! * (1 - a) + s[o + w * SOIL + SOIL + k]! * a) * b;
     }

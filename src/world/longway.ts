@@ -55,7 +55,7 @@ export interface RoadSpec {
   rooms: RoadRoom[]; lanes: RoadLane[];
   /** After the last gate: the way up, the gate at the top (index into `gates`; it is at the end of everything and only opens to look at), and the doors they go home to, one after another. */
   hill: { room: number; x: number; z: number; w: number; d: number; gate: number;
-    /** Where somebody stands before each door, looking away from it. The house (fx/places/roadart.ts) has its middle DOOR to the left hand of whoever looks at the door, and its window beyond that. */
+    /** Where somebody stands before each door, looking away from it. The house (fx/places/roadart.ts) has its middle DOOR to the left hand of whoever looks at the door, and its window beyond that: `arenaLamps[i]`, lit once somebody has gone in. */
     homes: PointSpec[] };
 }
 
@@ -121,7 +121,7 @@ export class Road extends Generator {
     const { root: f, rng, road } = this, kinds = dealRoad(rng);
     // Their sizes first: a row is as deep as its deepest, and one goes in at the middle and out a little to one side.
     let z = SHEET / 2 - 8, first = 0;
-    const deep = NET.map((_, i) => (i === 0 ? 16 : i === 8 ? 20 : rng.int(8, 10) * 2)), rows: { z: number; d: number }[] = [];
+    const deep = NET.map((_, i) => (i === 0 ? 16 : i === 8 || kinds[i]!.includes('narrow') ? 20 : rng.int(8, 10) * 2)), rows: { z: number; d: number }[] = [];
     for (let row = 0; row < 9; row++) {
       rows.push({ z, d: deep[row]! });
       const n = NET[row]!;
@@ -166,6 +166,10 @@ export class Road extends Generator {
       const cut = this.pick([[2, 2], [4, 2], [2, 4]] as const), x0 = sx < 0 ? cx - h : cx + h - cut[0], z0 = sz < 0 ? z - d : z - cut[1];
       b.erase(f, x0, z0, x0 + cut[0], z0 + cut[1]);
       if (cut[0] + cut[1] === 6) b.erase(f, sx < 0 ? cx - h : cx + h - 2, sz < 0 ? z - d : z - 2, sx < 0 ? cx - h + 2 : cx + h, sz < 0 ? z - d + 2 : z);
+    }
+    // And here and there the hedge comes in a step, never on the side where somebody waits, nor before a gate.
+    if (!narrow) {
+      const u = z - (d > 16 ? 2 * rng.int(3, d / 2 - 4) : 6); b.erase(f, cx + h - 2, u - 4, cx + h, u);
     }
     const n = row < 8 ? NET[row + 1]! : 0, X = wx(f, cx, z - d / 2), Z = wz(f, cx, z - d / 2), P = (x: number, zz: number, rot: number) => this.point(f, x, zz, rot, look.place);
     if (row === 0) this.start = P(cx, z - 3, Math.PI);
@@ -229,7 +233,7 @@ export class Road extends Generator {
     b.claim(f, -2.5, z - L, 2.5, z + GAP, true);
     const homes = HOMES.map(([x, u], i) => this.point(f, x, z + u, i < 3 ? HALF : 0, look.place));
     // Three doors along the far side and two beside the gate at the top: where the camera sees them.
-    for (const h of homes) { b.solid(h.x - Math.sin(h.rot) * 1.3, h.z - Math.cos(h.rot) * 1.3, 2.1, 0.5, h.rot); h.x -= Math.cos(h.rot) * DOOR; h.z += Math.sin(h.rot) * DOOR; }
+    for (const h of homes) { b.solid(h.x - Math.sin(h.rot) * 1.3, h.z - Math.cos(h.rot) * 1.3, 2.1, 0.5, h.rot); h.x -= Math.cos(h.rot) * DOOR; h.z += Math.sin(h.rot) * DOOR; this.arenaLamps.push({ ...h, x: h.x + Math.cos(h.rot) * (DOOR + 0.95) - Math.sin(h.rot) * 0.7, z: h.z - Math.sin(h.rot) * (DOOR + 0.95) - Math.cos(h.rot) * 0.7 }); }
     for (const [i, [x, u]] of HOMES.entries()) { const on = i < 3; b.claim(f, on ? -8 : x - 2.2, on ? z + u - 2.2 : z - L, on ? -6 : x + 2.2, on ? z + u + 2.2 : z - L + 2, true); }
     road.hill = { room, x: wx(f, 0, z - L / 2), z: wz(f, 0, z - L / 2), w: f.t ? L : 16, d: f.t ? 16 : L, gate: this.shutGate(f, 0, z - L), homes };
     b.paint(f, room, -2, z - L - 2, 2, z - L, look.road);

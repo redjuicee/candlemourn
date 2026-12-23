@@ -22,6 +22,8 @@ export function jobArea(job: number, seed: number, candles: readonly number[] = 
 export const JOB_AFTER: readonly number[] = [AreaId.Abbey, AreaId.Abbey, AreaId.Weir, AreaId.Field, AreaId.School, -1, -1];
 /** One that hangs on no light of its own is asked once so many of them are out, wherever. */
 export const JOB_AFTER_ANY: readonly number[] = [0, 0, 0, 0, 0, 2, 3];
+/** Whether the dead of all places may turn up at a job, so that all of them have to be loaded, seen and heard: at the Wake, and on the long road anywhere but in the Round, where they are seeing each other home. */
+export const fromAll = (job: number, area: number) => job === JobId.Wake || (job === JobId.Home && area !== AreaId.Snow);
 /** How many rounds each has. The Wake has one, and no end but hers. */
 export const JOB_ROUNDS: readonly number[] = [0, 3, 3, 3, 3, 1, 3];
 

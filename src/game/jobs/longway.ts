@@ -223,7 +223,7 @@ function begins(g: Game) {
   const m = r.wait; S.entryX = r.enter.x; S.entryZ = r.enter.z; S.dirX = Math.round(Math.sin(r.enter.rot)); S.dirZ = Math.round(Math.cos(r.enter.rot));
   if (road.kind === Room.Unknown) {
     if (g.rng.chance(R.unknown.scene)) { road.scene = g.rng.int(0, 4); road.sceneX = m.x; road.sceneZ = m.z; }
-    else { road.kind = g.rng.int(0, 5); if (road.kind === Room.Walker && wants(g) < 0) road.kind = Room.Fight; }
+    else { road.kind = g.rng.int(0, 3); if (road.kind === Room.Walker && wants(g) < 0) road.kind = Room.Fight; }
   }
   if (road.kind === Room.Walker) {
     const who = wants(g);
@@ -250,7 +250,7 @@ function fight(g: Game, dt: number) {
   if (kind === Room.Narrow) { narrow(g); return; }
   if (kind === Room.Last && road.ending === Ending.Wind) { wind(g, dt); return; }
   if (kind === Room.Last && road.ending === Ending.Dog) { dog(g); return; }
-  const crowds = kind === Room.Last, waves = crowds ? R.crowdEnd.waves : kind === Room.Fight ? F.waves : 2, many = Math.round(manyNow() * (crowds ? R.crowdEnd.many : kind === Room.Walker ? R.few : kind === Room.Named ? R.named.company : 1) / waves);
+  const crowds = kind === Room.Last, waves = crowds ? R.crowdEnd.waves : kind === Room.Fight ? F.waves : kind === Room.Walker ? 3 : 2, many = Math.round(manyNow() * (crowds ? R.crowdEnd.many : kind === Room.Walker ? R.few : kind === Room.Named ? R.named.company : 1) / waves);
   if (S.wave < waves && (S.wave === 0 || people.up <= Math.floor(many * F.second) || (crowds && road.since > R.crowdEnd.gap * S.wave))) {
     crowd(g, Math.max(2, many), kind === Room.Fight ? S.wave === 1 && road.stretch >= F.bigFrom && g.rng.chance(0.5) : crowds && S.wave === waves - 1);
     if (kind === Room.Named && S.wave === 1) remembered(g);
@@ -379,7 +379,7 @@ function choose(g: Game) {
   S.asks = -1;
   if (S.led >= 0) {
     if (g.input.pressed & Button.Move || P.act !== 0) S.led = -1;
-    else { const n = rooms[C.room[S.led]!]!.enter; P.goalX = n.x; P.goalZ = n.z; if (!P.going) { P.going = true; P.checkAt = g.time + 0.4; P.checkX = x; P.checkZ = z; } }
+    else { const n = rooms[C.room[S.led]!]!.enter; P.goalX = n.x + Math.sin(n.rot) * R.inside; P.goalZ = n.z + Math.cos(n.rot) * R.inside; if (!P.going) { P.going = true; P.checkAt = g.time + 0.4; P.checkX = x; P.checkZ = z; } }
   }
   for (let i = 0; i < C.n; i++) {
     if ((C.x[i]! - x) ** 2 + (C.z[i]! - z) ** 2 > R.through ** 2) continue;
@@ -420,7 +420,7 @@ function doors(g: Game) {
   if (S.doors < BEHIND && g.time >= S.next) { while (S.doors < BEHIND && !(W.who[S.doors]! >= 0 && W.lit[S.doors])) S.doors++; if (S.doors < BEHIND) { S.doors++; S.next = g.time + R.hill.doors; } }
   for (let i = 0; i < S.doors; i++) {
     if (W.who[i]! < 0 || !W.lit[i] || W.home[i]) continue;
-    const d = h.homes[i % h.homes.length]!; if ((W.x[i]! - d.x) ** 2 + (W.z[i]! - d.z) ** 2 < 0.5) { W.home[i] = 1; W.pace[i] = 0; emit(g, RoadNews.Door, W.who[i]!, W.x[i]!, W.z[i]!, i); }
+    const d = h.homes[i % h.homes.length]!; if ((W.x[i]! - d.x) ** 2 + (W.z[i]! - d.z) ** 2 < 0.5) { W.home[i] = 1; W.pace[i] = 0; const l = g.level.arenaLamps[i % h.homes.length]; if (l) l.lit = true; emit(g, RoadNews.Door, W.who[i]!, W.x[i]!, W.z[i]!, i); }
   }
 }
 const allIn = () => { for (let i = 0; i < BEHIND; i++) if (W.who[i]! >= 0 && W.lit[i] && !W.home[i]) return false; return true; };
@@ -446,6 +446,8 @@ function goOn(g: Game, r: RoadSave) {
 export const homeJob: Job = {
   id: JobId.Home, area: AreaId.Abbey, plain: true,
   init(g) {
+    // The windows at the top are dark until somebody is home.
+    for (const l of g.level.arenaLamps) l.lit = false;
     Object.assign(S, clean); Object.assign(road, { on: true, stretch: 0, room: 0, kind: 0, asked: 0, stage: Stage.Walk, since: 0, waits: -1, waitsX: 0, waitsZ: 0, today: -1, purse: 0, bench: 0, scene: -1, touched: false, ending: -1, part: 0, stone: 0, woken: false, home: 0, score: 0, first: 0, met: 0, blows: 0, kept: null });
     C.n = 0; W.who.fill(-1); W.lit.fill(0); W.home.fill(0); W.ducks.fill(1); W.down.fill(0); W.out.fill(0); W.pace.fill(0); W.rot.fill(0); road.gifts.fill(0); road.kin.fill(0); road.wares.fill(-1); road.sold.fill(0); road.way.fill(-1); X.on.fill(0); T.head = T.count = 0; road.gust.at = 0; road.gust.walked = 0;
     refreshStats(g); g.ps.chrism = Math.min(g.ps.chrismMax, R.drinks);
