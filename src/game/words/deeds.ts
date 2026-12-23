@@ -69,7 +69,10 @@ export const DEEDS_TEXT: Readonly<Record<string, DeedText>> = {
   'bidder.candle': { name: 'The One Who Asks', line: 'Put out a candle as the Bidder.' },
   'bidder.last': { name: 'Everybody Came', line: 'Finish them in the moments after The Whole Village.' },
   'bidder.six': { name: 'Nobody Left Out', line: 'Be given all six of the Bidder\'s own kindnesses.' },
-  funeral: { name: 'A Whole Funeral', line: 'Put out a candle as each of the five.' },
+  'eater.candle': { name: 'The One at the Back Door', line: 'Put out a candle as the Sin-Eater.' },
+  'eater.last': { name: 'You May Get Down Now', line: 'Finish them in the moments after The Whole Table.' },
+  'eater.six': { name: 'Asked In', line: 'Be given all six of the Sin-Eater\'s own kindnesses.' },
+  funeral: { name: 'A Whole Funeral', line: 'Put out a candle as each of the six.' },
 
   cherished: { name: 'Somebody Kept This', line: 'Find cherished things.' },
   different: { name: 'No Two Alike', line: 'Find different cherished things.' },

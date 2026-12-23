@@ -97,7 +97,7 @@ export const DEED_ROWS: readonly DeedRow[] = [
   { id: 'heavy', chapter: 'trade', of: [C.heavy], steps: [[5, 400]] },
   { id: 'years', chapter: 'trade', of: [C.years], steps: [[5, 100], [20, 500], [40, 'thing']] },
 
-  ...oneOf(0), ...oneOf(1), ...oneOf(2), ...oneOf(3), ...oneOf(4),
+  ...oneOf(0), ...oneOf(1), ...oneOf(2), ...oneOf(3), ...oneOf(4), ...oneOf(5),
   { id: 'funeral', chapter: 'company', of: BY_CLASS.map((c) => c.candles), each: true, steps: [[2, 100], [CLASS_KEYS.length, 'point']] },
 
   { id: 'cherished', chapter: 'finds', of: ['found.cherished'], steps: [[3, 50], [20, 400], [75, 900]] },

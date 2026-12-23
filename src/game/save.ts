@@ -25,8 +25,8 @@ import { setSold } from './sold.ts';
 import { findItem, type AffixId } from './text.ts';
 import { honestKnacks, stubsWith } from './trade.ts';
 
-/** 2: five classes. 3: kindnesses, notices, sittings, years in the trade, the register. 4: two dozen more finds, belongings, beloved things. 5: the Long Field. 6: pennyweights on the scale. 7: the Ferry School, a fourth candle, Sim Tallis's things. Raise it whenever a thing is added that an older game would not know (an item, a line, a class): it drops what it doesn't know, and would write that down. */
-export const SAVE_VERSION = 7;
+/** 2: five classes. 3: kindnesses, notices, sittings, years in the trade, the register. 4: two dozen more finds, belongings, beloved things. 5: the Long Field. 6: pennyweights on the scale. 7: the Ferry School, a fourth candle, Sim Tallis's things. 8: the Sin-Eater, and what came with them. Raise it whenever a thing is added that an older game would not know (an item, a line, a class): it drops what it doesn't know, and would write that down. */
+export const SAVE_VERSION = 8;
 /** Where the page keeps it. */
 export const SAVE_KEY = 'candlemourn.save.1';
 /** The last text that could be read, in case the one above ever can't be. */

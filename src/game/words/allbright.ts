@@ -98,6 +98,7 @@ export const ALLBRIGHT: KeeperWords = {
     'You have earth on your boots. There is a mat.',
     'Bees? We had a lesson on bees. He was away that day.',
     'You go round the doors. Then you have seen them home?',
+    'You may eat that outside. Not until everybody is back.',
   ],
   memories: [
     'There were nine in the boat. She counted them twice.',

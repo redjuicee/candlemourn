@@ -6,6 +6,7 @@
  * TABLE.length and lying along +z with its middle at the origin; `sit` a chair on its side; `stuck` the dark loaf. Each is hidden
  * (scaled to nothing) in the clips of the others.
  */
+import { SkillId } from '../ids.ts';
 import type { Patch, Shot } from './skills.ts';
 
 export const EATER = { hp: 128, hpPerLevel: 21, speed: 5.4 } as const;
@@ -81,5 +82,5 @@ export const LEAVE = {
 } as const;
 
 /** What its shots and its patches on the floor do besides their damage, by SkillId: the kit sees to all of it. */
-export const EATER_SHOTS: Readonly<Record<number, Partial<Shot>>> = {};
+export const EATER_SHOTS: Readonly<Record<number, Partial<Shot>>> = { [SkillId.Crust]: { push: CRUST.push } };
 export const EATER_PATCHES: Readonly<Record<number, Partial<Patch>>> = {};

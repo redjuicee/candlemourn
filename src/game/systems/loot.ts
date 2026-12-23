@@ -19,12 +19,12 @@ import { CHERISHED, type CherishedItem, type EffectId, type ItemBase } from '../
 
 /** An effect is no use before its skill is learned, so those wait their turn. */
 const NEEDS: Partial<Record<EffectId | FindId, number>> = { carried: SkillId.Vigil, restful: SkillId.OpenGrave, smokedHoney: SkillId.Honey, vigilTwin: SkillId.Vigil, snuffChain: SkillId.Snuff, censerPull: SkillId.Censer, dawnEcho: SkillId.Dawnfall,
-  walkingBell: SkillId.PassingBell, deepGrave: SkillId.OpenGrave, secondStone: SkillId.Headstone, newHive: SkillId.Crape, winterHoney: SkillId.Honey };
+  walkingBell: SkillId.PassingBell, deepGrave: SkillId.OpenGrave, secondStone: SkillId.Headstone, newHive: SkillId.Crape, winterHoney: SkillId.Honey, noWaste: SkillId.LetLie };
 
 /** The effects that change one of her own skills. */
 export const CHANGES_SKILL: ReadonlySet<EffectId | FindId> = new Set<EffectId | FindId>(['lanceFork', 'danceFire', 'reapWave', 'vigilTwin', 'snuffChain', 'censerPull', 'dawnEcho', 'sureFoot', 'warmHands', 'lateGuest', 'secondCup',
   'longHum', 'walkingBell', 'lastToll', 'deepGrave', 'secondStone', 'sharedPlot', 'moreBees', 'newHive', 'winterHoney', 'oneMore', 'warmWelcome', 'longFarewell',
-  'turnAbout', 'insist', 'goodRun', 'grip', 'longReach', 'carried', 'twoHums', 'ringHome', 'overShoulder', 'restful', 'callHome', 'smokedHoney', 'firstName', 'crowdIn']);
+  'turnAbout', 'insist', 'goodRun', 'grip', 'longReach', 'carried', 'twoHums', 'ringHome', 'overShoulder', 'restful', 'callHome', 'smokedHoney', 'firstName', 'crowdIn', 'sixpence', 'owesToo', 'fullBowl', 'thirdHelping', 'noWaste']);
 
 let lying: Query, news: EventReader | null = null;
 /** Dropping so far: worth gathered, worth needed. How many have dropped, and for which slots, is in g.home.tonight. */

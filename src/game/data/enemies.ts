@@ -260,7 +260,7 @@ export const OSMER_MOMENTS = ['enter', 'phase1', 'sweep', 'phase2', 'lampsOut', 
 export const Moment = { Enter: 0, Phase1: 1, Sweep: 2, Phase2: 3, LampsOut: 4, LampRelit: 5, Summon: 6, Phase3: 7, Ask: 8, PlayerLow: 9, PlayerDead: 10, Named: 11, End: 12 } as const;
 
 /** What the big ones feel of each class's blows, by ClassId. Whoever can stand off and let others do it (bees, guests) hits a single body longer than the rest do. */
-export const FROM_CLASS: readonly number[] = [1, 1, 1, 0.86, 0.8];
+export const FROM_CLASS: readonly number[] = [1, 1, 1, 0.86, 0.8, 1];
 
 /** Those of the dead that are big, whatever the place: they are somebody, and count for more. */
 export const BIG: readonly number[] = [ModelId.Tollman, ModelId.Lockman, ModelId.Mower, ModelId.Monitor];
