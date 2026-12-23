@@ -49,6 +49,7 @@ DIST=/tmp/dbg node bench/alloc.mjs playOnly 600   # who allocates (or drawOnly 2
 node bench/tris.mjs --class all      # what 40 s of the heavy fight draws in a wide window for each hero, the fallen included, and the memory
 node bench/garbage.mjs --draw        # garbage a frame for each hero, ours alone and with three.js
 node bench/long.mjs --class ringer   # single long frames of the main thread: a fight and the rare things (lamps, chests, doors, pages), the shortest of three runs
+node bench/leaf.mjs                     # a leaf of the almanack with a real mouse: board, lent things, closed and opened again, score, copy, home
 node bench/sitting.mjs --stairs 9       # a long evening: stair after stair with a real save, then a long stay; sizes of saves and memory
 # warm, tris, garbage, long and load take --area weir|field
 node bench/strip.mjs /tmp/x/hit --n 12 --every 0.03   # a strip of pictures from one run, for looking at motion

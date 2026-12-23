@@ -22,7 +22,8 @@ import { play } from '../anim.ts';
 import { Anim, Brain, Corpse, Fighter, Health, Model, Motion, Status, Transform } from '../components.ts';
 import { damage, slow, spawnFighter, stun } from '../damage.ts';
 import { DROPS } from '../data/items.ts';
-import { Condition, KINDNESS as K, KINDNESS_COUNT, KINDNESS_MOST, Kind, kindFor, PAY_IDS, SHARED_KINDNESSES } from '../data/nights.ts';
+import { under } from '../foes.ts';
+import { KINDNESS as K, KINDNESS_COUNT, KINDNESS_MOST, Kind, kindFor, PAY_IDS, SHARED_KINDNESSES } from '../data/nights.ts';
 import { isBoss, PLAYER } from '../data/skills.ts';
 import { Mind, S } from '../enemies/mind.ts';
 import { Button, type Game, type Offer, type System } from '../game.ts';
@@ -124,7 +125,7 @@ export const anyKind = (g: Game): number => (draw(g, 1) > 0 ? drawn[0]! : -1);
 /** Sets out `many` dishes round (x, z), of which `takes` may be taken. What the same lamp had set out before is gone. */
 export function offer(g: Game, x: number, z: number, by: number, many: number, takes: number) {
   const { run } = g;
-  if (run.notice?.condition === Condition.nobody) return;
+  if (under(g, 'nobody')) return;
   away(g, by);
   const n = draw(g, Math.min(many, drawn.length)), spec = by >= 0 ? g.dungeon.lamps[by] : g.dungeon.start, rot = spec ? spec.rot : 0;
   if (n === 0) return;

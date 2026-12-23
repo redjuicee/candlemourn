@@ -37,6 +37,9 @@ import { WHO } from './game/text.ts';
 import { newSave, readSave, withClass } from './game/save.ts';
 import { newGame } from './game/state.ts';
 import { nextArea } from './game/areas.ts';
+import { leafOn } from './game/almanack.ts';
+import { today } from './engine/today.ts';
+import { LEAF } from './game/data/almanack.ts';
 import { arenaSystems, jobSystems, systems } from './game/systems.ts';
 import { JOB_AREA, JOB_KEYS } from './game/data/jobs.ts';
 import { crown } from './game/systems/elites.ts';
@@ -142,8 +145,10 @@ async function boot() {
   prepareAhead(area);
   /** Where the next night may be: what hangs on her nail, or the next stair once this candle is out. Its files come while she reads. */
   let ahead = area;
+  let leafed = -1;
   const lookAhead = () => {
-    const picked = g.home.picked >= 0 ? g.home.board[g.home.picked] : null, next = picked ? picked.area : g.level.state === 'ended' ? nextArea(g) : area;
+    if (leafed < 0 && g.home.picked === LEAF) leafed = leafOn(today(), g.home.candles).area; // alloc-ok: once in a night, when she says she will take the almanack's
+    const picked = g.home.picked >= 0 ? g.home.board[g.home.picked] : null, next = picked ? picked.area : g.home.picked === LEAF ? leafed : g.level.state === 'ended' ? nextArea(g) : area;
     if (next !== ahead) { ahead = next; if (next !== area) fetchAhead(next); }
   };
   if (keeper) { shell.forget = forgetEverything; shell.becomes = (cls) => keeper.becomes(cls); }

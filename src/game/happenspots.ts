@@ -7,6 +7,7 @@
  */
 import { Rng } from '../core/math.ts';
 import type { DungeonData } from '../world/types.ts';
+import { turnOf } from './almanack.ts';
 import { HAPPEN as H, Happen, HOPS, hopX, hopZ, LETTERS, NIGHTS_ROUND, OWN, OWN_EVERY, TURNS } from './data/happenings.ts';
 import type { Game } from './game.ts';
 import { roleOf, type Place } from './ids.ts';
@@ -96,7 +97,7 @@ export function layOut(g: Game, list: readonly number[]): { lays: Lay[]; asked: 
   const ground = new Ground(g), { nav } = g, d = g.dungeon;
   const clear = (s: Spot) => !lays.some((l) => (l.x - s.x) ** 2 + (l.z - s.z) ** 2 < H.apart * H.apart);
   list.forEach((of, slot) => {
-    const rng = new Rng((d.seed ^ Math.imul(g.home.night, 0x2545f491) ^ Math.imul(of + 1, 0x9e3779b1)) >>> 0);
+    const rng = new Rng((d.seed ^ Math.imul(turnOf(g), 0x2545f491) ^ Math.imul(of + 1, 0x9e3779b1)) >>> 0);
     const find = (r: number, ok: (s: Spot) => boolean = () => true): Spot | null => {
       const all = ground.spots.filter((s) => nav.free(s.x, s.z, r) && clear(s) && ok(s));
       return all.length ? all[rng.int(0, all.length)]! : null;

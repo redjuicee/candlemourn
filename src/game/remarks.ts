@@ -33,7 +33,7 @@ interface Topic {
 const counted = (g: Game, id: string) => g.home.register.counts[id] ?? 0;
 const met = (g: Game, area: number, ...dead: string[]) => (g.home.candles[area]! > 0 || (g.run.area === area && g.level.lampsLit > 0) || dead.some((d) => counted(g, `kill.${d}`) > 0) ? 1 : 0);
 /** Whether she went out on this night of hers or the one before. */
-const wasOut = (g: Game) => { const at = counted(g, C.wentOut); return at % 10 === g.ps.cls && at > 0 && Math.floor(at / 10) >= g.home.night - 1; };
+const wasOut = (g: Game) => { const at = counted(g, C.wentOut); return at % 10 === g.ps.cls && at > 0 && Math.floor(at / 10) >= g.home.night - 1 && Math.floor(at / 10) <= g.home.night; };
 /** Which line of three it is, by the three numbers it takes. */
 const step = (n: number, a: number, b: number, c: number) => (n >= c ? 3 : n >= b ? 2 : n >= a ? 1 : 0);
 /** The most that has been on the scale when a candle was put out, and the most coats on anything she wears. */

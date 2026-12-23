@@ -9,6 +9,7 @@
 @import "./who.css";
 @import "./nights/nights.css";
 @import "./nights/jobs.css";
+@import "./nights/almanack.css";
 @import "./register/register.css";
 :root {
   color-scheme: dark;

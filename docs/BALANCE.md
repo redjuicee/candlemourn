@@ -133,6 +133,7 @@ node test/bot/run.ts                                60 seeds x 3 players, and 50
 node test/bot/run.ts --seeds 24 --levels 0 --brief  one line for each player (about 45 seconds)
 node test/bot/run.ts --set enemies.OSMER_STATS.hp=4200,skills.PLAYER.hp=130   try numbers without editing anything
 node test/bot/run.ts --lamp 0.5 --arena-lamp 0.1     lamps that give back this share of health instead of what the game gives
+node test/bot/leaf.ts 2027-01-01 20 average        leaves of the almanack (NIGHTS.md, 12), the five taking turns: with nights as heavy as the fifth, the average player goes out 0.8 times in 9.7 minutes and comes to about 800 pennies
 node test/bot/run.ts --rest 0.85                     she goes back to a lit lamp when she has less than this
 node test/bot/economy.ts                            several nights in a row with a home, see ECONOMY.md
 node test/bot/run.ts --who stubborn                 can somebody who never dodges win?

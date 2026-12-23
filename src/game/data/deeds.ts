@@ -32,12 +32,13 @@ export const C = {
   years: 'years', kindnesses: 'kindnesses', thrice: 'thrice', worn: 'worn', wornCherished: 'worn.cherished', together: 'worn.together', beloved: 'found.beloved', fondest: 'fondest', night: 'night', deepest: 'deepest', whole: 'whole', dry: 'dry', quick: 'quick', lastStub: 'lastStub', thread: 'thread', busiest: 'busiest',
   /** At the Ferry School: ropes pulled with somebody there to sit down, a Monitor stopped before the bell, what the dog had, lamps lit with no hand on her since the last. All four lights in one sitting. */
   ropes: 'rope', bellStopped: 'bell.stopped', fetched: 'fetched', slateFree: 'slate.free', allFour: 'allFour',
+  /** The almanack: dates that counted, and the most that one came to. */ leaves: 'almanack', leafBest: 'almanack.best',
   /** Not for anybody to read: the last night (night * 10 + ClassId) on which somebody went out, or drank. */
   wentOut: 'last.out', drank: 'last.drank',
   /** Nor this: the places whose light was put out in this sitting, a bit for each. */ satIn: 'last.places',
 } as const;
-/** By ClassId: finished, candles put out, longest sitting, and finished in the moments after the skill on R. */
-export const BY_CLASS = CLASS_KEYS.map((c) => ({ finished: `by.${c}`, candles: `candles.${c}`, sitting: `sitting.${c}`, last: `after.${c}` }));
+/** By ClassId: finished, candles put out, longest sitting, finished in the moments after the skill on R, and leaves of the almanack. */
+export const BY_CLASS = CLASS_KEYS.map((c) => ({ finished: `by.${c}`, candles: `candles.${c}`, sitting: `sitting.${c}`, last: `after.${c}`, leaves: `almanack.${c}` }));
 /** By Trait, by Condition, and by the base of a cherished thing. */
 export const TRAIT_COUNTS: readonly string[] = TRAIT_IDS.map((t) => `trait.${t}`), CONDITION_COUNTS: readonly string[] = CONDITION_IDS.map((c) => `notice.${c}`);
 export const FOUND_COUNTS: Readonly<Record<string, string>> = Object.fromEntries(CHERISHED.map((c) => [c.id, `found.${c.id}`]));
@@ -123,6 +124,9 @@ export const DEED_ROWS: readonly DeedRow[] = [
   { id: 'quick', chapter: 'long', of: [C.quick], steps: [[1, 125]] },
   { id: 'thread', chapter: 'long', of: [C.thread], steps: [[1, 125]] },
   { id: 'scale', chapter: 'long', of: HEAVY_IDS.slice(1), each: true, steps: [[1, 100], [3, 'point'], [5, 'thing']] },
+  { id: 'leaves', chapter: 'long', of: [C.leaves], steps: [[1, 100], [20, 600]] },
+  { id: 'leafBest', chapter: 'long', of: [C.leafBest], steps: [[600, 200], [900, 700]] },
+  { id: 'leafFive', chapter: 'long', of: BY_CLASS.map((c) => c.leaves), each: true, steps: [[3, 300], [5, 'thing']] },
 ];
 
 /** One step of a row, as it is checked, kept and told. */

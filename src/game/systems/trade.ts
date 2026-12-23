@@ -254,7 +254,7 @@ export const tradeSystem: System = {
         candleOut(g); // alloc-ok: once a night
         home.repeat = false;
         home.nightsDone = Math.max(home.nightsDone, home.night);
-        home.best = home.best > 0 ? Math.min(home.best, g.level.seconds) : g.level.seconds;
+        if (!g.run.leaf) home.best = home.best > 0 ? Math.min(home.best, g.level.seconds) : g.level.seconds;
         home.saveVersion++;
       } else if (type === Ev.BrazierLit && ev.c[i]! < 3 && g.level.lampsLit > tonight.lamps) { tonight.lamps = g.level.lampsLit; count(g, 'lamps'); earn(g, YEARS.lamp); restock(g); home.saveVersion++; } // alloc-ok: three times a run
       else if (type === Ev.PlayerDead) fall(g); // alloc-ok: only when she goes out

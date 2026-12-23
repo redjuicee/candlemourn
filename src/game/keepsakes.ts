@@ -76,7 +76,7 @@ export function buildItem(base: ItemBase, level: number, stats: readonly AffixId
   const rarity = beloved ? Rarity.Beloved : special ? Rarity.Cherished : stats.length > 1 ? Rarity.Kept : Rarity.Plain;
   return {
     name: rarity === Rarity.Kept && !base.of ? keptName(base.name, stats[1]!, stats[2]) : base.name, slot: slotOf(base), rarity, level, line: base.flavour,
-    affixes, effect: special ? special.effect : null, effectText: special ? special.effectText : '', score: scoreOf(affixes, special ? special.effect : null, beloved ? BELOVED.stronger * fond(count) : 1), base: base.id, cls: classOf(base), uid: ++made, steps, changed, first, count: beloved ? count : 0, of: base.of ?? null, heavy,
+    affixes, effect: special ? special.effect : null, effectText: special ? special.effectText : '', score: scoreOf(affixes, special ? special.effect : null, beloved ? BELOVED.stronger * fond(count) : 1), base: base.id, cls: classOf(base), uid: ++made, steps, changed, first, count: beloved ? count : 0, of: base.of ?? null, heavy, lent: false,
   };
 }
 

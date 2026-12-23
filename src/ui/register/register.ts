@@ -25,10 +25,14 @@ import { pointerOver, uiSound } from '../shell.ts';
 import { KINDS, likeness } from './dead.ts';
 import { PARISH } from '../../game/words/parish.ts';
 import { parishMap } from './parish.ts';
+import { almanackSheet } from './almanack.ts';
+import { LEAF_STAMP } from '../../game/almanack.ts';
+import { today } from '../../engine/today.ts';
+import { ALMANACK } from '../../game/words/almanack.ts';
 
 const PART = 128;
-type Leaf = 'near' | ChapterId | 'dead' | 'places' | 'letters' | 'parish';
-const LEAVES: readonly Leaf[] = ['near', ...CHAPTER_IDS, 'dead', 'places', 'letters', 'parish'];
+type Leaf = 'near' | ChapterId | 'dead' | 'places' | 'letters' | 'parish' | 'almanack';
+const LEAVES: readonly Leaf[] = ['near', ...CHAPTER_IDS, 'dead', 'places', 'letters', 'parish', 'almanack'];
 /** A blob of red wax with a flame pressed into it. */
 const SEAL = '<svg viewBox="0 0 64 64"><path d="M31 3c7-1 10 4 16 5 7 2 12 6 12 13 0 6 3 9 1 16-1 7-7 9-10 14-5 7-11 10-19 9-7 0-12-2-17-7-5-4-9-8-9-15 0-6-3-9 0-16 2-7 7-8 11-13 4-4 8-6 15-6z" fill="#7d1c10"/><path d="M31 5c6-1 9 4 15 5 6 2 10 5 10 11" fill="none" stroke="#d8644a" stroke-width="2.4" stroke-linecap="round" opacity=".8"/><circle cx="32" cy="32" r="19" fill="#97281a"/><path d="M15 37a18 18 0 0 0 34 1" fill="none" stroke="#c44d36" stroke-width="2" opacity=".7"/><circle cx="32" cy="32" r="19" fill="none" stroke="#5a1009" stroke-width="2.4"/><path d="M32 17c6 8 9 11 9 17a9 9 0 0 1-18 0c0-6 3-9 9-17z" fill="#6d150c"/><path d="M32 27c3 4 4 6 4 8a4 4 0 0 1-8 0c0-2 1-4 4-8z" fill="#c44d36"/></svg>';
 /** The fourth light is a lamp on a post: it is turned up, or turned down. */
@@ -53,7 +57,7 @@ const lettersOf = (n: number) => (n < STORY ? STORY : LETTERS.length);
 const shutFor = (g: Game, a: number) => (g.home.candles[a - 1] ? W.blank : W.closed[a]!);
 const shown = (g: Game, row: DeedRow) => row.area === undefined || areaOpen(g.home.candles, row.area) || total(g, row) > 0;
 /** "Night 7, the Ringer" */
-function when(g: Game, d: Deed) { const s = g.home.register.counts[DEED_NIGHT[DEED_AT.get(d.id)!]!]; return s === undefined ? '' : `${W.night.replace('#', String(Math.floor(s / 10)))}, ${CLASSES[s % 10]!.name.replace(/^The/, 'the')}`; }
+function when(g: Game, d: Deed) { const s = g.home.register.counts[DEED_NIGHT[DEED_AT.get(d.id)!]!]; return s === undefined ? '' : `${s >= LEAF_STAMP * 10 ? ALMANACK.register : W.night.replace('#', String(Math.floor(s / 10)))}, ${CLASSES[s % 10]!.name.replace(/^The/, 'the')}`; }
 
 export class Register {
   private readonly el: HTMLElement; private readonly on: Flag; private readonly tabs = new Map<Leaf, HTMLButtonElement>(); private readonly counts = new Map<Leaf, HTMLElement>();
@@ -73,22 +77,22 @@ export class Register {
     this.el.setAttribute('role', 'dialog'); this.el.setAttribute('aria-modal', 'true'); this.el.setAttribute('aria-label', W.title); this.el.inert = true;
     root.append(this.el); this.on = new Flag(this.el, 'on');
   }
-  private name(l: Leaf) { return l === 'near' ? W.near : l === 'dead' ? W.dead : l === 'places' ? W.places : l === 'letters' ? LETTERS_UI.name : l === 'parish' ? PARISH.name : CHAPTERS[l].name; }
+  private name(l: Leaf) { return l === 'near' ? W.near : l === 'dead' ? W.dead : l === 'places' ? W.places : l === 'letters' ? LETTERS_UI.name : l === 'parish' ? PARISH.name : l === 'almanack' ? ALMANACK.register : CHAPTERS[l].name; }
 
   show(g: Game, leaf?: Leaf) {
     this.g = g; this.open = true; this.on.set(true); this.el.inert = false; pointerOver(PART, true); uiSound(UiSound.Open);
     let all = 0, near = 0;
     for (const c of CHAPTER_IDS) { let n = 0, of = 0; for (const row of DEED_ROWS) if (row.chapter === c) { const s = standing(g, row); n += s.done; of += row.steps.length; if (s.next && s.share >= NEAR && shown(g, row)) near++; } all += n; this.counts.get(c)!.textContent = n ? `${n} / ${of}` : ''; this.tabs.get(c)!.classList.toggle('whole', n === of); }
     const got = lettersIn(g); this.counts.get('letters')!.textContent = got ? `${got} / ${lettersOf(got)}` : ''; this.tabs.get('letters')!.classList.toggle('whole', got === LETTERS.length);
-    this.counts.get('near')!.textContent = near ? String(near) : ''; this.sum.textContent = W.written.replace('#', String(all)).replace('~', String(DEEDS.length));
+    this.counts.get('almanack')!.textContent = String(g.home.register.counts['almanack'] ?? ''); this.counts.get('near')!.textContent = near ? String(near) : ''; this.sum.textContent = W.written.replace('#', String(all)).replace('~', String(DEEDS.length));
     this.turn(leaf ?? 'near', true);
   }
   /** Shows a chapter. */
   turn(l: Leaf, quiet = false) {
     const g = this.g; if (!g) return; if (l !== this.leaf && !quiet) uiSound(UiSound.Leaf);
     this.leaf = l; this.slip.hide(); for (const [k, b] of this.tabs) { b.classList.toggle('at', k === l); b.setAttribute('aria-current', String(k === l)); }
-    this.head.textContent = this.name(l); this.under.textContent = l === 'near' ? W.nearUnder : l === 'dead' ? W.deadUnder : l === 'places' ? W.placesUnder : l === 'letters' ? LETTERS_UI.under : l === 'parish' ? PARISH.under : CHAPTERS[l].under;
-    this.page.className = `leafpage ${l === 'dead' || l === 'places' || l === 'letters' || l === 'parish' ? l : 'deeds'}`; this.page.replaceChildren(...(l === 'dead' ? this.dead(g) : l === 'places' ? this.places(g) : l === 'letters' ? this.letters(g) : l === 'parish' ? [this.parish(g)] : l === 'near' ? this.near(g) : this.chapter(g, l)));
+    this.head.textContent = this.name(l); this.under.textContent = l === 'near' ? W.nearUnder : l === 'dead' ? W.deadUnder : l === 'places' ? W.placesUnder : l === 'letters' ? LETTERS_UI.under : l === 'parish' ? PARISH.under : l === 'almanack' ? ALMANACK.registerUnder : CHAPTERS[l].under;
+    this.page.className = `leafpage ${l === 'dead' || l === 'places' || l === 'letters' || l === 'parish' || l === 'almanack' ? l : 'deeds'}`; this.page.replaceChildren(...(l === 'dead' ? this.dead(g) : l === 'places' ? this.places(g) : l === 'letters' ? this.letters(g) : l === 'parish' ? [this.parish(g)] : l === 'almanack' ? almanackSheet(g, today()) : l === 'near' ? this.near(g) : this.chapter(g, l)));
     this.window.scrollTop = 0;
   }
 

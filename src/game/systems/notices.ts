@@ -16,6 +16,8 @@ import { makeHeavy, rollItem, slotOf, strengthenItem, treasuresOf } from '../kee
 import { refreshStats } from '../player/state.ts';
 import { C, CONDITION_COUNTS } from '../data/deeds.ts';
 import { best, CANDLE_IDS, count, earn, foundCherished } from '../register.ts';
+import { LEAF } from '../data/almanack.ts';
+import { leafHangs, leafOut } from './almanack.ts';
 import { dropLoot, levelOf } from './loot.ts';
 import { pay } from './trade.ts';
 
@@ -27,7 +29,7 @@ const heavy = (next: number): readonly number[] => (next < 4 ? [1, 2, 2] : [1, 2
 
 /** Three notices for the night after this one. The same three for the same abbey, night and class; what she wears and which places are open decide what can be promised. */
 export function writeBoard(g: Game): Notice[] {
-  const { home, ps } = g, next = home.night + 1, rng = new Rng((g.dungeon.seed ^ Math.imul(home.night, 0x9e3779b1) ^ Math.imul(ps.cls + 1, 0x85ebca6b)) >>> 0), out: Notice[] = [];
+  const { home, ps } = g, next = home.night + (g.run.leaf ? 0 : 1), rng = new Rng((g.dungeon.seed ^ Math.imul(home.night, 0x9e3779b1) ^ Math.imul(ps.cls + 1, 0x85ebca6b)) >>> 0), out: Notice[] = [];
   const areas = Array.from({ length: AREA_COUNT }, (_, a) => a).filter((a) => areaOpen(home.candles, a)), fresh = areas.find((a) => isNew(home.candles, a));
   const newOne = fresh === undefined ? -1 : rng.int(0, NOTICES.many), usedPay = new Set<number>(), usedCondition = new Set<number>([g.run.notice?.condition ?? -1]);
   const weights = heavy(next).slice();
@@ -52,14 +54,14 @@ function cherishedSlots(g: Game): number[] {
   return bare.length ? bare : able;
 }
 /** Slots with something in them that has room for two more steps. */
-const strongSlots = (g: Game) => Array.from({ length: SLOT_COUNT }, (_, s) => s).filter((s) => (g.ps.equipped[s]?.steps ?? 99) <= STRENGTHEN.well - NOTICES_STEPS);
+const strongSlots = (g: Game) => Array.from({ length: SLOT_COUNT }, (_, s) => s).filter((s) => ((g.run.leaf ? g.run.leaf.own.worn[s]?.s : g.ps.equipped[s]?.steps) ?? 99) <= STRENGTHEN.well - NOTICES_STEPS);
 const NOTICES_STEPS = 2;
 
 // ------------------------------------------------------------------------------------- the pay
 
 export const everywhere = (g: Game): Item[] => [...g.ps.equipped, ...g.ps.bag, ...g.ps.stash, ...g.home.soldBack, ...(g.home.bundle?.items ?? [])].filter((it) => it !== null);
 /** Hers, wherever there is room: the bag, the cupboard, or the bundle at the first stair. */
-function hand(g: Game, it: Item) {
+export function hand(g: Game, it: Item) {
   const { ps, home } = g, { start } = g.dungeon;
   if (ps.bag.length < ps.bagMax) ps.bag.push(it); else if (ps.stash.length < ps.stashMax) ps.stash.push(it); else (home.bundle ??= { x: start.x, z: start.z, items: [] }).items.push(it);
   ps.itemsVersion++;
@@ -95,13 +97,13 @@ export function candleOut(g: Game) {
   home.candles[run.area] = (home.candles[run.area] ?? 0) + 1;
   // All three, for the first time: one page more after the ending. The number says which ending it was (threeNow).
   if (allThree(home.candles) && !allThree(was)) best(g, 'three', burnedDown(g));
-  if (home.candles[AreaId.School] === 1) best(g, 'lampDown', burnedDown(g));
-  if (run.heavy > 0) { best(g, HEAVY_IDS[run.heavy]!, 1); best(g, HEAVIEST_IDS[run.area]![g.ps.cls]!, run.heavy); }
+  if (run.area === AreaId.School && home.candles[AreaId.School] === 1) best(g, 'lampDown', burnedDown(g));
+  if (run.heavy > 0 && !run.leaf) { best(g, HEAVY_IDS[run.heavy]!, 1); best(g, HEAVIEST_IDS[run.area]![g.ps.cls]!, run.heavy); }
   // How sure of herself she is: the board has something to say about that (offered in foes.ts).
-  count(g, SURE_IDS[g.ps.cls]!);
+  if (!run.leaf) count(g, SURE_IDS[g.ps.cls]!);
   count(g, CANDLE_IDS[run.area]!); earn(g, YEARS.candle + YEARS.deeper * run.depth);
   // Sitting the same night twice is no way to be paid twice.
-  if (run.notice && first) settleUp(g, run.notice);
+  if (run.leaf) leafOut(g); else if (run.notice && first) settleUp(g, run.notice);
   if (run.depth > 0) {
     if (run.depth === 1 && first) count(g, 'sittings');
     home.longest = Math.max(home.longest, run.depth + 1);
@@ -136,7 +138,7 @@ export const noticeSystem: System = {
   init(g) {
     news = g.events.reader();
     // At once: the night stands still while the board is read, and by its next step she has turned away.
-    g.commands.pickNotice = (i) => { const { home } = g; if (home.reading && Number.isInteger(i) && i >= -1 && i < home.board.length) { home.picked = i; home.saveVersion++; } };
+    g.commands.pickNotice = (i) => { const { home } = g; if (home.reading && Number.isInteger(i) && ((i >= -1 && i < home.board.length) || (i === LEAF && leafHangs(g)))) { home.picked = i; home.saveVersion++; } };
     // The scale stands by the board: at home, and on the last page. For the night after this one.
     g.commands.weigh = (n) => { const { home, level } = g; if ((home.reading || level.state === 'ended') && Number.isInteger(n) && n >= 0 && n <= openWeights(home.register.counts, home.candles) && n !== home.heavy) { home.heavy = n; home.register.counts[SURE_IDS[g.ps.cls]!] = 0; home.saveVersion++; } };
     g.commands.readOffer = () => { g.home.register.counts[SURE_IDS[g.ps.cls]!] = 0; g.home.saveVersion++; };
