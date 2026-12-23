@@ -341,7 +341,7 @@ const TALL = [0, 1.75, 2.15, 2.1, 2.15, 2.35, 2.5, 1.75], NEAR_THEM = 4.6;
 const AT_COATS = 4, AT_BOARD = 5, AT_BOOK = 6, BOARD_X = -1.15, BOARD_Z = 0.12, BOOK_X = LECTERN.x - DOOR.x, BOOK_Z = LECTERN.z - DOOR.z;
 class Signs {
   /** A small lantern hangs there for as long as nobody has been to look. */
-  private readonly fresh: Flag[] = []; private readonly news = new Uint8Array(8); private look = 0;
+  private readonly fresh: Flag[] = []; private readonly news = new Uint8Array(8); private look = -9;
   private readonly on: Flag[] = []; private readonly lit: Flag[] = []; private readonly spot: Mover[] = []; private readonly name: Txt[] = []; private readonly what: Txt[] = [];
   constructor(root: HTMLElement) {
     // 0 is the door, 5 the coats, 6 the board, 7 the register.
@@ -352,8 +352,8 @@ class Signs {
     const { inside, talking, told, passing } = g.home, x = Transform.x[g.player] ?? 0, z = Transform.z[g.player] ?? 0, over = g.input.hover ? g.world.deref(g.input.hover) : -1, quiet = title || talking > 0 || passing > 0 || g.home.coats || g.home.booking || boardReading(g), hung = g.home.board.length > 0;
     const spot = over >= 0 && g.world.has(over, Doorway), who = over >= 0 && g.world.has(over, Folk) ? Folk.npc[over]! : spot && Doorway.index[over] === AT_COATS ? 5 : spot && Doorway.index[over] === AT_BOARD ? 6 : spot && Doorway.index[over] === AT_BOOK ? 7 : 0;
     // What is not spoken of yet says nothing by itself, only under the pointer (nights/news.ts). Asked twice a second.
-    if (--this.look <= 0) { this.look = 30; for (let i = 4; i <= 7; i++) { const id = NEWS_OF[i]!; this.news[i] = !inside ? 0 : isNews(g, id) ? 2 : isOut(g, id) ? 1 : 0; } }
-    if (inside && (talking === 4 || g.home.coats || g.home.booking || g.home.reading)) { wentTo(g, talking === 4 ? 'strengthen' : g.home.coats ? 'coats' : g.home.booking ? 'register' : 'board'); this.look = 0; }
+    if (Math.abs(g.time - this.look) > 0.5) { this.look = g.time; for (let i = 4; i <= 7; i++) { const id = NEWS_OF[i]!; this.news[i] = !inside ? 0 : isNews(g, id) ? 2 : isOut(g, id) ? 1 : 0; } }
+    if (inside && (talking === 4 || g.home.coats || g.home.booking || g.home.reading)) { wentTo(g, talking === 4 ? 'strengthen' : g.home.coats ? 'coats' : g.home.booking ? 'register' : 'board'); this.look = -9; }
     const { news } = this;
     // Never two on top of each other: the nearest one speaks for itself first.
     let near = 0, best = NEAR_THEM;

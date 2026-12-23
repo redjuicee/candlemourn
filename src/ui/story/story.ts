@@ -74,7 +74,10 @@ export class Story {
   }
   private key(e: KeyboardEvent) {
     if (e.ctrlKey || e.metaKey || e.altKey) return; e.stopPropagation();
-    if (e.code === 'Tab') return; if (e.code !== 'KeyN') e.preventDefault(); if (e.repeat) return;
+    if (e.code === 'Tab') return; if (e.code !== 'KeyN') e.preventDefault(); if (e.repeat && !/Arrow|Page/.test(e.code)) return;
+    // Among the names the keys only turn the list, and whoever turns it has it in hand.
+    const by = { ArrowDown: 0.2, ArrowUp: -0.2, PageDown: 0.8, PageUp: -0.8 }[e.code], list = by !== undefined && !this.pages.length ? this.roll.querySelector('.all') : null; if (list) { list.dispatchEvent(new Event('wheel')); list.scrollBy({ top: by! * list.clientHeight }); return; }
+    if (e.repeat) return;
     if (e.code === 'Escape') this.finish(); else if (e.code === 'ArrowLeft' || e.code === 'Backspace') this.back();
     else if (e.code === 'Enter' || e.code === 'Space' || e.code === 'NumpadEnter') { const at = document.activeElement; if (at instanceof HTMLButtonElement && this.el.contains(at)) { if (this.ready) at.click(); } else this.next(); }
     else if (!/^(Shift|Control|Alt|Meta|F\d)/.test(e.code)) this.next();

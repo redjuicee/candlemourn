@@ -28,8 +28,8 @@ function readOut(g: Game) {
   if (!rows.length) rows.push(h('p', 'in', W.none));
   const list = h('div', 'list', ...rows), box = h('div', 'all', list), bed = button(W.bed, () => { uiSound(UiSound.Title); book.close(); }, { main: true });
   book.roll.replaceChildren(h('h2', '', W.names), box, bed); book.names(); shell.tune?.('song'); bed.focus({ preventScroll: true });
-  let n = 0, wait = 1.6, hers = false; const byHand = () => { hers = true; };
-  for (const e of ['wheel', 'pointerdown'] as const) box.addEventListener(e, byHand, { passive: true });
+  let n = 0, wait = 1.6, hers = settings.reducedFlashes; const byHand = () => { hers = true; };
+  for (const e of ['wheel', 'pointerdown', 'keydown'] as const) box.addEventListener(e, byHand, { passive: true });
   if (settings.reducedFlashes) for (const r of rows) r.classList.add('in');
   const tops = rows.map((r) => r.offsetTop + r.offsetHeight), high = box.clientHeight;
   book.also = (dt) => {
