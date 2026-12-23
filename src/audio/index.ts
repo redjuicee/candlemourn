@@ -24,6 +24,7 @@ import { Music, type MusicState } from './music.ts';
 import { bidder } from './kits/bidder.ts';
 import { field } from './kits/field.ts';
 import type { KitSounds } from './kits/kit.ts';
+import { companyHeard } from './kits/company.ts';
 import { dogHeard, hisPaw } from './kits/farthing.ts';
 import { isHers } from '../game/systems/farthing.ts';
 import { NightSounds, tonightsAir, type Tonight } from './kits/nights.ts';
@@ -302,7 +303,7 @@ export class Sound implements Presenter {
 
   private event(g: Game, s: SoundStage, type: number, i: number) {
     const ev = g.events, m = s.mixer, a = ev.a[i]!, b = ev.b[i]!, c = ev.c[i]!, x = ev.x[i]!, z = ev.z[i]!, v = ev.v[i]!, mine = a === g.player;
-    if (jobHeard(m, g, i) || dogHeard(m, g, i) || this.nights.event(m, g, i) || this.here?.event(m, g, i)) return;
+    if (jobHeard(m, g, i) || dogHeard(m, g, i) || companyHeard(m, g, i) || this.nights.event(m, g, i) || this.here?.event(m, g, i)) return;
     const here = this.here;
     switch (type) {
       case Ev.Hit: {

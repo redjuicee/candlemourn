@@ -136,6 +136,8 @@ async function boot() {
   g.run.area = area;
   // Skills done the other way, all opened: &ways=right,q,w,e,r.
   if (quick && url.has('ways')) { giveWays(g); g.home.ways = waysNamed(url.get('ways')!); }
+  // One of the others along: &with=ringer.
+  if (quick && url.has('with')) { const w = (CLASS_KEYS as readonly string[]).indexOf(url.get('with')!); if (w !== g.ps.cls) g.run.with = w; }
   // And with something on the scale: &heavy=5.
   if (quick) g.run.heavy = Math.max(0, Math.min(HEAVY.most, Math.floor(Number(url.get('heavy')) || 0)));
 
@@ -377,6 +379,8 @@ async function boot() {
     // From here on this tab is the one that keeps the night, so whoever is picked now can be written down.
     if ((keeper?.enter() ?? true) && ask) { if (!first) bringAll().catch(() => {}); if (tells) await tellOpening(); await askWho(g); }
     crowd.only = g.ps.cls; await bring(g.ps.cls);
+    // Somebody at the long table says yes: their body comes while the page is up, and is drawn once behind it.
+    shell.fetches = async (cls) => { crowd.along = cls; await bring(cls); };
   }
   if (still) { await api.advance(0.1); api.ready = true; return; }
   if (plan) {

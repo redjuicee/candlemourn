@@ -23,14 +23,14 @@ export interface Does {
 }
 export interface Way { one: Does; two: Does; /** How far from whoever they mean they like to stand, skin to skin. */ apart: number }
 
-const arc = { shape: Shape.Arc, from: 1.0, size: 2.3, half: 1, damage: 9, push: 2, contact: 0.24, total: 0.6, rest: 0.95, slow: 1, slowFor: 0 };
+const arc = { shape: Shape.Arc, from: 1.0, size: 2.3, half: 1, damage: 20, push: 2, contact: 0.24, total: 0.6, rest: 0.95, slow: 1, slowFor: 0 };
 export const WAYS_ALONG: readonly Way[] = [
-  { apart: 0.6, one: { ...arc, clip: Clip.reap2 }, two: { ...arc, shape: Shape.Line, clip: Clip.lance, from: 7, size: 8, half: 0.45, damage: 15, push: 2, contact: 0.24, total: 0.6, rest: 7 } },
-  { apart: 0.6, one: { ...arc, clip: Clip.reap1, damage: 10.5, contact: 0.32, total: 0.75, rest: 1.05 }, two: { ...arc, shape: Shape.Round, clip: Clip.lance, from: 2, size: 3.4, damage: 7, push: 2.5, contact: 0.36, total: 0.8, rest: 8, slow: 0.6, slowFor: 2.4 } },
-  { apart: 0.6, one: { ...arc, clip: Clip.reap1, damage: 9.5, total: 0.66 }, two: { ...arc, shape: Shape.Stone, clip: Clip.snuff, from: 6, size: 1.2, damage: 0, contact: 0.4, total: 0.8, rest: 13 } },
-  { apart: 5, one: { ...arc, shape: Shape.One, clip: Clip.reap1, from: 6, size: 6.5, damage: 11, push: 0.5, rest: 0.9 }, two: { ...arc, shape: Shape.There, clip: Clip.lance, from: 6.5, size: 2.3, damage: 6, push: 0, contact: 0.26, total: 0.6, rest: 9, slow: 0.65, slowFor: 3 } },
-  { apart: 3, one: { ...arc, clip: Clip.reap1, from: 1.3, size: 2.6, half: 0.7, damage: 8, push: 2.6 }, two: { ...arc, shape: Shape.One, clip: Clip.lance, from: 7, size: 7.5, damage: 13, push: 7, contact: 0.3, total: 0.7, rest: 3.4 } },
-  { apart: 0.6, one: { ...arc, clip: Clip.reap1, damage: 9.5, total: 0.62 }, two: { ...arc, shape: Shape.Mend, clip: Clip.drink, from: 4, size: 6, damage: 0, contact: 0.35, total: 0.8, rest: 11 } },
+  { apart: 0.6, one: { ...arc, clip: Clip.reap2 }, two: { ...arc, shape: Shape.Line, clip: Clip.lance, from: 7, size: 8, half: 0.45, damage: 33, push: 2, contact: 0.24, total: 0.6, rest: 7 } },
+  { apart: 0.6, one: { ...arc, clip: Clip.reap1, damage: 32, contact: 0.32, total: 0.75, rest: 1.05 }, two: { ...arc, shape: Shape.Round, clip: Clip.lance, from: 2, size: 3.4, damage: 21, push: 2.5, contact: 0.36, total: 0.8, rest: 8, slow: 0.6, slowFor: 2.4 } },
+  { apart: 0.6, one: { ...arc, clip: Clip.reap1, damage: 30, total: 0.66 }, two: { ...arc, shape: Shape.Stone, clip: Clip.snuff, from: 6, size: 1.2, damage: 0, contact: 0.4, total: 0.8, rest: 13 } },
+  { apart: 5, one: { ...arc, shape: Shape.One, clip: Clip.reap1, from: 6, size: 6.5, damage: 30, push: 0.5, rest: 0.9 }, two: { ...arc, shape: Shape.There, clip: Clip.lance, from: 6.5, size: 2.3, damage: 16, push: 0, contact: 0.26, total: 0.6, rest: 9, slow: 0.65, slowFor: 3 } },
+  { apart: 3, one: { ...arc, clip: Clip.reap1, from: 1.3, size: 2.6, half: 0.7, damage: 27, push: 2.6 }, two: { ...arc, shape: Shape.One, clip: Clip.lance, from: 7, size: 7.5, damage: 44, push: 7, contact: 0.3, total: 0.7, rest: 3.4 } },
+  { apart: 0.6, one: { ...arc, clip: Clip.reap1, damage: 30, total: 0.62 }, two: { ...arc, shape: Shape.Mend, clip: Clip.drink, from: 4, size: 6, damage: 0, contact: 0.35, total: 0.8, rest: 11 } },
 ];
 
 export const COMPANY = {

@@ -6,6 +6,7 @@
  * dot into the mask, and only that corner of the picture is put together again. A frame is one drawImage
  * of the level and one for each mark.
  */
+import { along, alongAt } from '../game/along.ts';
 import type { Query } from '../core/ecs.ts';
 import { DOOR, LECTERN } from '../world/homespots.ts';
 import { clamp, smooth } from '../core/math.ts';
@@ -193,7 +194,10 @@ class Chart {
   }
 }
 
-type Mark = 'her' | 'dark' | 'lit' | 'shut' | 'open' | 'chest' | 'kept' | 'cherished' | 'bundle' | 'osmer' | 'dead' | 'remembered' | 'ida' | 'bess' | 'tobit' | 'maud' | 'board' | 'book' | 'arrow' | 'glow' | 'goal' | 'aside';
+type Mark = 'her' | 'dark' | 'lit' | 'shut' | 'open' | 'chest' | 'kept' | 'cherished' | 'bundle' | 'osmer' | 'dead' | 'remembered' | 'ida' | 'bess' | 'tobit' | 'maud' | 'board' | 'book' | 'with0' | 'with1' | 'with2' | 'with3' | 'with4' | 'with5' | 'arrow' | 'glow' | 'goal' | 'aside';
+/** Whoever comes along (systems/company.ts), by ClassId: a round dot in a ring, in their own colour. */
+const WITH_MARK = ['with0', 'with1', 'with2', 'with3', 'with4', 'with5'] as const, WITH_COLOR = ['#e0523a', '#5fbf9a', '#9fbf5a', '#f0b83a', '#dfe6f2', '#b878b4'] as const;
+const WITH = Object.fromEntries(WITH_MARK.map((m, c) => [m, [18, (g: CanvasRenderingContext2D) => { ink(g, 'M0 -7.5 A7.5 7.5 0 1 1 0 7.5 A7.5 7.5 0 1 1 0 -7.5 Z', WITH_COLOR[c]!, 3); g.fillStyle = '#1a120a'; g.beginPath(); g.arc(0, 0, 2.2, 0, 7); g.fill(); }]])) as unknown as Record<(typeof WITH_MARK)[number], [number, (g: CanvasRenderingContext2D) => void]>;
 /** Marks tell themselves apart by shape as well as by colour. In units of a 24 square, middle at 0. */
 const MARKS: Record<Mark, [size: number, draw: (g: CanvasRenderingContext2D) => void]> = {
   // Her: a snuffer's cone seen from above, point first.
@@ -203,6 +207,7 @@ const MARKS: Record<Mark, [size: number, draw: (g: CanvasRenderingContext2D) => 
   shut: [18, (g) => ink(g, 'M-6 10 V-3 C-6 -8 -2 -10 0 -11 C2 -10 6 -8 6 -3 V10 Z', '#46505b', 2.6)],
   open: [22, (g) => { halo(g, 12, '255,190,100', 0.6); ink(g, 'M-6 10 V-3 C-6 -8 -2 -10 0 -11 C2 -10 6 -8 6 -3 V10 Z', '#ffd892', 2.6); }],
   chest: [18, (g) => { ink(g, 'M-9 -1 C-9 -7 9 -7 9 -1 V8 H-9 Z', '#d1a052', 2.6); g.fillStyle = '#2a1a08'; g.fillRect(-9, -0.6, 18, 1.8); g.fillRect(-1.6, -1.4, 3.2, 4.4); }],
+  ...WITH,
   kept: [14, (g) => ink(g, 'M0 -9 L8 0 L0 9 L-8 0 Z', '#edc367', 3)],
   cherished: [22, (g) => { halo(g, 12, '255,130,40', 0.9); ink(g, 'M0 -11 L2.6 -3 L11 0 L2.6 3 L0 11 L-2.6 3 L-11 0 L-2.6 -3 Z', '#ffb067', 2.4); }],
   bundle: [22, (g) => { halo(g, 12, '160,200,240', 0.5); ink(g, 'M-3 -5 L-6 -10 L0 -8 L6 -10 L3 -5 C9 -1 10 9 0 9 C-10 9 -9 -1 -3 -5 Z', '#d6e4f0', 2.8); }],
@@ -443,6 +448,7 @@ export class MapView {
     if (keeper >= 0) f.put('osmer', Transform.x[keeper]!, Transform.z[keeper]!);
     const b = g.home.bundle; if (b) f.put('bundle', b.x, b.z, 1, 0.95 + 0.15 * beat);
     if (big) this.words(f);
+    const mate = g.run.with < 0 ? -1 : alongAt(g.world); if (mate >= 0) f.put(WITH_MARK[g.run.with]!, Transform.x[mate]!, Transform.z[mate]!, along.down ? 0.4 + 0.6 * beat : 1);
     const r = Transform.rot[g.player]!, s = Math.sin(r), c = Math.cos(r);
     f.turned('her', f.sx(x, z), f.sy(x, z), s - c, (s + c) * FLAT);
     if (this.has) {

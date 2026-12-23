@@ -13,11 +13,12 @@ import type { Rig } from './rig.ts';
  * Tried from outside. lamp and arenaLamp: health given back by a vigil lamp and by one in the Keeping, as a share of the maximum,
  * in place of what the game gives (-1 leaves the game alone). cls: who is played, a ClassId. rest: she goes back to a lit lamp when nobody is about and she has less than this share. knacks: points spent at random before she sets out. gifts: she takes a kindness at each lamp. night: which night it is, with nothing in her bag. heavy: pennyweights on the scale. happens: she does the happenings she comes across. ways: bits of the skills done the other way.
  */
-export const TRY = { lamp: -1, arenaLamp: -1, rest: 0, cls: 0, gifts: true, knacks: 0, night: 1, heavy: 0, happens: false, ways: 0 };
+export const TRY = { lamp: -1, arenaLamp: -1, rest: 0, cls: 0, gifts: true, knacks: 0, night: 1, heavy: 0, happens: false, ways: 0, /** Who comes along (ClassId), -1 for nobody. */ along: -1 };
 
 /** One whole run, from the first stair to the end of Osmer or to wherever it stops. */
 export function playRun(rig: Rig, seed: number, profile: string, trace?: (bot: Bot) => void, level?: DungeonData): RunResult {
   const sim = rig.make(seed, level, TRY.cls, TRY.night, TRY.heavy), bot = new Bot(sim.g, PROFILES[profile]!, seed), rec = new Recorder(sim.g, bot, seed), lights = sim.g.events.reader();
+  sim.g.run.with = TRY.along;
   if (TRY.ways) takeWayBits(sim.g, TRY.ways);
   if (TRY.knacks > 0) learnAtRandom(sim.g, seed, TRY.knacks);
   bot.rests = TRY.rest; bot.gifts = TRY.gifts; bot.happens = TRY.happens;

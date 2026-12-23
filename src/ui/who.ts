@@ -147,7 +147,7 @@ export class Who {
 }
 
 /** The painted picture where there is one, over the drawn figure, which stays when there is none. `look` changes to the one in the second coat, and neither is fetched before. */
-function portrait(c: number): { box: HTMLElement; look: (second: boolean) => void } {
+export function portrait(c: number): { box: HTMLElement; look: (second: boolean) => void } {
   const box = h('span', 'portrait', svg(figureFor(c, 'w'), 'drawn')), pictures: (HTMLImageElement | null)[] = [null, null];
   const look = (second: boolean) => {
     const k = second ? 1 : 0, img = pictures[k] ??= picture(k);
