@@ -7,7 +7,7 @@ import { BOWL, DOG, DogAsk, DogNews, FARTHING, LEARNS } from '../../src/game/dat
 import { spawnEnemy, wake } from '../../src/game/enemies/index.ts';
 import { Mind } from '../../src/game/enemies/mind.ts';
 import { Button } from '../../src/game/game.ts';
-import { ModelId, Rarity, Side } from '../../src/game/ids.ts';
+import { ModelId, Rarity, Side, SkillId } from '../../src/game/ids.ts';
 import { Simulation } from '../../src/game/run.ts';
 import { newSave, readSave, toSave, type Save } from '../../src/game/save.ts';
 import { newGame } from '../../src/game/state.ts';
@@ -16,6 +16,7 @@ import { bodyOf, Do, farthing, isHers, mayPet, rolled } from '../../src/game/sys
 import { dogAt } from '../../src/game/systems/dog.ts';
 import { give } from '../../src/game/systems/kindness.ts';
 import { Kind } from '../../src/game/data/nights.ts';
+import { addZone } from '../../src/game/systems/combat.ts';
 import { dropLoot } from '../../src/game/systems/loot.ts';
 import { generate } from '../../src/world/gen.ts';
 import { createLocalNav } from '../../src/world/localnav.ts';
@@ -136,4 +137,17 @@ test('when she has A Dog That Likes You as well, and nothing happens, the two of
   run(sim, 2.5, () => { for (const q of [e, o]) { const d = Math.hypot(Transform.x[q]! - Transform.x[g.player]!, Transform.z[q]! - Transform.z[g.player]!); near = Math.min(near, d); far = Math.max(far, d); } });
   assert.ok(near > 0.8 && far < 5, `between ${near.toFixed(1)} and ${far.toFixed(1)} m of her`);
   run(sim, 6); assert.notEqual(farthing.doing, Do.Play, 'and then it is enough');
+});
+test('he does not run through what sticks or burns on the floor', () => {
+  const least = (patch: boolean) => {
+    const sim = night(kept()), { g } = sim, p = g.player; alone(sim); run(sim, 1);
+    const x = Transform.x[p]!, z = Transform.z[p]!, e = bodyOf(g); let ax = 0, az = 0;
+    for (let a = 0; a < 40; a++) { ax = Math.sin(a * 0.4); az = Math.cos(a * 0.4); if (g.nav.free(x + ax * 8, z + az * 8, 1.6) && g.nav.lineClear(x, z, x + ax * 8, z + az * 8, 1.6)) break; }
+    Transform.x[e] = Transform.px[e] = x + ax * 8; Transform.z[e] = Transform.pz[e] = z + az * 8;
+    const cx = x + ax * 4.4, cz = z + az * 4.4; if (patch) addZone(g, SkillId.WaxPuddle, Side.Dead, p, cx, cz, 1.2, 30, 0, 0, 1, 0);
+    let d = 99; run(sim, 6, () => { d = Math.min(d, Math.hypot(Transform.x[e]! - cx, Transform.z[e]! - cz)); });
+    assert.ok(far(sim) < 4, `he got to her, and is ${far(sim).toFixed(1)} m off`); return d;
+  };
+  const straight = least(false), round = least(true);
+  assert.ok(straight < 0.9, `with nothing there he passes it at ${straight.toFixed(2)} m`); assert.ok(round > 1.1, `and else at ${round.toFixed(2)} m`);
 });

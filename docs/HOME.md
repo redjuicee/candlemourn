@@ -45,12 +45,13 @@ Once the lamp of the Ferry School has been turned down (`isHers`: a candle at th
 
 - **Company, and no weapon.** He is an entity without `Fighter`: nothing can be after him, nothing of hers counts him, bodies pass him by, the pointer never rests on him. The test player's night takes as long with him as without (`node test/bot/run.ts --dog 6`).
 - **What he does by himself**: goes a little behind her, sits when she stands, lies down when she goes on standing (and beside her when she is out), shakes himself after water, fetches what lies 5.5 to 24 m from her (one thing at a time; pennies that rolled off, plain things, later kept ones; never what she put down herself: `putThere` in `systems/loot.ts`), and points, one paw up, at whoever is under the water or in the corn, at kept things, happenings and chests she has not seen.
+- **He goes round** whatever burns or sticks on the floor (`Zone`). Two dogs, hers from the kindness and he, run round her in rings when nothing has happened for a while.
 - **In a fight** he barks every 12 s at one of them, who looks at him for 2 s or until something hits it (`Mind.heeds`). A blow of a big one lays him down for 10 s; he gets up when she comes near.
 - **Petting**: F, or a click on him while she stands and nobody is awake. He leans on her; three health, once in every hall. Again, and he rolls over. Any step of hers ends it.
 - **Six things he learns** for nights out, things fetched and times petted together (`LEARNS`). The last one is a scarf: three of Bess's, 200 pennies each.
 - **At home** he sleeps by the hearth. A click on his bowl (`Doorway.index` 8) and he stays in or comes along. Staying in, he is not there at all outside.
 - **Kept** as numbers in the register (`DOG`), so no save version knows about him. His leaf in the register is `ui/register/farthing.ts`.
-- `farthing` (state) and `Ev.Farthing` (`DogNews`) are for whoever shows him. `g.commands.dog(what)` is all that the interface may ask. `?still&dog=6` takes pictures with him.
+- `farthing` (state) and `Ev.Farthing` (`DogNews`) are for whoever shows him. `g.commands.dog(what)` is all that the interface may ask. `?still&dog=6` takes pictures with him; `bench/warm.mjs --part later` has him along.
 - Whoever fetches things at the School from then on is somebody's dog, with no name.
 
 ## Things to wear
