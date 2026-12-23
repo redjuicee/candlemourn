@@ -7,6 +7,7 @@ import { isMainThread, parentPort, Worker, workerData } from 'node:worker_thread
 import { Health, Transform } from '../../src/game/components.ts';
 import { MORE, MORE_IDS, THIRD } from '../../src/game/data/more.ts';
 import { moreMind } from '../../src/game/enemies/more.ts';
+import { landed } from '../../src/game/enemies/strikes.ts';
 import { STEP } from '../../src/game/game.ts';
 import { AREA_KEYS, CLASS_KEYS } from '../../src/game/ids.ts';
 import { CANDLE_IDS } from '../../src/game/register.ts';
@@ -21,7 +22,7 @@ import { Bot } from './player.ts';
 import { PROFILES } from './profiles.ts';
 
 interface Job { who: string; cls: number; seed: number }
-interface Row extends Job { area: number; night: number; heavy: number; more: boolean; won: boolean; ended: boolean; seconds: number; low: number; begun: number; from: number; deaths: number }
+interface Row extends Job { area: number; night: number; heavy: number; more: boolean; won: boolean; ended: boolean; seconds: number; low: number; begun: number; from: number; deaths: number; /** By place in MORE_IDS: how often each began, and how many of its blows found her. */ did: number[]; found: number[] }
 
 function fight(j: Job, save: Save, night: number, area: number, heavy: number, more: boolean, level: number): Row {
   for (const id of MORE_IDS) (MORE[id] as { on: boolean }).on = more;
@@ -37,14 +38,16 @@ function fight(j: Job, save: Save, night: number, area: number, heavy: number, m
   };
   put();
   let t = 0, since = 0, low = 1, begun = 0, was = -1, deaths = 0, down = false, lastPhase = 0;
-  const r: Row = { ...j, area, night, heavy, more, won: false, ended: false, seconds: 0, low: 1, begun: 0, from: 0, deaths: 0 };
+  const r: Row = { ...j, area, night, heavy, more, won: false, ended: false, seconds: 0, low: 1, begun: 0, from: 0, deaths: 0, did: MORE_IDS.map(() => 0), found: MORE_IDS.map(() => 0) };
+  let hitAt = landed.time;
   // Until one of the two has had enough.
   while (t < 900 && deaths === 0) {
     bot.step(); sim.step(STEP); t += STEP;
     if (g.level.bossPhase > 0 && lastPhase === 0) { since = t; low = 1; }
     lastPhase = g.level.bossPhase;
     const share = Health.hp[p]! / Health.max[p]!; if (!g.ps.dead) low = Math.min(low, share);
-    if (moreMind.kind >= 0 && was < 0) begun++; was = moreMind.kind;
+    if (moreMind.kind >= 0 && was < 0) { begun++; r.did[moreMind.kind]!++; } was = g.time < moreMind.until ? moreMind.kind : -1;
+    if (landed.time !== hitAt) { hitAt = landed.time; const k = MORE_IDS.findIndex((id) => MORE[id].skill === landed.skill); if (k >= 0) r.found[k]!++; }
     if (g.ps.dead && !down) deaths++;
     down = g.ps.dead;
     if (g.level.state === 'naming' || g.level.state === 'ended') { r.won = true; break; }
@@ -90,5 +93,6 @@ if (!isMainThread) {
     for (const n of nights) line(`night ${n}`, (r) => r.night === n);
     for (const x of areas) for (const h of heavy) line(`${AREA_KEYS[x]}, ${h} on the scale`, (r) => r.area === x && r.heavy === h);
     for (const c of classes) line(CLASS_KEYS[c]!, (r) => r.cls === c);
+    for (const who of whos) console.log(`${who}: blows that found her for each time one began: ${MORE_IDS.map((id, k) => { const of = rows.filter((r) => r.who === who && r.more), n = of.reduce((s, r) => s + r.did[k]!, 0); return `${id} ${f(of.reduce((s, r) => s + r.found[k]!, 0) / n, 2)} (${n})`; }).join(', ')}`);
   }
 }

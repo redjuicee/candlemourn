@@ -6,7 +6,7 @@ import { LightFlag } from '../engine/lights.ts';
 import { saturate } from '../core/math.ts';
 import { HABITS } from '../game/data/habits.ts';
 import { MORE } from '../game/data/more.ts';
-import { moreMind } from '../game/enemies/more.ts';
+import { MoreKind, moreMind } from '../game/enemies/more.ts';
 import type { Game } from '../game/game.ts';
 import { ARC_DEPTH, SkillId, TelegraphShape } from '../game/ids.ts';
 import { D } from './decals.ts';
@@ -82,8 +82,25 @@ export class MoreFx {
     return false;
   }
 
+  /** Miss Allbright has a piece of chalk: strokes in each of her nine squares, so that one can count along, and two feet where somebody is to stand still. */
+  private chalk(g: Game) {
+    const over = this.fx.over, m = moreMind, N = MORE.nine;
+    if (g.level.bossPhase <= 0) return;
+    if (m.kind === MoreKind.Nine) {
+      for (let i = 0; i < 9 && i < m.n; i++) {
+        const t = g.time - m.from - i * N.every, k = Math.min(saturate(t * 5), saturate((N.warn + 0.7 - t) * 2)); if (k <= 0) continue;
+        over.push(D.Chalk, m.ax + ((i % 3) - 1) * N.size, 0, m.az + ((i / 3 | 0) - 1) * N.size, 0.55, 0, 1, i + 1, CHALK, 0.95 * k, k, 1, i * 0.13);
+      }
+    } else if (m.kind === MoreKind.Statues && g.time < m.hold) {
+      const k = saturate((g.time - m.hold + MORE.statues.warn) * 8);
+      over.push(D.Chalk, m.ax, 0, m.az, 0.62, Math.SQRT1_2, Math.SQRT1_2, 0, CHALK, 1.1 * k, k, 1, 0.2);
+      for (let q = -1; q <= 1; q += 2) over.push(D.Print, m.ax + 0.13 * q, 0, m.az - 0.13 * q, 0.24, Math.SQRT1_2, Math.SQRT1_2, 0, CHALK, 1.1 * k, k, 0, 0.4);
+    }
+  }
+
   /** The light that is left out of it. After the warnings, so that it lies over the dark of them. */
   frame(g: Game) {
+    this.chalk(g);
     const fx = this.fx, m = moreMind, here = g.level.bossPhase > 0 && g.time < m.safeTill && g.time >= m.safeFrom;
     this.on = saturate(this.on + (here ? fx.dt * 6 : -fx.dt * 6));
     if (this.on < 0.02) return;
