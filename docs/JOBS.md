@@ -29,6 +29,13 @@ The gate is a Fighter on her side that never moves. `wanted` in `enemies/allies.
 ## The Quarry (`jobs/quarry.ts`, numbers `QUARRY`)
 Barnabas Rudd, Hulda Crane and Josiah Ockley, one after another, each with two traits that go together. Eight blocks are `dungeon.gates` 0 to 7 (shut: it stands), and `level.stones` is how high each is drawn over its place. A heavy blow cracks one (hers count one, theirs two, three bring it down). It goes over away from whoever struck it: a big one under it loses a tenth and is stunned, and she is hurt only by theirs, after a mark on the floor. New ones come down from the rim. The score is the lowest her life has been.
 
+What the test player makes of the two (ten seeds of the Mourner, dressed for night 3, 4 and 5 in rounds I, II and III; how many of ten are done):
+
+| | careless | average | good | seconds |
+| --- | --- | --- | --- | --- |
+| Toll House I, II, III | 6, 2, 0 | 10, 7, 2 | 8, 9, 4 | 150 |
+| Quarry I, II, III | 6, 0, 0 | 10, 4, 1 | 10, 10, 8 | 135 to 185 |
+
 ## The Top Orchard (`jobs/orchard.ts`, state `picking`, numbers `ORCHARD` in `data/jobs2.ts`)
 Twelve lanterns hang in twelve trees. An apple falls now and then under each that burns, and nothing freezes within `warm` metres of it. She carries four at a time to the cart, a blow knocks one out of her arms, and thirty in the cart is done. The frost is a ring that comes in faster the more lanterns are out; a lantern it stands round goes out in `out.frost` seconds. Gleaners are sent on errands (`enemies/chore.ts`, `jobs/people.ts`): to put a lantern out, to take an apple and make for the hedge, from the third round on to rob the cart. After 180 seconds the frost has it all. The score is the time to spare.
 
