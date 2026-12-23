@@ -183,7 +183,7 @@ function sweeping(g: Game, e: number, r: number) {
 function holdingHer(g: Game, e: number) {
   if (!holding(g, e)) { enter(e, S.Hunt); return; }
   Brain.timer[e] = Brain.timer[e]! + ctx.dt;
-  if (Brain.timer[e]! > 0.15 && Anim.clip[e] !== Clip.reach) play(e, Clip.reach, 1, 0.1, false, true);
+  if (Brain.timer[e]! > 0.15 && Anim.clip[e] !== Clip.stuck) play(e, Clip.stuck, 1, 0.1, true);
   const dx = her.x - Transform.x[e]!, dz = her.z - Transform.z[e]!, d = Math.max(0.01, Math.sqrt(dx * dx + dz * dz));
   if (d > HOLD.near + 0.08) dash(e, dx / d, dz / d, Math.min(HOLD.drag, (d - HOLD.near) * 9)); else halt(e, 20);
   facePlayer(e, 1.6);
@@ -200,7 +200,7 @@ function alone(g: Game, e: number) {
     else { wish[0] = 0; wish[1] = 0; wish[2] = 0; }
     wish[3] = 6; wish[4] = 0.2; steer(g, e);
     Transform.rot[e] = turn(Transform.rot[e]!, Transform.rot[e]! + Mind.side[e]! * 1.2, 2.2 * ctx.dt);
-    play(e, Clip.stuck, 1, 0.15, true); Anim.rate[e] = 1;
+    play(e, Clip.circle, 1, 0.15, true); Anim.rate[e] = 1;
     return;
   }
   if (known) {
