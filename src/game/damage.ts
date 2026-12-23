@@ -11,6 +11,7 @@ import { sins } from './player/sins.ts';
 import { heavyBlow } from './foes.ts';
 import { ROPE } from './data/schooldead.ts';
 import { Mind } from './enemies/mind.ts';
+import { along, isAlong } from './along.ts';
 import type { Game } from './game.ts';
 import { ClassId, Clip, ModelId, Side } from './ids.ts';
 import { play } from './anim.ts';
@@ -84,6 +85,8 @@ export function die(g: Game, e: number, by: number, dx: number, dz: number) {
   Health.hp[e] = 0;
   // The dog that likes her only lies down (systems/dog.ts).
   if (Model.id[e] === ModelId.Wickhound && Fighter.side[e] === Side.Mourner) return;
+  // Whoever comes along sits down (systems/company.ts).
+  if (isAlong(world, e)) { along.down = true; return; }
   const i = events.emit(Ev.Death, e, by, Model.id[e], Transform.x[e], 0, Transform.z[e]);
   events.dx[i] = dx; events.dz[i] = dz;
   if (e === g.player) { if (!g.ps.dead) { g.ps.dead = true; events.emit(Ev.PlayerDead, e); play(e, Clip.death, 1, 0.08); } return; }

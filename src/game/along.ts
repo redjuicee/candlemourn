@@ -1,0 +1,25 @@
+/** Whoever comes along tonight (systems/company.ts, docs/COMPANY.md): whose body it is, for everybody who has to treat it differently. Written only there. */
+import type { World } from '../core/ecs.ts';
+import { COMPANY } from './data/company.ts';
+import type { Game } from './game.ts';
+
+export const along = {
+  world: null as World | null, /** Handle of the body, 0 for nobody. */ ref: 0, /** ClassId, or -1. */ cls: -1,
+  /** Their light is out and they sit on the floor; how far they are from getting up, 0..1; and since when. */
+  down: false, up: 0, since: 0,
+  /** What is being said: Say in data/company.ts, which of its lines, and until when. */
+  says: 0, line: 0, till: 0,
+};
+/** Whether this body is theirs. */
+export const isAlong = (world: World, e: number) => along.ref !== 0 && along.world === world && e >= 0 && world.deref(along.ref) === e;
+/** The body, or -1. */
+export const alongAt = (world: World) => (along.ref !== 0 && along.world === world ? world.deref(along.ref) : -1);
+/** Whether anybody at the table offers at all: two different candles have been out, and this is a night of her own. */
+export function offersCompany(g: Game): boolean {
+  if (g.run.leaf || g.run.job > 0) return false;
+  let n = 0;
+  for (let a = 0; a < g.home.candles.length; a++) if (g.home.candles[a]! > 0) n++;
+  return n >= COMPANY.candles;
+}
+/** Whether this one may be asked now. */
+export const mayCome = (g: Game, cls: number) => offersCompany(g) && g.run.with < 0 && cls !== g.ps.cls && cls >= 0 && cls < COMPANY.fee.length && g.home.inside && g.level.state === 'playing' && g.ps.pennies >= COMPANY.fee[cls]!;
