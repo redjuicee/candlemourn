@@ -3,7 +3,7 @@
  * is, and the shader folds away what does not belong to the one an instance stands for. They walk, duck and sit down in the shader too. They look along +z.
  */
 import { BoxGeometry, BufferAttribute, ConeGeometry, CylinderGeometry, IcosahedronGeometry, LatheGeometry, Mesh, MeshStandardNodeMaterial, SphereGeometry, TorusGeometry, Vector2, type BufferGeometry, type DataTexture, type Scene } from 'three/webgpu';
-import { abs, attribute, cos, float, max, mix, sin, step, texture, transformNormalToView, varying, vec2, vec3 } from 'three/tsl';
+import { abs, attribute, cos, float, max, sin, step, texture, transformNormalToView, varying, vec2, vec3 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Instances } from '../buffer.ts';
 import { part, type Stuff } from '../nights/props.ts';
@@ -118,7 +118,7 @@ function walkerMaterial(noise: DataTexture) {
   const q: N = p.sub(vec3(0, limb.x, 0)), b: N = bend(q).add(vec3(0, limb.x, 0));
   // A skirt goes with the knees, and lies round whoever sits.
   const down: N = float(0.85).sub(b.y).max(0).mul(limb.w), knees: N = sin(n1.z).mul(wide).mul(down).mul(0.16).mul(p.x.mul(6).clamp(-1, 1)), hem: N = vec3(b.x.mul(sit.mul(down).mul(0.35).add(1)), b.y.add(down.mul(sit).mul(0.55)), b.z.add(knees).add(down.mul(sit).mul(0.45)));
-  const bob: N = abs(cos(n1.z)).mul(wide).mul(0.045), high: N = mix(1, 0.66, n0.w), local: N = vec3(hem.x.add(sin(n1.z).mul(wide).mul(hem.y).mul(0.022)), hem.y.sub(sit.mul(0.62)).max(0.012).add(bob).mul(high), hem.z.add(n0.w.mul(hem.y).mul(0.2)).add(wide.mul(hem.y).mul(0.05)));
+  const bob: N = abs(cos(n1.z)).mul(wide).mul(0.045), high: N = n0.w.mul(-0.34).add(1), local: N = vec3(hem.x.add(sin(n1.z).mul(wide).mul(hem.y).mul(0.022)), hem.y.sub(sit.mul(0.62)).max(0.012).add(bob).mul(high), hem.z.add(n0.w.mul(hem.y).mul(0.2)).add(wide.mul(hem.y).mul(0.05)));
   const sn: N = sin(n1.y), cn: N = cos(n1.y), round = (v: N): N => vec3(v.x.mul(cn).add(v.z.mul(sn)), v.y, v.z.mul(cn).sub(v.x.mul(sn)));
   m.positionNode = round(local).mul(mine).add(n0.xyz);
   const nw: N = varying(round(bend(nr)), 'fwNormal'), at: N = varying(local, 'fwLocal'), rest: N = varying(p, 'fwRest'), unit: N = nw.div(max(nw.length(), 1e-4)); m.normalNode = transformNormalToView(unit);
