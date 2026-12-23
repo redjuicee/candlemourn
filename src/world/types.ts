@@ -1,4 +1,5 @@
 import type { Place } from '../game/ids.ts';
+import type { NoticeSpec } from './hallnet.ts';
 import type { RoadSpec } from './roadnet.ts';
 
 /** Everything the generator hands over. Produced in the worker, transferred once, then read-only except `tile` under gates. */
@@ -82,6 +83,8 @@ export interface DungeonData {
   pillars: Float32Array;
   lights: LightSpec[];
   skyHoles: SkyHole[];
+  /** The Night of the Notice (world/notice.ts): its rooms, doors, niches and candles, and where everybody stands. `job` is there too. */
+  notice?: NoticeSpec;
   spawns: SpawnSpec[];
   packs?: PackSpec[];
   gates: GateSpec[];

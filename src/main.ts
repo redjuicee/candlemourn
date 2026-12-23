@@ -50,6 +50,7 @@ import { today } from './engine/today.ts';
 import { LEAF } from './game/data/almanack.ts';
 import { arenaSystems, jobFight, jobSystems, systems } from './game/systems.ts';
 import { road } from './game/jobs/road.ts';
+import { HALL_EDGE } from './world/hallnet.ts';
 import { ROAD_EDGE } from './world/roadnet.ts';
 import { jobArea, JobId, JOB_KEYS } from './game/data/jobs.ts';
 import { crown } from './game/systems/elites.ts';
@@ -94,8 +95,8 @@ async function boot() {
   // Somebody who was asked after, by number, 0 to 14, in the place where they are: ?asked=3.
   if (/^\d+$/.test(url.get('asked') ?? '')) forced.who = clamp(Number(url.get('asked')), 0, ASKED.length - 1);
   const place = forced.who >= 0 ? placeOf(forced.who) : (PLACE_KEYS as readonly string[]).indexOf(url.get('area') ?? '');
-  // A small job is in the save too; ?job=toll goes straight there, and &round=3 to a heavier one.
-  const work = JOB_KEYS.indexOf((url.get('job') || '-') as 'toll'), job = work > 0 ? { id: work, round: clamp(Number(url.get('round')) || 1, 1, 3), seed: 0 } : kept?.job ?? null, jobSeed = job ? job.seed || Number(url.get('seed') ?? 0) || Math.floor(Math.random() * 1e6) + 1 : 0, area = job ? (job.id === JobId.Home && place >= 0 ? place : jobArea(job.id, jobSeed, kept?.candles)) : place >= 0 ? place : kept?.run.area ?? 0;
+  // ?notice goes to the Night of the Notice. A small job is in the save too; ?job=toll goes straight there, and &round=3 to a heavier one.
+  const work = url.has('notice') ? JobId.Notice : JOB_KEYS.indexOf((url.get('job') || '-') as 'toll'), job = work > 0 ? { id: work, round: clamp(Number(url.get('round')) || 1, 1, 3), seed: 0 } : kept?.job ?? null, jobSeed = job ? job.seed || Number(url.get('seed') ?? 0) || Math.floor(Math.random() * 1e6) + 1 : 0, area = job ? (job.id === JobId.Home && place >= 0 ? place : jobArea(job.id, jobSeed, kept?.candles)) : place >= 0 ? place : kept?.run.area ?? 0;
   // The speed test in one of the other places happens in a hall of it: ?bench=heavy&area=weir, and &at=towpath for another hall.
   const hall = benching && (area > 0 || job !== null) && !url.has('scene');
   const lights = new LightGrid();
@@ -128,7 +129,7 @@ async function boot() {
   if (!chosen) picked = tier;
   lights.setPerCell(quality.lightsPerCell); lights.dynamicBudget = quality.dynamicShadowLights;
 
-  const scene = new Scene(), fxScene = new Scene(), time = uniform(0), sky = new Sky(job?.id === JobId.Home ? ROAD_EDGE : undefined), rig = new CameraRig(), camera = rig.camera;
+  const scene = new Scene(), fxScene = new Scene(), time = uniform(0), sky = new Sky(job?.id === JobId.Home ? ROAD_EDGE : job?.id === JobId.Notice ? HALL_EDGE : undefined), rig = new CameraRig(), camera = rig.camera;
   scene.matrixWorldAutoUpdate = true;
   if (area === AreaId.Field && !job) sky.evening();
   keyLight(scene, sky, quality);
