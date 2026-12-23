@@ -34,7 +34,7 @@ const SALT: Look = { fog: new Color(0.040, 0.094, 0.108), density: 0.018, haze: 
 const VIGIL: Look = { fog: new Color(0.052, 0.058, 0.098), density: 0.012, haze: 0.18, tint: new Color(0.86, 1.03, 1.18), night: 1.45, saturation: 1, vignette: 0.36, exposure: 1.08, near: 1, moon: new Color(0.62, 0.74, 1).multiplyScalar(4), shafts: 0.25 };
 /** The Long Way Home: late, no lamps, a small high moon behind thin cloud. What is lit is lit by whoever walks. */
 const LONGWAY: Look = { fog: new Color(0.040, 0.054, 0.098), density: 0.015, haze: 0.22, tint: new Color(0.86, 0.98, 1.28), night: 1.3, saturation: 0.97, vignette: 0.38, exposure: 1.08, near: 1, moon: new Color(0.60, 0.74, 1).multiplyScalar(3.4), shafts: 0.25 };
-const AT_WORK: readonly Look[] = [ABBEY, ROAD, PIT, BLOSSOM, SALT, VIGIL, LONGWAY];
+const AT_WORK: readonly Look[] = [ABBEY, ROAD, PIT, BLOSSOM, SALT, VIGIL, LONGWAY, ABBEY];
 /** Seconds the sun takes for either. */
 const SINKS = 3.2;
 /**
