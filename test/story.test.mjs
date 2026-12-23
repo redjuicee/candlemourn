@@ -58,7 +58,7 @@ test('flavour lines, items and effects are all different', () => {
   }
   for (const slot of ['hood', 'gloves', 'boots', 'brooch']) {
     assert.equal(T.ITEMS.filter((i) => i.slot === slot).length, 6, slot);
-    assert.equal(T.CHERISHED.filter((i) => i.slot === slot && !i.for && !JOB_GIFTS.includes(i.id) && !ASKED_GIFTS.includes(i.id)).length, slot === 'brooch' ? 5 : 4, slot);
+    assert.equal(T.CHERISHED.filter((i) => i.slot === slot && !i.for && !JOB_GIFTS.includes(i.id) && !ASKED_GIFTS.includes(i.id) && !COMPANY_GIFTS.includes(i.id)).length, slot === 'brooch' ? 5 : 4, slot);
   }
   for (const i of all) assert.ok(i.name.length <= 30, i.name);
 });
