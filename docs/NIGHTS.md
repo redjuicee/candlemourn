@@ -152,6 +152,8 @@ Wax is reckoned in pennyweights, and there is a scale under the board. Once a ca
 
 ## 11. Habits
 
+Shut for now (`HABITS.open`): played and tested, but not seen by anybody. `?habits` opens them.
+
 From the eighth night on two of the plainest of the dead do something they did not (`data/habits.ts`, `enemies/habits.ts`). It is behaviour and nothing else: no more health, nobody quicker, one at a time, on the floor for a second and more, and never while whoever keeps the light is out.
 
 - **The broad Tallowed with the yoke** swings right round with it, instead of some of his lunges. The buckets go from 1.6 to 3.3 metres off: close to him, under the yoke, it is dry. Afterwards he is dizzy for 1.3 seconds.

@@ -42,5 +42,5 @@ try {
     }
     const said = [...new Set(log)].filter((l) => !l.includes('preload')); if (said.length) console.log(said.slice(0, 5).join('\n')); await page.close();
   }
-  if (opt('on', '').split(',').includes('1')) for (const area of ['weir', 'abbey']) { const { page } = await open(browser, `${site.url}?still&ui&tier=medium&seed=3&area=${area}`, +opt('w', 1100), +opt('h', 620)); console.log(sec(), area, 'habit', await habits(page, area, out)); await page.close(); }
+  if (opt('on', '').split(',').includes('1')) for (const area of ['weir', 'abbey']) { const { page } = await open(browser, `${site.url}?still&ui&habits&tier=medium&seed=3&area=${area}`, +opt('w', 1100), +opt('h', 620)); console.log(sec(), area, 'habit', await habits(page, area, out)); await page.close(); }
 } finally { await browser.close(); site.close(); }

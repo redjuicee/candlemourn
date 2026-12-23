@@ -21,4 +21,4 @@ for (const key of arg('classes', 'mourner,ringer,sexton,teller,bidder,eater').sp
   }
 }
 report();
-function HABITS_FROM(n: number) { (HABITS as { from: number }).from = n; }
+function HABITS_FROM(n: number) { HABITS.open = true; HABITS.from = n; }

@@ -7,6 +7,9 @@ import { inShape, spawnEnemy, wake } from '../../src/game/enemies/index.ts';
 import { ModelId, SkillId, TelegraphShape } from '../../src/game/ids.ts';
 import { arena } from './util.ts';
 
+// They are tested whether they are open yet or not.
+HABITS.open = true;
+
 /** Eight of one kind round her for a while on such a night. She goes to and fro. What was on the floor, and when each began. */
 function crowd(model: number, night: number, seconds = 40, walks = true) {
   const a = arena(7), { g, p } = a, news = g.events.reader(), seen: { t: number; shape: number; warn: number; at: number }[] = []; g.home.night = night; g.ps.godMode = true;

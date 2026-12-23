@@ -3,6 +3,8 @@
  * and nobody quicker. It takes the place of something they did before, one of them does it at a time, and it is on the floor longer than anything else a small one does.
  */
 export const HABITS = {
+  /** Shut until somebody has looked at them: then true. ?habits opens them for pictures and for trying out. */
+  open: false as boolean,
   from: 8,
   /**
    * The broad one with the yoke swings right round with it, and the buckets go round on their chains: from `inner` to `outer` metres off. Under the yoke, close to him, it is dry; so go to him, or go.
@@ -14,4 +16,4 @@ export const HABITS = {
    * `near` to `far` metres off; `every` seconds, least and most, for each of them, and `apart` between two of them, whoever they are.
    */
   wring: { near: 2, far: 4.8, reach: 6, half: 0.6, warn: 1.1, contact: 0.5, recover: 0.8, damage: 9, push: 7, every0: 6, every1: 11, apart: 1.9 },
-} as const;
+};

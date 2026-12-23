@@ -6,7 +6,7 @@ fs.mkdirSync(out, { recursive: true });
 const site = await serve(opt('dist', 'dist')), browser = await launch(false);
 try {
   for (const area of opt('on', 'abbey,weir').split(',')) {
-    const { page, log } = await open(browser, `${site.url}?still&ui&tier=medium&seed=3&area=${area}`, 1100, 620);
+    const { page, log } = await open(browser, `${site.url}?still&ui&habits&tier=medium&seed=3&area=${area}`, 1100, 620);
     const got = await habits(page, area, out);
     console.log(area, got, [...new Set(log)].slice(0, 5).join('\n')); await page.close();
   }

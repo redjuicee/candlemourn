@@ -14,7 +14,7 @@ import { strike } from './strikes.ts';
 const next = new Float64Array(2);
 export function resetHabits() { next.fill(0); }
 /** Not on the first nights, and not while whoever keeps the light is out: that floor is theirs. */
-const tonight = (g: Game) => strengthOf(g) >= HABITS.from && g.level.bossPhase === 0;
+const tonight = (g: Game) => HABITS.open && strengthOf(g) >= HABITS.from && g.level.bossPhase === 0;
 
 /** Instead of a lunge: he swings round with the yoke. True when he has begun. */
 export function yoke(g: Game, e: number): boolean {
