@@ -34,7 +34,8 @@
 .turn i { position: absolute; left: -.1rem; top: 0; width: .2rem; height: 40rem; transform-origin: 50% 0; background: linear-gradient(rgba(255,214,150,.85), rgba(255,170,80,.6)); }
 .dishes .thread { visibility: hidden; } .dishes.on .thread:has(+ .dish.on) { visibility: visible; }
 .dishes .ask { width: max-content; height: auto; }
-.dishes .ask { margin-left: -20rem; width: 40rem; text-align: center; font-size: var(--t-m); font-style: italic; color: var(--tallow); text-shadow: var(--over); opacity: 0; transition: opacity .6s; }
+/* On a dark strip of its own, or nobody reads it over snow. */
+.dishes .ask { margin-left: -20rem; width: 40rem; padding: .3rem 0 .5rem; text-align: center; font-size: 2.1rem; line-height: 1.25; font-style: italic; color: var(--bone); text-shadow: var(--over); background: linear-gradient(90deg, transparent, rgba(8, 6, 5, .8) 22% 78%, transparent); opacity: 0; transition: opacity .6s; }
 .dishes .ask.on { opacity: 1; }
 /* In a fight the words step back: what is under them matters more, and a blow meant for somebody takes nothing by mistake. */
 .dishes.fight .dish:not(.lit) .face { opacity: .5; pointer-events: none; }
@@ -239,5 +240,5 @@
 .askedslip p { margin: .1rem 0 0; }
 
 /* Three places to stand on, side by side: each keeps to its own width. */
-.sign.oneof > div { width: 13rem; padding: .4rem .3rem .5rem; white-space: normal; text-align: center; background: radial-gradient(closest-side, rgba(8, 6, 5, .8), rgba(8, 6, 5, .45) 70%, transparent); }
+.sign.oneof > div { width: 13rem; padding: .4rem .3rem .5rem; white-space: normal; text-wrap: balance; text-align: center; background: linear-gradient(90deg, transparent, rgba(8, 6, 5, .78) 14% 86%, transparent); }
 .sign.oneof b { font-size: 1.8rem; line-height: 1.05; }

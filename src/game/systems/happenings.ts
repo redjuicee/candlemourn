@@ -45,9 +45,12 @@ const D = {
   /** The candle with nobody by it: seconds sat beside it, and how much has been said. */ up: 0, said: 0,
   /** The eel: knocks he has had. */ knocks: 0,
   /** Hiding: how many have been found. */ found: 0,
+  /** The hat: for how long she has been running, whether somebody has it off her, which place she is at (1 is where she was first), and where that is. */ runs: 0, off: 0, by: 1, x0: 0, z0: 0,
   /** Hopscotch: which square is next, and seconds since the last. */ hop: 0, hopFor: 0,
 };
 const fresh = { ...D };
+/** The goose with the hat: how often she has run. For whoever says so. */
+export const goose = { runs: 0 };
 const guests = new Int32Array(16), called = new Int32Array(96), way = new Float32Array(POINTS * 2), order = new Uint8Array(3), lit = new Uint8Array(MAX_ENTITIES), spot = new Float32Array(2);
 let news: EventReader | null = null, brains: Query;
 
@@ -74,6 +77,8 @@ const evening = { init(g: Game) {
     else if (of === Happen.dog && part === 0) { T.ref[i] = somebody(g, ModelId.Wickhound, x, z, rot, Clip.sit); const e = g.world.deref(T.ref[i]!); if (e >= 0) { Model.flame[e] = 0; Motion.radius[e] = 0.38; } }
     else if (of === Happen.dog) T.ref[i] = stands(g, ModelId.Headstone, x, z, rot);
     else if (of === Happen.change) T.ref[i] = counter(g, x, z, rot);
+    else if (of === Happen.hat && part === 1) { T.ref[i] = somebody(g, ModelId.Goose, x, z, rot, Clip.idle); const e = g.world.deref(T.ref[i]!); if (e >= 0) { Health.invuln[e] = Infinity; Model.flame[e] = 0; Model.scale[e] = 1.3; } }
+    if (part > 1 && of === Happen.hat) T.is[i] = Is.Away;
     // Nobody has been sent for it yet.
     if (part === 1 && (of === Happen.boot || of === Happen.dog || of === Happen.eel || of === Happen.hopscotch)) T.is[i] = Is.Away;
     if (part > 0 && of === Happen.hiding) T.is[i] = Is.Away;
@@ -329,6 +334,31 @@ function hiding(g: Game, i: number, dt: number, x: number, z: number) {
   up(g, her, T.x[i]!, T.z[i]!); close(g, i, true);
   pay(g, more(g, C.pennies, 7), x, z); dropLoot(g, x, z, levelOf(g), Rarity.Kept);
 }
+const stopX = (k: number) => (k === 1 ? D.x0 : T.x[find(Happen.hat, k)]!), stopZ = (k: number) => (k === 1 ? D.z0 : T.z[find(Happen.hat, k)]!);
+/** How much the way from ex, ez to place `k` leads past somebody at x, z: 1 is right into their arms. */
+function past(k: number, ex: number, ez: number, x: number, z: number) { const ax = stopX(k) - ex, az = stopZ(k) - ez, bx = x - ex, bz = z - ez; return (ax * bx + az * bz) / Math.max(0.01, Math.sqrt((ax * ax + az * az) * (bx * bx + bz * bz))); }
+/** The Round's own. A goose has the snowman's hat on. She lets nobody near it, three times over; then she has no breath left, and it goes back where it belongs. */
+function hat(g: Game, i: number, dt: number, x: number, z: number) {
+  const C = N.hat, it = find(Happen.hat, 1), e = it < 0 ? -1 : g.world.deref(T.ref[it]!);
+  if (e < 0) return;
+  Motion.vx[e] = Motion.vz[e] = Motion.kx[e] = Motion.kz[e] = 0;
+  if (D.off) { T.x[it] = x; T.z[it] = z; if (stood(g, i, C.hold, dt, x, z)) { close(g, i, true); pay(g, more(g, C.pennies, 7), T.x[i]!, T.z[i]!); dropLoot(g, x, z, levelOf(g), Rarity.Kept); } return; }
+  const ex = Transform.x[e]!, ez = Transform.z[e]!, dx = ex - x, dz = ez - z, d = Math.sqrt(dx * dx + dz * dz), near = !g.ps.dead && d < C.off && g.nav.sight(x, z, ex, ez), out = goose.runs >= C.runs;
+  T.x[it] = ex; T.z[it] = ez; T.y[it] = Transform.y[e]!;
+  if (T.is[i] === Is.Waits) { if (!near && !stood(g, i, C.hold, dt, x, z)) { play(e, Clip.idle, 1, 0.2, true); return; } T.is[i] = Is.Busy; T.held[i] = 0; T.seen[it] = 1; D.x0 = ex; D.z0 = ez; say(g, i, Now.Begins); return; }
+  // Whoever is quick enough has it sooner, but not when she only runs past.
+  if (!g.ps.dead && d < (out && !D.runs ? C.puffed : C.has) && (!D.runs || D.runs > C.past)) { D.off = 1; D.runs = 0; T.is[it] = Is.Busy; Transform.rot[e] = Math.atan2(-dx, -dz); play(e, Clip.alert, 1, 0.1, false, true); say(g, it, Now.Step, C.runs + 1); return; }
+  if (!D.runs) {
+    Transform.rot[e] = turn(Transform.rot[e]!, Math.atan2(-dx, -dz), 6 * dt);
+    if (near && !out) { D.runs = dt; goose.runs++; D.by += D.by > 1 && (D.by > C.runs || past(D.by - 1, ex, ez, x, z) < past(D.by + 1, ex, ez, x, z)) ? -1 : 1; say(g, it, Now.Step, goose.runs); } else play(e, out ? Clip.alert : Clip.idle, out ? 0.6 : 1, 0.2, true);
+    return;
+  }
+  D.runs += dt;
+  const tx = stopX(D.by) - ex, tz = stopZ(D.by) - ez, m = Math.sqrt(tx * tx + tz * tz);
+  if (m < 0.3) { D.runs = 0; return; }
+  const v = Math.min(C.speed, m / dt); Motion.vx[e] = tx / m * v; Motion.vz[e] = tz / m * v;
+  Transform.rot[e] = turn(Transform.rot[e]!, Math.atan2(tx, tz), 14 * dt); play(e, Clip.run, 1.5, 0.08, true);
+}
 /** The Ferry School's own. One to nine in order, and the ten that somebody has drawn beside it. Out of turn or too slow, and one begins again: nobody is counting how often. Its second thing is the square that is next, `held` saying which. */
 function hopscotch(g: Game, i: number, dt: number, x: number, z: number) {
   const C = N.hopscotch, to = find(Happen.hopscotch, 1), r = T.rot[i]!;
@@ -377,7 +407,7 @@ export const happeningSystem: System = {
   name: 'happenings',
   init(g) {
     news = g.events.reader(); brains = g.world.query(Brain);
-    Object.assign(D, fresh); clearScenes(); T.count = 0; T.asked = null; T.is.fill(0); T.ref.fill(0); lit.fill(0); draught.left = draught.k = 0;
+    Object.assign(D, fresh); goose.runs = 0; clearScenes(); T.count = 0; T.asked = null; T.is.fill(0); T.ref.fill(0); lit.fill(0); draught.left = draught.k = 0;
   },
   step(g, dt) {
     const p = g.player;
@@ -392,7 +422,7 @@ export const happeningSystem: System = {
       const is = T.is[i]!, of = T.of[i]!;
       if (T.part[i] === 0 && !g.ps.dead && !Motion.ghost[p]) { if (of === Happen.cake) firm(g, i, N.cake.body, dt); else if (of === Happen.cards) firm(g, i, N.cards.body, dt); else if (of === Happen.well) firm(g, i, N.well.body, dt); }
       if (is === Is.Done || is === Is.Away) continue;
-      if (!T.seen[i] && (g.tick + i) % 8 === 0 && (of >= Happen.cake! ? beside(i, x, z, N.heard) : beside(i, x, z, N.seen) && g.nav.sight(x, z, T.x[i]!, T.z[i]!))) T.seen[i] = 1;
+      if (!T.seen[i] && (g.tick + i) % 8 === 0 && (RARE.includes(of) ? beside(i, x, z, N.heard) : beside(i, x, z, N.seen) && g.nav.sight(x, z, T.x[i]!, T.z[i]!))) T.seen[i] = 1;
       // The last door shuts behind her: what was going on goes on without her.
       if (late && is === Is.Busy && T.of[i] !== Happen.dog && T.of[i] !== Happen.boot) { if (T.of[i] === Happen.draught) { draught.left = 0; glow(g, false); } stay(g); close(g, i, false); continue; }
       if (g.ps.dead && is === Is.Waits) continue;
@@ -409,6 +439,7 @@ export const happeningSystem: System = {
         case Happen.eel: if (T.part[i] === 0) eel(g, i, dt, x, z); break;
         case Happen.hiding: hiding(g, i, dt, x, z); break;
         case Happen.hopscotch: if (T.part[i] === 0) hopscotch(g, i, dt, x, z); break;
+        case Happen.hat: if (T.part[i] === 0) hat(g, i, dt, x, z); break;
         case Happen.situp: sitUp(g, i, dt, x, z); break;
         case Happen.cake: if (T.part[i] === 0) cake(g, i, dt, x, z); break;
         case Happen.cards: if (T.part[i] === 0) cards(g, i, dt, x, z); break;

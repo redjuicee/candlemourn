@@ -233,7 +233,7 @@
 /* ------------------------------------------------------------------ Ida */
 .pages .pg-talk { width: 78rem; text-align: center; padding: 5.4rem 8rem 5rem; }
 .pages .pg-talk .face { margin: 0 auto 1rem; width: min(11rem, 12vh); }
-.pages .pg-talk .lines { display: grid; align-content: end; gap: .9rem; min-height: min(25rem, 34vh); margin: 1.6rem 0 2.6rem; padding: 0; border: 0; font-size: 2.4rem; line-height: 1.35; }
+.pages .pg-talk .lines { display: grid; align-content: center; gap: .9rem; min-height: min(17rem, 24vh); margin: 1.6rem 0 2.6rem; padding: 0; border: 0; font-size: 2.4rem; line-height: 1.35; }
 .pages .pg-talk .lines p { color: var(--bone); text-wrap: pretty; transition: color .4s; }
 .pages .pg-talk .lines .noticed { color: var(--dim); font-size: 2.05rem; font-style: italic; }
 .pages .pg-talk .lines .you { color: var(--r2); font-size: 3rem; }

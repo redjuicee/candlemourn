@@ -5,7 +5,7 @@
  */
 import { CLASS_KEYS } from '../ids.ts';
 
-export const HAPPEN_IDS = ['boot', 'dinner', 'gong', 'change', 'breath', 'dog', 'stones', 'draught', 'letter', 'situp', 'eel', 'hiding', 'hopscotch', 'cake', 'cards', 'well', 'likeness'] as const;
+export const HAPPEN_IDS = ['boot', 'dinner', 'gong', 'change', 'breath', 'dog', 'stones', 'draught', 'letter', 'situp', 'eel', 'hiding', 'hopscotch', 'cake', 'cards', 'well', 'likeness', 'hat'] as const;
 export type HappenId = (typeof HAPPEN_IDS)[number];
 export const Happen = Object.fromEntries(HAPPEN_IDS.map((id, i) => [id, i])) as Readonly<Record<HappenId, number>>;
 /** All but the letter: these take turns, two to a night, over four nights. */
@@ -13,7 +13,7 @@ export const TURNS = 8, NIGHTS_ROUND = 4;
 /** Letters there are to be found, two stories of twelve. Ida reads them out, and the register has a page for them: `counts.letters` is how many were found. */
 export const LETTERS = 24;
 /** By AreaId: the one that is only to be found there. A third on the list, every third night. */
-export const OWN: readonly number[] = [Happen.situp!, Happen.eel!, Happen.hiding!, Happen.hopscotch!];
+export const OWN: readonly number[] = [Happen.situp!, Happen.eel!, Happen.hiding!, Happen.hopscotch!, Happen.hat!];
 export const OWN_SLOT = 2, OWN_EVERY = 3;
 
 /** The four bigger ones (systems/scenes.ts): from the fourth night on about every second night has one of them, in whatever place, and now and then a night has two. After the place's own on the list. */
@@ -62,6 +62,8 @@ export const HAPPEN = {
   eel: { hold: 0.8, from: 20, to: 75, /** From the water's edge. */ there: 1.6, /** Knocks she may take with him under her arm. */ knocks: 3, pennies: 55 },
   hiding: { hold: 0.8, /** Of them, and how far from her they went, as the crow flies. */ many: 3, from: 8, to: 26, found: 1.7, pennies: 55 },
   hopscotch: { hold: 0.7, /** Seconds for each square. */ each: 3.2, /** So near its middle is in it, and so near another's is in that one. */ on: 0.45, wrong: 0.3, pennies: 55 },
+  /** A snowman, and a goose that has his hat on. She runs from one place to the next when somebody comes, and out of breath she lets it go. */
+  hat: { hold: 0.7, /** Places she runs to, one after another, and how far apart. */ runs: 3, from: 6, to: 14, /** From the snowman to where she stands first. */ first: 5, last: 16, /** So near and she is off; so near and one has it. */ off: 4, has: 1.15, puffed: 1.5, /** Seconds of a run before she can be caught in it. */ past: 0.7, speed: 7, pennies: 55 },
   /** A cake with its candle lit: guests come one by one to put it out, out of kindness, and she turns them round by standing in their way; in between there are steps on the floor to be danced. */
   cake: { hold: 0.8, /** How wide it is, for her. */ body: 0.88, lasts: 44, /** Free floor all round. */ room: 1.5, guests: 9, first: 2.5, every: 4.4, from: 7.5, speed: 1.75, /** So near it one can blow. */ blows: 1.15, puff: 0.34, /** So near a guest she is in the way. */ turns: 1.25, /** The steps go round it at `ring`; each waits for `step` seconds. */ ring: 2.1, places: 8, on: 0.5, step: 3.2, whole: 14, leave: 13, pennies: 45, each: 3 },
   /** Three round a lamp, and a game that goes to nine. `stake` for each of three hands, of what was found tonight. */
@@ -82,5 +84,6 @@ export function onMap(of: number, part: number, is: number): boolean {
   if (of === Happen.cake || of === Happen.cards || of === Happen.well) return part === 0;
   if (of === Happen.likeness) return part < 2 ? true : is === Is.Waits;
   if (of === Happen.hiding && part > 0) return false;
+  if (of === Happen.hat) return part === 0 || (part === 1 && is === Is.Waits);
   return is === Is.Waits || (!(of === Happen.boot && part === 1) && !((of === Happen.eel || of === Happen.hopscotch) && part === 0));
 }

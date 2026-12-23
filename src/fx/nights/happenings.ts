@@ -26,10 +26,12 @@ const ASIDE: Rgb = [1.15, 1.45, 1.05];
 const CHALK: Rgb = [0.8, 0.8, 0.74];
 const PAPER: Rgb = [0.78, 0.72, 0.58], WOOD: Rgb = [0.2, 0.125, 0.07], PEWTER: Rgb = [0.34, 0.35, 0.37], SACK: Rgb = [0.3, 0.24, 0.15], BLACK: Rgb = [0, 0, 0], EEL_SKIN: Rgb = [0.045, 0.06, 0.05], EEL_WATER: Rgb = [0.1, 0.16, 0.16];
 const ICING: Rgb = [0.82, 0.78, 0.7], CLOTH: Rgb = [0.5, 0.47, 0.42], STONE: Rgb = [0.2, 0.2, 0.19], DEEP: Rgb = [0.012, 0.018, 0.022], INK: Rgb = [0.03, 0.025, 0.02], ROSE: Rgb = [0.45, 0.1, 0.1];
-/** What lies two rooms on, by AreaId: boot leather, a cup, a collar, a mitten. */
+const SNOW: Rgb = [0.74, 0.8, 0.88], COAL: Rgb = [0.02, 0.02, 0.022], CARROT: Rgb = [0.62, 0.2, 0.035], FELT: Rgb = [0.075, 0.068, 0.085], BAND: Rgb = [0.6, 0.055, 0.04];
+/** What lies two rooms on, by AreaId: boot leather, a cup, a collar, a mitten, a hat. */
 const LOST: readonly Rgb[] = [[0.16, 0.09, 0.05], [0.7, 0.68, 0.62], [0.32, 0.08, 0.06], [0.42, 0.045, 0.035], [0.13, 0.12, 0.2]];
 const mote: Spec = { ...R.mote, color: [1.5, 1.8, 1.4], life: 2.1, size: 0.034, gravity: -0.3 };
 const done: Spec = { ...R.goldMote };
+const AT = new Float32Array(3);
 /** Nothing is drawn further off than this. */
 const FAR = 26;
 
@@ -93,7 +95,7 @@ export class Happenings {
 
   /** There is something here. A pool of pale light, a mote now and then, and over what she was sent for a line of light to find it by. */
   private invites(i: number) {
-    const { fx } = this, x = T.x[i]!, y = T.y[i]!, z = T.z[i]!, id = (i * 0.37 + 0.2) % 1, breath = 0.8 + 0.2 * Math.sin(fx.time * 1.7 + id * 9), of = T.of[i]!, sent = T.part[i] === 1 && (of === Happen.boot || of === Happen.dog || of === Happen.eel || of === Happen.hopscotch);
+    const { fx } = this, x = T.x[i]!, y = T.y[i]!, z = T.z[i]!, id = (i * 0.37 + 0.2) % 1, breath = 0.8 + 0.2 * Math.sin(fx.time * 1.7 + id * 9), of = T.of[i]!, sent = T.part[i] === 1 && (of === Happen.boot || of === Happen.dog || of === Happen.eel || of === Happen.hopscotch || (of === Happen.hat && T.is[i - 1] === Is.Busy));
     // Somebody trying not to laugh: that is all there is to find them by.
     if (of === Happen.hiding && T.part[i]! > 0) { if (rnd() < fx.dt * 2.2 * fx.parts.share) fx.parts.spawn(mote, x + spread(0.2), y + 0.9, z + spread(0.2), 0, 0.5, 0); return; }
     if (of === Happen.cake && T.part[i] === 1) { this.feet(i, x, y, z); return; }
@@ -118,6 +120,7 @@ export class Happenings {
       case Happen.cards: if (T.part[i] === 0) this.cards(x, y, z, is); break;
       case Happen.well: if (T.part[i] === 0) this.well(x, y, z); break;
       case Happen.likeness: if (T.part[i] === 0) this.easel(x, y, z); else if (T.part[i] === 1 && is === Is.Waits) this.feet(i, x, y, z); break;
+      case Happen.hat: if (T.part[i] === 0) this.snowman(x, y, z, T.rot[i]!, is === Is.Done); else if (T.part[i] === 1) this.goose(g, i, is); break;
       case Happen.draught:
         if (is !== Is.Waits) break;
         fx.decals.push(D.Dark, x, y, z, 1.7, 0, 1, 0, BLACK, 0, 0.75, 0, 0.3);
@@ -154,6 +157,30 @@ export class Happenings {
   private squares(i: number, x: number, y: number, z: number, is: number) {
     const { decals } = this.fx, r = T.rot[i]!, sin = Math.sin(r), cos = Math.cos(r), at = is === Is.Busy && T.part[i + 1] === 1 ? Math.round(T.held[i + 1]! * HOPS.length) : is === Is.Done ? HOPS.length : 0;
     for (let k = 0; k < HOPS.length; k++) decals.push(D.Chalk, hopX(k, x, r), y, hopZ(k, z, r), 0.47, sin, cos, k + 1, CHALK, 1, 1, k < at || k === HOPS.length - 1 ? 1 : 0.25, k * 0.13);
+  }
+  /** Three balls of snow one on another, coal and a carrot, two arms off the hedge, and a scarf. Whether he has his hat on. */
+  private snowman(x: number, y: number, z: number, r: number, hat: boolean) {
+    const { solids: s, decals } = this.fx, sin = Math.sin(r), cos = Math.cos(r);
+    decals.push(D.Dark, x, y, z, 0.95, 0, 1, 0, BLACK, 0, 0.45, 0, 0.3);
+    s.show(S.Glob, SNOW, 1, 0, x, y + 0.36, z, 0.5, 0.44, 0.5, 0, 1, 0, r, 0.2); s.show(S.Glob, SNOW, 1.04, 0, x, y + 0.95, z, 0.36, 0.33, 0.36, 0, 1, 0, r + 1, 0.5); s.show(S.Glob, SNOW, 1.08, 0, x, y + 1.41, z, 0.25, 0.24, 0.25, 0, 1, 0, r + 2, 0.8);
+    s.show(S.Glob, BAND, 1, 0, x, y + 1.2, z, 0.27, 0.07, 0.27, 0, 1, 0, r, 0.3); s.show(S.Plank, BAND, 1, 0, x + sin * 0.32 + cos * 0.13, y + 1.02, z + cos * 0.32 - sin * 0.13, 0.05, 0.17, 0.015, 0, 1, 0, r, 0.4);
+    for (let k = -1; k <= 1; k += 2) { s.show(S.Glob, COAL, 1, 0, x + sin * 0.215 + cos * 0.09 * k, y + 1.48, z + cos * 0.215 - sin * 0.09 * k, 0.032, 0.035, 0.03, 0, 1, 0, r, 0.4); s.show(S.Plank, WOOD, 0.8, 0, x + cos * 0.56 * k, y + 1.06, z - sin * 0.56 * k, 0.28, 0.016, 0.016, 0, 1, 0, r, 0.2); }
+    for (let k = 0; k < 2; k++) s.show(S.Glob, COAL, 1, 0, x + sin * 0.345, y + 0.88 + k * 0.16, z + cos * 0.345, 0.03, 0.03, 0.03, 0, 1, 0, r, 0.4);
+    s.show(S.Plank, CARROT, 1, 0, x + sin * 0.31, y + 1.41, z + cos * 0.31, 0.024, 0.024, 0.12, 0, 1, 0, r, 0.3);
+    if (hat) this.hat(x, y + 1.6, z, 1);
+  }
+  /** A good hat: brim, crown, and a red band. */
+  private hat(x: number, y: number, z: number, size: number) {
+    const s = this.fx.solids;
+    s.show(S.Plate, FELT, 1.6, 0, x, y, z, 0.27 * size, 0.27 * size, 0.022 * size, 1, 0, 0, -Math.PI / 2, 0.2);
+    s.show(S.Candle, FELT, 1.6, 0, x, y + 0.15 * size, z, 0.165 * size, 0.15 * size, 0.165 * size, 0, 1, 0, 0.5, 0.4);
+    s.show(S.Candle, BAND, 1.2, 0, x, y + 0.07 * size, z, 0.18 * size, 0.055 * size, 0.18 * size, 0, 1, 0, 0.5, 0.4);
+  }
+  /** On her head, as far down as it goes; or under the arm of whoever has got it off her. */
+  private goose(g: Game, i: number, is: number) {
+    if (is === Is.Busy) { const p = g.player, r = Transform.rot[p]!; this.hat(this.fx.px - Math.cos(r) * 0.4, this.fx.py + 0.95, this.fx.pz + Math.sin(r) * 0.4, 0.9); return; }
+    const e = is === Is.Done ? -1 : g.world.deref(T.ref[i]!);
+    if (e >= 0 && this.fx.crowd.socket(e, 'head', AT)) this.hat(AT[0]!, AT[1]! + 0.07, AT[2]!, 0.66);
   }
   /** A bucket with a hoop round it, water to the brim, and as much of him as there is room for. */
   private bucket(x: number, y: number, z: number, r: number) {

@@ -143,7 +143,9 @@ export class Fx implements Presenter {
   /** Where the player is drawn. */
   px = 0; py = 0; pz = 0;
 
+  /** Where bones are, for what somebody wears on them. */ crowd!: View['crowd'];
   init(v: View, g: Game) {
+    this.crowd = v.crowd;
     const noise = makeNoise(), puffs = makePuffs();
     if (v.pipeline) setNotHero(() => v.pipeline.notHero()); // the test room has no pipeline
     this.parts = new Particles(v.lights, noise, puffs);

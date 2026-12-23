@@ -101,7 +101,8 @@ export class Who {
   /** The second coat of whoever is chosen: only another colour, and there once ten candles are out. */
   private cloth() {
     const g = this.g!, c = this.at, out = candlesOut(g), open = out >= SECOND_COAT, on = open && wearsSecond(g, c), b = this.coat;
-    b.disabled = !open; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.dataset['who'] = CLASS_KEYS[c]!;
+    // Whoever has never put a candle out has enough to read here.
+    b.hidden = out === 0; b.disabled = !open; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.dataset['who'] = CLASS_KEYS[c]!;
     b.lastElementChild!.textContent = open ? DRESSES[c]!.name : withNumber(DRESS_WORDS.so, out);
     b.title = open ? (on ? DRESS_WORDS.back : DRESS_WORDS.wear) : DRESS_WORDS.opens;
   }

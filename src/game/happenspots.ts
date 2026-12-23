@@ -153,6 +153,19 @@ export function layOut(g: Game, list: readonly number[]): { lays: Lay[]; asked: 
       const fits = (s: Spot, rot: number) => HOPS.every((_, k) => { const x = hopX(k, s.x, rot), z = hopZ(k, s.z, rot); return same(s, x, z) && nav.free(x, z, 0.5) && nav.lineClear(s.x, s.z, x, z, 0.4); }) && !d.lamps.some((l) => HOPS.some((_, k) => (hopX(k, s.x, rot) - l.x) ** 2 + (hopZ(k, s.z, rot) - l.z) ** 2 < 9));
       const ways = [0, 1, 2, 3].map((k) => (k * Math.PI) / 2), s = find(0.6, (q) => hall(q) && ways.some((w) => fits(q, w))) ?? find(0.6, (q) => ways.some((w) => fits(q, w)));
       if (s) { const rot = ways.find((w) => fits(s, w))!; put(0, s, rot); put(1, { x: hopX(1, s.x, rot), z: hopZ(1, s.z, rot), place: s.place }, rot); }
+    } else if (of === Happen.hat) {
+      // From one place to the next straight over the snow, and the first of them in sight of him.
+      const H4 = H.hat, off = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.z - b.z);
+      for (let tries = 0; tries < 60; tries++) {
+        const a = find(1, tries < 40 ? hall : undefined); if (!a) return;
+        const some = [a];
+        while (some.length < 2 + H4.runs) {
+          const q = some[some.length - 1]!, lone = some.length === 1;
+          const b = find(0.7, (s) => { const m = off(s, q); return m > (lone ? H4.first : H4.from) && m < (lone ? H4.last : H4.to) && some.every((o) => off(o, s) > 4) && nav.lineClear(q.x, q.z, s.x, s.z, 0.45); });
+          if (!b) break; some.push(b);
+        }
+        if (some.length === 2 + H4.runs) { some.forEach((s, part) => put(part, s, part ? undefined : Math.PI / 4)); return; }
+      }
     } else if (of === Happen.breath) {
       for (let tries = 0; tries < 40; tries++) {
         const a = find(0.7, hall); if (!a) return;

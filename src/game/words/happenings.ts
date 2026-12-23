@@ -1,6 +1,6 @@
 /**
- * The words of the happenings (docs/NIGHTS.md, 9), by the ids of data/happenings.ts. Four lines where the place matters: the abbey, the Weir,
- * the Long Field, the Ferry School. Nothing here is a box to be closed.
+ * The words of the happenings (docs/NIGHTS.md, 9), by the ids of data/happenings.ts. Five lines where the place matters: the abbey, the Weir,
+ * the Long Field, the Ferry School, the Round. Nothing here is a box to be closed.
  */
 import type { HappenId } from '../data/happenings.ts';
 
@@ -80,6 +80,10 @@ export const HAPPENINGS: Readonly<Record<HappenId, HappenText>> = {
     name: 'Somebody with a sheet of paper', line: 'He draws whoever stands still. He has had the practice.', busy: 'He is sharpening it. There is time to fetch them.',
     begins: 'Three of them said they would come. Fetch them, or do not.', done: 'There. It will be up in the house before you are.', over: 'He has lost the light. He says it was a good likeness.',
   },
+  hat: {
+    name: 'A snowman, with nothing on his head', line: 'He had a good hat. One of the geese has it on.', busy: 'He will wait. He is good at it.',
+    begins: 'She has his hat. Run her out of breath.', done: 'There. He looks like somebody again.', over: 'She has gone in with it on. He says to let her.',
+  },
 };
 /** What the dog wants to see, and what she is sent for. */
 export const THERE = { dog: ['A small stone', 'Nobody cut a name on it. Somebody knew.'], boot: [['The other boot', 'Laced, and polished.'], ['A cup', 'It goes with a saucer.'], ['A dog\'s collar', 'The name on it has worn off.'], ['A red mitten', 'Darned at the thumb, in the wrong red.'], ['A hat', 'Her good one. There is snow in it.']] } as const;
@@ -89,6 +93,12 @@ export const EEL = { there: ['The water', 'He can smell it from here.'], knocked
 export const FOUND = ['One. She says she was only sitting down.', 'Two. He would like to know who won.'] as const;
 export const COUNTED = ['One.', 'Two.', 'Three.'] as const;
 
+/** The goose that has it: over her, by how often she has run already. And what is said when she is off, the last time she runs, and when the hat is off her. */
+export const HAT = {
+  goose: [['A goose, in a hat', 'It is not her hat.'], ['A goose, in a hat', 'She thinks it suits her.'], ['A goose, in a hat', 'Once more would do it.'], ['A goose, out of breath', 'She will let you have it now.']],
+  said: ['Off she goes, holding it on.', 'She looks round to see if you are coming.', 'That was the last of her breath.', 'Got it. Now take it back to him.'],
+  give: 'Put it on him.',
+} as const;
 /** The squares, as she comes to them, the word for the tenth, and what is said when somebody has trodden on a line. */
 export const HOP = { squares: ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'], tenth: 'Nobody has stood on this one.', slip: 'That was a line. From the beginning.' } as const;
 
@@ -113,6 +123,10 @@ export const RIDDLES: readonly Riddle[] = [
   { area: 3, by: 'infants_stove', asks: 'Which of us had to be told about the stove?', right: 'Edwin', wrong: ['Hector', 'Cyril', 'Norman', 'Wallace'] },
   { area: 3, by: 'longroom_apart', asks: 'Which of us was moved, to be away from Edwin?', right: 'Dora', wrong: ['Molly', 'Kate', 'Hetty', 'Olive'] },
   { area: 3, by: 'cloaks_pegs', asks: 'How many of these pegs are worn smooth?', right: 'Nine', wrong: ['Ten', 'Eight', 'Seven', 'One'] },
+  { area: 4, by: 'green_bench', asks: 'What day did he come home?', right: 'Thursday', wrong: ['Tuesday', 'Wednesday', 'Friday', 'Sunday'] },
+  { area: 4, by: 'smithy_coal', asks: 'What is still owed to the last house?', right: 'Coal', wrong: ['A ham', 'A kettle', 'A wheel', 'A shoe'] },
+  { area: 4, by: 'row_sum', asks: 'What was lent, and came back?', right: 'The ladder', wrong: ['The ham', 'The half day', 'The kettle', 'The hat'] },
+  { area: 4, by: 'gardens_dog', asks: 'Who did the good dog never let in?', right: 'The post', wrong: ['The vicar', 'The cat', 'The smith', 'The geese'] },
 ];
 
 /** The four bigger ones (systems/scenes.ts). `~` is a number or a name. */
@@ -123,14 +137,14 @@ export const CAKE = {
   /** After so many steps. */ danced: { 4: 'They had a fiddler. He was paid beforehand.', 9: 'It was to have been a Saturday.', 14: 'That is the whole dance. She had wanted the whole dance.' } as Readonly<Record<number, string>>,
 } as const;
 export const CARDS = {
-  score: 'You have ~, she has ', under: ['The first hand.', 'The second hand.', 'The last hand.'], buttons: 'You found nothing yet tonight. They play for buttons.',
+  score: 'You have ~, she has ', under: ['The first hand. Stand on one of the three.', 'The second hand.', 'The last hand.'], buttons: 'You found nothing yet tonight. They play for buttons.',
   choices: [['Another card', 'One to five.'], ['That will do', 'And see what she has.'], ['Let her have it', 'She has not won since the harvest.']],
   card: 'It is ~.', over: 'That makes ~. Too many.', won: 'Yours. She turns hers over to make sure.', lost: 'Hers. She is very nice about it.', same: 'The same. Everybody gets theirs back.',
   let: 'She counts it twice, and puts it in her apron.', thanks: 'She knows what you did. Here, you have this.',
 } as const;
 export const WELL = {
   drops: 'How many stones did I drop just now?', lamps: 'How many lamps have you lit tonight?', off: 'About how many have you seen off?', here: 'What do they call this part of it?', left: 'Which of these were you left tonight?', keeps: 'And who is it that keeps the candle?',
-  about: 'About ~', fewer: 'Fewer than ten', unsure: ['I don\'t know', 'It costs nothing to say so.'], pot: '~ pennies so far. A wrong one is the lot.', first: 'A right one pays. A wrong one is the lot.',
+  about: 'About ~', fewer: 'Fewer than ten', unsure: ['I don\'t know', 'It costs nothing to say so.'], pot: '~ pennies so far. A wrong one is the lot.', first: 'Stand on your answer. A wrong one is the lot.',
   right: ['That is right.', 'So it is.', 'Right again. You have been listening.'], wrong: 'No, ~. It has let go of the pennies.', honest: 'No. Nor did I. That is why I ask.',
 } as const;
 export const LIKENESS = {

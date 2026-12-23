@@ -13,10 +13,10 @@ import { readSave, toSave } from '../../src/game/save.ts';
 import { dogAt } from '../../src/game/systems/dog.ts';
 import { S } from '../../src/game/enemies/mind.ts';
 import { P } from '../../src/game/player/state.ts';
-import { things as H } from '../../src/game/systems/happenings.ts';
+import { goose, things as H } from '../../src/game/systems/happenings.ts';
 import { INSCRIPTIONS } from '../../src/game/text.ts';
 import { nextGuest, scene, wellKnows } from '../../src/game/systems/scenes.ts';
-import { CAKE, CARDS, EEL, FOUND, HAPPENINGS, HOP, LIKENESS, REMEMBER, RIDDLES, THERE, WELL } from '../../src/game/words/happenings.ts';
+import { CAKE, CARDS, EEL, FOUND, HAPPENINGS, HAT, HOP, LIKENESS, REMEMBER, RIDDLES, THERE, WELL } from '../../src/game/words/happenings.ts';
 import { night, savedNight } from './night.ts';
 import { everything } from './util.ts';
 
@@ -46,8 +46,8 @@ test('none on the first night; never the same two nights running; all eight with
   }
 });
 
-test('in all four places there is room for each of them, aside from lamps, chests and each other, where she can walk to', () => {
-  for (const area of [0, 1, 2, 3]) for (const seed of [3, 5]) {
+test('in all five places there is room for each of them, aside from lamps, chests and each other, where she can walk to', () => {
+  for (const area of [0, 1, 2, 3, 4]) for (const seed of [3, 5]) {
     const { g, d } = night(savedNight(3), seed, area);
     for (let of = 0; of < HAPPEN_IDS.length; of++) {
       if (OWN.includes(of) && OWN[area] !== of) continue;
@@ -175,6 +175,21 @@ test('three in hiding: nobody is there until she has asked, each is found by goi
   }
 });
 
+test('the hat: she is off when somebody comes, three times, and with no breath left she gives it up; it goes back on him, once', () => {
+  assert.equal(HAT.goose.length, N.hat.runs + 1); assert.equal(HAT.said.length, N.hat.runs + 1); assert.equal(OWN.length, 5);
+  let ran = 0; const seeds = [3, 5, 8, 11, 12, 14];
+  for (const seed of seeds) {
+    const h = on(Happen.hat, 4, seed), { g } = h, i = at(Happen.hat), it = at(Happen.hat, 1), e = g.world.deref(H.ref[it]!); assert.ok(e >= 0); h.to(); h.run(1.2, h.calm); assert.equal(H.is[i], Is.Busy); const had = g.ps.pennies;
+    // Up to her on foot, never quicker than somebody walks.
+    const after = (secs: number) => { for (let t = 0; t < secs * 60 && H.is[it] === Is.Waits; t++) { const dx = T.x[e]! - T.x[h.p]!, dz = T.z[e]! - T.z[h.p]!, d = Math.hypot(dx, dz) || 1, s = Math.min(5.4 / 60, d); h.go(T.x[h.p]! + dx / d * s, T.z[h.p]! + dz / d * s); h.run(1 / 60, h.calm); } };
+    after(25); assert.equal(H.is[it], Is.Busy, `seed ${seed}: ${goose.runs}`); assert.ok(goose.runs >= 1 && goose.runs <= N.hat.runs); ran += goose.runs; assert.equal(h.counted(), 0);
+    h.to(); h.run(1.2, h.calm); assert.equal(h.counted(), 1); assert.equal(H.is[i], Is.Done); assert.ok(g.ps.pennies >= had + N.hat.pennies); h.run(1, h.calm); assert.equal(h.counted(), 1);
+  }
+  assert.ok(ran >= seeds.length * 2, `she runs twice or three times, and seldom into the arms of whoever is after her: ${ran}`);
+  // Every place has its own, and every place has a question the stones can ask.
+  for (let area = 0; area < OWN.length; area++) assert.ok(RIDDLES.some((r) => r.area === area), `area ${area}`);
+});
+
 test('the four bigger ones: none before the fourth night, one on every second or so, each once in eight, seldom two', () => {
   for (let cls = 0; cls < 6; cls++) {
     for (let n = 1; n < RARE_FROM; n++) assert.deepEqual(rareTonight(cls, n), []);
@@ -243,6 +258,6 @@ test('whoever walks past pays nothing and gets nothing: nobody is woken, no list
 });
 
 test('words for each, short and plain, and for each place where they differ', () => {
-  const all: string[] = []; const walk = (v: unknown) => { if (typeof v === 'string') all.push(v); else if (v && typeof v === 'object') for (const q of Object.values(v)) walk(q); }; walk(HAPPENINGS); walk(THERE); walk(REMEMBER); walk(EEL); walk(FOUND); walk(HOP); walk(CAKE); walk(CARDS); walk(WELL); walk(LIKENESS); walk(RIDDLES.map((r) => [r.asks, r.right, r.wrong]));
+  const all: string[] = []; const walk = (v: unknown) => { if (typeof v === 'string') all.push(v); else if (v && typeof v === 'object') for (const q of Object.values(v)) walk(q); }; walk(HAPPENINGS); walk(THERE); walk(REMEMBER); walk(EEL); walk(FOUND); walk(HOP); walk(HAT); walk(CAKE); walk(CARDS); walk(WELL); walk(LIKENESS); walk(RIDDLES.map((r) => [r.asks, r.right, r.wrong]));
   assert.deepEqual(Object.keys(HAPPENINGS), [...HAPPEN_IDS]); for (const s of all) { assert.ok(s.length <= 62, s); assert.ok(!/[\u2013\u2014]/.test(s), s); }
 });
