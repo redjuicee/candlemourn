@@ -8,6 +8,7 @@ import type { Presenter, View } from '../engine/view.ts';
 import { Anim, Corpse, Fighter, Health, Loot, Model, Motion, Projectile, Status, Transform, Zone } from '../game/components.ts';
 import type { Game } from '../game/game.ts';
 import { isBoss } from '../game/data/skills.ts';
+import { iceAt, snowAt } from '../game/systems/snow.ts';
 import { ARC_DEPTH, AreaId, classOfSkill, Clip, ModelId, Rarity, Side, SkillId, TelegraphShape } from '../game/ids.ts';
 import { isBig } from '../game/foes.ts';
 import { clipLength } from '../game/anim.ts';
@@ -125,7 +126,7 @@ export class Fx implements Presenter {
   private readonly wDx = new Float32Array(WARNINGS); private readonly wDz = new Float32Array(WARNINGS); private readonly wR = new Float32Array(WARNINGS); private readonly wLen = new Float32Array(WARNINGS);
   private readonly wFrom = new Float64Array(WARNINGS); private readonly wFor = new Float32Array(WARNINGS); private readonly wGone = new Float32Array(WARNINGS);
   /** 0 free, 1 on its way, 2 landed, 3 called off. */
-  private readonly wOn = new Uint8Array(WARNINGS); private readonly wSkill = new Uint8Array(WARNINGS); private readonly wOx = new Float32Array(WARNINGS); private readonly wOz = new Float32Array(WARNINGS);
+  private readonly wPale = new Float32Array(WARNINGS); private readonly wOn = new Uint8Array(WARNINGS); private readonly wSkill = new Uint8Array(WARNINGS); private readonly wOx = new Float32Array(WARNINGS); private readonly wOz = new Float32Array(WARNINGS);
   private wNext = 0;
 
   // Per entity.
@@ -409,7 +410,7 @@ export class Fx implements Presenter {
       case SkillId.WaxLob: case SkillId.WaxPuddle:
         this.splash(x, y, z, r > 0 ? r : 1.3);
         break;
-      case SkillId.GleanerClod: p.ring(R.dust, 6, x, y + 0.12, z, 0.15, 1.2, 0.4, 0.8); this.solids.chips(EARTH, 0, 5, x, y + 0.1, z, y, 0, 0, 2, 2.5, 0.07, 1.2); break;
+      case SkillId.GleanerClod: if (ring) break; p.ring(R.dust, 6, x, y + 0.12, z, 0.15, 1.2, 0.4, 0.8); this.solids.chips(EARTH, 0, 5, x, y + 0.1, z, y, 0, 0, 2, 2.5, 0.07, 1.2); break;
       case SkillId.TollSlam: {
         const k = r > 0 ? r : 3;
         // The ring that runs out after the slam is a wave in the floor, not a second slam.
@@ -488,7 +489,15 @@ export class Fx implements Presenter {
     if (shape === TelegraphShape.Line) { rad = second; len = r * 0.5; this.wX[k] = b.x[i]! + dx * len; this.wZ[k] = b.z[i]! + dz * len; }
     else if (shape === TelegraphShape.Cone || shape === TelegraphShape.Arc) len = second;
     else if (shape === TelegraphShape.Ring) len = second / Math.max(0.1, r);
-    this.wDx[k] = dx; this.wDz[k] = dz; this.wR[k] = rad; this.wLen[k] = len; this.wFrom[k] = g.time; this.wFor[k] = Math.max(0.1, b.w[i]!); this.wGone[k] = 0; this.wSkill[k] = b.b[i]!;
+    this.wDx[k] = dx; this.wDz[k] = dz; this.wR[k] = rad; this.wLen[k] = len; this.wFrom[k] = g.time; this.wFor[k] = Math.max(0.1, b.w[i]!); this.wGone[k] = 0; this.wSkill[k] = b.b[i]!; this.wPale[k] = shape === TelegraphShape.Line && b.b[i] === SkillId.SlateHand ? 0.6 /* a rope has two ends: its line is as plain at the one as at the other */ : this.paleAt(g, k);
+  }
+  /** How much of the floor under a warning is snow, or ice with the moon on it, 0..1: looked at in nine places when it is announced. */
+  private paleAt(g: Game, k: number): number {
+    if (this.round === null) return 0;
+    const line = this.wShape[k] === TelegraphShape.Line, dx = this.wDx[k]!, dz = this.wDz[k]!, along = line ? this.wLen[k]! * 0.7 : this.wR[k]! * 0.7, aside = this.wR[k]! * 0.7;
+    let sum = 0;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const x = this.wX[k]! + dx * along * a + dz * aside * b, z = this.wZ[k]! + dz * along * a - dx * aside * b; sum += iceAt(g.dungeon, x, z) ? 110 : snowAt(x, z); }
+    return Math.min(1, sum / (9 * 150));
   }
 
   /** A blow of the dead has landed: finds the warning it belongs to, which knows its direction, and lets it flash. -1 if there is none. */
@@ -946,8 +955,9 @@ export class Fx implements Presenter {
       // Numbers go through `q`: thirty handed over one by one for each of twenty warnings would be a third of all the garbage here.
       const a = d.q, b = this.over.q;
       a[0] = b[0] = this.wX[i]!; a[1] = b[1] = this.wY[i]!; a[2] = b[2] = this.wZ[i]!; a[3] = b[3] = this.wR[i]!; a[4] = b[4] = this.wDx[i]!; a[5] = b[5] = this.wDz[i]!; a[6] = b[6] = this.wLen[i]!; a[10] = b[10] = i * 0.13;
-      a[7] = 0; a[8] = (this.field !== null ? 0.84 : 0.7) * on; a[9] = t; a[11] = 1; d.lay(kind, BLACK);
-      b[7] = show; b[8] = 0; b[9] = landed ? 1 : t; b[11] = this.alone(i); this.over.lay(kind, this.warn);
+      const pale = this.wPale[i]!;
+      a[7] = 0; a[8] = (this.field !== null ? 0.84 : 0.7 + 0.2 * pale) * on; a[9] = t; a[11] = 1; a[12] = pale; d.lay(kind, BLACK);
+      b[7] = show; b[8] = 0; b[9] = landed ? 1 : t; b[11] = this.alone(i); b[12] = pale; this.over.lay(kind, this.warn); a[12] = b[12] = 0;
     }
     // In a crowd the floor under the hero goes dark and quiet, and everything that burns there keeps low.
     this.press = damp(this.press, g.ps.dead || g.level.state !== 'playing' ? 0 : 0.1 + 0.9 * saturate((this.close - 2) / 8), 3, dt);

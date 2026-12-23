@@ -9,6 +9,7 @@ import { Ev } from '../../core/events.ts';
 import { play } from '../anim.ts';
 import { Anim, Brain, Corpse, Fighter, Health, Model, Motion, Transform } from '../components.ts';
 import { ENEMIES, VIEW } from '../data/enemies.ts';
+import { HABITS } from '../data/habits.ts';
 import { COALMAN, GEESE, LAMPLIGHTER, NEIGHBOUR } from '../data/snowdead.ts';
 import { HOLD } from '../data/weir.ts';
 import type { Game } from '../game.ts';
@@ -17,6 +18,7 @@ import { melt } from '../systems/snow.ts';
 import { attackPhase, beginAttack, interrupt, rested } from './attack.ts';
 import { resetDark, stepDark } from './dark.ts';
 import { backOff, comeCloser, keepOff } from './chandler.ts';
+import { makesWay, wayInTheMiddle } from './habits.ts';
 import { ctx, dropToken, enter, her, inView, Mind, S, takeToken } from './mind.ts';
 import { dash, facePlayer, faceTravel, gait, halt, heading, pace, steer, towards, turnTo, wish } from './move.ts';
 import { cancelStrikes, setPuddle, strike } from './strikes.ts';
@@ -137,6 +139,8 @@ function neighbour(g: Game, e: number) {
   if (Brain.state[e] !== S.Attack) march(g, e, r);
 }
 
+/** The sweep that leaves the middle out (data/habits.ts). */
+const WAY = { ...nSpec.attack, windup: HABITS.after.warn, recover: HABITS.after.recover };
 /** The first of the row looks where they are going, and says when. */
 function lead(g: Game, e: number, r: number) {
   const cx = rows.x[r]!, cz = rows.z[r]!, dx = ctx.px - cx, dz = ctx.pz - cz, d = Math.max(0.01, Math.sqrt(dx * dx + dz * dz)), n = rows.n[r]!;
@@ -152,9 +156,10 @@ function lead(g: Game, e: number, r: number) {
     rows.file[r] = g.nav.lineClear(fx - ax, fz - az, fx + ax, fz + az, 0.36) ? 0 : 1;
   }
   if (rows.busy[r] || rows.file[r] || !Mind.direct[e] || ctx.playerDead || d > NEIGHBOUR.from || off > 0.4 || !inView(e) || (ctx.time < Brain.cd0[e]! && !ctx.lull) || !takeToken(e)) return;
-  const a = nSpec.attack, ux = Math.sin(rot), uz = Math.cos(rot);
-  for (let i = 0; i < n; i++) { const m = g.world.deref(rows.who[r * 3 + i]!); Transform.rot[m] = rot; beginAttack(m, Clip.attack, a, SkillId.NeighbourSweep); }
-  strike(g, e, SkillId.NeighbourSweep, TelegraphShape.Line, cx, cz, ux, uz, a.reach, a.spread * n / 3, a.windup, a.damage, a.push, true);
+  const open = makesWay(g, n), a = open ? WAY : nSpec.attack, ux = Math.sin(rot), uz = Math.cos(rot);
+  for (let i = 0; i < n; i++) { const m = g.world.deref(rows.who[r * 3 + i]!); Transform.rot[m] = rot; Brain.combo[m] = open ? 1 : 0; beginAttack(m, open && i === 1 ? Clip.alert : Clip.attack, a, SkillId.NeighbourSweep); }
+  if (open) wayInTheMiddle(g, e, cx, cz, ux, uz);
+  else strike(g, e, SkillId.NeighbourSweep, TelegraphShape.Line, cx, cz, ux, uz, a.reach, a.spread * n / 3, a.windup, a.damage, a.push, true);
   Brain.aimX[e] = cx; Brain.aimZ[e] = cz;
   const rest = rested(g, e, a) + a.windup + a.recover;
   for (let i = 0; i < n; i++) Brain.cd0[g.world.deref(rows.who[r * 3 + i]!)] = rest;
@@ -176,7 +181,7 @@ function sweeping(g: Game, e: number, r: number) {
   const phase = attackPhase(e), left = Mind.hitAt[e]! - ctx.time, rot = rows.rot[r]!;
   // One step into it, all together.
   if (phase === 0 && left < 0.22) dash(e, Math.sin(rot), Math.cos(rot), 2.4); else halt(e, 16);
-  if (phase === 1 && seat[e] === 0 && rows.n[r] === 3 && ctx.target === her.e && touchedHer(e)) {
+  if (phase === 1 && seat[e] === 0 && rows.n[r] === 3 && Brain.combo[e] === 0 && ctx.target === her.e && touchedHer(e)) {
     const across = Math.abs((her.x - Brain.aimX[e]!) * Math.cos(rot) - (her.z - Brain.aimZ[e]!) * Math.sin(rot)), m = g.world.deref(rows.who[r * 3 + 1]!);
     if (across < NEIGHBOUR.middle && alive(g, m) && mayHold() && hold(g, m)) { Mind.landed[m] = 1; enter(m, S.Hold, 0); Motion.kx[her.e] = 0; Motion.kz[her.e] = 0; }
   }

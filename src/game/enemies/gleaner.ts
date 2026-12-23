@@ -3,10 +3,12 @@ import { play } from '../anim.ts';
 import { Anim, Brain, Model, Transform } from '../components.ts';
 import { ENEMIES } from '../data/enemies.ts';
 import { GLEANER } from '../data/fielddead.ts';
+import { HABITS } from '../data/habits.ts';
 import type { Game } from '../game.ts';
 import { Clip, ModelId, Side, SkillId, TelegraphShape } from '../ids.ts';
 import { attackPhase, beginAttack, rested } from './attack.ts';
 import { clods, putDown, takes, thief, thieves } from './field.ts';
+import { apron, shaken, showered } from './habits.ts';
 import { ctx, enter, inView, Mind, S, takeToken } from './mind.ts';
 import { face, faceTravel, facePlayer, gait, halt, heading, steer, wayOut, wish } from './move.ts';
 import { strike, unbind, type FireProjectile } from './strikes.ts';
@@ -25,8 +27,12 @@ export function gleaner(g: Game, e: number, fire: FireProjectile) {
   if (lured(g, e)) return;
   if (Mind.direct[e] && !ctx.playerDead) {
     const off = Math.abs(angleDelta(Transform.rot[e]!, Math.atan2(ctx.px - Transform.x[e]!, ctx.pz - Transform.z[e]!)));
-    if (d < spec.attack.reach - 0.3 && (ctx.lull || ctx.time > Brain.cd0[e]!) && off < 0.4 && takeToken(e)) return snatch(g, e);
-    if (d > GLEANER.from && d < GLEANER.to && ctx.time > Brain.cd1[e]! && ctx.time > clods.next && off < 0.6 && inView(e)) return clod(g, e);
+    if (d < spec.attack.reach - 0.3 && !showered() && (ctx.lull || ctx.time > Brain.cd0[e]!) && off < 0.4 && takeToken(e)) return snatch(g, e);
+    if (d > GLEANER.from && d < GLEANER.to && ctx.time > Brain.cd1[e]! && ctx.time > clods.next && off < 0.6 && inView(e)) {
+      if (!apron(g, e)) return clod(g, e);
+      Brain.cd1[e] = rested(g, e, spec.attack2) + HABITS.apron.warn; clods.next = ctx.time + GLEANER.gap;
+      return;
+    }
   }
   press(g, e);
 }
@@ -43,7 +49,7 @@ function clod(g: Game, e: number) {
   let x = ctx.px + ctx.pvx * lead, z = ctx.pz + ctx.pvz * lead;
   if (!g.nav.free(x, z, 0.3)) { x = ctx.px; z = ctx.pz; }
   beginAttack(e, Clip.attack2, a, SkillId.GleanerClod);
-  Brain.aimX[e] = x; Brain.aimZ[e] = z; Mind.t0[e] = t;
+  Brain.combo[e] = 0; Brain.aimX[e] = x; Brain.aimZ[e] = z; Mind.t0[e] = t;
   strike(g, e, SkillId.GleanerClod, TelegraphShape.Circle, x, z, 0, 0, a.reach, 0, a.windup + t, a.damage, a.push, true);
   Brain.cd1[e] = rested(g, e, a) + a.windup; clods.next = ctx.time + GLEANER.gap;
   // One thing after the other: she does not come in under her own clod.
@@ -53,7 +59,7 @@ function busy(g: Game, e: number, fire: FireProjectile) {
   const phase = attackPhase(e), throws = Mind.skill[e] === SkillId.GleanerClod;
   halt(e, phase === 0 ? 12 : 8);
   if (throws && phase === 0) face(e, Brain.aimX[e]!, Brain.aimZ[e]!, 2);
-  if (throws && phase === 1) {
+  if (throws && phase === 1 && !shaken(g, e, fire, GLEANER.gravity)) {
     unbind(g, e);
     const t = Mind.t0[e]!, sx = Transform.x[e]! + Math.sin(Transform.rot[e]!) * 0.75, sz = Transform.z[e]! + Math.cos(Transform.rot[e]!) * 0.75, sy = 1.25;
     // Only for the eye, like the Chandler's: the strike does the hurting.

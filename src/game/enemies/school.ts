@@ -16,6 +16,7 @@ import { pay } from '../systems/trade.ts';
 import { attackPhase, beginAttack, interrupt, rested } from './attack.ts';
 import { comeCloser, keepOff } from './chandler.ts';
 import { watched } from './crowman.ts';
+import { carries, pulls, skip } from './habits.ts';
 import { ctx, enter, her, inView, Mind, S, takeToken } from './mind.ts';
 import { dash, facePlayer, faceTravel, gait, halt, heading, steer, towards, wayOut, wish } from './move.ts';
 import { setPuddle, strike, unbind, type FireProjectile } from './strikes.ts';
@@ -40,6 +41,8 @@ const near = new Int32Array(SLATE.awake + SLATE.bolder * 3), nearness = new Floa
 const HEAPS = 6, heapX = new Float32Array(HEAPS), heapZ = new Float32Array(HEAPS), heapAt = new Float64Array(HEAPS), heapTill = new Float64Array(HEAPS);
 /** What the dogs are after, or have. doing: 1 on the way there, 2 off with it, 3 sitting by it. what: 0 a penny, 1 a dish. */
 export const mouths = { who: new Int32Array(FERRYDOG.mouths), doing: new Uint8Array(FERRYDOG.mouths), what: new Uint8Array(FERRYDOG.mouths), since: new Float64Array(FERRYDOG.mouths), x: new Float32Array(FERRYDOG.mouths), z: new Float32Array(FERRYDOG.mouths) };
+/** Which way one goes who runs round her with a rope. */
+const way = new Float32Array(2);
 const STATE = [S.Hunt, S.Fetch, S.MakeOff, S.Sit] as const;
 let news: EventReader | null = null, dead: Query | null = null, given = 0, dogs = 0;
 
@@ -214,6 +217,7 @@ function backOff(g: Game, e: number) {
 function slate(g: Game, e: number) {
   const st = Brain.state[e]!, rung = ctx.time < Mind.turnAt[e]!, seen = watched(e);
   if (st === S.Attack) {
+    if (pulls(g, e)) return;
     halt(e, 20);
     const phase = attackPhase(e);
     // The blow and its hand may fall on either side of one step.
@@ -224,10 +228,15 @@ function slate(g: Game, e: number) {
     return;
   }
   if (st === S.Flee) return goBack(g, e);
+  if ((g.tick + e) % 6 === 0) skip(g, e, dead!);
+  const end = carries(g, e, way);
+  if (Brain.state[e] === S.Attack) return;
   // Looked at, it stands where it is with its slate held up, and always stood there.
   if (Mind.count[e] === 0 || ctx.playerDead || (seen && !rung)) { if (Mind.t1[e]! > 0 && Mind.count[e] !== 0 && !ctx.playerDead) caught(g, e); Mind.t1[e] = 0; still(e); return; }
   if (Mind.t1[e] === 0) Mind.t1[e] = ctx.time;
   if (!rung && ctx.time - Mind.t1[e]! < SLATE.dare0 + (SLATE.dare1 - SLATE.dare0) * Model.seed[e]!) { still(e); return; }
+  if (end === 1) { still(e); return; }
+  if (end === 2) { wish[0] = way[0]!; wish[1] = way[1]!; wish[2] = slateSpec.run * (seen ? SLATE.rung : 1); wish[3] = 40; wish[4] = 0.1; steer(g, e); faceTravel(e); gait(e); return; }
   const d = Mind.dist[e]!, x = Transform.x[e]!, z = Transform.z[e]!;
   if (d < SLATE.strike && Mind.direct[e] && inView(e) && ctx.time > Brain.cd0[e]! && takeToken(e)) {
     const a = slateSpec.attack;

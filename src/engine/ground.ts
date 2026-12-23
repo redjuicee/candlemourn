@@ -80,8 +80,8 @@ export function soil(d: DungeonData): Uint8Array {
   return out;
 }
 
-/** Whether the Keeping's floor has its dish of wax. Not yet: nobody has seen it in the fight, where what he pours must be told from it. */
-const DISH = false as boolean;
+/** Whether the Keeping's floor has its dish of wax. It is cold and pale, and what he pours is hot: nobody takes the one for the other. ?dish=0 is without it. */
+export const DISH = { on: true as boolean };
 const wave = (x: number, z: number) => Math.sin(x * 1.31 + Math.sin(z * 0.83) * 1.7) * Math.sin(z * 1.17 + Math.sin(x * 0.71) * 1.9);
 /**
  * What each of the abbey's halls has on its floor to be known by, all of it wax. In the Pouring Hall it ran out of the vats and down the
@@ -129,7 +129,7 @@ export function wax(d: DungeonData, data: Uint8Array, n: number, per: number, pa
     }
   }
   // The Keeping is the dish the great candle stands in: tongues of wax from its foot, and a rim right round, broken where they walk in. The middle stays stone, for the fight.
-  if (!DISH) return;
+  if (!DISH.on) return;
   const hall = d.rooms.find((r) => r.place === 'keeping'), id = d.pieceNames.indexOf('great_candle'), at = id < 0 ? -1 : d.pieces.piece.indexOf(id);
   if (!hall || at < 0 || at >= d.pieces.count) return;
   const mx = hall.x + hall.w / 2, mz = hall.z + hall.d / 2, cx = d.pieces.x[at]!, cz = d.pieces.z[at]!;

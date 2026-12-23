@@ -1,5 +1,5 @@
 // Pictures of what the five who keep a light do for somebody who comes often (data/more.ts): one page for each place, both of theirs.
-//   npx vite build && node bench/keepers.mjs /tmp/out [--on 0,1,2,3,4] [--seed 3] [--tier high] [--w 1100 --h 620] [--dist dist] [--kinds 2,3]   (three of each: begun, in the middle, landing)
+//   npx vite build && node bench/keepers.mjs /tmp/out [--on 0,1,2,3,4] [--seed 3] [--tier high] [--w 1100 --h 620] [--dist dist] [--kinds 2,3] [--q dish]   (three of each: begun, in the middle, landing)
 import fs from 'node:fs'; import { launch, open, serve } from './browser.mjs'; import { habits } from './habits.page.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, out = a[0], PLACES = ['abbey', 'weir', 'field', 'school', 'snow'];
 /** By place: which, and how long after it has begun. */
@@ -10,7 +10,7 @@ const t0 = Date.now(), sec = () => `${((Date.now() - t0) / 1000).toFixed(0)} s`;
 const site = await serve(opt('dist', 'dist')), browser = await launch(false);
 try {
   for (const p of opt('on', '0,1,2,3,4').split(',').map(Number)) {
-    const { page, log } = await open(browser, `${site.url}?still&ui&tier=${opt('tier', 'high')}&seed=${opt('seed', '3')}&area=${PLACES[p]}`, +opt('w', 1100), +opt('h', 620));
+    const { page, log } = await open(browser, `${site.url}?still&ui&tier=${opt('tier', 'high')}&seed=${opt('seed', '3')}&area=${PLACES[p]}${opt('q', '') && '&' + opt('q', '')}`, +opt('w', 1100), +opt('h', 620));
     console.log(PLACES[p], 'stands', sec());
     await page.evaluate((p) => {
       const cm = window.__cm, { g, T } = cm; g.ps.godMode = true; g.home.register.counts[`candles.${['abbey', 'weir', 'field', 'school', 'snow'][p]}`] = 2; g.run.heavy = 3;
