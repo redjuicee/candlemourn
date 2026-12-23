@@ -13,6 +13,8 @@
  * leaf=2026-12-23: with the almanack's leaf of that date, tally=187,4,2,702,1 and counted=0; past=20 leaves in the register,
  * jobs (the page of small jobs; job= on top, candles=),
  * road (the Long Way Home at a post: arms=3, who=0,4,7 behind her, out=1,2, says=), road-bench, road-cart (purse=), road-over (won=0),
+ * notice-paper (told=1), notice-porch, notice-hall, notice-asks, notice-gift, notice-offer (offer=2,8 goes=1), notice-beat (beat=3), notice-late, notice-bar, notice-dark, notice-over (kept=143),
+ *   notice-back (all of it gone and then that night is over): the Night of the Notice; went=0,8,2 what she has lost, sat=2 how many have forgotten; register&leaf=notice,
  * death, naming (word on screen), naming-said, naming-end, ending, ledger, bill. Others by name: place=, wall=, hp=, flame=,
  * level=, charges=, lamps=, pennies=, night=, at= (which place of the bag the pointer is on, or w3 for a worn one), sound=1 (plays the real sounds after a click).
  */
@@ -50,6 +52,8 @@ import { BELONGINGS, buyPrice, canBeLoved, fits, makeHeavy, changeLine, changePr
 import type { PotPage } from './pages/pot.ts';
 import type { TalkPage } from './pages/talk.ts';
 import { newJob } from '../game/systems/jobs.ts';
+import { BEST_BY, HELD_BY, HELD_COUNT, LAST_BY, TOLD, TOLD_BY } from '../game/data/notice.ts';
+import { notice, NoticeNews, Stage as NStage } from '../game/notice/state.ts';
 import { KIN_OF } from '../game/data/longway.ts';
 import { RoadNews, WALKED } from '../game/jobs/longway.ts';
 import { road, Stage } from '../game/jobs/road.ts';
@@ -223,6 +227,26 @@ const hit = (e: number, v: number, f = 0) => events.emit(Ev.Hit, e, g.player, f,
 const flags = window as unknown as { ready?: boolean; sandbox?: unknown };
 flags.sandbox = { g, shell, ui: uiParts, audio: audioParts };
 
+/** The Night of the Notice, as if it had got so far. */
+function night() {
+  const what = state.slice(7), list = (k: string, or: string) => (q.get(k) ?? or).split(',').filter(Boolean).map(Number), others = [0, 1, 2, 3, 4, 5].filter((c) => c !== cls), { five } = notice, of = (c: number, b = -1, v = 0) => events.emit(Ev.Notice, -1, b, c, px + 2, 0, pz - 1, v);
+  if (what === 'paper') { home.inside = true; home.register.counts[TOLD] = n('told', 0); if (n('told', 0)) home.register.counts[BEST_BY[cls]!] = 97; uiParts.noticePage.show(g); return; }
+  if (what === 'letters') return;
+  uiParts.notices.clear(); run.job = 7; notice.on = true; notice.cls = cls; notice.before = n('told', 0); notice.held.fill(1); notice.held[11 + cls] = 0; notice.went.fill(-1); lv.job = Object.assign(newJob(), { stage: what === 'over' ? 2 : 1 });
+  const sat = n('sat', { porch: 0, hall: 0, asks: 1, gift: 1 }[what] ?? 5), late = list('went', { late: '4,8,2,12,7,5,14', bar: '4,8,2,12,7,5,14,9,3,10', back: '4,8,2,12,7,5,14,9,3,10,6,0', dark: '4,8,2,12,7,5,14,9,3,10,6,1,0', over: '4,8,2,12,7,5,14,9,3,10,6,1,0' }[what] ?? (what === 'offer' || what === 'beat' ? '4,8' : ''));
+  others.forEach((c, i) => { const a = 2.2 + i * 1.1, e = spawnFighter(g, kitFor(c).model, 0, px + Math.cos(a) * 2.6, pz + Math.sin(a) * 2.6, 0, 100, 0.4, 1); five.cls[i] = c; five.ref[i] = g.world.ref(e); five.is[i] = i < sat ? 4 : 1; notice.turn[i] = i; foes.push(e); });
+  notice.gone = sat; notice.lost = late.length; late.forEach((k, i) => { notice.held[k] = 0; notice.went[i] = k; }); notice.stage = what === 'porch' ? NStage.Gather : what === 'hall' ? NStage.Fight : what === 'asks' || what === 'gift' ? NStage.Asks : what === 'dark' ? NStage.Down : what === 'over' ? NStage.Out : NStage.Keeping; notice.room = what === 'porch' ? 0 : what === 'hall' ? 1 : what === 'asks' || what === 'gift' ? 2 : 5;
+  if (what === 'porch') { of(NoticeNews.Begins, cls); of(NoticeNews.Comes, others[0], 0); }
+  if (what === 'hall') of(NoticeNews.Bells);
+  if (what === 'asks') { five.is[0] = 2; of(NoticeNews.Asks, others[0], 0); }
+  if (what === 'gift') of(NoticeNews.Gift, others[0]);
+  if (what === 'offer') { const [l, r] = list('offer', '2,5'); notice.offer[0] = l!; notice.offer[1] = r ?? -1; notice.goes = n('goes', -1); notice.until = g.time + 6; events.w[of(NoticeNews.Offer, l!, r)] = 6; }
+  if (what === 'beat') { const k = n('beat', 5); notice.held[k] = 0; of(NoticeNews.Beat, k, 12); }
+  if (what === 'dark') { of(NoticeNews.Dark); setTimeout(() => of(NoticeNews.Step, 0), 200); }
+  if (what === 'over') { notice.kept = n('kept', 143); notice.was = 97; notice.best = notice.kept > 97; notice.longest = 0; lv.job!.gift = inSlot(3, 2); lv.state = 'ended'; }
+  // Everything is back as soon as that night is over (bench/notice.mjs looks).
+  if (what === 'back') setTimeout(() => { notice.on = false; run.job = 0; lv.job = null; }, 900);
+}
 function act(t: number) {
   const fighting = ['fight', 'low', 'crowd', 'boss', 'boss2', 'boss3'].includes(state);
   if (fighting && t > 1 && t - hits > (state === 'crowd' ? 0.06 : 0.16)) {
@@ -268,6 +292,7 @@ function act(t: number) {
       if (state === 'road-over') { lv.state = 'ended'; } if (q.has('waits')) { road.waits = n('waits', 0); road.waitsX = px + 4; road.waitsZ = pz - 1; }
       if (q.has('says')) { const e = events.emit(Ev.Job, -1, who[0]!, RoadNews.Joined, w.x[0], 0, w.z[0], 0); void e; }
     }
+    if (state.startsWith('notice')) night();
     if (state === 'death') { ps.dead = true; Health.hp[g.player] = 0; }
     if (state.startsWith('naming')) { lv.state = 'naming'; }
     if (['ending', 'ledger', 'bill', 'board', 'three'].includes(state)) lv.state = 'ended';
@@ -279,6 +304,7 @@ function act(t: number) {
   if (step === 1 && t > 0.6 && ++frames > 7) {
     step = 2;
     if (q.has('candles')) home.candles = q.get('candles')!.split(',').map(Number); // leaf=parish&candles=7,3,1: how often each has been put out
+    if (q.get('leaf') === 'notice') { const c = home.register.counts; c[TOLD] = 4; [0, 1, 4].forEach((k, i) => { c[TOLD_BY[k]!] = i === 0 ? 2 : 1; c[BEST_BY[k]!] = [143, 88, 171][i]!; c[LAST_BY[k]!] = [0b100010, 0b1, 0b1000][i]!; c[HELD_BY[k]!] = [1, 6, 12][i]! % (HELD_COUNT + 1); }); }
     if (q.get('leaf') === 'walked') { for (const i of [0, 1, 4, 5, 7, 9]) home.register.counts[WALKED[i]!] = 1 + (i % 3); home.register.counts['job.home.met'] = 0b101011110011; home.register.counts['job.home.further'] = 4; }
     if (state === 'register' && q.has('leaf')) uiParts.register.turn(q.get('leaf') as never);
     if (state === 'naming') uiParts.naming.skip(1.2, false);

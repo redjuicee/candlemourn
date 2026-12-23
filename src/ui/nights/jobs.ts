@@ -16,6 +16,8 @@ import { clock, JOB_WORDS, JOBS_UI as W, WAKE_UI } from '../../game/words/jobs.t
 import { PARISH_LONGWAY, PARISH_UNSEEN } from '../../game/words/parish.ts';
 import { Flag, h, num, ready, replay, Scale, svg, Txt } from '../dom.ts';
 import { button } from '../look/look.ts';
+import { MORNING } from '../../game/words/notice.ts';
+import { noticeOver } from './noticepage.ts';
 import { CROSS } from '../pages/drawings.ts';
 import { paper } from '../paper.ts';
 import { jobDrawing } from '../register/parish.ts';
@@ -131,14 +133,14 @@ export class JobOver {
     const g = this.game(), { run, level } = g, j = level.job!, w = JOB_WORDS[run.job]!, won = j.stage === 2, s = Math.floor(j.seconds);
     const sum = (a: string, b: string, cls = '') => h('p', `sum ${cls}`, h('span', '', a), h('i'), h('b', '', b));
     const best = g.home.register.counts[JOB_COUNTS[run.job]!.best] ?? 0;
-    this.el.classList.toggle('undone', !won); this.slip.hide();
-    this.book.replaceChildren(h('p', 'place2', w.timed ? w.name : `${w.name}, ${run.job === JobId.Home ? furtherName(W.rounds[run.round - 1]!) : W.rounds[run.round - 1]}`), h('h2', '', w.timed ? `${WAKE_UI.over} ${clock(j.score)}` : won ? W.overDone[j.stubs]! : W.overLost), h('div', 'burned', ...stubs(j.stubs)), h('p', 'under', run.job === JobId.Home ? endOf(won) : w.after[j.stubs]!), ...(run.job === JobId.Home ? gotHome(won) : []),
+    const morning = run.job === JobId.Notice; this.el.classList.toggle('noticeover', morning); this.el.classList.toggle('undone', !won && !morning); this.slip.hide();
+    if (morning) this.book.replaceChildren(...noticeOver(g, j.gift ?? null)); else this.book.replaceChildren(h('p', 'place2', w.timed ? w.name : `${w.name}, ${run.job === JobId.Home ? furtherName(W.rounds[run.round - 1]!) : W.rounds[run.round - 1]}`), h('h2', '', w.timed ? `${WAKE_UI.over} ${clock(j.score)}` : won ? W.overDone[j.stubs]! : W.overLost), h('div', 'burned', ...stubs(j.stubs)), h('p', 'under', run.job === JobId.Home ? endOf(won) : w.after[j.stubs]!), ...(run.job === JobId.Home ? gotHome(won) : []),
       ...(w.timed ? [sum(j.best ? W.isBest2 : W.best, j.best ? '' : clock(best), j.best ? 'bare' : ''), sum(WAKE_UI.finished, num(j.finished)), sum(WAKE_UI.candle, wake.rings === 1 ? WAKE_UI.ring1 : WAKE_UI.rings.replace('#', num(wake.rings))), ...(j.pennies ? [sum(W.paid, W.pennies.replace('#', String(j.pennies)), 'owed')] : [])] : won ? [sum(w.best.replace('#', String(j.score)), j.best ? '' : `${W.best} ${best}`, j.best ? 'bare' : ''), sum(W.paid, W.pennies.replace('#', String(j.pennies)), 'owed')] : [h('p', 'said2', W.lostLine)]), ...(w.timed ? [] : [sum(W.time, clock(s))]),
       ...(j.best && won && !w.timed ? [h('p', 'said2', W.isBest)] : []), ...(j.opened ? [h('p', 'said2 opened', W.opened.replace('#', W.rounds[run.round]!))] : []),
       ...(j.gift ? [h('div', 'gift2', h('span', '', W.keep), h('b', '', j.gift.name), h('em', '', j.gift.effectText), h('p', '', j.gift.line))] : []));
     const leave = (f: () => void) => () => { if (this.age < UP_AFTER) return; uiSound(UiSound.Title); f(); };
-    this.again = button(W.again, leave(() => g.commands.toJob(run.job, roundNow(g))), { main: !won }); this.home = button(W.home, leave(() => g.commands.toJob(0)), { main: won });
-    const on = j.stubs > 0 ? roundAfter(g) : 0, next = on > 0 ? [button(on > 3 ? roadName(on) : `${W.round} ${W.rounds[on - 1]}`, leave(() => g.commands.toJob(run.job, on)))] : [];
+    this.again = button(morning ? MORNING.again : W.again, leave(() => { if (morning) g.commands.readNotice(); else g.commands.toJob(run.job, roundNow(g)); }), { main: !won && !morning }); this.home = button(morning ? MORNING.home : W.home, leave(() => g.commands.toJob(0)), { main: won || morning });
+    const on = j.stubs > 0 && !morning ? roundAfter(g) : 0, next = on > 0 ? [button(on > 3 ? roadName(on) : `${W.round} ${W.rounds[on - 1]}`, leave(() => g.commands.toJob(run.job, on)))] : [];
     this.foot.replaceChildren(this.again, ...next, this.home);
   }
   key(e: KeyboardEvent) {
@@ -147,5 +149,5 @@ export class JobOver {
     else if (c === 'ArrowRight' || c === 'ArrowLeft' || c === 'Tab' || c === 'KeyA' || c === 'KeyD') { e.preventDefault(); const all = [...this.foot.children] as HTMLElement[], at = all.indexOf(document.activeElement as HTMLElement); all[(at + (c === 'ArrowLeft' || c === 'KeyA' ? all.length - 1 : 1)) % all.length]!.focus(); }
     return true;
   }
-  frame(dt: number) { if (this.open && this.early.value && (this.age += dt) >= UP_AFTER) { this.early.set(false); (this.game().level.job!.stage === 2 ? this.home : this.again)?.focus({ preventScroll: true }); } } // alloc-ok: once, when it may be pressed
+  frame(dt: number) { if (this.open && this.early.value && (this.age += dt) >= UP_AFTER) { this.early.set(false); (this.game().level.job!.stage === 2 || this.game().run.job === JobId.Notice ? this.home : this.again)?.focus({ preventScroll: true }); } } // alloc-ok: once, when it may be pressed
 }
