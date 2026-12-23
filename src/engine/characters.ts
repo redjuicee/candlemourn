@@ -146,7 +146,7 @@ export class Characters implements Presenter {
     this.ghost.name = 'the player behind others'; this.ghost.frustumCulled = false; this.ghost.matrixAutoUpdate = false; this.ghost.renderOrder = 27; v.fxScene.add(this.ghost);
   }
   /** One of the six and what comes with her: loaded for whoever goes in tonight. The others only while somebody is being picked, before anything moves. What is new has to be drawn once before it is needed (main.ts). */
-  hero(v: View, cls: number): Promise<void> { return (this.here[cls] ??= this.fetch(v, modelsWith(cls)).then(() => { this.stands[cls] = this.rigs[kitFor(cls).model] ? 1 : 0; }).catch((e: unknown) => { this.here[cls] = undefined; throw e; })); }
+  hero(v: View, cls: number): Promise<void> { return (this.here[cls] ??= this.fetch(v, modelsWith(cls).filter((id) => !this.meshes[id])).then(() => { this.stands[cls] = this.rigs[kitFor(cls).model] ? 1 : 0; /* Left outside once she had gone in, and sent for after all: from the start. */ if (!this.stands[cls]) this.here[cls] = undefined; }).catch((e: unknown) => { this.here[cls] = undefined; throw e; })); }
   /** Set once she has gone in: whoever of the others is still on the way is left outside. */
   only = -1;
   /** Whoever comes along (systems/company.ts) is let in as well. */
