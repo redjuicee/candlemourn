@@ -25,7 +25,7 @@ test('what each pennyweight does to the dead, and what it pays', () => {
     g.run.heavy = k;
     near(deadHealth(g, ModelId.TallowedA), was.hp * (1 + HEAVY.hp[k]!)); near(deadPower(g), was.hit * (1 + HEAVY.damage[k]!)); near(bossHealth(g), was.boss * (1 + HEAVY.boss[k]!)); near(bossPower(g), was.keeper * (1 + HEAVY.keeper[k]!));
     near(pennyShare(g), was.pennies * (1 + 0.2 * k)); near(lessons(g), 1 + 0.15 * k); assert.equal(deeperFinds(g), was.finds + k); assert.ok(k === 0 || (luckKept(g) > 1 && luckCherished(g) > 1));
-    assert.equal(howMany(g), was.many + (k >= 2 ? 1 : 0) + (k >= 4 ? 1 : 0)); assert.equal(leadersFor(g).length, howMany(g));
+    assert.equal(howMany(g), was.many + Math.floor(k / 2)); assert.equal(leadersFor(g).length, howMany(g));
     near(deadSpeed(g), 1 + HEAVY.quicker[k]!);
     if (k > 0) for (const t of [HEAVY.hp, HEAVY.damage, HEAVY.boss, HEAVY.keeper]) assert.ok(t[k]! > t[k - 1]!);
   }
