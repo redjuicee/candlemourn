@@ -319,9 +319,9 @@ def quay_rail():
 def corner_post():
     r = rng_of(3079)
     p = Piece('corner_post', ground=False)
-    p.add(stone((0.42, 0.30, 0.42), r, bevel=0.03, chips=1, drop=('-y',), layer='sett', soot=0.2), m=xf((0, 0.14, 0)))
-    p.add(upright(H + 0.02, 0.27, 0.27, r, bevel=0.03, drop=('-x',), soot=lambda v: np.clip(0.4 - v[:, 1] * 0.25, 0.12, 0.4)), m=xf((0, 0.2, 0)))
-    return p.add(stone((0.40, 0.08, 0.40), r, bevel=0.02, chips=0, layer='slate').moved(xf((0, H + 0.26, 0))))
+    p.add(stone((0.58, 0.30, 0.58), r, bevel=0.03, chips=1, drop=('-y',), layer='sett', soot=0.2), m=xf((0, 0.14, 0)))
+    p.add(upright(H + 0.02, 0.50, 0.50, r, bevel=0.035, drop=('-x',), soot=lambda v: np.clip(0.4 - v[:, 1] * 0.25, 0.12, 0.4)), m=xf((0, 0.2, 0)))
+    return p.add(stone((0.60, 0.09, 0.60), r, bevel=0.02, chips=0, layer='slate').moved(xf((0, H + 0.26, 0))))
 
 
 def stub_post():

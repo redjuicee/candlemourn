@@ -67,7 +67,7 @@ export class Water {
     this.mesh = new Mesh(sheet(d), this.material(v, sky, waves(Math.min(4, v.quality.anisotropy)), d));
     this.mesh.name = 'water'; this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false;
     v.scene.add(this.mesh);
-    this.drifting = new Mesh(flotsam(d.area === AreaId.School), adrift(v, this.focus));
+    this.drifting = new Mesh(flotsam(d.area === AreaId.School), adrift(v, this.focus, d.area === AreaId.School));
     this.drifting.name = 'adrift'; this.drifting.frustumCulled = false; this.drifting.matrixAutoUpdate = false; this.drifting.receiveShadow = true;
     v.scene.add(this.drifting);
   }
@@ -197,7 +197,7 @@ function unit(v: readonly [number, number, number]): [number, number, number] { 
 /** How many of them there are round the camera, on a square of how many metres, and how fast the river goes. It goes nowhere quickly: every sluice is shut. */
 const THINGS = 104, ROUND = 44, GOES = 0.22;
 /** Where each of them is comes from two numbers of its own and the clock; past the edge of the square it comes in again on the other side. */
-function adrift(v: View, focus: N): MeshStandardNodeMaterial {
+function adrift(v: View, focus: N, corks: boolean): MeshStandardNodeMaterial {
   const m = solid(v.quality), t: N = v.time, at: N = attribute('position', 'vec3'), up: N = attribute('normal', 'vec3'), own: N = attribute('own', 'vec4'), kind: N = attribute('kind', 'float');
   m.name = 'adrift';
   const turn: N = own.z.mul(6.2832).add(sin(t.mul(0.21).add(own.w.mul(40))).mul(0.9)).add(t.mul(own.w.sub(0.5)).mul(0.1)).toVar(), c: N = turn.cos(), s: N = turn.sin();
@@ -211,7 +211,7 @@ function adrift(v: View, focus: N): MeshStandardNodeMaterial {
   })();
   m.normalNode = varying(cameraViewMatrix.mul(vec4(round(up), 0)).xyz, 'vAdriftUp').normalize(); // shader-ok: a turned unit vector
   m.colorNode = varying(attribute('tint', 'vec3'), 'vAdriftTint');
-  m.roughnessNode = varying(kind.sub(1).abs().lessThan(0.5).select(float(0.12), float(0.62)), 'vAdriftDull'); m.metalnessNode = float(0);
+  m.roughnessNode = varying(kind.sub(1).abs().lessThan(0.5).select(float(corks ? 0.85 : 0.12), float(0.62)), 'vAdriftDull'); m.metalnessNode = float(0);
   return m;
 }
 /** Kinds, all in one model and each copy showing its own: 0 a few broken reeds, 1 a glass float in its net (at the school a cork on its line), 2 willow leaves, 3 a branch, 4 a hat. */
