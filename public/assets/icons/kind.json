@@ -64,5 +64,11 @@
   "pairOfHorses": [8, 6],
   "shoulders": [0, 7],
   "andAgain": [1, 7],
-  "theyStayed": [2, 7]
+  "theyStayed": [2, 7],
+  "saidProperly": [3, 7],
+  "morningsBread": [4, 7],
+  "deepDish": [5, 7],
+  "twoLoaves": [6, 7],
+  "broadBack": [7, 7],
+  "secondSitting": [8, 7]
 } }

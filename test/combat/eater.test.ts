@@ -123,7 +123,8 @@ test('the two knacks that change something: two take the loaf up, and the chair 
 
 test('nothing is left when they go down, get up or go through a door, and nobody else is any harder for it', () => {
   const { g, p, run } = start(), [x, z] = at(g); fill(g, run, 6); tap(g, Button.Step, x + 8, z); run(0.4); g.ps.flame = 100; tap(g, Button.W, x + 4, z); run(0.7); assert.ok(all(g, ModelId.Table).length > 0);
-  g.ps.dead = true; run(0.2); assert.equal(sins.count, 0); assert.equal(all(g, ModelId.Table).length, 0); g.ps.dead = false; Health.hp[p] = 50; run(0.2);
+  g.ps.flame = 100; tap(g, Button.E, x + 4, z); run(0.6); assert.equal(g.ps.cost[SkillId.OnMyHead], 0);
+  g.ps.dead = true; run(0.2); assert.equal(sins.count, 0); assert.equal(g.ps.cost[SkillId.OnMyHead], HEAD.cost); assert.equal(all(g, ModelId.Table).length, 0); g.ps.dead = false; Health.hp[p] = 50; run(0.2);
   fill(g, run, 6); resetPlayerState(g); assert.equal(sins.count, 0); near(sins.takes, 1); fill(g, run, 6);
   const { g: other, p: her } = arena(3, 7, [], ClassId.Mourner), by = post(other, 10, 10, 100); damage(other, her, by, 10, 0, 0, 0, 0); near(lost(her), 10);
 });

@@ -8,7 +8,7 @@ The three places side by side, loading and long evenings: `docs/PERFORMANCE.md`.
 
 | Address | What it plays |
 | --- | --- |
-| `?bench=heavy` | the abbey, the Mourner, high, 30 s. `&area=weir` or `field`, `&class=ringer` (sexton, teller, bidder), `&tier=low` or `medium` for another. |
+| `?bench=heavy` | the abbey, the Mourner, high, 30 s. `&area=weir` or `field`, `&class=ringer` (sexton, teller, bidder, eater), `&tier=low` or `medium` for another. |
 | `?bench=all` | **20 s of each place with each of the five, 15 fights in about 8 minutes**, and one table at the end. `&tier=low` for another tier, `&seconds=10` to go faster. "Stop here" shows what there is so far |
 | `?bench=tiers` | the abbey on low, medium and high, about two minutes |
 

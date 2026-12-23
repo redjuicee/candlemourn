@@ -4,7 +4,7 @@
 
 ## The custom
 
-In the Sallow valley, grief is work, and it ends. When someone dies, a candle is poured for them, and a hired mourner sits with it and says aloud what people remember. Somebody rings, somebody digs, somebody knocks on the hives and tells the bees, and somebody goes round the doors and asks people to come. When the flame gets low it is put out, kindly, with a long-handled snuffer, by whoever is sitting there. After that nobody is made to remember. The dead are *finished*, and the living go home and eat.
+In the Sallow valley, grief is work, and it ends. When someone dies, a candle is poured for them, and a hired mourner sits with it and says aloud what people remember. Somebody rings, somebody digs, somebody knocks on the hives and tells the bees, and somebody goes round the doors and asks people to come. And somebody whom nobody mentions comes to the back door, eats bread and drinks beer over the body, and carries off whatever it was that the dead one did. When the flame gets low it is put out, kindly, with a long-handled snuffer, by whoever is sitting there. After that nobody is made to remember. The dead are *finished*, and the living go home and eat.
 
 The Long Vigil, the abbey dug into Sallow Hill, poured the candles and kept the rooms.
 
@@ -26,7 +26,7 @@ Osmer has poured so many griefs into one candle that he can no longer tell which
 
 You were hired from over the hill, where the forgetting did not reach. You came for one candle and one night, and found nobody in the valley who knew why they had sent for you.
 
-You are one of five: the Mourner, who sits with them; the Ringer; the Sexton, who digs; the Teller, who tells the bees; the Bidder, who asks people to come ([CLASSES.md](CLASSES.md)). Osmer's notice asked for *a whole funeral*. All five came, on the same evening, and none of them came back out remembering that they had ever been anybody's. Whoever is out tonight is *you*, and everything below is true of whichever of them that is.
+You are one of six: the Mourner, who sits with them; the Ringer; the Sexton, who digs; the Teller, who tells the bees; the Bidder, who asks people to come; and the Sin-Eater, whom the notice left out, because nobody ever writes that one down ([CLASSES.md](CLASSES.md)). Osmer's notice asked for *a whole funeral*. All six came, on the same evening, and none of them came back out remembering that they had ever been anybody's. Whoever is out tonight is *you*, and everything below is true of whichever of them that is.
 
 You are not here to bring back the light. Your trade is seeing people off. You carry the tool of it, made to be hit with, because some of them struggle, and a lantern that burns what you take from the finished. You cannot remember who lit the lantern. (Nobody says it, but somebody, somewhere, is sitting up for you. Who it is: [HOME.md](HOME.md).)
 
@@ -47,7 +47,7 @@ He wants to be told a name. He does not know that is what he wants.
 - **Phase 1, the Keeper.** He protects the candle. "You are a draught. That is all. Shut the door."
 - **Phase 2, the Pourer.** He puts out the room's lamps to feed the flame and calls the rows to help him. "Take them. Take all of them. She is cold."
 - **Phase 3, the Father.** The wax has gone from his face. The first thing he says without it is about whoever has come, and what they have brought: the bell, the spade, the humming. He fights badly. "What was she called?" and later "You have been down the stairs. *What was she called?*"
-- **The end.** You say it. He repeats it once, and remembers that it was he who wrote the notice on the stair: *I sent for you. I remember now. It was only to be one night.* Then he hands over the snuffer, his own, which has hung by the candle for eleven years, and it is the player who presses the button that puts the Great Candle out. Then, over the dark, one line about what each of the five does when the work is done. The room goes dark, and every wax figure in the abbey sits down. In the valley the lights come on: people have remembered, all at once, and somebody puts the kettle on.
+- **The end.** You say it. He repeats it once, and remembers that it was he who wrote the notice on the stair: *I sent for you. I remember now. It was only to be one night.* Then he hands over the snuffer, his own, which has hung by the candle for eleven years, and it is the player who presses the button that puts the Great Candle out. Then, over the dark, one line about what each of the six does when the work is done. The room goes dark, and every wax figure in the abbey sits down. In the valley the lights come on: people have remembered, all at once, and somebody puts the kettle on.
 
 ## The Late House
 
@@ -75,7 +75,7 @@ She does not make a thing of it. She tells you, one evening at a time, about *a 
 
 So the two stories are one, told from both ends. Osmer kept a flame alight for somebody and forgot who. Ida kept a flame alight for somebody and was forgotten. On the sixth evening she has fallen asleep in the chair, and it is you who puts a log on and sits up, and that is how you know. You say two words in the whole game. One is *Linnet*. The other is hers.
 
-**All five of them.** She brought up every one of the five, from the years when things were left on the step, and sits up for every one. So her evenings are the same evenings, told to whoever is out, and only the trade the small one took up is each one's own (`ClassSays.trade`). No line ever says that there is more than one: *a small one*, never *the small ones*.
+**All six of them.** She brought up every one of the six, from the years when things were left on the step, and sits up for every one. So her evenings are the same evenings, told to whoever is out, and only the trade the small one took up is each one's own (`ClassSays.trade`). No line ever says that there is more than one: *a small one*, never *the small ones*.
 
 **Never say it.** No line of hers or of the others says what she is to you, before or after. The player will.
 
@@ -101,7 +101,7 @@ Who lit it: Ida did. The flame came off her hearth on the night you went, and th
 
 ### What they have to say about it
 
-The four know where you have been (`src/game/remarks.ts`): the other places, whoever kept a candle there, all three; that you went out, sat a long night, finished somebody well remembered, are wearing all of somebody's things or something beloved. One thing at a time, and most of it once. Each of the five has a thread of four lines as well, on that one's third, sixth, tenth and fifteenth night: Ida and an old dog, for the Mourner; Tobit and who bought the bell, for the Ringer; Bess and the hem, for the Sexton; Maud and the hive she did not tell, for the Teller; Tobit and his wife's name, for the Bidder.
+The four know where you have been (`src/game/remarks.ts`): the other places, whoever kept a candle there, all three; that you went out, sat a long night, finished somebody well remembered, are wearing all of somebody's things or something beloved. One thing at a time, and most of it once. Each of the six has a thread of four lines as well, on that one's third, sixth, tenth and fifteenth night: Ida and an old dog, for the Mourner; Tobit and who bought the bell, for the Ringer; Bess and the hem, for the Sexton; Maud and the hive she did not tell, for the Teller; Tobit and his wife's name, for the Bidder; Ida and whoever came for the bread, for the Sin-Eater.
 
 ### Who looks in
 
@@ -131,7 +131,7 @@ Nothing stops the action, and no text box ever asks to be closed.
 - **Items** are keepsakes. Each carries one line about whoever it belonged to.
 - **Osmer** speaks during the fight, in short lines, never waiting for you.
 - **Rooms** show it: moulds still full, eleven years of drips, bells hanging mouth-up as wax bowls, a wall of names with every name scraped out, one small pair of shoes at the top of the last stair.
-- **Five of everything small.** The first line of the first night, a first greeting from each of the four in the house, one line of Osmer's and one line at the end are each class's own (`ClassSays` in `src/game/text.ts`, in the last block of `src/game/words/<class>.ts`). Everything else is said to *you*, and has to be true of anybody: no snuffer, no Reap, no *she*.
+- **Six of everything small.** The first line of the first night, a first greeting from each of the four in the house, one line of Osmer's and one line at the end are each class's own (`ClassSays` in `src/game/text.ts`, in the last block of `src/game/words/<class>.ts`). Everything else is said to *you*, and has to be true of anybody: no snuffer, no Reap, no *she*.
 - **Evenings** in the Late House: a few lines by the fire each night, once, while you are free to walk off.
 - **Letters** in the register, for whoever wants to know how it began. Nobody is made to read one in a fight.
 

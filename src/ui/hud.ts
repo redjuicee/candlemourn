@@ -256,7 +256,7 @@ class Bowl {
   readonly el: HTMLElement; private readonly shown: Flag; private readonly heavy: Flag; private readonly deep: Scale; private readonly n: Txt; private readonly does: Txt; private readonly kept: Flag; private last = 0; private readonly gulp: Animation;
   constructor() {
     const deep = h('i', 'deep'), n = h('b'), does = h('em'); this.deep = new Scale(deep, 'y'); this.n = new Txt(n); this.does = new Txt(does);
-    const dish = h('div', 'dish', deep, h('i', 'lip')); this.el = h('div', 'bowl', dish, n, does); this.el.title = WORDS.sins;
+    const dish = h('div', 'maple', deep, h('i', 'lip')); this.el = h('div', 'bowl', dish, n, does); this.el.title = WORDS.sins;
     this.shown = new Flag(this.el, 'on'); this.heavy = new Flag(this.el, 'heavy'); this.kept = new Flag(this.el, 'kept');
     this.gulp = ready(dish, [{ transform: 'scale(1.16)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
   }
