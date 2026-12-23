@@ -120,7 +120,8 @@ function wheels(g: Game, dt: number, px: number, pz: number, awake: boolean) {
     const x = G_.wx[i]!, z = G_.wz[i]!, was = G_.turned[i]!, here = awake && (x - px) ** 2 + (z - pz) ** 2 < K.wheel.near ** 2 && g.time - Health.hurtAt[g.player]! > K.wheel.slips, n = busy(TurnBack, i, true);
     G_.hers[i] = here ? 1 : 0; G_.back[i] = n;
     // As long as she is at it nobody else gets a hand on it.
-    const now = here ? was + (dt / K.wheel.takes) * (1 - (1 - K.wheel.drowned) * G_.high) : Math.max(0, was - (dt * n) / K.back.takes[G_.round]!);
+    const hit = Health.hurtAt[g.player]!, kick = near(i, px, pz) && hit > struck && g.time - hit < 0.1 ? K.wheel.kicks : 0;
+    const now = kick > 0 ? Math.max(0, was - kick) : here ? was + (dt / K.wheel.takes) * (1 - (1 - K.wheel.drowned) * G_.high) : Math.max(0, was - (dt * n) / K.back.takes[G_.round]!);
     G_.turned[i] = Math.min(1, now);
     // A tooth of the chain, sixteen to the whole of it.
     if (Math.floor(was * 16) !== Math.floor(now * 16)) tell(g, here ? GateDoes.Clicks : GateDoes.TurnedBack, -1, i, x, z, 1, now);
@@ -131,11 +132,15 @@ function wheels(g: Game, dt: number, px: number, pz: number, awake: boolean) {
     // The gate has given a hand's breadth, and the sea is at it at once.
     if (G_.tide === Tide.Dry) G_.left = Math.min(G_.left, 0.9);
   }
+  struck = Health.hurtAt[g.player]!;
 }
 function mend(g: Game, share: number) {
   const e = g.player, got = Math.min(Health.max[e]! * share, Health.max[e]! - Health.hp[e]!);
   if (got > 0) { Health.hp[e] = Health.hp[e]! + got; g.events.emit(Ev.Heal, e, -1, 0, Transform.x[e], 1.1, Transform.z[e], got); }
 }
+/** A blow while she is at it, and the bars come round and knock. */
+const near = (i: number, px: number, pz: number) => (G_.wx[i]! - px) ** 2 + (G_.wz[i]! - pz) ** 2 < K.wheel.near ** 2;
+let struck = 0;
 function sending(g: Game) {
   const B = K.back, folk = everybody();
   for (let i = 0; i < folk.count; i++) { const e = folk.ids[i]!; if (Brain.state[e] === S.Errand && errand.what[e] === TurnBack && (G_.done[errand.which[e]!] || G_.turned[errand.which[e]!]! <= 0)) giveUp(g, e, 1); }
@@ -266,7 +271,7 @@ function carry() {
 export const gate: Job = {
   id: JobId.Gate, area: AreaId.Weir,
   init: lie,
-  enter(g) { lie(g); gather(g); bodies = g.world.query(Corpse, Motion, Transform, Fighter); comes = g.time + 1.5; sends = g.time + 6; warned = false; side = g.rng.next() * 6; lockmen = 0; lay(g); },
+  enter(g) { lie(g); gather(g); bodies = g.world.query(Corpse, Motion, Transform, Fighter); comes = g.time + 1.5; sends = g.time + 6; warned = false; side = g.rng.next() * 6; lockmen = 0; struck = 0; lay(g); },
   step(g, dt) { step(g, dt); g.level.water[0] = G_.high; },
   goal(g) {
     const j = g.level.job!;
