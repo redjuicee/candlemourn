@@ -3,10 +3,10 @@
  * condition on the notice (3). The one place that says it; everybody else asks. Nothing here allocates or remembers anything.
  */
 import { BIG, CONDITIONS_DO as C } from './data/enemies.ts';
-import { DEEPEST_FINDS, growth, longRoad, NIGHT } from './data/home.ts';
-import { CONDITION_IDS, HEAVY, HEAVY_IDS, PAY_IDS, SITTING, type ConditionId, type PayId } from './data/nights.ts';
+import { DEEPEST_FINDS, growth, longRoad, NIGHT, pastEasy } from './data/home.ts';
+import { CONDITION_IDS, HEAVY, HEAVY_IDS, ON_SCALE, PAY_IDS, SITTING, SURE_CANDLES, WEIGHT, type ConditionId, type PayId } from './data/nights.ts';
 import type { Game } from './game.ts';
-import { AreaId, FIELD_DEAD, ModelId, roleOf, WEIR_DEAD } from './ids.ts';
+import { AREA_KEYS, AreaId, CLASS_KEYS, FIELD_DEAD, ModelId, roleOf, WEIR_DEAD } from './ids.ts';
 
 /** Whether tonight's notice has this condition; `pays` whether it pays that. */
 export const under = (g: Game, id: ConditionId) => g.run.notice !== null && CONDITION_IDS[g.run.notice.condition] === id;
@@ -14,6 +14,8 @@ export const pays = (g: Game, id: PayId) => g.run.notice !== null && PAY_IDS[g.r
 /** One of the small ones, and one of the big ones, of the place where she is: for whatever calls somebody up. */
 export const smallOne = (g: Game): number => (g.dungeon.area === AreaId.Weir && WEIR_DEAD ? ModelId.Drowned : g.dungeon.area === AreaId.Field && FIELD_DEAD ? ModelId.Gleaner : g.dungeon.area === AreaId.School ? ModelId.Slate : ModelId.TallowedA);
 export const bigOne = (g: Game): number => (g.dungeon.area === AreaId.Weir && WEIR_DEAD ? ModelId.Lockman : g.dungeon.area === AreaId.Field && FIELD_DEAD ? ModelId.Mower : g.dungeon.area === AreaId.School ? ModelId.Monitor : ModelId.Tollman);
+/** One who throws, of the place where she is. At the school that is a Slate with an inkwell: the level lays it out with the clip 'ink'. */
+export const throwingOne = (g: Game): number => (g.dungeon.area === AreaId.Weir && WEIR_DEAD ? ModelId.Eelwife : g.dungeon.area === AreaId.Field && FIELD_DEAD ? ModelId.Crowman : g.dungeon.area === AreaId.School ? ModelId.Slate : ModelId.Chandler);
 export const isBig = (model: number) => BIG.includes(model);
 
 /** Pennyweights: how many may be put on the scale. One when a candle has been put out at all, and one more than any that was put out with some on it. */
@@ -23,8 +25,21 @@ export function openWeights(counts: Readonly<Record<string, number>>, candles: r
   while (n < HEAVY.most && counts[HEAVY_IDS[n]!]) n++;
   return n;
 }
+/** Whether tonight's scale has this many on it: `onScale(g, ON_SCALE.errand)`. */
+export const onScale = (g: Game, from: number) => g.run.heavy >= from;
 /** How many more of the well-remembered the scale brings. */
-export const moreRemembered = (g: Game) => { const at = HEAVY.remembered; let n = 0; for (let i = 0; i < at.length; i++) if (g.run.heavy >= at[i]!) n++; return n; };
+export const moreRemembered = (g: Game) => (onScale(g, ON_SCALE.more) ? WEIGHT.more.remembered : 0);
+/** The register's numbers for the most that was ever on when somebody put out a candle, by place and class: `heaviest.weir.ringer`. */
+export const HEAVIEST_IDS: readonly (readonly string[])[] = AREA_KEYS.map((a) => CLASS_KEYS.map((c) => `heaviest.${a}.${c}`));
+/** For the one who is out, in the place where she is. */
+export const heaviestHere = (g: Game) => g.home.register.counts[HEAVIEST_IDS[g.run.area]?.[g.ps.cls] ?? ''] ?? 0;
+/** By ClassId: candles in a row put out without going out, since the board last offered her one more. */
+export const SURE_IDS: readonly string[] = CLASS_KEYS.map((c) => `sure.${c}`);
+/** How many the board offers her, once, when she has been that sure of herself; 0 is no offer. */
+export function offered(g: Game): number {
+  const { counts } = g.home.register, open = openWeights(counts, g.home.candles);
+  return (counts[SURE_IDS[g.ps.cls]!] ?? 0) >= SURE_CANDLES && g.home.heavy < open ? g.home.heavy + 1 : 0;
+}
 /** What the scale has added to a blow never takes it past HEAVY.blow of her full health, so that it is not the end of her all by itself. `armor`: the share she is spared; `keeper`: it comes from whoever keeps the candle. */
 export function heavyBlow(g: Game, amount: number, full: number, armor: number, keeper: boolean): number {
   if (g.run.heavy === 0) return amount;
@@ -39,14 +54,14 @@ const long = (g: Game, most: number) => 1 + most * longRoad(g.home.night);
 const thin = (g: Game) => (under(g, 'thinSkin') ? C.thinSkin.both : 1);
 /** The dead: times the health and the damage they have on the first night. */
 export const deadHealth = (g: Game, model: number) => (1 + NIGHT.hp * growth(g.home.night)) * deep(g, SITTING.each.hp) * long(g, NIGHT.long.hp) * (1 + HEAVY.hp[g.run.heavy]!) * (under(g, 'bigFamily') ? C.bigFamily.hp : under(g, 'outing') && isBig(model) ? C.outing.hp : 1);
-export const deadPower = (g: Game) => (1 + NIGHT.damage * growth(g.home.night)) * deep(g, SITTING.each.damage) * long(g, NIGHT.long.damage) * thin(g) * (1 + HEAVY.damage[g.run.heavy]!) * (under(g, 'bigFamily') ? C.bigFamily.damage : 1);
+export const deadPower = (g: Game) => (1 + NIGHT.damage * growth(g.home.night)) * (1 + NIGHT.later.damage * pastEasy(g.home.night)) * deep(g, SITTING.each.damage) * long(g, NIGHT.long.damage) * thin(g) * (1 + HEAVY.damage[g.run.heavy]!) * (under(g, 'bigFamily') ? C.bigFamily.damage : 1);
 /** Whoever keeps the candle. */
 export const bossHealth = (g: Game) => (1 + NIGHT.osmerHp * growth(g.home.night)) * deep(g, SITTING.each.boss) * long(g, NIGHT.long.boss) * (1 + HEAVY.boss[g.run.heavy]!);
-export const bossPower = (g: Game) => (1 + NIGHT.osmerDamage * growth(g.home.night)) * deep(g, SITTING.each.damage) * long(g, NIGHT.long.damage) * (1 + HEAVY.keeper[g.run.heavy]!) * thin(g);
+export const bossPower = (g: Game) => (1 + NIGHT.osmerDamage * growth(g.home.night)) * (1 + NIGHT.later.keeper * pastEasy(g.home.night)) * deep(g, SITTING.each.damage) * long(g, NIGHT.long.damage) * (1 + HEAVY.keeper[g.run.heavy]!) * thin(g);
 /** Asked at every blow: after midnight they hit harder by the minute. */
 export const lateness = (g: Game) => (under(g, 'midnight') ? 1 + Math.min(C.midnight.most, C.midnight.more * Math.max(0, (g.level.seconds - C.midnight.from) / 60)) : 1);
 /** How fast they walk and how soon they are rested. Never how long a blow is announced. */
-export const deadSpeed = (g: Game) => (under(g, 'coffee') ? C.coffee.speed : 1) * (1 + HEAVY.quicker[g.run.heavy]!);
+export const deadSpeed = (g: Game) => (under(g, 'coffee') ? C.coffee.speed : 1);
 /** The river fog of the Ferry School: it lies in a hall until the hall's lamp takes, and outside until the first one does. */
 export const FOG = 0.7;
 export function foggy(g: Game): boolean {
@@ -72,14 +87,19 @@ export const herLight = (g: Game) => (under(g, 'noMoon') ? C.noMoon.light : unde
 export const herFlame = (g: Game) => (under(g, 'shortOfOil') ? C.shortOfOil.flame : 1);
 export const herHand = thin;
 export const herSkills = (g: Game) => (under(g, 'shortOfOil') ? C.shortOfOil.skills : 1);
-/** Whether lamps, and the house behind their doors, mend her. */
+/** Whether lamps, and the house behind their doors, mend her, and up to which share of her health. */
 export const lampsMend = (g: Game) => !under(g, 'lampsUnwell');
+export const lampShare = (g: Game) => (!lampsMend(g) ? 0 : onScale(g, ON_SCALE.known) ? WEIGHT.known.lamps : 1);
 /** Times as long that something burns on the floor. */
 export const burnsFor = (g: Game) => (under(g, 'warm') ? C.warm.longer : 1);
+/** The same for whatever the dead have left there. */
+export const staysFor = (g: Game) => (onScale(g, ON_SCALE.errand) ? WEIGHT.errand.floor : 1);
 
 /** Pennies tonight, the levels a sitting and the scale add to what is found, how much likelier the good ones are, and how much more a night teaches. */
 export const pennyShare = (g: Game) => (1 + SITTING.pennies * g.run.depth) * (1 + HEAVY.pennies * g.run.heavy);
 export const deeperFinds = (g: Game) => SITTING.items * Math.min(DEEPEST_FINDS, g.run.depth) + HEAVY.items * g.run.heavy;
 export const luckKept = (g: Game) => 1 + HEAVY.kept * g.run.heavy;
+/** Whether cherished things are found heavy tonight (Item.heavy). */
+export const denseFinds = (g: Game) => onScale(g, HEAVY.coat);
 export const luckCherished = (g: Game) => 1 + HEAVY.cherished * g.run.heavy;
 export const lessons = (g: Game) => 1 + HEAVY.years * g.run.heavy;

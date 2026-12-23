@@ -1,4 +1,5 @@
 /** The small things every page is made of: places for keepsakes, prices, buttons, wax beads, emblems. */
+import { WEIGHT_MARK } from '../nights/marks.ts';
 import type { Item } from '../../game/game.ts';
 import { Where } from '../../game/game.ts';
 import { fits } from '../../game/keepsakes.ts';
@@ -62,6 +63,7 @@ export class Cell {
       if (it) {
         this.box.append(keepsakePicture(it));
         if (it.steps) this.box.append(h('span', 'coats', ...Array.from({ length: Math.min(it.steps, STRENGTHEN.well) }, (_, i) => bead(it.steps, i))));
+        if (it.heavy) this.box.append(svg(WEIGHT_MARK, 'dense'));
         if ((look.verdict ?? 0) > 0) this.box.append(svg(UP, 'mk up'));
         if (look.price !== undefined) this.box.append(h('span', 'ticket', price(look.price, !look.poor)));
       } else if (slot >= 0) { const m = slotMark(); setMark(m, slot, look.cls); this.box.append(m); }

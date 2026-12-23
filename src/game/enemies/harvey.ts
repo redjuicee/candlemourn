@@ -6,7 +6,7 @@ import { endRow, raiseCorn } from '../corn.ts';
 import { spawnFighter } from '../damage.ts';
 import { ENEMIES, Moment, OSMER_VOICE as VOICE } from '../data/enemies.ts';
 import { AGAIN } from '../data/again.ts';
-import { met } from './again.ts';
+import { knows, soon } from './again.ts';
 import { HARVEY_MOVES as MV, HARVEY_STATS as ST, TOP } from '../data/harvey.ts';
 import { bossHealth, bossPower } from '../foes.ts';
 import type { Game, System } from '../game.ts';
@@ -218,7 +218,7 @@ function start(g: Game, e: number, move: number) {
       return;
     case A.Walk:
       play(e, Clip.summon, 1, 0.2, false, true);
-      B.walkAt = now + AGAIN.harvey.again; B.callAt = now + MV.call.every;
+      B.walkAt = now + soon(g, AGAIN.harvey.again); B.callAt = now + MV.call.every;
       walkRow(g, e);
       say(g, Moment.Summon, true);
       return;
@@ -496,7 +496,7 @@ function nextPhase(g: Game, e: number, phase: number, from: number) {
   if (phase === 2) {
     play(e, Clip.snuffout, 1, 0.2, false, true);
     B.until = g.time + MV.sun.length; B.callAt = B.until + MV.call.first;
-    if (met(g) > 0) B.walkAt = B.until + AGAIN.harvey.first;
+    if (knows(g)) B.walkAt = B.until + AGAIN.harvey.first;
     say(g, Moment.Phase2, true);
   } else {
     // He wipes the blade, looks at you, and there is no more hurry. The corn goes down by itself.

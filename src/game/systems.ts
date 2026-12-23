@@ -1,4 +1,5 @@
 import { cornSystem } from './corn.ts';
+import { callerSystem } from './systems/caller.ts';
 import { bossSystems, spawnBoss } from './enemies/keepers.ts';
 import { createEnemySystem, spawnEnemy, wakePack } from './enemies/index.ts';
 import type { System } from './game.ts';
@@ -26,7 +27,7 @@ const mourner: System = { name: 'spawn player', init(g) { spawnPlayer(g); }, ste
 /** The simulation, in step order. See docs/ARCHITECTURE.md. */
 export const systems: System[] = [
   mourner, playerSystem, createHomeSystem(), ropeSystem, kindnessSystem, findSystem, createEnemySystem(hooks), ...bossSystems(hooks), combatSystem, statusSystem, movementSystem, lootSystem, tradeSystem, noticeSystem, eliteSystem, happeningSystem, cornSystem,
-  createLevelSystem({ spawnEnemy, spawnBoss, dropLoot, wakePack }), corpseSystem, deedSystem, visitorSystem,
+  createLevelSystem({ spawnEnemy, spawnBoss, dropLoot, wakePack }), callerSystem, corpseSystem, deedSystem, visitorSystem,
 ];
 
 /** The same without a level to run: for the arena and the benchmark, which bring their own crowd. */

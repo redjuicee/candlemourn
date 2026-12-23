@@ -1,4 +1,5 @@
 /** Words only the interface needs: hints and the list of keys. Everything else is in game/text.ts, and the same voice applies. */
+import { HEAVY_UI } from '../game/words/heavy.ts';
 import { Bar } from '../game/ids.ts';
 import { SCHOOL_HINTS } from '../game/words/ropes.ts';
 import { CLASSES, CLASS_SAYS, HINTS, HOUSE_UI, type ClassSays } from '../game/text.ts';
@@ -17,6 +18,7 @@ export const HINT = {
   arenaLamps: { key: '', text: 'Stand by the lamps to light them. Nobody is as strong in the light.' },
   slates: { key: '', text: SCHOOL_HINTS.slates },
   rung: { key: '', text: SCHOOL_HINTS.rung },
+  errand: { key: '', text: HEAVY_UI.errand },
   walk: { key: '', text: HINTS.walk },
   reap: { key: '', text: '', own: 'main' },
   rope: { key: 'F', text: SCHOOL_HINTS.rope },

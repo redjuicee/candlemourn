@@ -37,7 +37,7 @@ import { total } from '../game/systems/deeds.ts';
 import { said } from '../game/remarks.ts';
 import { forgetAll, learn, points } from '../game/trade.ts';
 import { AFFIX_IDS } from '../game/data/items.ts';
-import { BELONGINGS, buyPrice, canBeLoved, fits, changeLine, changePrice, rollItem, sellPrice, strengthenItem, strengthenPrice } from '../game/keepsakes.ts';
+import { BELONGINGS, buyPrice, canBeLoved, fits, makeHeavy, changeLine, changePrice, rollItem, sellPrice, strengthenItem, strengthenPrice } from '../game/keepsakes.ts';
 import type { PotPage } from './pages/pot.ts';
 import type { TalkPage } from './pages/talk.ts';
 
@@ -115,7 +115,7 @@ if (q.has('notice')) run.notice = { area: 0, condition: CONDITION_IDS.indexOf(q.
 home.board = q.has('noboard') ? [] : [{ area: n('area', 0), condition: n('c0', 6), pay: 4, slot: 2, pennies: 0 }, { area: n('a1', 0), condition: n('c1', 5), pay: 3, slot: -1, pennies: 0 }, { area: n('a2', 0), condition: n('c2', 0), pay: 0, slot: -1, pennies: 260 }].map((b, i) => ({ ...b, pay: n(`p${i}`, b.pay) }));
 void PAY_IDS;
 // heavy=2 lies on the scale, tonight and at the board; open=3 may
-run.heavy = home.heavy = n('heavy', 0); if (q.has('open')) { home.candles[0] = 1; for (let i = 1; i < n('open', 1); i++) home.register.counts[`heavy.${i}`] = 1; }
+run.heavy = home.heavy = n('heavy', 0); if (q.has('sure')) home.register.counts[`sure.${CLASS_KEYS[cls]}`] = 2; if (q.has('dense')) for (const it of [...ps.equipped, ...ps.bag]) if (it) makeHeavy(it); if (q.has('open')) { home.candles[0] = 1; for (let i = 1; i < n('open', 1); i++) home.register.counts[`heavy.${i}`] = 1; }
 if (q.has('picked')) Object.assign(home, { picked: n('picked', 1) });
 if (state === 'sitting' || state === 'morning' || q.has('depth')) { run.depth = n('depth', state === 'morning' ? 7 : 2); run.stubs = n('stubs', state === 'morning' ? 0 : 2); home.longest = 5; }
 if (state === 'dishes') {

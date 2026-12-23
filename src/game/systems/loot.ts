@@ -9,10 +9,10 @@ import { Kind } from '../data/nights.ts';
 import { UNLOCK } from '../data/skills.ts';
 import { areaOpen } from '../areas.ts';
 import { answerAll, answers, Ask, ask, forgetAsked, missing, placeOf, REFUSED, SILENT } from '../asked.ts';
-import { deeperFinds, luckCherished, luckKept } from '../foes.ts';
+import { deeperFinds, denseFinds, luckCherished, luckKept } from '../foes.ts';
 import type { Game, Item, System } from '../game.ts';
 import { AreaId, Rarity, SkillId, SLOT_COUNT, UiSound } from '../ids.ts';
-import { BELONGINGS, canBeLoved, findsOf, fits, hasBases, rollItem, slotOf, treasuresOf } from '../keepsakes.ts';
+import { BELONGINGS, canBeLoved, findsOf, fits, hasBases, makeHeavy, rollItem, slotOf, treasuresOf } from '../keepsakes.ts';
 import { P, refreshStats } from '../player/state.ts';
 import { foundCherished } from '../register.ts';
 import { CHERISHED, type CherishedItem, type EffectId, type ItemBase } from '../text.ts';
@@ -77,7 +77,8 @@ function makeCherished(g: Game, level: number, sure: boolean): Item | null {
   }
   if (!best) return null;
   dealt.add(best.id);
-  return rollItem(g.rng, best, lovedToday(g) && canBeLoved(best) && g.rng.chance(BELOVED.chance) ? Rarity.Beloved : Rarity.Cherished, level);
+  const it = rollItem(g.rng, best, lovedToday(g) && canBeLoved(best) && g.rng.chance(BELOVED.chance) ? Rarity.Beloved : Rarity.Cherished, level);
+  return denseFinds(g) ? makeHeavy(it) : it;
 }
 /** Whether a beloved thing may turn up at all: from the fifth night, or a sitting's third candle. */
 const lovedToday = (g: Game) => g.home.night >= BELOVED.night || g.run.depth >= BELOVED.depth;

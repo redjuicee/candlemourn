@@ -10,7 +10,7 @@ import { ENEMIES, Moment, OSMER_VOICE as VOICE } from '../data/enemies.ts';
 import { bossHealth, bossPower } from '../foes.ts';
 import type { Game, System } from '../game.ts';
 import { Clip, ModelId, Side, SkillId, TelegraphShape } from '../ids.ts';
-import { met } from './again.ts';
+import { knows, soon } from './again.ts';
 import { spawnEnemy, wake } from './index.ts';
 import { crossed, emit, hold, thump } from './osmer.ts';
 import { cancelStrikes, stepStrikes, strike, type EnemyHooks } from './strikes.ts';
@@ -222,7 +222,7 @@ function start(g: Game, e: number, move: number) {
     }
     case A.Listen: toRail(g, e); B.until = now + MV.listen.patience; return;
     default: // Register
-      B.registerAt = now + AGAIN.allbright.again; B.lastCall = now; B.called = 0;
+      B.registerAt = now + soon(g, AGAIN.allbright.again); B.lastCall = now; B.called = 0;
       // The light has to have come to rest first.
       B.callAt = now + 0.8;
       if (B.beam) { B.end = B.next - MV.beam.beat; B.callAt = Math.max(B.callAt, B.end + 0.05); }
@@ -575,7 +575,7 @@ function turning(g: Game, e: number, dt: number) {
     else g.level.lamp.held = B.carries = true;
   }
   if (now < B.until) return;
-  if (met(g) > 0) B.registerAt = Math.max(now + AGAIN.allbright.first, B.lastCall + AGAIN.allbright.again);
+  if (knows(g)) B.registerAt = Math.max(now + AGAIN.allbright.first, B.lastCall + soon(g, AGAIN.allbright.again));
   breathe(g);
 }
 

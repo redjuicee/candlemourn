@@ -32,7 +32,9 @@ export interface Item { name: string; slot: number; rarity: number; level: numbe
   /** How many of the dead have been finished with it on: only a beloved thing counts. */
   count: number;
   /** Whose it was (data/finds.ts), or null. */
-  of: SetId | null }
+  of: SetId | null;
+  /** A cherished thing found with enough on the scale (HEAVY.coat): its lines read as if it had been strengthened once more than it has. */
+  heavy: boolean }
 
 /** Where an item is, for commands and pages. */
 export const Where = { Bag: 0, Worn: 1, Stash: 2, Shelf: 3, SoldBack: 4 } as const;
@@ -207,6 +209,8 @@ export interface Commands { equip(bagIndex: number, uid?: number): void; drop(ba
   pickNotice(index: number): void;
   /** At the board and on the last page: so many pennyweights on the scale from the next night on. */
   weigh(n: number): void;
+  /** She has read that the scale has room (`offered` in foes.ts): not again until two more candles. */
+  readOffer(): void;
   /** Takes the kindness on dish `index`. */
   takeKindness(index: number): void;
   /** Takes off what is worn in a slot, into the bag. */

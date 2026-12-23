@@ -17,7 +17,7 @@ import { Corpse, Fighter, Model, Motion, Projectile, Status, Transform, Zone } f
 import { burn, damage, slow, stun } from '../damage.ts';
 import { EFFECT, EffectBit, hasEffect } from '../data/items.ts';
 import { HITSTOP, PATCHES, PLAYER, POISE, SHOTS, isBoss } from '../data/skills.ts';
-import { burnsFor } from '../foes.ts';
+import { burnsFor, staysFor } from '../foes.ts';
 import type { Game, System } from '../game.ts';
 import { Side, SKILL_COUNT, SkillId } from '../ids.ts';
 import { kit } from '../player/state.ts';
@@ -238,6 +238,7 @@ export function addZone(g: Game, skill: number, side: number, owner: number, x: 
   Zone.radius[e] = radius; Zone.len[e] = len; Zone.dx[e] = dx; Zone.dz[e] = dz;
   // On a warm night what burns goes on burning.
   if (PATCHES[skill]!.fire && !PATCHES[skill]!.lures || skill === SkillId.WaxPuddle) life *= burnsFor(g);
+  if (side === Side.Dead) life *= staysFor(g);
   Zone.life[e] = Zone.max[e] = life; Zone.dps[e] = dps; Zone.tick[e] = 0;
   return e;
 }

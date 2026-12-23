@@ -8,6 +8,11 @@ export const NIGHT = {
   hp: 0.38, damage: 0.46,
   /** Osmer: health and damage. His health on the first night is OSMER.hp in data/enemies.ts. */
   osmerHp: 0.28, osmerDamage: 0.28,
+  /**
+   * From the night after `after` on each one adds this share more to every blow, theirs and the keeper's: by then she wears a good deal more than on the first
+   * two, and without it nobody who pays any attention goes out again (docs/BALANCE.md).
+   */
+  later: { after: 3, damage: 0.12, keeper: 0.11 },
   /** Levels added to what is found and sold. */
   items: 1,
   /** The last night that still gets harder. */
@@ -20,6 +25,8 @@ export const NIGHT = {
 } as const;
 /** How many nights' worth of growth this night has: 0 on the first. */
 export const growth = (night: number) => Math.max(0, Math.min(NIGHT.last, night) - 1);
+/** Nights since the last of the easy ones (NIGHT.later), as long as they still get harder. */
+export const pastEasy = (night: number) => Math.max(0, Math.min(NIGHT.last, night) - NIGHT.later.after);
 /** How far along the long road after the last heavier night this one is, 0 to 1. */
 export const longRoad = (night: number) => Math.max(0, Math.min(1, (night - NIGHT.last) / (NIGHT.long.until - NIGHT.last)));
 /** A sitting makes what is found better for this many candles, and no further. */
