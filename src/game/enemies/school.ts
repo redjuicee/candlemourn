@@ -35,7 +35,7 @@ const eyes = { at: -10, n: 0, said: -10, went: -10 };
 /** When the next blot may be thrown, whoever has an inkwell. */
 const ink = { next: 0 };
 /** The Slates who are about, nearest first. */
-const near = new Int32Array(SLATE.awake), nearness = new Float32Array(SLATE.awake);
+const near = new Int32Array(SLATE.awake + SLATE.bolder * 3), nearness = new Float32Array(near.length);
 /** What the finished left that a dog would like: where, since when, and until when. */
 const HEAPS = 6, heapX = new Float32Array(HEAPS), heapZ = new Float32Array(HEAPS), heapAt = new Float64Array(HEAPS), heapTill = new Float64Array(HEAPS);
 /** What the dogs are after, or have. doing: 1 on the way there, 2 off with it, 3 sitting by it. what: 0 a penny, 1 a dish. */
@@ -70,16 +70,16 @@ export function stepSchool(g: Game) {
 
 /** Who of the Slates is about, from which side each of them comes, and how many dogs there are. */
 function about(g: Game) {
-  const q = dead!;
+  const q = dead!, most = Math.min(near.length, SLATE.awake + SLATE.bolder * g.level.lampsLit);
   let n = 0; dogs = 0;
   for (let i = 0; i < q.count; i++) {
     const e = q.ids[i]!, kind = Brain.kind[e]!;
     if (kind === ModelId.FerryDog) { if (!g.world.has(e, Corpse)) dogs++; continue; }
     if (kind !== ModelId.Slate || Mind.ink[e] !== 0 || Brain.state[e]! < S.Alert || g.world.has(e, Corpse)) continue;
-    // Whoever was about stays about unless another has come well nearer; nobody is stopped with a hand out.
-    const d = Brain.state[e] === S.Attack ? -10 : Mind.dist[e]! - (Mind.count[e] > 0 ? 2 : 0);
+    // Those she is not looking at come first: they are the ones who can. Whoever was about stays about unless another has come well nearer; nobody is stopped with a hand out.
+    const d = Brain.state[e] === S.Attack ? -10 : Mind.dist[e]! - (Mind.count[e]! > 0 ? 2 : 0) + (watched(e) ? SLATE.others : 0);
     let j = n;
-    if (n < SLATE.awake) n++;
+    if (n < most) n++;
     else if (nearness[n - 1]! > d) { j = n - 1; Mind.count[near[j]!] = 0; }
     else { Mind.count[e] = 0; continue; }
     while (j > 0 && nearness[j - 1]! > d) { nearness[j] = nearness[j - 1]!; near[j] = near[j - 1]!; j--; }
@@ -169,6 +169,7 @@ function ring(g: Game, by: number) {
 function hurry(g: Game, e: number): boolean {
   const me = g.world.ref(e);
   let free = -1;
+  if (Brain.kind[e] === ModelId.Slate) Mind.turnAt[e] = g.time + MONITOR.lasts;
   for (let i = 0; i < HURRIED; i++) {
     if (hurried.who[i] === me) { hurried.until[i] = g.time + MONITOR.lasts; return true; }
     if (free < 0 && hurried.who[i] === 0) free = i;
@@ -209,9 +210,9 @@ function backOff(g: Game, e: number) {
 
 // ------------------------------------------------------------------------------------- the Slates
 
-/** Slate. cd0: next hand, t0: this hand has been counted, count: which side is its own (1 to 3, 0: it is not one of those who are about), t1: since when nobody has been looking (0: somebody is), heading: which way it goes back. */
+/** Slate. turnAt: until when it comes on though she looks, because of a bell, cd0: next hand, t0: this hand has been counted, count: which side is its own (1 to 3, 0: it is not one of those who are about), t1: since when nobody has been looking (0: somebody is), heading: which way it goes back. */
 function slate(g: Game, e: number) {
-  const st = Brain.state[e]!;
+  const st = Brain.state[e]!, rung = ctx.time < Mind.turnAt[e]!, seen = watched(e);
   if (st === S.Attack) {
     halt(e, 20);
     const phase = attackPhase(e);
@@ -219,14 +220,14 @@ function slate(g: Game, e: number) {
     if (phase > 0 && Mind.t0[e] === 0 && touchedHer(e)) { Mind.t0[e] = 1; touched(g, e); return; }
     if (phase === 3) { enter(e, S.Hunt); Mind.t1[e] = 0; return; }
     // She has turned round in time: the hand is back at its side, and was never anywhere else.
-    if (phase === 0 && Mind.hitAt[e]! - ctx.time > SLATE.drawn && watched(e)) { interrupt(g, e); enter(e, S.Hunt); Brain.cd0[e] = ctx.time + 0.4; caught(g, e); still(e); }
+    if (phase === 0 && Mind.hitAt[e]! - ctx.time > SLATE.drawn && seen && !rung) { interrupt(g, e); enter(e, S.Hunt); Brain.cd0[e] = ctx.time + 0.4; caught(g, e); still(e); }
     return;
   }
   if (st === S.Flee) return goBack(g, e);
   // Looked at, it stands where it is with its slate held up, and always stood there.
-  if (Mind.count[e] === 0 || ctx.playerDead || watched(e)) { if (Mind.t1[e]! > 0 && Mind.count[e] !== 0 && !ctx.playerDead) caught(g, e); Mind.t1[e] = 0; still(e); return; }
+  if (Mind.count[e] === 0 || ctx.playerDead || (seen && !rung)) { if (Mind.t1[e]! > 0 && Mind.count[e] !== 0 && !ctx.playerDead) caught(g, e); Mind.t1[e] = 0; still(e); return; }
   if (Mind.t1[e] === 0) Mind.t1[e] = ctx.time;
-  if (ctx.time - Mind.t1[e]! < SLATE.dare0 + (SLATE.dare1 - SLATE.dare0) * Model.seed[e]!) { still(e); return; }
+  if (!rung && ctx.time - Mind.t1[e]! < SLATE.dare0 + (SLATE.dare1 - SLATE.dare0) * Model.seed[e]!) { still(e); return; }
   const d = Mind.dist[e]!, x = Transform.x[e]!, z = Transform.z[e]!;
   if (d < SLATE.strike && Mind.direct[e] && inView(e) && ctx.time > Brain.cd0[e]! && takeToken(e)) {
     const a = slateSpec.attack;
@@ -243,7 +244,7 @@ function slate(g: Game, e: number) {
     const side = Mind.count[e]! * 2.0944, sx = ctx.px + Math.sin(side) * SLATE.sides, sz = ctx.pz + Math.cos(side) * SLATE.sides;
     if (g.nav.lineClear(x, z, sx, sz, 0.3)) { const dx = sx - x, dz = sz - z, l = Math.max(0.01, Math.sqrt(dx * dx + dz * dz)); if (l > 0.3) { heading.x = dx / l; heading.z = dz / l; } }
   }
-  wish[0] = heading.x; wish[1] = heading.z; wish[2] = slateSpec.run; wish[3] = 40; wish[4] = 0.3; steer(g, e);
+  wish[0] = heading.x; wish[1] = heading.z; wish[2] = slateSpec.run * (seen ? SLATE.rung : 1); wish[3] = 40; wish[4] = 0.3; steer(g, e);
   if (Mind.direct[e]) facePlayer(e); else faceTravel(e);
   gait(e);
   if (d < 9 && ctx.time - eyes.went > 0.5 && ctx.time - Mind.t1[e]! < 0.5) { eyes.went = ctx.time; g.events.emit(Ev.Stare, e, -1, 1, x, 1, z, d); }
@@ -316,7 +317,7 @@ function inkwell(g: Game, e: number, fire: FireProjectile) {
   if (ctx.playerDead || watched(e)) { Mind.t1[e] = 0; still(e); return; }
   if (Mind.t1[e] === 0) Mind.t1[e] = ctx.time;
   if (ctx.time - Mind.t1[e]! < SLATE.dare1) { still(e); return; }
-  if ((!Mind.direct[e] && !Mind.sees[e]) || d > INKWELL.far) return comeCloser(g, e, slateSpec);
+  if ((!Mind.direct[e] && !Mind.sees[e]) || d > INKWELL.far || !inView(e)) return comeCloser(g, e, slateSpec);
   if (d < INKWELL.near) return keepOff(g, e, slateSpec, INKWELL.near, INKWELL.far);
   still(e);
 }

@@ -13,7 +13,7 @@ import { fightBot } from './bot.ts';
 import { arena, type Puppet } from './util.ts';
 
 const HP = 192;
-/** One of the three moves: whose it is, how it is known from what else is on the floor, how fast one walks there by part, and what is not the floor any more. */
+/** One of the four moves: whose it is, how it is known from what else is on the floor, how fast one walks there by part, and what is not the floor any more. */
 interface Case { name: string; area: number; mine(skill: number, shape: number, warn: number): boolean; pace(part: number): number; free(x: number, z: number): boolean }
 const inside = (x: number, z: number) => x > 7.4 && x < 32.6 && z > 7.4 && z < 32.6;
 /** The room of the tests is wider than their floors: whoever has strayed off one starts at its edge. */
@@ -24,6 +24,7 @@ const CASES: Case[] = [
   { name: 'Hester', area: 1, mine: (s, _k, w) => s === SkillId.HesterWave && w >= AGAIN.hester.warn - 0.01, pace: (part) => (part === 3 ? 5.4 : 4.05), free: inside },
   // The pace is that of the slowest of the five.
   { name: 'Harvey', area: 2, mine: (s) => s === SkillId.HarveyWalk, pace: () => 5, free: (x, z) => Math.hypot(x - 20, z - 20) < 13.5 },
+  { name: 'Miss Allbright', area: 3, mine: (s) => s === SkillId.AllbrightAgain, pace: () => 4.05, free: inside },
 ];
 
 function meet(c: Case, seed: number, candles: number): { a: Puppet; b: number } {

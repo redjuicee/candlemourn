@@ -2,6 +2,7 @@ import { InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3, 
 import { Fn, bool, cameraViewMatrix, cross, dFdx, dFdy, dot, float, interleavedGradientNoise, length, max, min, mix, normalView, positionView, positionWorld, saturate, screenCoordinate, select, sin, smoothstep, sqrt, texture, uniform, attribute, uv, varying, vec2, vec3, vec4 } from './tsl.ts';
 import type { Game } from '../game/game.ts';
 import { AreaId } from '../game/ids.ts';
+import { PEAL } from '../game/data/windows.ts';
 import type { DungeonData, LightSpec } from '../world/types.ts';
 import { damp, lerp } from '../core/math.ts';
 import { Transform } from '../game/components.ts';
@@ -56,7 +57,7 @@ const MILL = 0.16, LET_GO = 0.75;
 const ONE = [0, 0, 0, 1] as const, FIRE = [0, 0, 0.02, 1, 0.13, 0.08, 0.05, 0.58, -0.12, 0.09, 0.04, 0.74, 0.04, 0.2, 0.1, 0.42] as const, PAIR = [0, 0, 0, 1, 0.07, 0.05, 0.02, 0.62, -0.08, 0.04, 0.02, 0.55] as const;
 const TONGUES: Record<string, readonly number[]> = { brazier: FIRE, great_candle: PAIR, vigil_lamp: PAIR, hearth: FIRE, lamp_post: PAIR };
 /** Seconds from the end until somebody lights the first window over there, from one to the next, and how much longer the last one takes. */
-const WINDOWS = { first: 2.2, each: 0.62, last: 1.6 } as const;
+const WINDOWS = { first: PEAL.from, each: PEAL.every, last: PEAL.last - PEAL.every } as const;
 /** The warm light that falls out of an open door, and how fast the door opens. */
 const LATE = -0.78; // it waits 0.7 s, for the lamp to have its moment and for the line of light in fx/house.ts
 const DOOR_LIGHT = [15, 7.4, 2.7] as const;

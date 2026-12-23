@@ -3,7 +3,7 @@ import { NEARLY } from '../engine/moments.ts';
 import { mul } from '../game/player/boons.ts';
 import { Fighter, Health, Status } from '../game/components.ts';
 import { CHRISM, OPENS_AT } from '../game/data/skills.ts';
-import { Bar, SkillId } from '../game/ids.ts';
+import { AreaId, Bar, SkillId } from '../game/ids.ts';
 import { kitFor } from '../game/player/kits/index.ts';
 import { CLASSES, keeperOf, SKILL_PICTURES, SKILLS, UI, type SkillText } from '../game/text.ts';
 import { wordFor } from '../game/words/moments.ts';
@@ -120,12 +120,13 @@ function about(el: HTMLElement, spec: TileSpec, g: Game) {
 /** What is wrong with her just now, and for how much longer. */
 const AILS = [WORDS.burning, WORDS.slowed, WORDS.stunned] as const;
 class Ails {
-  private readonly on: Flag[] = []; private readonly bar: Scale[] = []; private readonly full = new Float32Array(3);
-  constructor(root: HTMLElement) { const box = h('div', 'ails'); for (const t of AILS) { const i = h('i'), el = h('span', '', t, i); box.append(el); this.on.push(new Flag(el, 'on')); this.bar.push(new Scale(i, 'x')); } root.append(box); }
+  private readonly on: Flag[] = []; private readonly bar: Scale[] = []; private readonly full = new Float32Array(3); private readonly word: Txt[] = [];
+  constructor(root: HTMLElement) { const box = h('div', 'ails'); for (const t of AILS) { const i = h('i'), w = h('bdi'), el = h('span', '', w, i), word = new Txt(w); word.set(t); this.word.push(word); box.append(el); this.on.push(new Flag(el, 'on')); this.bar.push(new Scale(i, 'x')); } root.append(box); }
   frame(g: Game) {
     const p = g.player; if (p < 0) return; const has = g.world.has(p, Status);
     for (let i = 0; i < 3; i++) {
       const left = has ? (i === 0 ? (Status.burn[p]! > 0 ? Status.burnUntil[p]! : 0) : i === 1 ? (Status.slow[p]! > 0 && Status.slow[p]! < 1 ? Status.slowUntil[p]! : 0) : Status.stunUntil[p]!) - g.time : 0, on = left > 0.05;
+      if (i === 1 && on) this.word[1]!.set(g.run.area === AreaId.School ? WORDS.slowedAtSchool : WORDS.slowed);
       this.on[i]!.set(on); if (!on) { this.full[i] = 0; continue; }
       if (left > this.full[i]!) this.full[i] = left; this.bar[i]!.set(left / this.full[i]!);
     }

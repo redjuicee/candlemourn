@@ -93,14 +93,14 @@ export const ENEMIES: readonly EnemySpec[] = [
   ...Array.from({ length: ModelId.Drowned - ModelId.Osmer }, () => nobody('Nobody')),
   DROWNED, EELWIFE_SPEC, LOCKMAN_SPEC, nobody('Nobody'),
   GLEANER_SPEC, CROWMAN_SPEC, MOWER_SPEC, nobody('Nobody'),
-  MONITOR_SPEC, SLATE_SPEC, FERRYDOG_SPEC,
+  MONITOR_SPEC, SLATE_SPEC, FERRYDOG_SPEC, nobody('Nobody'),
 ];
 
 /** Per level above the first: health grows faster than damage, so later fights are longer, not unfair. */
 export const SCALING = { hp: 0.45, damage: 0.18, xp: 0.15, poise: 0.12 };
 export const hpAt = (model: number, level: number) => ENEMIES[model]!.hp * (1 + SCALING.hp * (level - 1));
 export const powerAt = (level: number) => 1 + SCALING.damage * (level - 1);
-export const xpAt = (model: number, level: number) => Math.round((model === ModelId.Osmer || model === ModelId.Hester || model === ModelId.Harvey ? OSMER_STATS.xp : ENEMIES[model]!.xp) * (1 + SCALING.xp * (level - 1)));
+export const xpAt = (model: number, level: number) => Math.round((model === ModelId.Osmer || model === ModelId.Hester || model === ModelId.Harvey || model === ModelId.Allbright ? OSMER_STATS.xp : ENEMIES[model]!.xp) * (1 + SCALING.xp * (level - 1)));
 
 export const PERCEPTION = {
   /** How long the news takes through a pack: nearest first, everyone within about half a second. */
