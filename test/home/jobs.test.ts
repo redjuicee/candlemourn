@@ -39,7 +39,9 @@ test('each job but the longest has a round piece of ground, and she can walk fro
   }
 });
 test('she goes in at level five, chooses three times, and then it begins', () => {
+  // On the road nobody gives her anything first: test/home/longway.test.ts.
   for (let job = 1; job <= JOB_COUNT; job++) {
+    if (job === JobId.Home) continue;
     const sim = jobSim(job), { g } = sim;
     assert.equal(g.ps.level, JOBS.level);
     sim.step(1 / 60); assert.equal(g.run.offers.length, 3);

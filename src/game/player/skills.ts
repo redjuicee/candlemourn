@@ -1,4 +1,5 @@
 /** What every class does alike with a skill: when it may start, starting it, the step, the Chrism, ending it. What is their own is in kits/. */
+import { roadStep } from '../jobs/road.ts';
 import { Ev } from '../../core/events.ts';
 import { playFor } from '../anim.ts';
 import { Corpse, Fighter, Health, Model, Motion, Projectile, Transform } from '../components.ts';
@@ -168,7 +169,7 @@ function startStep(g: Game, skill: number, x: number, z: number) {
     if (ps.stepCharges === ps.stepChargesMax) ps.cooldown[skill] = ps.cooldownMax[skill]!;
     ps.stepCharges--;
   }
-  P.dashLeft = S.length; P.lastX = x; P.lastZ = z;
+  P.dashLeft = S.length * roadStep(); P.lastX = x; P.lastZ = z;
   Motion.ghost[e] = 2; Motion.kx[e] = 0; Motion.kz[e] = 0;
   Health.invuln[e] = Math.max(Health.invuln[e]!, g.time + S.time + S.grace + (hasEffect(ps, EffectBit.sureFoot) ? EFFECT.sureFoot.grace : 0));
   Transform.rot[e] = Math.atan2(P.dirX, P.dirZ);

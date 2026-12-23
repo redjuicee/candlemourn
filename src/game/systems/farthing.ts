@@ -8,6 +8,7 @@
  * click on him while she stands and all is quiet, or by `g.commands.dog()`.
  */
 import type { Query } from '../../core/ecs.ts';
+import { road } from '../jobs/road.ts';
 import { Ev, type EventReader } from '../../core/events.ts';
 import { turn } from '../../core/math.ts';
 import { stampOf, strengthOf } from '../almanack.ts';
@@ -513,7 +514,7 @@ export const farthingSystem: System = {
   },
   step(g, dt) {
     const p = g.player;
-    if (p < 0 || !isHers(g.home.candles)) return;
+    if (p < 0 || !isHers(g.home.candles) || road.on) return;
     if (!F.placed || g.home.inside !== F.inside) place(g);
     const e = bodyOf(g), ask = F.ask; F.ask = 0;
     listen(g, e);

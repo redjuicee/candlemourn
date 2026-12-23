@@ -10,6 +10,7 @@
  * register (leaf=abbey, others, trade, company, finds, long, dead, places, letters; letters=5 of the two dozen; much=0.2 of a long life), trade-page and trade-page-pot (years=, spent=),
  * asked=5: so many of those who were asked after are found, and the next is on the slip (register&leaf=asked, board),
  * leaf=2026-12-23: with the almanack's leaf of that date, tally=187,4,2,702,1 and counted=0; past=20 leaves in the register,
+ * road (the Long Way Home at a post: arms=3, who=0,4,7 behind her, out=1,2, says=), road-bench, road-cart (purse=), road-over (won=0),
  * death, naming (word on screen), naming-said, naming-end, ending, ledger, bill. Others by name: place=, wall=, hp=, flame=,
  * level=, charges=, lamps=, pennies=, night=, at= (which place of the bag the pointer is on, or w3 for a worn one), sound=1 (plays the real sounds after a click).
  */
@@ -45,6 +46,10 @@ import { AFFIX_IDS } from '../game/data/items.ts';
 import { BELONGINGS, buyPrice, canBeLoved, fits, makeHeavy, changeLine, changePrice, rollItem, sellPrice, strengthenItem, strengthenPrice } from '../game/keepsakes.ts';
 import type { PotPage } from './pages/pot.ts';
 import type { TalkPage } from './pages/talk.ts';
+import { newJob } from '../game/systems/jobs.ts';
+import { KIN_OF } from '../game/data/longway.ts';
+import { RoadNews, WALKED } from '../game/jobs/longway.ts';
+import { road, Stage } from '../game/jobs/road.ts';
 
 const q = new URLSearchParams(location.search), state = q.get('state') ?? 'fight', n = (k: string, d: number) => (q.has(k) ? Number(q.get(k)) : d);
 const rng = new Rng(n('seed', 5)), pick = <T>(l: readonly T[]) => l[Math.floor(rng.next() * l.length)]!;
@@ -251,6 +256,15 @@ function act(t: number) {
     if (state === 'register') { home.inside = true; Object.assign(home, { booking: true }); }
     if (state === 'morning') { ps.dead = true; lv.state = 'ended'; Object.assign(run, { over: true }); }
     if (state === 'agreed') { uiParts.notices.clear(); const c = run.notice; if (c) { run.notice = null; run.notice = c; } }
+    if (state.startsWith('road')) {
+      uiParts.notices.clear(); run.job = 6; run.round = 1; lv.job = Object.assign(newJob(), { stage: state === 'road-over' ? (q.get('won') === '0' ? 3 : 2) : 1, seconds: 823, n: n('stretch', 3) + 1, of: 9, bar: 0.4, score: 80, stubs: 3, pennies: 214 });
+      const w = road.walkers, c = road.choices, who = (q.get('who') ?? '0,4,2,7,9').split(',').map(Number), out = (q.get('out') ?? '').split(',').filter(Boolean).map(Number), arms = n('arms', 3);
+      road.on = true; road.stretch = n('stretch', 3); road.purse = n('purse', 40); road.stage = state === 'road-bench' || state === 'road-cart' ? Stage.Rest : state === 'road-over' ? Stage.Hill : Stage.Choose; road.kind = state === 'road-bench' ? 3 : state === 'road-cart' ? 4 : 0; road.home = who.length - out.length; road.first = 0b10001; road.today = 5;
+      who.forEach((k, i) => { w.who[i] = k; w.lit[i] = out.includes(i) ? 0 : 1; w.x[i] = px + 1.2 + i; w.z[i] = pz + 1.4 + i * 0.3; road.kin[KIN_OF[k]!]!++; }); if (state === 'road-cart') [0, 2, 3].forEach((k, i) => { road.wares[i] = k; });
+      c.n = arms; const kinds = (q.get('kinds') ?? '1,5,2').split(',').map(Number); for (let i = 0; i < arms; i++) { c.kind[i] = kinds[i]!; c.x[i] = px + (i - (arms - 1) / 2) * 9 - 6; c.z[i] = pz - (i - (arms - 1) / 2) * 9 - 6; }
+      if (state === 'road-over') { lv.state = 'ended'; } if (q.has('waits')) { road.waits = n('waits', 0); road.waitsX = px + 4; road.waitsZ = pz - 1; }
+      if (q.has('says')) { const e = events.emit(Ev.Job, -1, who[0]!, RoadNews.Joined, w.x[0], 0, w.z[0], 0); void e; }
+    }
     if (state === 'death') { ps.dead = true; Health.hp[g.player] = 0; }
     if (state.startsWith('naming')) { lv.state = 'naming'; }
     if (['ending', 'ledger', 'bill', 'board', 'three'].includes(state)) lv.state = 'ended';
@@ -262,6 +276,7 @@ function act(t: number) {
   if (step === 1 && t > 0.6 && ++frames > 7) {
     step = 2;
     if (q.has('candles')) home.candles = q.get('candles')!.split(',').map(Number); // leaf=parish&candles=7,3,1: how often each has been put out
+    if (q.get('leaf') === 'walked') { for (const i of [0, 1, 4, 5, 7, 9]) home.register.counts[WALKED[i]!] = 1 + (i % 3); home.register.counts['job.home.met'] = 0b101011110011; home.register.counts['job.home.further'] = 4; }
     if (state === 'register' && q.has('leaf')) uiParts.register.turn(q.get('leaf') as never);
     if (state === 'naming') uiParts.naming.skip(1.2, false);
     if (state === 'naming-said') uiParts.naming.skip(0, true);
