@@ -10,6 +10,7 @@ import { CrowdLight } from './engine/crowdlight.ts';
 import { DynamicResolution } from './engine/drs.ts';
 import { Dungeon } from './engine/dungeon.ts';
 import { fetchAhead, prepareAhead } from './engine/files.ts';
+import { atBench, buy, chooseArm } from './game/jobs/longway.ts';
 import { chooseAtWake, wake as candle } from './game/jobs/wake.ts';
 import { Flames } from './engine/flames.ts';
 import { Input } from './engine/input.ts';
@@ -342,7 +343,7 @@ async function boot() {
   const about = (adapter: string, hz: number) => ({ place: PLACE_KEYS[area]!, who: CLASS_KEYS[g.ps.cls]!, sound: sounding(), probe, tier, adapter, backend: info.backend, software: info.software, width: canvas.width, height: canvas.height, inW, inH, hz });
   const api = {
     about, info, tier, probe, stats, drs, g, view, pipeline, sky, rig, lights, bench, crowd, T: Transform, H: Health,
-    ready: !still, inPicture, dead: deadAt(area), keeper: () => boss(g), spawnEnemy, presenters, spawnOsmer, spawnHester, dropLoot, wake, crown, give, offer, aside: things, moments, farthing, along, damage, candle, chooseAtWake, road,
+    ready: !still, inPicture, dead: deadAt(area), keeper: () => boss(g), spawnEnemy, presenters, spawnOsmer, spawnHester, dropLoot, wake, crown, give, offer, aside: things, moments, farthing, along, damage, candle, chooseAtWake, road, longway: { chooseArm, atBench, buy },
     /** One step by hand, with the script of the speed test playing if asked, and a frame drawn if asked. */
     async tick(scripted: boolean, drawn: boolean) {
       if (scripted) bench.drive(g);

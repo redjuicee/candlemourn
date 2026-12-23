@@ -18,7 +18,7 @@ export interface Job {
   /** She chooses no kindnesses first (the Long Way Home: those behind her are that). */
   plain?: boolean;
   /** Once it is over, or she has gone home early (won: false): writes its own numbers into the register and says how many pennies there were besides. */
-  settle?(g: Game, won: boolean): number;
+  reckon?(g: Game, won: boolean): number;
   /** Once before the first step, while the page still loads: whatever stands there from the start (the gate, the lanterns that are out). */
   init?(g: Game): void;
   /** She has her three kindnesses, and it begins. */

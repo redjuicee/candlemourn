@@ -1,6 +1,6 @@
 # Small jobs
 
-Five places on the map of the parish that are not a night: one round piece of ground, two to four minutes, one rule each, and home again. "Small jobs. Paid on the day."
+Five places (and a sixth, the Long Way Home, at the end of this page) on the map of the parish that are not a night: one round piece of ground, two to four minutes, one rule each, and home again. "Small jobs. Paid on the day."
 
 | Job (`JobId`, `?job=`) | Kit and dead of | Opens after | The rule |
 | --- | --- | --- | --- |
@@ -62,3 +62,16 @@ It has one round (`JOB_ROUNDS`) and no end but hers (`Job.endless`): `sitUp` in 
 | Eater | 3:54 | 6:12 | 7:02 |
 
 Pictures: `fx/jobs.ts` picks the presenter (`fx/places/orchard.ts`, `seagate.ts`; what is made in code is in `orchardart.ts`, `gateart.ts`). Sounds: `audio/kits/jobs.ts`. The test player: `test/bot/jobs2.ts`, which also prints a table (`--job orchard --round 1,2,3`).
+
+## The Long Way Home (`jobs/longway.ts`, state `road` in `jobs/road.ts`, numbers `data/longway.ts`; `?job=home`)
+What it is meant to be is in docs/LONGWAY.md. `JOBS_SHOWN` in `data/jobs.ts` says whether the page of small jobs speaks of it.
+- **Ground**: `dungeon.road` (`world/longway.ts`): rooms, lanes with a post between them, a hill. It lies in any place whose light is out (`jobArea`), and that is known only once there is a seed. Nobody stands on a stretch before she is on it.
+- **Course**: `road.stage`: Walk (through a gate), Arrive, Fight, then Rest (bench, cart, something not on the map) or Choose (the post), and at the end Hill. When a stretch is done its way out and all arms open; the one she goes through shuts behind the last of them, the others at once. `chooseArm(i)` sends her, `atBench(-1 or a place)`, `buy(i)`.
+- **She**: `Job.plain`: no kindnesses first. Three swallows for all of it, no dog, no company.
+- **Those behind her** are no bodies: five places in `road.walkers`, in a line in her steps (`road.steps`), by the gate they came in by while there is a fight. A blow, a shot or something that rolls has to reach them (`strikeWalkers` from `enemies/strikes.ts`, `brushWalkers` from `combat.ts`). They duck once, have breath for it again after five seconds, and otherwise the light is out: they sit where they are, and a bench, the cart, the lamp boy or the lights in the grass put them right. A sixth takes the place of one who is out.
+- **Gifts**: `road.gifts` by walker, how strong. Asked in `damage.ts` (drum, knocker-up, midwife), `player/state.ts` (choir, whetstone, three from the field), `player/skills.ts` (ferryman); the sisters are the kindness Said Twice. Two of a kind of work count half as much again. Three: from the hearth a fifth of her life at every post, from the field her hand is surer, from the water they duck twice.
+- **The last gate**: a crowd in five waves (one of them comes along after), a dog as big as a cow, or eighty seconds of wind that takes the last light in line whenever she has not walked five metres since it was heard.
+- **Kept** at each post (`Save.job.road`, `readRoad`): room, who, lights, life, swallows, pennies. Missing or odd: from the beginning.
+- **Pay**: a fifth of the score for each light that gets there (two is well, four very well), and the purse. Whoever turns round or goes out has half the purse. Register: `job.home.*` (`further`, `walked`, `most`, `all`, `met`) and `walked.0` to `walked.11`. From round III on every road that ends with somebody behind her opens one a step further (`Save.job.round` above 3, `road.further`).
+
+`node test/bot/longway.ts [--seeds 12] [--round 1,2,3] [--class all] [--tell]` walks it, `node bench/road.mjs out` takes its pictures.

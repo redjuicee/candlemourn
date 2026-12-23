@@ -476,10 +476,10 @@ export const homeJob: Job = {
   },
   goal(g) { const j = g.level.job!; j.goal = 0; j.n = road.stretch + 1; j.of = R.rows; j.bar = (road.stretch + road.part) / R.rows; j.danger = -1; },
   done: (g) => (road.stage === Stage.Hill && S.hill > 0 && allIn() && g.time - S.hill > R.hill.stays ? 1 : 0),
-  score: () => road.score, settle,
+  score: () => road.score, reckon,
 };
 /** The road is over (systems/jobs.ts): pennies of the evening, and what goes into the register. `won`: she got there. Returns the pennies. */
-function settle(g: Game, won: boolean): number {
+function reckon(g: Game, won: boolean): number {
   const { counts } = g.home.register, purse = Math.round(road.purse * (won ? 1 : R.kept));
   road.purse = 0; road.kept = null;
   if (!won) return purse;
