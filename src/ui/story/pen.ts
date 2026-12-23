@@ -45,8 +45,8 @@ export const oval = (x: number, y: number, rx: number, ry: number, n = 14) => sh
 export const put = (pts: readonly P[], x: number, y: number, k = 1, flip = false): P[] => pts.map((p) => [x + p[0] * k * (flip ? -1 : 1), y + p[1] * k, p[2]]);
 
 type Board = OffscreenCanvas | HTMLCanvasElement;
-/** There is no document in a worker, and no other canvas in an old browser. */
-function board(w: number, h: number): readonly [Board, CanvasRenderingContext2D] { const c: Board = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h }); return [c, c.getContext('2d') as CanvasRenderingContext2D]; }
+/** There is no document in a worker, and no other canvas in an old browser. Drawn by the processor: a hundred thousand small shapes in a row are no work for a graphics card that has a game to draw. */
+function board(w: number, h: number): readonly [Board, CanvasRenderingContext2D] { const c: Board = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h }); return [c, c.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D]; }
 
 export class Sheet {
   readonly canvas: Board; readonly c: CanvasRenderingContext2D; readonly rnd: () => number; private n = 0;

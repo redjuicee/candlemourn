@@ -1184,6 +1184,8 @@ export const OPENING: readonly string[] = [
 
 export const DEATH_TITLE = 'You went out';
 
+/** The very first time. */
+export const DEATH_FIRST = 'It happens to everybody, the first time. The finished stay finished.';
 /** One of these under the title. "Get up" is the button. */
 const LAMP_LINE = 'The lamp you lit is still lit. Start from there.';
 export const DEATH_LINES: readonly string[] = [

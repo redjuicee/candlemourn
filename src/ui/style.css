@@ -253,6 +253,10 @@ i, em { font-style: normal; }
 .sign b { font-weight: 400; font-size: 2.1rem; font-variant-caps: small-caps; letter-spacing: .05em; color: var(--bone); }
 .sign span { font-size: var(--t-xs); font-style: italic; color: var(--tallow); }
 .sign span:empty { display: none; }
+/* Something new in the house: a lantern over it, seen from anywhere in the room, until somebody has been to look. */
+.sign.news { visibility: visible; opacity: 1; } .sign > .fresh { position: absolute; left: 0; bottom: .2rem; width: 3rem; height: 4.2rem; margin-left: -1.5rem; opacity: 0; transition: opacity .4s, translate .3s var(--ease); transform-origin: 50% 0; animation: fresh 3.4s ease-in-out infinite; } .sign.news > .fresh { opacity: 1; } .sign.news.on > .fresh { translate: 0 -5.6rem; }
+.sign > .fresh::before { content: ""; position: absolute; inset: -2.4rem -2.8rem -1.6rem; background: radial-gradient(closest-side, rgba(255, 176, 80, .5), rgba(255, 150, 60, .14) 55%, transparent); } .sign > .fresh svg { position: relative; display: block; width: 100%; height: 100%; }
+.sign.news:not(.on) > div { opacity: 0; } @keyframes fresh { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } } .calm .sign > .fresh { animation: none; }
 .sign.lit b { color: #ffd796; }
 .lost { left: 0; top: 0; width: 0; height: 0; visibility: hidden; opacity: 0; transition: opacity .3s; }
 .lost.on { visibility: visible; opacity: 1; }

@@ -28,7 +28,7 @@ export class Story {
   /** Called with the seconds since the last frame, for whoever has more to show than pages. */
   also: ((dt: number) => void) | null = null;
   constructor() {
-    this.go = button('', () => { const { then } = this; this.then = null; if (!then) { this.finish(); return; } if (this.age < SOON) { this.then = then; return; } uiSound(UiSound.Title); then(); }, { main: true }); this.go.hidden = true;
+    this.go = button('', () => { const { then } = this; this.then = null; if (!then) { this.finish(); return; } if (!this.ready) { this.then = then; return; } uiSound(UiSound.Title); then(); }, { main: true }); this.go.hidden = true;
     this.past = h('button', 'past0', keyCap('Esc'), h('span', '', OPENING_UI.skip)); this.past.type = 'button'; this.past.addEventListener('click', (e) => { e.stopPropagation(); this.finish(); });
     this.leaf = h('div', 'leaf0', h('div', 'plate0', this.stage.el), h('div', 'under0', this.who, this.text, this.go), this.roll);
     this.el = h('div', 'story', this.leaf, this.wicks, this.more, this.past); paper(this.el); this.el.style.clipPath = '';
@@ -40,7 +40,7 @@ export class Story {
   }
   /** Settles when the last page has been put away. `last`: what the button on the last page says; `itself`: the pages turn when they have been read. */
   tell(pages: readonly StoryPage[], o: { last: string; tune?: '' | 'after' | 'song'; label: string; itself?: boolean; /** What the last button does, in place of shutting the book. */ then?: () => void }): Promise<void> {
-    this.pages = pages; this.at = -1; this.open = true; this.shown = ''; this.tune = o.tune ?? ''; this.byItself = o.itself !== false; this.then = o.then ?? null; this.go.firstElementChild!.textContent = o.last; this.go.hidden = true; this.el.setAttribute('aria-label', o.label); this.el.classList.toggle('calm', settings.reducedFlashes); this.el.classList.remove('names0');
+    this.pages = pages; this.at = -1; this.open = true; this.shown = ''; this.tune = o.tune ?? ''; this.byItself = o.itself !== false; this.then = o.then ?? null; this.go.firstElementChild!.textContent = o.last; this.go.hidden = true; this.el.setAttribute('aria-label', o.label); this.el.classList.toggle('calm', settings.reducedFlashes); this.el.classList.remove('names0', 'end0');
     this.wicks.hidden = false; this.wicks.replaceChildren(...pages.map(() => h('i'))); this.more.classList.remove('on'); this.past.hidden = false; this.text.textContent = this.who.textContent = '';
     this.el.classList.add('on'); this.el.inert = false; shell.tune?.(this.tune); this.last = performance.now(); cancelAnimationFrame(this.raf); this.raf = requestAnimationFrame(this.frame); void this.turn(0);
     return new Promise((ok) => { this.ends = ok; });
@@ -56,14 +56,16 @@ export class Story {
     this.who.textContent = p.who ?? ''; this.who.hidden = p.who === undefined; this.text.textContent = p.line; this.text.className = p.by ?? '';
     if (same && !settings.reducedFlashes) this.text.animate([{ opacity: 0, transform: 'translateY(.6rem)' }, { opacity: 1, transform: 'none' }], { duration: 480, easing: 'ease-out' });
     [...this.wicks.children].forEach((w, n) => w.classList.toggle('on', n <= i)); this.leaf.classList.remove('turning'); this.age = 0; this.turning = false;
-    const end = i === this.pages.length - 1; this.go.hidden = !end; this.more.classList.toggle('on', !end); if (end) this.go.focus({ preventScroll: true }); else this.early(i + 1);
+    const end = i === this.pages.length - 1; this.go.hidden = !end; this.el.classList.toggle('end0', end); this.more.classList.toggle('on', !end); if (end) this.go.focus({ preventScroll: true }); else this.early(i + 1);
   }
   next() {
-    if (!this.open || this.turning || this.age < SOON || !this.pages.length) return;
+    if (!this.open || this.turning || !this.pages.length || !this.ready) return;
     if (this.at >= this.pages.length - 1) return; uiSound(UiSound.Click); void this.turn(this.at + 1);
   }
   /** From here on it is the page with the names on it: no more pages, and nothing turns. */
   names() { this.pages = []; this.el.classList.add('names0'); this.go.hidden = this.wicks.hidden = true; this.more.classList.remove('on'); this.past.hidden = true; }
+  /** A press that was meant for the page before does not turn this one. */
+  private get ready() { return this.age + (performance.now() - this.last) / 1000 >= SOON; }
   private back() { if (this.open && !this.turning && this.at > 0) { uiSound(UiSound.Click); void this.turn(this.at - 1); } }
   private finish() { if (!this.open) return; uiSound(UiSound.Title); this.close(); }
   close() {
@@ -74,12 +76,13 @@ export class Story {
     if (e.ctrlKey || e.metaKey || e.altKey) return; e.stopPropagation();
     if (e.code === 'Tab') return; if (e.code !== 'KeyN') e.preventDefault(); if (e.repeat) return;
     if (e.code === 'Escape') this.finish(); else if (e.code === 'ArrowLeft' || e.code === 'Backspace') this.back();
-    else if (e.code === 'Enter' || e.code === 'Space' || e.code === 'NumpadEnter') { const at = document.activeElement; if (at instanceof HTMLButtonElement && this.el.contains(at)) { if (this.age > SOON) at.click(); } else this.next(); }
+    else if (e.code === 'Enter' || e.code === 'Space' || e.code === 'NumpadEnter') { const at = document.activeElement; if (at instanceof HTMLButtonElement && this.el.contains(at)) { if (this.ready) at.click(); } else this.next(); }
     else if (!/^(Shift|Control|Alt|Meta|F\d)/.test(e.code)) this.next();
   }
   private readonly frame = (now: number) => {
-    if (!this.open) return; const dt = Math.min(0.1, Math.max(0, (now - this.last) / 1000)); this.last = now; this.raf = requestAnimationFrame(this.frame);
-    if (!this.turning) this.age += dt; this.stage.frame(dt); shell.hum?.(); this.also?.(dt);
+    if (!this.open) return; const past = Math.max(0, (now - this.last) / 1000), dt = Math.min(0.1, past); this.last = now; this.raf = requestAnimationFrame(this.frame);
+    // However slow the computer is, a page has been up for as long as the clock says; but not while nobody was looking.
+    if (!this.turning) this.age += Math.min(3, past); this.stage.frame(dt); shell.hum?.(); this.also?.(dt);
     // With less motion asked for nothing turns but by hand.
     if (this.byItself && !settings.reducedFlashes && !document.hidden && this.age > STAYS && this.at < this.pages.length - 1 && !this.turning) void this.turn(this.at + 1);
   };

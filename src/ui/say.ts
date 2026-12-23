@@ -23,12 +23,14 @@ export const HINT = {
   reap: { key: '', text: '', own: 'main' },
   rope: { key: 'F', text: SCHOOL_HINTS.rope },
   ink: { key: '', text: SCHOOL_HINTS.ink },
+  dish: { key: '', text: 'Somebody left these for you. They last until the candle is out.' },
   bundle: { key: '', text: HINTS.bundle },
   bundleOnce: { key: '', text: HINTS.bundleOnce },
   loose: { key: '', text: HINTS.loose },
   doorUse: { key: '', text: 'Click the door to go home. The way back stays open.' },
   door: { key: '', text: HINTS.door },
   lamp: { key: '', text: 'Stay by the lamp until it takes.' },
+  goal: { key: 'M', text: 'is the map. Three lamps to light, and then the last stair opens.' },
   lance: { key: '', text: '', own: 'second' },
   fullBag: { key: '', text: HINTS.fullBag },
   keepsake: { key: '', text: HINTS.keepsake },
@@ -46,6 +48,9 @@ export const HINT = {
   coats: { key: '', text: HINTS.coats },
   trade: { key: 'K', text: 'opens your trade. There is a point to spend.' },
   board: { key: '', text: HINTS.board },
+  jobs: { key: '', text: 'Small jobs, at the foot of the board. A few minutes, and it pays.' },
+  scale: { key: '', text: 'A scale, under the board. Put a weight on, and they pay for it.' },
+  leaf: { key: '', text: 'An almanack, beside the board. The same night for everybody today.' },
   remembered: { key: '', text: HINTS.remembered },
   register: { key: 'B', text: 'opens the register. Somebody writes it all down.' },
 } as const satisfies Record<string, { key: string; text: string; own?: keyof ClassSays['hints'] }>;
@@ -57,12 +62,15 @@ export function hintText(id: HintId, cls: number): string { const h: { text: str
 export const URGENT: ReadonlySet<HintId> = new Set<HintId>(['chrism', 'wickstep', 'net', 'arms', 'lowFlame', 'arenaLamps', 'slates']);
 /** Shown this often, a hint has had its say: it waits behind all that have not. */
 export const ENOUGH = 2;
-/** Which of those that are wanted now is shown next. `times`: how often each has been. */
-export function nextHint(wanted: Readonly<Record<HintId, boolean>>, known: Readonly<Record<HintId, boolean>>, times: Readonly<Record<HintId, number>>): HintId | '' {
+/** Only good to know. After any hint these wait a while (BREATH), so that nobody is read to while they are finding their feet. */
+export const CALM: ReadonlySet<HintId> = new Set<HintId>(['flame', 'name', 'pennies', 'hounds', 'loose', 'panel', 'trade', 'register', 'remembered', 'secondNight', 'goal', 'stand', 'censer', 'coats', 'jobs', 'scale', 'leaf']);
+export const BREATH = 9;
+/** Which of those that are wanted now is shown next. `times`: how often each has been. `soon`: something has only just been said, so what is only good to know waits. */
+export function nextHint(wanted: Readonly<Record<HintId, boolean>>, known: Readonly<Record<HintId, boolean>>, times: Readonly<Record<HintId, number>>, soon = false): HintId | '' {
   let late: HintId | '' = '';
   for (let i = 0; i < HINT_IDS.length; i++) {
     const id = HINT_IDS[i]!;
-    if (!wanted[id] || known[id]) continue;
+    if (!wanted[id] || known[id] || (soon && CALM.has(id))) continue;
     if (times[id] < ENOUGH || URGENT.has(id)) return id;
     if (late === '' || times[id] < times[late]) late = id;
   }
@@ -129,4 +137,6 @@ export const COMFORT = 'Easier on the eyes';
 export const MUTED = 'No sound', MUTED_NOTE = 'N turns it off and on at any time.', SOUND_OFF = 'Sound off. N brings it back.', SOUND_ON = 'Sound on.', SOUND_NONE = 'No sound here. The address of this page asks for none.';
 export const KEPT_NOTE = 'If you stop here, the night starts over. What you wear, carry and have put away is kept.';
 /** The page where one of the six is picked. */
-export const WHO_WORDS = { does: 'What they do', mouse: ['Left click', 'Right click'], opens: 'Opens at level', cannot: 'The coat will not come off its peg. Nothing has changed.' } as const;
+export const WHO_WORDS = { does: 'What they do', mouse: ['Left click', 'Right click'], opens: 'Opens at level', cannot: 'The coat will not come off its peg. Nothing has changed.',
+  /** By ClassId, under whoever has never been out: which to begin with, and what to expect of the others, in a word. */
+  begin: ['A good one to begin with', 'Slow and heavy', 'Patient', 'From afar', 'In company', 'For the brave'] } as const;

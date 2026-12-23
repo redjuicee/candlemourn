@@ -7,7 +7,7 @@ import { readSave, SAVE_KEY } from '../game/save.ts';
 import { lampNow, threeNow } from '../game/systems/notices.ts';
 import { THREE } from '../game/words/harvey.ts';
 import { LAMP } from '../game/words/lamp.ts';
-import { DEATH_LINES, DEATH_TITLE, deathLine, ENDING, FINISHED_READ_BACK, keeperOf, KEEPERS, UI, darkFor, type KeeperWords } from '../game/text.ts';
+import { DEATH_FIRST, DEATH_LINES, DEATH_TITLE, deathLine, ENDING, FINISHED_READ_BACK, keeperOf, KEEPERS, UI, darkFor, type KeeperWords } from '../game/text.ts';
 import { Candle } from './candle.ts';
 import { Flag, Txt, h, onResize, ready, replay, screen, svg } from './dom.ts';
 import { forgeLook } from './look/smithy.ts';
@@ -18,6 +18,7 @@ import { Transform } from '../game/components.ts';
 import { BROKEN, CARRIES, DROPPED, DROPPED_OUTSIDE, NIGHT_NAME } from './say.ts';
 import { shell, uiSound } from './shell.ts';
 import { nextArea } from '../game/areas.ts';
+import { candlesOut } from '../game/coats.ts';
 import { stubPlaces } from '../game/trade.ts';
 import { NIGHTS_UI } from '../game/words/nights.ts';
 import { DEED_SAID, REGISTER_UI } from '../game/words/register.ts';
@@ -52,7 +53,7 @@ export class Death {
   show() {
     if (this.open) return;
     this.open = true; this.age = 0; this.times++; this.wait(true);
-    this.line.set(deathLine(this.n++, this.game().level.lampsLit)); this.count();
+    { const { register } = this.game().home; this.line.set((register.counts['deaths'] ?? 0) <= 1 && candlesOut(this.game()) === 0 ? DEATH_FIRST : deathLine(this.n++, this.game().level.lampsLit)); } this.count();
     this.on.set(true); this.el.inert = false;
   }
   /** In a sitting: how many stubs of candle that leaves. The game counts the one that has just gone when she goes out, or when she gets up. */
