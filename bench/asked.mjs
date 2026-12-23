@@ -2,8 +2,8 @@
 // and whether anything is made on the graphics card late. Counts only, no frame times.
 //   npx vite build && node bench/asked.mjs [--who 0,1,...] [--class mourner] [--crowd 50] [--dist dist]
 import { launch, serve } from './browser.mjs';
-const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, PLACES = ['abbey', 'weir', 'field', 'school'];
-const site = await serve(opt('dist', 'dist')), browser = await launch(false), rows = {}, list = opt('who', '') === '' ? [...Array(12).keys()] : opt('who', '').split(',').map(Number);
+const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, PLACES = ['abbey', 'weir', 'field', 'school', 'snow'];
+const site = await serve(opt('dist', 'dist')), browser = await launch(false), rows = {}, list = opt('who', '') === '' ? [...Array(15).keys()] : opt('who', '').split(',').map(Number);
 for (const who of list) {
   const page = await browser.newPage({ viewport: { width: 320, height: 160 } }), errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -18,7 +18,7 @@ for (const who of list) {
     // They are put there when she comes near one of the furthest lamps.
     let e = find(); for (const l of g.level.lamps) { if (e >= 0) break; T.x[g.player] = T.px[g.player] = l.x; T.z[g.player] = T.pz[g.player] = l.z + 1; cm.playOnly(20); e = find(); }
     if (e < 0) return null;
-    const x = T.x[e], z = T.z[e], ids = [[1, 2, 3, 4, 5], [21, 22, 23, 1, 2], [25, 26, 27, 1, 2], [29, 30, 31, 1, 2]][g.run.area];
+    const x = T.x[e], z = T.z[e], ids = [[1, 2, 3, 4, 5], [21, 22, 23, 1, 2], [25, 26, 27, 1, 2], [29, 30, 31, 1, 2], [35, 36, 37, 38, 1]][g.run.area];
     g.dungeon.start.x = x; g.dungeon.start.z = z; T.x[g.player] = T.px[g.player] = x + 1.5; T.z[g.player] = T.pz[g.player] = z; cm.wake(g, e, 0);
     window.__again = () => {
       g.ps.godMode = true; const who = find(); if (who >= 0) H.hp[who] = H.max[who] * 0.78;
