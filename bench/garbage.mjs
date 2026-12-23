@@ -5,7 +5,7 @@ import { launch, open, serve } from './browser.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; };
 const all = ['mourner', 'ringer', 'sexton', 'teller', 'bidder', 'eater'], who = opt('class', 'all'), site = await serve(opt('dist', 'dist')), browser = await launch(false), rows = {};
 for (const at of opt('on', opt('area', 'abbey')).split(',')) for (const cls of who === 'all' ? all : who.split(',')) {
-  const { page } = await open(browser, `${site.url}?still&bench&seed=1&tier=high&class=${cls}&${['abbey', 'weir', 'field', 'school'].includes(at) ? 'area' : 'job'}=${at}&${opt('q', '')}`, 64, 36), cdp = await page.context().newCDPSession(page), used = async () => (await cdp.send('Runtime.getHeapUsage')).usedSize;
+  const { page } = await open(browser, `${site.url}?still&bench&seed=1&tier=high&class=${cls}&${['abbey', 'weir', 'field', 'school', 'snow'].includes(at) ? 'area' : 'job'}=${at}&${opt('q', '')}`, 64, 36), cdp = await page.context().newCDPSession(page), used = async () => (await cdp.send('Runtime.getHeapUsage')).usedSize;
   await page.evaluate(() => { const P = window.GPURenderPassEncoder; if (P) for (const k of ['draw', 'drawIndexed']) P.prototype[k] = () => {}; });
   let ms = 0;
   const part = async (name, warm, n) => {

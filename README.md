@@ -8,7 +8,7 @@ An isometric action RPG for the browser. In the valley of Sallow three candles d
 
 ![The Long Field in the evening](docs/pictures/field.jpg)
 
-- Three places, each with its own dead and somebody who keeps its candle, and a school with a lamp that is another matter.
+- Three places, each with its own dead and somebody who keeps its candle, a school with a lamp that is another matter, and a lane where it has not stopped snowing.
 - Six trades: the Mourner, the Ringer, the Sexton, the Teller, the Bidder and the Sin-Eater, with two ways of doing nearly everything they do.
 - 66 kindnesses left at the lamps, notices on a board, and a stair that always goes on down.
 - An almanack with the same night for everybody, small jobs for the short evenings, and a scale for those who want it harder.
