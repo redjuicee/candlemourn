@@ -1,3 +1,4 @@
+import type { TwoId } from './data/askedgifts.ts';
 import type { FindId, SetId } from './data/finds.ts';
 import { BELONGINGS, FOUND } from './words/finds.ts';
 import type { ClassKey } from './ids.ts';
@@ -15,6 +16,7 @@ import { DEAD_NAMES_WEIR, FINISHED_WEIR } from './words/weir.ts';
 import { FINISHED_MORE } from './words/names.ts';
 import { DEAD_NAMES_SCHOOL, FINISHED_SCHOOL } from './words/school_dead.ts';
 import { FIELD_INSCRIPTIONS, FIELD_PLACES, type FieldPlace } from './words/field.ts';
+import { SNOW_INSCRIPTIONS, SNOW_PLACES, type SnowPlace } from './words/snow.ts';
 import { SCHOOL_INSCRIPTIONS, SCHOOL_PLACES, type SchoolPlace } from './words/school.ts';
 
 /**
@@ -32,7 +34,7 @@ import { SCHOOL_INSCRIPTIONS, SCHOOL_PLACES, type SchoolPlace } from './words/sc
 // ---------------------------------------------------------------------------------------------
 
 export type PlaceId = 'stair' | 'well' | 'pouring' | 'belfry' | 'names' | 'ninth' | 'keeping' | 'house'
-  | 'landing' | 'towpath' | 'nets' | 'lane' | 'eels' | 'race' | 'wheelhouse' | FieldPlace | SchoolPlace;
+  | 'landing' | 'towpath' | 'nets' | 'lane' | 'eels' | 'race' | 'wheelhouse' | FieldPlace | SchoolPlace | SnowPlace;
 export type FinishedKind = 'tallowed' | 'hound' | 'chandler' | 'tollman' | 'drowned' | 'eelwife' | 'lockman' | 'gleaner' | 'crowman' | 'mower' | 'monitor' | 'slate' | 'ferry_dog';
 export type SlotId = 'snuffer' | 'shroud' | 'lantern' | 'ring' | 'hood' | 'gloves' | 'boots' | 'brooch';
 export type RarityId = 'plain' | 'kept' | 'cherished';
@@ -372,6 +374,7 @@ export const INSCRIPTIONS: Readonly<Record<PlaceId, readonly Inscription[]>> = {
   ],
   ...FIELD_INSCRIPTIONS,
   ...SCHOOL_INSCRIPTIONS,
+  ...SNOW_INSCRIPTIONS,
 };
 
 /**
@@ -583,7 +586,7 @@ export type EffectId =
   | 'moreBees' | 'newHive' | 'winterHoney' | 'oneMore' | 'warmWelcome' | 'longFarewell';
 
 export interface CherishedItem extends ItemBase {
-  readonly effect: EffectId | FindId;
+  readonly effect: EffectId | FindId | TwoId;
   /** Plain language, no numbers: the numbers live in src/game/data and may be tuned. */
   readonly effectText: string;
 }
@@ -1172,6 +1175,7 @@ export const PLACES: Readonly<Record<PlaceId, PlaceText>> = {
   wheelhouse: { title: 'The Wheelhouse', under: 'nothing goes past her' },
   ...FIELD_PLACES,
   ...SCHOOL_PLACES,
+  ...SNOW_PLACES,
 };
 
 /** Fades through over the first seconds, one line at a time. The player can already walk. */

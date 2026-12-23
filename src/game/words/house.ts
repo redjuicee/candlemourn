@@ -9,9 +9,9 @@ import type { MendId } from '../data/house.ts';
 import type { ClassKey } from '../ids.ts';
 import type { EveningLine, NpcKey } from '../text.ts';
 
-export type RemarkId = 'three' | 'harvey' | 'hester' | 'field' | 'weir' | 'beaten' | 'letters' | 'thursday' | 'letter' | 'sitting' | 'beloved' | 'remembered' | 'heavy' | 'coat' | 'known.abbey' | 'known.weir' | 'known.field' | 'school' | 'allbright' | 'known.school' | 'dog' | 'scarf' | 'others' | 'weather' | 'places' | `set.${SetId}` | `first.${ClassKey}` | `mended.${MendId}`;
+export type RemarkId = 'three' | 'harvey' | 'hester' | 'field' | 'weir' | 'beaten' | 'letters' | 'thursday' | 'letter' | 'sitting' | 'beloved' | 'remembered' | 'heavy' | 'coat' | 'known.abbey' | 'known.weir' | 'known.field' | 'school' | 'allbright' | 'known.school' | 'dog' | 'scarf' | 'others' | 'weather' | 'places' | `set.${SetId}` | `first.${ClassKey}` | `mended.${MendId}` | `asked.${string}`;
 /** Those that are written here. What is said about the house itself is in words/mended.ts. */
-export type WrittenId = Exclude<RemarkId, `mended.${MendId}`>;
+export type WrittenId = Exclude<RemarkId, `mended.${MendId}` | `asked.${string}`>;
 
 /** Several lines under one name are said in turn; where a topic goes by steps (game/remarks.ts), the second waits for the second step. */
 export const REMARKS: Readonly<Record<WrittenId, Readonly<Partial<Record<NpcKey, readonly string[]>>>>> = {

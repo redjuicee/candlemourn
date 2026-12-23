@@ -16,6 +16,7 @@ import { makeHeavy, rollItem, slotOf, strengthenItem, treasuresOf } from '../kee
 import { refreshStats } from '../player/state.ts';
 import { C, CONDITION_COUNTS } from '../data/deeds.ts';
 import { best, CANDLE_IDS, count, earn, foundCherished } from '../register.ts';
+import { slipFor, SLIP } from '../askedafter.ts';
 import { LEAF } from '../data/almanack.ts';
 import { leafHangs, leafOut } from './almanack.ts';
 import { dropLoot, levelOf } from './loot.ts';
@@ -56,6 +57,9 @@ function cherishedSlots(g: Game): number[] {
 /** Slots with something in them that has room for two more steps. */
 const strongSlots = (g: Game) => Array.from({ length: SLOT_COUNT }, (_, s) => s).filter((s) => ((g.run.leaf ? g.run.leaf.own.worn[s]?.s : g.ps.equipped[s]?.steps) ?? 99) <= STRENGTHEN.well - NOTICES_STEPS);
 const NOTICES_STEPS = 2;
+
+/** Beside the three: somebody who has been asked after, once there have been candles enough. */
+function hangSlip(g: Game) { const who = slipFor(g, g.dungeon.seed), { counts } = g.home.register; if (who >= 0) counts[SLIP] = who + 1; else if (counts[SLIP]) delete counts[SLIP]; }
 
 // ------------------------------------------------------------------------------------- the pay
 
@@ -142,12 +146,12 @@ export const noticeSystem: System = {
     // The scale stands by the board: at home, and on the last page. For the night after this one.
     g.commands.weigh = (n) => { const { home, level } = g; if ((home.reading || level.state === 'ended') && Number.isInteger(n) && n >= 0 && n <= openWeights(home.register.counts, home.candles) && n !== home.heavy) { home.heavy = n; home.register.counts[SURE_IDS[g.ps.cls]!] = 0; home.saveVersion++; } };
     g.commands.readOffer = () => { g.home.register.counts[SURE_IDS[g.ps.cls]!] = 0; g.home.saveVersion++; };
-    if (g.home.board.length === 0) { g.home.board = writeBoard(g); g.home.picked = -1; g.home.saveVersion++; }
+    if (g.home.board.length === 0) { g.home.board = writeBoard(g); hangSlip(g); g.home.picked = -1; g.home.saveVersion++; }
   },
   step(g) {
     const { home, events: ev, run, ps } = g, r = news!;
     // Somebody else has put the coat on: other hands, other notices.
-    if (home.board.length === 0) { home.board = writeBoard(g); home.picked = -1; home.saveVersion++; } // alloc-ok: when somebody else goes in before the first step
+    if (home.board.length === 0) { home.board = writeBoard(g); hangSlip(g); home.picked = -1; home.saveVersion++; } // alloc-ok: when somebody else goes in before the first step
     while (r.next()) {
       const i = r.i, type = ev.type[i];
       if (type === Ev.BrazierLit && ev.c[i]! < 3 && ev.c[i]! >= 0) atLamp(g, ev.x[i]!, ev.z[i]!); // alloc-ok: three times a night

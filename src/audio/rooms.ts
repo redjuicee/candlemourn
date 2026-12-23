@@ -47,4 +47,12 @@ export const ROOMS: Record<Place, Air> = {
   longroom: { space: Space.Hall, cutoff: 280, wind: 0.2, flame: 0.14, near: 0.26, far: 0.16, drip: 12, wood: 6, chain: 0, sigh: 0, spit: 5, bubble: 0, stoveTick: 6, chalkFar: 8, under: 6, gull: 48 },
   causeway: { space: Space.Vast, cutoff: 380, wind: 0.32, flame: 0.03, near: 0.95, far: 0.7, drip: 5, wood: 14, chain: 0, sigh: 0, spit: 12, bubble: 0, lap: 2.2, postRope: 7, under: 3.4, ferryBell: 21 },
   lamphead: { space: Space.Vast, cutoff: 360, wind: 0.28, flame: 0.22, near: 0.7, far: 0.6, drip: 0, wood: 0, chain: 0, sigh: 0, spit: 4, bubble: 0, lap: 3.2, hull: 11, postRope: 8, under: 6, ferryBell: 44 },
+  // The Round: snow takes the top off every sound and most of the wind (first numbers; docs/PLACES-5.md).
+  lanetop: { space: Space.Vast, cutoff: 300, wind: 0.3, flame: 0.05, near: 0.2, far: 0.3, drip: 0, wood: 0, chain: 0, sigh: 0, spit: 10, bubble: 0 },
+  green: { space: Space.Vast, cutoff: 320, wind: 0.34, flame: 0.05, near: 0.2, far: 0.34, drip: 0, wood: 0, chain: 0, sigh: 0, spit: 10, bubble: 0 },
+  smithy: { space: Space.Hall, cutoff: 260, wind: 0.2, flame: 0.2, near: 0.18, far: 0.2, drip: 0, wood: 9, chain: 0, sigh: 0, spit: 4, bubble: 0 },
+  gardens: { space: Space.Hall, cutoff: 280, wind: 0.26, flame: 0.05, near: 0.2, far: 0.24, drip: 0, wood: 8, chain: 0, sigh: 0, spit: 9, bubble: 0 },
+  row: { space: Space.Hall, cutoff: 240, wind: 0.18, flame: 0.1, near: 0.16, far: 0.2, drip: 0, wood: 10, chain: 0, sigh: 0, spit: 6, bubble: 0 },
+  stones: { space: Space.Vast, cutoff: 340, wind: 0.28, flame: 0.03, near: 0.6, far: 0.3, drip: 0, wood: 0, chain: 0, sigh: 0, spit: 12, bubble: 0 },
+  lastlane: { space: Space.Vast, cutoff: 260, wind: 0.2, flame: 0.2, near: 0.16, far: 0.26, drip: 0, wood: 0, chain: 0, sigh: 0, spit: 4, bubble: 0 },
 };

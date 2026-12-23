@@ -2,6 +2,7 @@
 import { clamp } from '../../core/math.ts';
 import { Fighter, Health, Transform } from '../components.ts';
 import { AFFIX_IDS, EffectBit, STAT_CAP } from '../data/items.ts';
+import { TWO_IN_ONE, type TwoId } from '../data/askedgifts.ts';
 import { Find, FIND_COUNT, worth, SET_FOUR, SET_IDS, SETS, type FindId } from '../data/finds.ts';
 import { KINDNESS, Kind } from '../data/nights.ts';
 import { KNACK, Knack } from '../data/trade.ts';
@@ -126,6 +127,8 @@ export function refreshStats(g: Game) {
     ps.effects |= EffectBit[it.effect as keyof typeof EffectBit] ?? 0;
     const f = Find[it.effect as FindId];
     if (f !== undefined) ps.finds[f] = Math.max(ps.finds[f]!, worthOf(it));
+    const two = TWO_IN_ONE[it.effect as TwoId];
+    if (two) { for (const b of two.bits) ps.effects |= EffectBit[b]; for (const q of two.finds) ps.finds[Find[q[0]]] = Math.max(ps.finds[Find[q[0]]]!, q[1]); } // alloc-ok: only when keepsakes or the level change
   }
   // Two of somebody's things add to her stats, three do something, four do it harder.
   for (const id of SET_IDS) { // alloc-ok: only when keepsakes or the level change
