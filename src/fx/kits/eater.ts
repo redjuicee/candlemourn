@@ -155,7 +155,7 @@ function carried(fx: Fx, g: Game) {
 
 /** Whoever owes has a crumb over them; whoever carries the loaf is bent under something dark. */
 function marks(fx: Fx, g: Game, alpha: number) {
-  if (world !== g.world) { world = g.world; bodies = g.world.query(Model, Transform, Status); }
+  if (world !== g.world) { world = g.world; bodies = g.world.query(Model, Transform, Status); } // alloc-ok: once for each world
   for (let i = 0; i < bodies.count; i++) {
     const e = bodies.ids[i]!, owes = owesFor(g, e), has = carriesFor(g, e);
     if ((owes <= 0 && has <= 0) || g.world.has(e, Corpse) || Model.hidden[e]) continue;

@@ -9,11 +9,11 @@ export const EATER: ClassWords = {
   ],
   /** By place on the bar; the Chrism is everybody's. */
   skills: [
-    { name: 'Say Grace', line: 'Two taps of the stick and a heavy one. The heavy one eats a sin from each.' },
-    { name: 'Crust', line: 'Breaks, and goes round the table. Whoever you finish after it feeds you.' },
+    { name: 'Say Grace', line: 'Two taps of the stick, and a heavy one that eats a sin from each.' },
+    { name: 'Crust', line: 'It breaks and goes round. Whoever had some and is finished feeds you.' },
     { name: 'Second Helping', line: 'You hold the bowl out, and they all come. A sin from each.', learned: 'You were brought up to ask.' },
     { name: 'Let It Lie', line: 'Put half of it down where you point. They can carry it a while.', learned: 'You are allowed to put it down.' },
-    { name: 'On My Head', line: 'Everything meant for you goes in the bowl. Press again to give it back.', learned: 'You stand still for it. You always could.' },
+    { name: 'On My Head', line: 'What is meant for you goes in the bowl. Press again to give it back.', learned: 'You stand still for it. You always could.' },
     { name: 'The Whole Table', line: 'They sit down, and you eat all of it at once. All your Flame.', learned: 'Somebody has laid a place for everybody.' },
     { name: 'Leave the Table', line: 'Up and away. They go for the chair.' },
   ],
