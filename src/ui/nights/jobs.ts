@@ -60,7 +60,7 @@ export class JobCorner {
 
 /** Five papers on the board, and which round of it. */
 export class JobPage {
-  private readonly el: HTMLElement; private readonly on: Flag; private readonly row = h('div', 'pinned five'); private readonly rounds = h('div', 'rounds'); private readonly note = h('p', 'note'); private readonly go: HTMLButtonElement; private readonly back: HTMLButtonElement;
+  private readonly el: HTMLElement; private readonly on: Flag; private readonly row = h('div', `pinned five${JOBS_SHOWN > 5 ? ' six' : ''}`); private readonly rounds = h('div', 'rounds'); private readonly note = h('p', 'note'); private readonly go: HTMLButtonElement; private readonly back: HTMLButtonElement;
   private papers: HTMLButtonElement[] = []; private g: Game | null = null; private at = 1; private round = 1; private busy = false; open = false;
   constructor(root: HTMLElement) {
     this.go = button(W.go, () => this.take(), { main: true }); this.back = button(W.back, () => this.leave());

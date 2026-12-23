@@ -15,4 +15,5 @@ export const PARISH_UNSEEN = {
   orchard: { name: 'The Top Orchard', line: 'They will tell you the good apples are bruised.' },
   gate: { name: 'The Sea Gate', line: 'Shut eleven years. The tide still tries the handle.' },
   wake: { name: 'The Wake', line: 'Somebody ought to sit up.' },
+  home: { name: 'The Long Way Home', line: 'Only that it is long.' },
 } as const;

@@ -10,6 +10,7 @@
  * register (leaf=abbey, others, trade, company, finds, long, dead, places, letters; letters=5 of the two dozen; much=0.2 of a long life), trade-page and trade-page-pot (years=, spent=),
  * asked=5: so many of those who were asked after are found, and the next is on the slip (register&leaf=asked, board),
  * leaf=2026-12-23: with the almanack's leaf of that date, tally=187,4,2,702,1 and counted=0; past=20 leaves in the register,
+ * jobs (the page of small jobs; job= on top, candles=),
  * road (the Long Way Home at a post: arms=3, who=0,4,7 behind her, out=1,2, says=), road-bench, road-cart (purse=), road-over (won=0),
  * death, naming (word on screen), naming-said, naming-end, ending, ledger, bill. Others by name: place=, wall=, hp=, flame=,
  * level=, charges=, lamps=, pennies=, night=, at= (which place of the bag the pointer is on, or w3 for a worn one), sound=1 (plays the real sounds after a click).
@@ -285,6 +286,7 @@ function act(t: number) {
     if (state === 'ledger') uiParts.ending.skip(1);
     if (state === 'bill' || state === 'board' || state === 'three') uiParts.ending.skip(2);
     if (state === 'board') uiParts.board.show(g, true);
+    if (state === 'jobs') { home.inside = true; uiParts.jobs.show(g, n('job', 0)); }
     if (state === 'dishes' && q.has('take')) g.commands.takeKindness(n('take', 0));
     if (state === 'talk-end') (uiParts.panel.pages.talk as TalkPage).skip();
     const pot = uiParts.panel.pages.pot as PotPage, press = (sel: string) => { const b = [...document.querySelectorAll<HTMLButtonElement>(sel)].find((x) => x.offsetWidth && !x.disabled); b?.click(); };
