@@ -50,13 +50,13 @@ export function deepMaterial(albedo: Texture, sky: Sky, time: N): MeshBasicNodeM
     const stone: N = (texture(albedo, select(lies, p.xz, vec2(u, p.y)).mul(0.5)) as N).depth(1).rgb.toVar(), chance = (n: N): N => fract(sin(n.mul(12.9898).add(4.1)).mul(43758.547));
     const night: N = sky.night.mul(sky.tint).toVar(), flicker = (h: N): N => sin(time.mul(7.3).add(h.mul(90))).mul(sin(time.mul(3.1).add(h.mul(50)))).mul(0.12).add(0.92);
     If(lies, () => {
-      // A light to about every eighth square, never in the middle of it, and each lights the stone round it.
+      // A light to about every eighth square, a little off the middle, and each lights the stone round it.
       const q: N = p.xz.div(DEEP.apart).toVar(), at: N = floor(q).toVar(), h: N = chance(at.x.add(at.y.mul(57))).toVar(), h2: N = fract(h.mul(97)).toVar(); // shader-ok: a fixed length
-      const off: N = fract(q).sub(0.5).sub(vec2(h2.sub(0.5), fract(h.mul(31)).sub(0.5)).mul(0.4)).mul(DEEP.apart).toVar(), d2: N = dot(off, off).toVar();
+      const off: N = fract(q).sub(0.5).sub(vec2(h2.sub(0.5), fract(h.mul(31)).sub(0.5)).mul(0.16)).mul(DEEP.apart).toVar(), d2: N = dot(off, off).toVar();
       const warm: N = vec3(1, 0.44, 0.14).mul(flicker(h2)).mul(smoothstep(0.86, 0.87, h)).mul(smoothstep(0.86, 1, h).mul(0.6).add(0.5)).toVar();
-      const pool: N = smoothstep(0, DEEP.apart * 0.28, sqrt(d2)).oneMinus().toVar();
+      const pool: N = smoothstep(0, DEEP.apart * 0.42, sqrt(d2)).oneMinus().toVar();
       const away: N = smoothstep(42, 56, positionView.z.negate()).oneMinus();
-      out.assign(stone.mul(vec3(0.030, 0.046, 0.070)).mul(night).add(stone.mul(warm).mul(pool.mul(pool)).mul(0.9)).add(warm.mul(smoothstep(0.004, 0.016, d2).oneMinus()).mul(2.2)).mul(away));
+      out.assign(stone.mul(vec3(0.050, 0.076, 0.115)).mul(night).add(stone.mul(warm).mul(pool.mul(pool)).mul(3.2)).add(warm.mul(smoothstep(0.004, 0.016, d2).oneMinus()).mul(2.2)).mul(away));
     }).Else(() => {
       // One niche: how far from its middle, and how far under the top of its arch.
       const k: N = u.div(DEEP.every).toVar(), r: N = down.sub(0.9).div(DEEP.row).toVar(), which: N = floor(k).add(floor(r).mul(17)).add(s.mul(41)).toVar(); // shader-ok: two fixed lengths
@@ -66,7 +66,7 @@ export function deepMaterial(albedo: Texture, sky: Sky, time: N): MeshBasicNodeM
       const within: N = min(min(float(W).sub(abs(a)), v.sub(top)), float(H).sub(v)).toVar();
       const open: N = smoothstep(0, 0.05, within).mul(step(0, r)).toVar(), rim: N = smoothstep(-0.23, -0.19, within).mul(open.oneMinus()).mul(step(0, r));
       // The night on it: the side towards +x has a little more of it. It is gone after a few metres.
-      const cold: N = mix(vec3(0.115, 0.17, 0.25), vec3(0.24, 0.36, 0.54), s).mul(night).mul(exp(down.mul(-0.30))).toVar();
+      const cold: N = mix(vec3(0.19, 0.28, 0.42), vec3(0.32, 0.48, 0.72), s).mul(night).mul(exp(down.mul(-0.26))).toVar();
       const wall: N = stone.mul(cold).mul(rim.mul(0.55).add(1)).mul(open.mul(0.82).oneMinus());
       // About one in four is kept.
       const h: N = chance(which).toVar(), lit: N = smoothstep(0.73, 0.74, h).toVar(), x: N = a.sub(h.sub(0.87).mul(3)).toVar(), y: N = v.sub(H - 0.34).toVar();

@@ -89,10 +89,13 @@ function dugUp(fx: Fx, x: number, y: number, z: number, r: number, chips: number
 const wide = { x: NaN, z: NaN, r: 0 };
 
 /** A hole: black to its edge, earth and turf round it. `k` 0 to 1 as it opens and shuts. */
-function pit(fx: Fx, x: number, y: number, z: number, r: number, k: number, seed: number) {
+/** Every open grave asks this in every frame, so its numbers lie in an array and go on in one: x, y, z, how wide, how far open, seed. */
+const hole = new Float64Array(6);
+function pit(fx: Fx) {
   // A disc of nothing, hard at the edge, and the shade that lies round it.
-  fx.decals.push(D.Dark, x, y, z, r * 1.5 * k, 0, 1, 0, BLACK, 0, 0.8 * k, 0);
-  fx.decals.push(D.WarnCircle, x, y, z, r * k, 0, 1, 0, RIM, 0.16, 1.15, 1, seed, 0.15);
+  const q = fx.decals.q, r = hole[3]!, k = hole[4]!; q[0] = hole[0]!; q[1] = hole[1]!; q[2] = hole[2]!; q[4] = 0; q[5] = 1; q[6] = 0;
+  q[3] = r * 1.5 * k; q[7] = 0; q[8] = 0.8 * k; q[9] = 0; q[10] = 0; q[11] = 1; fx.decals.lay(D.Dark, BLACK);
+  q[3] = r * k; q[7] = 0.16; q[8] = 1.15; q[9] = 1; q[10] = hole[5]!; q[11] = 0.15; fx.decals.lay(D.WarnCircle, RIM);
 }
 
 export const sexton: KitFx = {
@@ -183,16 +186,17 @@ export const sexton: KitFx = {
     const s0 = fx.spot, x = s0[0]!, y = s0[1]!, z = s0[2]!, age = s0[3]!, left = s0[4]!;
     const p = fx.parts, r = Zone.radius[e]!, id = (e * 0.137) % 1;
     if (Zone.skill[e] === SkillId.LychWayWay) { wayPatch(fx, e); return; }
-    if (Zone.skill[e] === SkillId.GoUnder) { pit(fx, x, y, z, r * 0.62, smooth(0, 0.08, age) * smooth(0, 0.4, left), id); return; }
-    const big = Zone.skill[e] === SkillId.FillIn, k = smooth(0, big ? 0.12 : GRAVE.opening, age) * smooth(0, GRAVE.closing, left);
+    hole[0] = x; hole[1] = y; hole[2] = z; hole[5] = id;
+    if (Zone.skill[e] === SkillId.GoUnder) { hole[3] = r * 0.62; hole[4] = smooth(0, 0.08, age) * smooth(0, 0.4, left); pit(fx); return; }
+    const big = Zone.skill[e] === SkillId.FillIn, k = smooth(0, big ? 0.12 : GRAVE.opening, age) * smooth(0, GRAVE.closing, left); hole[3] = r; hole[4] = k;
     if (big) {
       if (wide.x !== x || wide.z !== z) { wide.x = x; wide.z = z; wide.r = Math.max(UNDER.hole, clearOf(g.dungeon.solids, x, z, r)); }
       // Where it can't open the floor is broken all the same, as far as it reaches.
       if (wide.r < r) { fx.decals.push(D.Dark, x, y, z, r * 1.3 * k, 0, 1, 0, BLACK, 0, 0.62 * k, 0); fx.decals.push(D.Scorch, x, y, z, r * 1.08 * k, 0, 1, 0, BLACK, 0.01, 0.8 * k, 0.2, id); }
-      pit(fx, x, y, z, wide.r, k, id);
+      hole[3] = wide.r; pit(fx);
       return;
     }
-    pit(fx, x, y, z, r, k, id);
+    pit(fx);
     // Clods and turf on the rim.
     const q = fx.solids.q; q[1] = y + 0.05; q[6] = 0; q[7] = 1; q[8] = 0; q[9] = 1; q[10] = 0;
     for (let i = 0; i < CLODS; i++) {
@@ -203,7 +207,7 @@ export const sexton: KitFx = {
     if (rnd() < fx.dt * 5 * p.share) p.spawn(breath, x + spread(r * 0.6), y + 0.1, z + spread(r * 0.6), spread(0.15), 0.25, spread(0.15), 1);
     if (rnd() < fx.dt * 5 * p.share) p.spawn(spore, x + spread(r * 0.8), y + 0.1, z + spread(r * 0.8), 0, 0.5, 0, 1);
     if (rnd() < fx.dt * 9 * p.share) { const a = rnd() * TAU, c = Math.cos(a), s = Math.sin(a); p.spawn(crumb, x + c * r, y + 0.16, z + s * r, -c * 1.3, 0.5, -s * 1.3, 0.8); }
-    fx.lights.hold(e + 3001, x, y + 0.35, z, MOSS, 0.5 * k, r * 1.9, 0);
+    const l = fx.lights.q; l[0] = x; l[1] = y + 0.35; l[2] = z; l[3] = 0.5 * k; l[4] = r * 1.9; fx.lights.keep(e + 3001, MOSS, 0);
   },
 
   frame(fx, g) {
