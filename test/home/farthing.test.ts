@@ -13,6 +13,9 @@ import { newSave, readSave, toSave, type Save } from '../../src/game/save.ts';
 import { newGame } from '../../src/game/state.ts';
 import { systems, jobSystems } from '../../src/game/systems.ts';
 import { bodyOf, Do, farthing, isHers, mayPet, rolled } from '../../src/game/systems/farthing.ts';
+import { dogAt } from '../../src/game/systems/dog.ts';
+import { give } from '../../src/game/systems/kindness.ts';
+import { Kind } from '../../src/game/data/nights.ts';
 import { dropLoot } from '../../src/game/systems/loot.ts';
 import { generate } from '../../src/world/gen.ts';
 import { createLocalNav } from '../../src/world/localnav.ts';
@@ -125,4 +128,12 @@ test('he sits on her feet, and it mends her a little and no more', () => {
 test('he goes along to a small job', () => {
   last?.g.world.reset(); const d = generate(3, 0, 1), s = readSave(JSON.stringify({ ...kept(), job: { id: 1, round: 1, seed: 3 } }))!, g = newGame(d, createLocalNav(d), 3, s), sim = new Simulation(g, jobSystems); sim.init(); last = sim; run(sim, 2);
   const e = bodyOf(g); assert.ok(e >= 0 && far(sim) < 4); assert.equal(Fighter.side[g.player], Side.Mourner);
+});
+test('when she has A Dog That Likes You as well, and nothing happens, the two of them go round and round her', () => {
+  const sim = night(kept()), { g } = sim; alone(sim); assert.ok(give(g, Kind.dog)); const said = heard(sim);
+  assert.ok(run(sim, 60, () => farthing.doing === Do.Play)); run(sim, 2.4); assert.equal(farthing.doing, Do.Play); assert.equal(said(DogNews.Plays), 1);
+  const e = bodyOf(g), o = dogAt(g, 0); let near = 9, far = 0;
+  run(sim, 2.5, () => { for (const q of [e, o]) { const d = Math.hypot(Transform.x[q]! - Transform.x[g.player]!, Transform.z[q]! - Transform.z[g.player]!); near = Math.min(near, d); far = Math.max(far, d); } });
+  assert.ok(near > 0.8 && far < 5, `between ${near.toFixed(1)} and ${far.toFixed(1)} m of her`);
+  run(sim, 6); assert.notEqual(farthing.doing, Do.Play, 'and then it is enough');
 });

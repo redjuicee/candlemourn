@@ -59,7 +59,7 @@ const fresh = {
   inside: false, placed: false, tired: 0, met: 0,
   /** What is wanted, by command or click; on her way to the bowl. */ ask: 0, toBowl: false, /** The button that meant him is still down: it does not send her anywhere. */ held: false,
   /** She has stood since; it has been quiet since; the fight began at. */ stoodAt: 0, calmAt: 0, fightAt: -1, barkAt: 0, second: 0,
-  stuck: 0, straight: true, spared: 0, errand: 0, nose: 0, faceX: 0, faceZ: 0, toX: 0, toZ: 0, coin: -1, thing: 0, side: 1, shaken: 0, played: 0, halls: 0, most: 0, coins: 0, lampAt: 0, pets: 0, again: 0, dug: false, pointing: 0, shownN: 0, tail: 0,
+  stuck: 0, straight: true, spared: 0, errand: 0, nose: 0, faceX: 0, faceZ: 0, toX: 0, toZ: 0, coin: -1, thing: 0, side: 1, shaken: 0, played: -30, halls: 0, most: 0, coins: 0, lampAt: 0, pets: 0, again: 0, dug: false, pointing: 0, shownN: 0, tail: 0,
   awayX: 0, awayZ: 0, path: -1, corner: 0, usable: false, askedAt: 0,
 };
 const F = { ...fresh };
@@ -549,6 +549,8 @@ export const farthingSystem: System = {
     // Where she lies he lies down too.
     if (g.ps.dead) { if (H.has !== 0) letGo(g, false); vigil(g, e, dt); return; }
     if (H.calm) {
+      // Two dogs, and nothing to do. Lying down does not count as something.
+      if (g.tick % 20 === 10 && g.level.state === 'playing' && (H.doing === Do.Heel || H.doing === Do.Sit || H.doing === Do.Lie) && H.still > 4 && g.time - F.played > 45 && g.time - F.calmAt > 6 && dogAt(g, 0) >= 0) { begin(g, Do.Play); say(g, DogNews.Plays); return; }
       const water = waterAt(g, Transform.x[e]!, Transform.z[e]!);
       if (water > 0.12) H.wet = 1;
       if (g.tick % 20 === 0 && g.level.state === 'playing' && (H.doing === Do.Heel || H.doing === Do.Sit)) {
@@ -563,8 +565,6 @@ export const farthingSystem: System = {
           // Nothing. He has another go in a while.
           F.errand = g.time + 1.2;
         }
-        const other = dogAt(g, 0);
-        if (other >= 0 && H.still > 4 && g.time - F.played > 45 && g.time - F.calmAt > 6) { begin(g, Do.Play); say(g, DogNews.Plays); return; }
         // By the river there is always some of it left in him.
         if (H.still > 5 && g.time - F.shaken > 70 && (g.run.area === AreaId.Weir || g.run.area === AreaId.School)) { shakeOff(g, e); return; }
       }
