@@ -59,7 +59,7 @@ class Card {
     const deg = (Math.round((Math.atan2(-X, Y) * 180) / Math.PI) + 360) % 360; if (deg !== this.deg) { this.deg = deg; this.turn.style.transform = TURN[deg]!; }
   }
 }
-const OWN = ['own c0', 'own c1', 'own c2', 'own c3', 'own c4'].map((c) => c.split(' ')[1]!);
+const OWN = ['own c0', 'own c1', 'own c2', 'own c3', 'own c4', 'own c5'].map((c) => c.split(' ')[1]!);
 
 export class Dishes {
   private readonly box = h('div', 'dishes'); private readonly cards: Card[] = []; private readonly shown: Flag; /** What is said meanwhile is said higher up. */ private readonly table: Flag; private readonly fight: Flag; private readonly ask: Txt; private readonly askOn: Flag; private readonly askAt: Mover;
