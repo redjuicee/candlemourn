@@ -1,6 +1,6 @@
 // Pictures of what the five who keep a light do for somebody who comes often (data/more.ts): one page for each place, both of theirs.
 //   npx vite build && node bench/keepers.mjs /tmp/out [--on 0,1,2,3,4] [--seed 3] [--tier high] [--w 1100 --h 620] [--dist dist] [--kinds 2,3]   (three of each: begun, in the middle, landing)
-import fs from 'node:fs'; import { launch, open, serve } from './browser.mjs';
+import fs from 'node:fs'; import { launch, open, serve } from './browser.mjs'; import { habits } from './habits.page.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, out = a[0], PLACES = ['abbey', 'weir', 'field', 'school', 'snow'];
 /** By place: which, and how long after it has begun. */
 const SHOTS = [[[0, [0.9, 2.6, 4.4]], [1, [0.9, 2.6, 4.6]]], [[2, [0.9, 1.75, 3.1]], [3, [0.9, 2.15, 3.1]]], [[4, [0.9, 2.4, 5]], [5, [0.9, 1.9, 3]]], [[6, [0.9, 2.4, 5.4]], [7, [0.9, 2.2, 4.9]]], [[8, [0.9, 2, 4.4]], [9, [0.9, 1.6, 2.6]]]];
@@ -42,6 +42,7 @@ try {
         console.log(sec(), PLACES[p], kind, to, got, await page.evaluate(() => { const i = window.__cm.view.renderer.info.render; return `draws ${i.drawCalls} tris ${i.triangles}`; }));
       }
     }
-    if (log.length) console.log([...new Set(log)].slice(0, 5).join('\n')); await page.close();
+    const said = [...new Set(log)].filter((l) => !l.includes('preload')); if (said.length) console.log(said.slice(0, 5).join('\n')); await page.close();
   }
+  if (opt('on', '').split(',').includes('1')) for (const area of ['weir', 'abbey']) { const { page } = await open(browser, `${site.url}?still&ui&tier=medium&seed=3&area=${area}`, +opt('w', 1100), +opt('h', 620)); console.log(sec(), area, 'habit', await habits(page, area, out)); await page.close(); }
 } finally { await browser.close(); site.close(); }

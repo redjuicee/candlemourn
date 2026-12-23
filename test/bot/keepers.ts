@@ -46,7 +46,7 @@ function fight(j: Job, save: Save, night: number, area: number, heavy: number, m
     if (g.level.bossPhase > 0 && lastPhase === 0) { since = t; low = 1; }
     lastPhase = g.level.bossPhase;
     const share = Health.hp[p]! / Health.max[p]!; if (!g.ps.dead) low = Math.min(low, share);
-    if (moreMind.kind >= 0 && was < 0) { begun++; r.did[moreMind.kind]!++; } was = g.time < moreMind.until ? moreMind.kind : -1;
+    const at = g.time < moreMind.until ? moreMind.kind : -1; if (at >= 0 && at !== was) { begun++; r.did[at]!++; } was = at;
     if (landed.time !== hitAt) { hitAt = landed.time; const k = MORE_IDS.findIndex((id) => MORE[id].skill === landed.skill); if (k >= 0) r.found[k]!++; }
     if (g.ps.dead && !down) deaths++;
     down = g.ps.dead;
