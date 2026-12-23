@@ -136,8 +136,8 @@ export const quarry: Job = {
     rim(g, e);
   },
   goal(g) {
-    const j = g.level.job!, e = g.world.deref(S.big); j.goal = 0; j.n = Math.min(3, S.who); j.of = 3; j.danger = -1;
-    j.bar = Math.min(1, (S.who + (stands(g, e) ? 1 - Health.hp[e]! / Health.max[e]! : 0)) / 3);
+    const j = g.level.job!, e = g.world.deref(S.big); j.goal = 0; j.n = Math.min(3, S.who); j.of = 3; j.who = Math.min(2, S.who);
+    j.danger = stands(g, e) ? Health.hp[e]! / Health.max[e]! : -1; j.bar = Math.min(1, (S.who + (stands(g, e) ? 1 - j.danger : 0)) / 3);
   },
   done: () => (S.who >= WHO.length ? 1 : 0),
   score: () => S.least * 100,

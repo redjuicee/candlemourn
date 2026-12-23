@@ -15,13 +15,13 @@ export const FIND_IDS = [
   'longReach', 'carried', 'twoHums', 'ringHome', 'overShoulder', 'restful', 'callHome', 'smokedHoney', 'firstName', 'crowdIn',
   'ofVoss', 'ofWroe', 'ofSlate', 'ofThorpe', 'ofTasker', 'ofPellow',
   'sitDown', 'bringsBack', 'ofTallis',
-  'windfall', 'letOut',
+  'windfall', 'letOut', 'holdsFast', 'wedge',
 ] as const;
 export type FindId = (typeof FIND_IDS)[number];
 export const Find = Object.fromEntries(FIND_IDS.map((id, i) => [id, i])) as Readonly<Record<FindId, number>>;
 export const FIND_COUNT = FIND_IDS.length;
 /** Cherished things that are further on in the list than the first 24. */
-export const CAME_LATER: readonly FindId[] = ['sitDown', 'bringsBack', 'windfall', 'letOut'];
+export const CAME_LATER: readonly FindId[] = ['sitDown', 'bringsBack', 'windfall', 'letOut', 'holdsFast', 'wedge'];
 /** How much a find is worth to her now: 0 when she does not wear it. */
 export const worth = (ps: PlayerState, find: number) => ps.finds[find]!;
 
@@ -88,13 +88,17 @@ export const FIND = {
   ofTallis: { damage: 9, radius: 2.6, push: 6, slow: 0.5, seconds: 1.6 },
   /** Every so many she finishes leaves her an apple: a share of her health, and Flame. */
   windfall: { every: 8, mends: 0.05, flame: 8 },
+  /** She keeps to one place: within so many metres of it, so much harder for every second, and no more than that. */
+  holdsFast: { near: 2.6, each: 0.06, most: 0.42 },
+  /** What comes down on whoever her third blow lands on, and how often. */
+  wedge: { damage: 30, radius: 2.4, push: 5, stun: 0.9, every: 6 },
   /** What goes out from her with the great skill. */
   letOut: { damage: 26, radius: 6.5, push: 13, stun: 0.7 },
 } as const;
 
 /** Which kindness each looks and sounds like (Ev.Find), for fx and audio; those that are not here make no show of themselves. */
 export const LIKE: Partial<Record<FindId, KindnessId>> = {
-  washday: 'chestnuts', crowdIn: 'elbows', ofVoss: 'soup', ofThorpe: 'chestnuts', atTheDoor: 'window', ofSlate: 'nettles', grip: 'elbows', fallsOn: 'thread', ofPellow: 'thread', goodMiss: 'firstFree', ofTasker: 'saidTwice', dryFeet: 'milk', ofTallis: 'milk', sitDown: 'soup', letOut: 'milk',
+  washday: 'chestnuts', crowdIn: 'elbows', ofVoss: 'soup', ofThorpe: 'chestnuts', atTheDoor: 'window', ofSlate: 'nettles', grip: 'elbows', fallsOn: 'thread', ofPellow: 'thread', goodMiss: 'firstFree', ofTasker: 'saidTwice', dryFeet: 'milk', ofTallis: 'milk', sitDown: 'soup', letOut: 'milk', wedge: 'elbows',
 };
 /** The same by Find, as an index into KINDNESS_IDS, or -1. */
 export const LIKE_KIND = Int16Array.from(FIND_IDS, (id) => { const k = LIKE[id]; return k ? Kind[k] : -1; });
