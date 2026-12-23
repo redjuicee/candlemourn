@@ -16,5 +16,5 @@ export function gotHome(won: boolean): HTMLElement[] {
 export const idaAsks = (times: number, all: boolean): string => (all ? IDA_ROAD.all : times === 0 ? IDA_ROAD.first : IDA_ROAD.later[(times - 1) % IDA_ROAD.later.length]!);
 /** Beyond the third round the road only gets longer: "the road, 5th time". */
 /** "The road, 4th time", by the round `toJob` is given. */
-export const roadName = (round: number): string => W.further.replace('#', nth(round));
-export const furtherName = (round: string): string => (road.further > 0 ? W.further.replace('#', nth(3 + road.further)) : round);
+export const roadName = (round: number): string => W.further.replace('#', nth(round)); // alloc-ok: the last page opens
+export const furtherName = (round: string): string => (road.further > 0 ? W.further.replace('#', nth(3 + road.further)) : round); // alloc-ok: the last page opens

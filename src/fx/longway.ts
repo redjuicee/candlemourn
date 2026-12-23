@@ -19,7 +19,7 @@ import { Props } from './nights/props.ts';
 import { HOME, type Rgb } from './palette.ts';
 import { P, rnd, spread, type Spec } from './particles.ts';
 import { Barrels, LANTERN, LIGHTS, sheepGeometry, TALL, Walkers } from './places/walkerart.ts';
-import { drop, dust, ember, flash, goldMote, smoke, wisp } from './recipes.ts';
+import { coin, drop, dust, ember, flash, goldMote, smoke, wisp } from './recipes.ts';
 import { makeNoise } from './textures.ts';
 
 const WHITE: Rgb = [1, 1, 1], FOAM: Rgb = [0.55, 0.72, 0.78], WARNS: Rgb = [2.4, 0.42, 0.07], GUST: Rgb = [0.34, 0.4, 0.5], TRODDEN: Rgb = [0.13, 0.16, 0.22], WET: Rgb = [0.02, 0.026, 0.03];
@@ -49,6 +49,7 @@ export class LongwayFx implements JobFx {
       case News.WentOut: p.burst(own[who]!, 9, x, 0.95, z, 0.06, 0.5, 1.2); for (let k = 0; k < 9; k++) p.spawn(k < 5 ? wisp : smoke, x + spread(0.06), 1 + k * 0.03, z + spread(0.06), 0, 0.5, 0, 1, k * 0.13); p.ring(dust, 7, x, 0.12, z, 0.2, 0.7, 0.2, 0.7); fx.stamp(D.Dark, x, 0, z, 2.2, 0, 1, 0, WHITE, 0, 0.5, 1.2); return true;
       case News.Ducked: p.ring(dust, 6, x, 0.12, z, 0.25, 0.9, 0.2, 0.6); return true;
       case News.Rested: p.ring(goldMote, 18, x, 0.4, z, 0.5, 1.2, 1.4); return true;
+      case News.Pennies: p.burst(coin, Math.min(16, 4 + b.v[i]! / 4), x, 0.7, z, 0.4, 1.8, 3.2); return true;
       case News.Bought: p.burst(goldMote, 10, x, 1.1, z, 0.3, 0.9, 0.8); return true;
       case News.GotUp: p.burst(own[6]!, 46, x, 0.7, z, 0.5, 2.6, 2.4); fx.stamp(D.Shock, x, 0, z, 6, 0, 1, 0.4, LIGHTS[6]!, 1.1, 0, 0.9); fx.lights.flash(x, 1.4, z, LIGHTS[6]!, 14, 10, 1.1); return true;
       case News.Knocks: p.ring(dust, 9, x, 0.2, z, 0.3, 1.9, 0.6, 0.8); return true;
