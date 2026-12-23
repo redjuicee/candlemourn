@@ -12,6 +12,7 @@ import { SNOW } from '../data/snowdead.ts';
 import { BIG } from '../data/enemies.ts';
 import type { Game, System } from '../game.ts';
 import { AreaId, ModelId } from '../ids.ts';
+import { snowAsItFell } from '../../world/snow.ts';
 import type { DungeonData } from '../../world/types.ts';
 
 /** Metres along one cell, and cells in a metre. */
@@ -82,17 +83,12 @@ for (const m of BIG) WADES[m] = 1;
 WADES[ModelId.Goose] = 1; WADES[ModelId.Perrin] = 1; WADES[ModelId.FerryDog] = 1;
 export const minds = (model: number): boolean => WADES[model] !== 1;
 
-/** Lays it for a level: everywhere there is floor, but where there is a roof or ice. */
+/** Lays it for a level, as deep as it has fallen: the lane is trodden and swept, and where a lamp burns none lies (world/snow.ts). */
 export function laySnow(d: DungeonData) {
-  const w = Math.ceil(d.w * PER), h = Math.ceil(d.h * PER), house = d.home ? d.home.room + 1 : -1;
-  if (snow.deep.length !== w * h) { snow.deep = new Uint8Array(w * h); snow.most = new Uint8Array(w * h); }
-  snow.w = w; snow.h = h; snow.on = true; snow.version++;
-  for (let cz = 0; cz < h; cz++) for (let cx = 0; cx < w; cx++) {
-    const t = Math.min(d.h - 1, Math.floor((cz + 0.5) * SNOW_CELL)) * d.w + Math.min(d.w - 1, Math.floor((cx + 0.5) * SNOW_CELL));
-    snow.most[cz * w + cx] = (d.tile[t] !== 1 && d.tile[t] !== 3) || d.roomOf[t] === house || d.ice?.[t] === 1 ? 0 : 255;
-  }
-  snow.deep.set(snow.most);
-  snow.dirty.x0 = 0; snow.dirty.z0 = 0; snow.dirty.x1 = w - 1; snow.dirty.z1 = h - 1;
+  snow.w = Math.ceil(d.w * PER); snow.h = Math.ceil(d.h * PER); snow.most = snowAsItFell(d);
+  if (snow.deep.length !== snow.most.length) snow.deep = new Uint8Array(snow.most.length);
+  snow.deep.set(snow.most); snow.on = true; snow.version++;
+  snow.dirty.x0 = 0; snow.dirty.z0 = 0; snow.dirty.x1 = snow.w - 1; snow.dirty.z1 = snow.h - 1;
 }
 
 const wasX = new Float32Array(MAX_ENTITIES), wasZ = new Float32Array(MAX_ENTITIES), lit = new Uint8Array(8);

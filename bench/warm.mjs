@@ -3,7 +3,7 @@
 // level, a death, the house and everybody in it, every page of the interface, the boss and the ending,
 // then the start of a later night in a page of its own, and lists every pipeline, texture, target and buffer made on the way.
 //   npx vite build && node bench/warm.mjs [--tier high] [--webgl] [--every 12] [--dist dist] [--part first|later|ringer|sexton|teller|bidder|eater]
-// --area weir|field|school plays that place instead: its dead, everything its effects can do, its lamps and gates, who keeps its candle in all three parts, and the end.
+// --area weir|field|school|snow plays that place instead: its dead, everything its effects can do, its lamps and gates, who keeps its candle in all three parts, and the end.
 // --job toll|quarry|orchard|gate|wake plays a small job: three dishes, everything it has news of (Ev.Job), a minute of it, and the last page.
 import { launch, serve } from './browser.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, has = (k) => a.includes(`--${k}`);
@@ -87,7 +87,7 @@ const played = await page.evaluate(async ([every, part]) => {
     return { loading, seen, draws: Math.round(n / every), facts: { died: j.stage === (g.run.job === 5 ? 2 : 3), visited: true, state: g.level.state, seconds: Math.round(j.seconds), steps: g.tick } };
   }
   if (part === 'area') {
-    const E = g.events, dead = g.run.area === 1 ? [21, 22, 23] : g.run.area === 2 ? [25, 26, 27] : [29, 30, 31], school = g.run.area === 3, Fi = C.Fighter, Mo = C.Model;
+    const E = g.events, dead = g.run.area === 1 ? [21, 22, 23] : g.run.area === 2 ? [25, 26, 27] : g.run.area === 4 ? [35, 36, 37, 38] : [29, 30, 31], school = g.run.area === 3, Fi = C.Fighter, Mo = C.Model;
     const some = () => { const p = near(); for (const id of dead) for (let k = 0; k < 2; k++) { const e = cm.spawnEnemy(g, id, p.x + 2 + k, p.z + 1.5 - k * 2, 0, -1, 'idle', 3); if (e >= 0) cm.wake(g, e, 0); } };
     g.ps.godMode = true; await run('the first room', 1.5, false);
     for (const l of g.dungeon.lamps) { go(l, 1.1); some(); await run('lamp', 4, false); await run('its room', 5, true); }
@@ -102,7 +102,7 @@ const played = await page.evaluate(async ([every, part]) => {
     const gate = g.dungeon.gates[0]; if (gate) { go(gate, 2.5); await run('the last gate', 3, false); }
     const A = g.dungeon.arenaLamps, mid = g.dungeon.boss ?? { x: A[0].x, z: A[0].z };
     go(mid, 3); await run('who keeps the candle', 14, false);
-    const boss = () => { const q = g.world.query(Fi, Mo); for (let i = 0; i < q.count; i++) if ([6, 24, 28, 32].includes(Mo.id[q.ids[i]])) return q.ids[i]; return -1; }, met = boss() >= 0;
+    const boss = () => { const q = g.world.query(Fi, Mo); for (let i = 0; i < q.count; i++) if ([6, 24, 28, 32, 39].includes(Mo.id[q.ids[i]])) return q.ids[i]; return -1; }, met = boss() >= 0;
     for (const share of [0.6, 0.3]) { const e = boss(); if (e >= 0) H.hp[e] = H.max[e] * share; await run(`below ${share}`, 16, false); }
     { const e = boss(); if (e >= 0) H.hp[e] = 1; } await run('the end of it', 12, true); g.commands.finishCandle(); await run('the ending', 8, false);
     return { loading, seen, draws: Math.round(n / every), facts: { died: true, visited: true, met, area: g.run.area, lamps: g.level.lampsLit, state: g.level.state, steps: g.tick } };

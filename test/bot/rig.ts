@@ -8,8 +8,6 @@ import { systems } from '../../src/game/systems.ts';
 import { generate } from '../../src/world/gen.ts';
 import { createLocalNav } from '../../src/world/localnav.ts';
 import { gridNav } from './field.ts';
-import { AreaId } from '../../src/game/ids.ts';
-import { lane } from '../lane.ts';
 import { standinDungeon, standinSystems } from './standin.ts';
 
 export interface Rig { pretend: boolean; dungeon(seed: number): DungeonData; nav(d: DungeonData): Nav; make(seed: number, level?: DungeonData, cls?: number, night?: number, heavy?: number): Simulation }
@@ -31,7 +29,7 @@ export async function trySettings(settings: readonly string[]) {
 const withDog = (s: Save, dog: number): Save => (dog < 0 ? s : { ...s, candles: s.candles.map(() => 1), register: { counts: { 'dog.learned': dog, 'dog.met': 1 }, deeds: [] } });
 /** `area`: AreaId of the place that is played. `dog`: Farthing goes along and has learned so many things, -1 for without him. */
 export function loadRig(pretend = false, area = 0, dog = -1): Rig {
-  const dungeon = pretend ? standinDungeon : (seed: number) => (area === AreaId.Snow ? lane(seed) : generate(seed, area)), nav = pretend ? gridNav : createLocalNav;
+  const dungeon = pretend ? standinDungeon : (seed: number) => generate(seed, area), nav = pretend ? gridNav : createLocalNav;
   let last: Game | null = null;
   return {
     pretend, dungeon, nav,

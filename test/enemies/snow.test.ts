@@ -20,7 +20,7 @@ import { movementSystem } from '../../src/game/systems/movement.ts';
 import { laySnow, melt, snow, snowAt, snowSystem } from '../../src/game/systems/snow.ts';
 import { DEAD_NAMES, dealFinished } from '../../src/game/text.ts';
 import { generate } from '../../src/world/gen.ts';
-import { outdoors } from '../../src/world/snowcast.ts';
+import { createLocalNav } from '../../src/world/localnav.ts';
 import { loadRig } from '../bot/rig.ts';
 import { AreaId, Clip, ModelId, SkillId } from '../../src/game/ids.ts';
 import { arena, dist, run } from './util.ts';
@@ -137,13 +137,14 @@ test('deep snow slows her and the small ones, feet tread it down, it snows over 
 });
 
 test('on ice she goes on for a moment, turns nearly as well as ever, and a push goes far', () => {
-  const h = step(0, []), { g, p } = h, d = g.dungeon, hub = d.ice!.indexOf(1); assert.ok(hub > 0);
-  let sx = 0, sz = 0, n = 0; for (let i = 0; i < d.ice!.length; i++) if (d.ice![i] === 1) { sx += i % d.w; sz += Math.floor(i / d.w); n++; } const cx = sx / n + 0.5, cz = sz / n + 0.5, ice = d.ice!;
+  const h = step(0, []), { g, p } = h, d = g.dungeon;
+  const ice = d.ice!, long = (i: number) => { for (let k = -1; k < 4; k++) if (ice[i + k * d.w] !== 1) return false; const x = i % d.w + 0.5, z = Math.floor(i / d.w) + 0.5; return g.nav.lineClear(x, z - 0.5, x, z + 3.4, 0.45); };
+  let at = 0; while (at < ice.length && !(ice[at] === 1 && long(at))) at++; assert.ok(at < ice.length, 'a pond worth the name'); const cx = at % d.w + 1.5, cz = Math.floor(at / d.w) + 0.5;
   const go = (icy: boolean, how: 'stop' | 'turn' | 'push') => {
     d.ice = icy ? ice : new Uint8Array(ice.length); const out = new Float32Array(2); g.nav.nearestFree(cx - 1, cz, 0.5, out); Transform.x[p] = out[0]!; Transform.z[p] = out[1]!; Motion.vx[p] = Motion.vz[p] = Motion.kx[p] = Motion.kz[p] = 0; for (let i = 0; i < 30; i++) movementSystem.step(g, STEP);
-    const at = [Transform.x[p]!, Transform.z[p]!] as const; let far = 0;
+    let far = 0;
     if (how === 'push') Motion.kz[p] = 8; else for (let i = 0; i < 12; i++) { Motion.vz[p] = 5.4; movementSystem.step(g, STEP); }
-    const z = Transform.z[p]!; Motion.vz[p] = how === 'turn' ? -5.4 : 0; let back = 0; for (let i = 0; i < 90 && !(how === 'turn' && Transform.z[p]! < z); i++) { movementSystem.step(g, STEP); back = i; far = Math.max(far, Transform.z[p]! - z); } void at; Motion.vz[p] = 0; d.ice = ice; return [far, back] as const;
+    const z = Transform.z[p]!; Motion.vz[p] = how === 'turn' ? -5.4 : 0; let back = 0; for (let i = 0; i < 90 && !(how === 'turn' && Transform.z[p]! < z); i++) { movementSystem.step(g, STEP); back = i; far = Math.max(far, Transform.z[p]! - z); } Motion.vz[p] = 0; d.ice = ice; return [far, back] as const;
   };
   const [slid] = go(true, 'stop'), [stood] = go(false, 'stop'); assert.ok(stood < 0.02 && slid > 0.6 && slid < 1.8, `${slid} ${stood}`);
   const [, turns] = go(true, 'turn'); assert.ok(turns < 24, `${turns} steps to be back where she turned`);
@@ -154,9 +155,9 @@ test('who is out: always by threes, a big one where the big one was, a name for 
   const kinds = ['neighbour', 'lamplighter', 'coalman', 'goose'] as const, decks = dealFinished(Math.random);
   for (const [i, m] of [Neighbour, Lamplighter, Coalman, Goose].entries()) { assert.ok(PENNIES.dead[m]! > 0 && FLAME.finish[m]! > 0 && DROPS.worth[m]! > 0); assert.ok(DEAD_NAMES[kinds[i]!].length > 0 && decks[kinds[i]!].length >= 6); }
   for (let seed = 1; seed <= 12; seed++) {
-    const was = generate(seed), d = outdoors(generate(seed)), may: number[] = [Neighbour, Lamplighter, Coalman, Goose]; assert.equal(was.spawns.length, d.spawns.length); const all = new Map<number, number>();
+    const d = generate(seed, AreaId.Snow), may: number[] = [Neighbour, Lamplighter, Coalman, Goose]; const all = new Map<number, number>();
     for (const s of d.spawns) { assert.ok(may.includes(s.model)); all.set(s.model, (all.get(s.model) ?? 0) + 1); }
-    d.spawns.forEach((s, i) => { const w = was.spawns[i]!; if (s.x !== w.x || s.z !== w.z) assert.equal(d.blocked[Math.floor(s.z) * d.w + Math.floor(s.x)], 0); });
+    const nav = createLocalNav(d); for (const s of d.spawns) assert.ok(nav.free(s.x, s.z, 0.34), `seed ${seed}: somebody stands in something at ${s.x}, ${s.z}`);
     for (const k of d.packs!) assert.equal(d.spawns.slice(k.first, k.first + k.count).filter((s) => s.model === Neighbour).length % 3, 0);
     assert.ok(may.every((m) => (all.get(m) ?? 0) > 4), JSON.stringify([...all]));
     for (let area = 0; area < 4; area++) assert.ok(generate(seed, area).spawns.every((s) => !may.includes(s.model)));

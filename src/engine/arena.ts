@@ -45,7 +45,7 @@ export function arenaDungeon(): DungeonData {
   const at = (x: number, z: number) => ({ x, z, rot: 0, place: 'names' as const });
   return {
     seed: 0, w: S, h: S, tile, blocked, opaque, roomOf: Uint8Array.from(tile, (t) => (t === 1 ? 1 : 0)), rooms: [{ id: 0, place: 'names', x: 12, z: 12, w: 24, d: 24 }],
-    pieceNames: names, pieces: { count: n, piece: Uint8Array.from(P, (p) => p[0]!), x: col(1), y: col(2), z: col(3), rot: col(4), scale: col(5) },
+    pieceNames: names, pieces: { count: n, piece: Uint16Array.from(P, (p) => p[0]!), x: col(1), y: col(2), z: col(3), rot: col(4), scale: col(5) },
     pillars: new Float32Array(pillars), lights, skyHoles: holes, spawns: [], gates: [], lamps: [at(24, 13.5)], arenaLamps: [], chests: [at(9.3, 31.6)], inscriptions: [],
     start: at(24, 25), boss: at(24, 14), chrism: at(9, 16),
   };

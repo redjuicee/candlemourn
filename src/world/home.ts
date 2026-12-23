@@ -190,4 +190,4 @@ export function layDoor(b: Builder, lamp: PointSpec): PointSpec {
 }
 const floorAt = (b: Builder, x: number, z: number) => b.tile[b.at(x, z)] === Tile.Floor;
 /** Pieces of the walls themselves, which a door may stand against. */
-const BEHIND: ReadonlySet<number> = new Set(['wall_a', 'wall_b', 'wall_c', 'wall_low', 'wall_arch', 'wall_niches', 'river_wall_a', 'river_wall_b', 'paling_a', 'paling_b', 'log_wall', 'mill_wall_a', 'mill_wall_b', 'cottage_a', 'cottage_b', 'cottage_c', 'quay_stone', 'quay_rope', 'lime_wall_a', 'lime_wall_b', 'window_wall', 'shed_wall', 'low_wall', 'quay_rail'].map((p) => PIECE_ID[p as Piece]));
+const BEHIND: ReadonlySet<number> = new Set(['wall_a', 'wall_b', 'wall_c', 'wall_low', 'wall_arch', 'wall_niches', 'river_wall_a', 'river_wall_b', 'paling_a', 'paling_b', 'log_wall', 'mill_wall_a', 'mill_wall_b', 'cottage_a', 'cottage_b', 'cottage_c', 'quay_stone', 'quay_rope', 'lime_wall_a', 'lime_wall_b', 'window_wall', 'shed_wall', 'low_wall', 'quay_rail', 'cot_wall_a', 'cot_wall_b', 'cot_wall_c', 'holly_hedge', 'snow_wall'].map((p) => PIECE_ID[p as Piece]));

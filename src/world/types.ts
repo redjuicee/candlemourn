@@ -6,7 +6,7 @@ export const Tile = { Void: 0, Floor: 1, Wall: 2, Gate: 3, Pit: 4 } as const;
 export interface RoomInfo { id: number; place: Place; x: number; z: number; w: number; d: number }
 /** One placed kit piece. `piece` indexes `DungeonData.pieceNames`. y is up, rot in radians. */
 export interface PieceList {
-  count: number; piece: Uint8Array; x: Float32Array; y: Float32Array; z: Float32Array; rot: Float32Array; scale: Float32Array;
+  count: number; piece: Uint8Array | Uint16Array; x: Float32Array; y: Float32Array; z: Float32Array; rot: Float32Array; scale: Float32Array;
   /** 0 where a piece has wicks and nobody has lit them. 1 for everything else. */
   lit?: Uint8Array;
 }
@@ -67,8 +67,12 @@ export interface DungeonData {
   scarecrows?: PointSpec[];
   /** The Ferry School: the bell rope of each hall, by the way in, in the order of `lamps` (systems/ropes.ts). */
   ropes?: PointSpec[];
-  /** The Round: 1 where the ground is ice (systems/snow.ts), and one door in each hall that somebody opens (systems/knock.ts): x, z on its step, rot the way the light falls out of it. Some place may have six gates round it. */
-  ice?: Uint8Array; doors5?: PointSpec[]; gates5?: PointSpec[];
+  /** The Round: the door of each hall that opens to a knock, in the order of `lamps`, looking into the room (systems/knock.ts). */
+  doors5?: PointSpec[];
+  /** The Round: 1 where the pond and the brook's edge are frozen. */
+  ice?: Uint8Array;
+  /** The Round: the six garden gates evenly round the last floor, each looking at its middle, in the order he comes by them. */
+  gates5?: PointSpec[];
   /** The ground of a small job (world/jobs.ts): which, its middle and how far it goes, and the spots the job knows by their number. */
   job?: { id: number; x: number; z: number; r: number; marks: PointSpec[] };
   /** x, z, radius for each round light blocker (pillars, statues). */

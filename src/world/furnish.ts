@@ -109,7 +109,7 @@ export function furnish(d: DungeonData, room: Room): DungeonData {
   const added = things.map((t) => numberOf(t.p));
   d.pieceNames = names;
   d.pieces = {
-    count: n, piece: Uint8Array.from([...kept.map((i) => P.piece[i]!), ...added]), x: all(P.x, (t) => ox + t.x), y: all(P.y, (t) => t.y ?? 0), z: all(P.z, (t) => oz + t.z), rot: all(P.rot, (t) => (t.rot ?? 0) * DEG), scale: all(scale, (t) => t.scale ?? 1),
+    count: n, piece: Uint16Array.from([...kept.map((i) => P.piece[i]!), ...added]), x: all(P.x, (t) => ox + t.x), y: all(P.y, (t) => t.y ?? 0), z: all(P.z, (t) => oz + t.z), rot: all(P.rot, (t) => (t.rot ?? 0) * DEG), scale: all(scale, (t) => t.scale ?? 1),
     ...(P.lit ? { lit: Uint8Array.from([...kept.map((i) => P.lit![i]!), ...things.map(() => 1)]) } : {}),
   };
   for (const t of things) {

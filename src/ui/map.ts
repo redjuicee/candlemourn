@@ -75,7 +75,7 @@ class Chart {
   floor(x: number, z: number) { const d = this.d!; if (x < 0 || z < 0 || x >= d.w || z >= d.h) return false; const t = d.tile[z * d.w + x]!; return t === Tile.Floor || t === Tile.Gate; }
 
   private paint(d: DungeonData, g: CanvasRenderingContext2D, s: number) {
-    const { w, h: hh, tile } = d, field = d.corn !== undefined, weir = d.water !== undefined, school = d.area === AreaId.School, house = d.home ? d.home.room + 1 : -1;
+    const { w, h: hh, tile } = d, field = d.corn !== undefined, weir = d.water !== undefined, school = d.area === AreaId.School, white = d.area === AreaId.Snow, house = d.home ? d.home.room + 1 : -1;
     for (let z = 0; z < hh; z++) for (let x = 0; x < w; x++) {
       const t = tile[z * w + x]!; if (t !== Tile.Floor && t !== Tile.Gate && t !== Tile.Pit) continue;
       const n = noise(x * 0.31, z * 0.31) * 5 + noise(x * 1.7, z * 1.7) * 4 + (((x >> 1) + (z >> 1)) & 1) * 2.5, up = (d.ground?.[z * w + x] ?? 0) * 3;
@@ -83,6 +83,8 @@ class Chart {
       if (field && t !== Tile.Pit && d.roomOf[z * w + x] !== house) { const c = d.corn![z * w + x]!, k = c === 1 || c === 2 ? 1 : 0; g.fillStyle = `rgb(${92 + k * 62 + n * 1.5},${76 + k * 46 + n * 1.3},${50 + k * 8 + n})`; }
       // The school is boards walked pale, and a grey river.
       else if (school && t !== Tile.Pit && d.roomOf[z * w + x] !== house) { const wet = d.water![z * w + x]! > 0; g.fillStyle = wet ? `rgb(${64 + n},${82 + n * 1.4},${94 + n * 1.6})` : `rgb(${116 + n * 1.6},${114 + n * 1.6},${104 + n * 1.5})`; }
+      // The Round is snow at night, and black ice.
+      else if (white && t !== Tile.Pit && d.roomOf[z * w + x] !== house) { const ice = d.ice?.[z * w + x] === 1; g.fillStyle = ice ? `rgb(${44 + n},${66 + n * 1.3},${92 + n * 1.5})` : `rgb(${112 + n * 1.5},${126 + n * 1.5},${152 + n * 1.5})`; }
       // The Weir is wet boards and cobbles, and the river comes up between them.
       else if (weir && t !== Tile.Pit && d.roomOf[z * w + x] !== house) { const wet = d.water![z * w + x]! > 0; g.fillStyle = wet ? `rgb(${30 + n},${82 + n * 1.6},${88 + n * 1.8})` : `rgb(${72 + n * 1.5},${78 + n * 1.4},${64 + n * 1.2})`; }
       else g.fillStyle = t === Tile.Pit ? '#07090c' : `rgb(${62 + n * 1.3 + up},${70 + n * 1.3 + up},${80 + n * 1.3 + up})`;
