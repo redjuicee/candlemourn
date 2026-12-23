@@ -68,7 +68,7 @@ function again(skip: boolean) {
 }
 /** Whether this visit goes straight in. True once. */
 export function skipsTitle(): boolean {
-  try { const yes = sessionStorage.getItem(SKIP) === '1'; sessionStorage.removeItem(SKIP); return yes; } catch { return carriedSkip(); }
+  try { const yes = sessionStorage.getItem(SKIP) === '1'; sessionStorage.removeItem(SKIP); return yes || carriedSkip(); } catch { return carriedSkip(); }
 }
 /** "Begin again from nothing", after it has been asked twice: the first night, with empty hands. */
 export function forgetEverything() {
