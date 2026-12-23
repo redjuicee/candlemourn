@@ -72,3 +72,13 @@ Plain, dry, tender, a little short of breath. Somebody who has talked to dogs ov
 5. **Words** (`words/snow.ts`), register, map of the parish, deeds. 6. **Sound and song.** 7. **Last, one alone**: `AREA_COUNT`, `BUILT`, saves (a fifth number in `candles`, missing means 0), the board, balance, three more people asked after.
 
 Skill ids 135 to 147: NeighbourSweep, NeighbourHold, LampLight, LampPoke, CoalSack, CoalEmber, GeeseRun, PerrinLetters, PerrinKnock, PerrinDrift, PerrinStick, PerrinGates, PerrinLast. Events: `Ev.Knock` 69 (a: who, b: which door, v: how many took their hats off; c: 0 opened, 1 shut).
+
+## Built: the dead, the snow and the doors
+
+Numbers are in `data/snowdead.ts`, what they do in `enemies/snow.ts`, who stands where in `world/snowcast.ts` (always by threes, also when a pack comes in smaller), the map in `systems/snow.ts`, ice in `systems/movement.ts`, doors in `systems/knock.ts`, the brick in `systems/brick.ts`, what is seen of it in `fx/places/round.ts`.
+
+- A row goes one behind the other where three abreast do not get through. Hit hard is a stagger of the middle one, or 0.3 of its health in one blow. A pair sweeps two thirds as wide and takes nobody by the arm.
+- The three swings of a Coalman's sack are announced 1.1, 0.95 and 0.8 seconds ahead.
+- What a wedge of geese does is on the floor in three pieces, each due as they get there; whoever has been hit by one is not hit by the next.
+- Neighbours, Lamplighters and geese take their hats off, the big one only looks up. Whoever walks into the light later does the same for as long as it falls.
+- Not built: the Lamplighter puts no braziers out, and nobody is quicker in the dark round him.
