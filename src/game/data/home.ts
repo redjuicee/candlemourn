@@ -49,10 +49,10 @@ export const TRADE = {
 
 /** Sister Maud's pot: making a thing stronger. */
 export const STRENGTHEN = {
-  /** Each step adds this share of its first numbers. */
-  share: 0.08, steps: 5,
-  /** Pennies for step n: first * more ^ (n - 1). Hoods, gloves, boots and brooches cost SLOT_SHARE of it, as they give. */
-  first: 130, more: 1.6,
+  /** Each of the first five steps adds this share of its first numbers, and each one after them `slow`. */
+  share: 0.08, well: 5, slow: 0.05, steps: 15,
+  /** Pennies for step n: first * more ^ (n - 1), and after the fifth `slowMore` for each. Hoods, gloves, boots and brooches cost SLOT_SHARE of it, as they give. */
+  first: 130, more: 1.6, slowMore: 1.3,
 } as const;
 
 /** Sister Maud's pot: getting another line in place of one. */

@@ -52,7 +52,7 @@ function cherishedSlots(g: Game): number[] {
   return bare.length ? bare : able;
 }
 /** Slots with something in them that has room for two more steps. */
-const strongSlots = (g: Game) => Array.from({ length: SLOT_COUNT }, (_, s) => s).filter((s) => (g.ps.equipped[s]?.steps ?? 99) <= STRENGTHEN.steps - NOTICES_STEPS);
+const strongSlots = (g: Game) => Array.from({ length: SLOT_COUNT }, (_, s) => s).filter((s) => (g.ps.equipped[s]?.steps ?? 99) <= STRENGTHEN.well - NOTICES_STEPS);
 const NOTICES_STEPS = 2;
 
 // ------------------------------------------------------------------------------------- the pay
@@ -76,7 +76,7 @@ function settleUp(g: Game, n: Notice) {
     hand(g, rollItem(g.rng, base, Rarity.Cherished, ITEM_LEVEL + NIGHT.items * growth(home.night) + deeperFinds(g)));
   } else if (id === 'strengthened') {
     // What was meant may have been changed for something else, or been to Maud since: then the least worked on of what she wears.
-    const room = (it: Item | null | undefined) => (it ? STRENGTHEN.steps - it.steps : 0);
+    const room = (it: Item | null | undefined) => (it ? STRENGTHEN.well - it.steps : 0);
     let it = ps.equipped[n.slot] ?? null;
     if (room(it) === 0) for (const q of ps.equipped) if (room(q) > room(it)) it = q;
     if (it && room(it) > 0) { for (let i = 0; i < NOTICES_STEPS && room(it) > 0; i++) strengthenItem(it); ps.itemsVersion++; refreshStats(g); } else pay(g, NOTICES.pennies * CONDITION_WEIGHT[n.condition]!, x, z, true);

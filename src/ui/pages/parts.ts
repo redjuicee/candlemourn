@@ -19,10 +19,13 @@ export function change(by: number, text: string) {
 }
 
 export const dipped = (steps: number) => (steps === 1 ? HOUSE_UI.stepOne : withNumber(HOUSE_UI.steps, steps));
-/** Five wax beads, one for each coat. */
+/** How the bead at place i looks: five in a row, plain wax first, red over it from the sixth coat, gold over that from the eleventh. */
+const BEAD = ['', 'on', 'on red', 'on gold'] as const;
+const bead = (steps: number, i: number) => h('i', BEAD[Math.ceil((steps - i) / STRENGTHEN.well)] ?? (steps > i ? 'on gold' : ''));
+/** Five wax beads for the coats it has had. */
 export function beads(steps: number, cls = '') {
   const b = h('span', `beads ${cls}`); b.setAttribute('aria-label', dipped(steps));
-  for (let i = 0; i < STRENGTHEN.steps; i++) b.append(h('i', i < steps ? 'on' : ''));
+  for (let i = 0; i < STRENGTHEN.well; i++) b.append(bead(steps, i));
   return b;
 }
 
@@ -58,7 +61,7 @@ export class Cell {
       this.was = key; this.item = it; this.box.replaceChildren();
       if (it) {
         this.box.append(keepsakePicture(it));
-        if (it.steps) this.box.append(h('span', 'coats', ...Array.from({ length: it.steps }, () => h('i'))));
+        if (it.steps) this.box.append(h('span', 'coats', ...Array.from({ length: Math.min(it.steps, STRENGTHEN.well) }, (_, i) => bead(it.steps, i))));
         if ((look.verdict ?? 0) > 0) this.box.append(svg(UP, 'mk up'));
         if (look.price !== undefined) this.box.append(h('span', 'ticket', price(look.price, !look.poor)));
       } else if (slot >= 0) { const m = slotMark(); setMark(m, slot, look.cls); this.box.append(m); }
