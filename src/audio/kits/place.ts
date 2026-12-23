@@ -34,10 +34,11 @@ export function warn(m: Mixer, sound: number, x: number, z: number, lands: numbe
 }
 
 /** What one walks on. */
-export const Ground = { None: 0, Cobble: 1, Board: 2, Gravel: 3, Stubble: 4, Earth: 5 } as const;
+export const Ground = { None: 0, Cobble: 1, Board: 2, Gravel: 3, Stubble: 4, Earth: 5, /** Boards with a river under them. */ Stage: 6 } as const;
 const MADE_OF: Partial<Record<Piece, number>> = {
   cobble_a: Ground.Cobble, cobble_b: Ground.Cobble, deck_a: Ground.Board, deck_b: Ground.Board, shingle_a: Ground.Gravel, shingle_b: Ground.Gravel, bed: Ground.Gravel,
   stubble_a: Ground.Stubble, stubble_b: Ground.Stubble, stubble_c: Ground.Stubble, track_a: Ground.Earth, track_b: Ground.Earth, thresh_a: Ground.Board, thresh_b: Ground.Board,
+  board_a: Ground.Board, board_b: Ground.Board, sett_a: Ground.Cobble, sett_b: Ground.Cobble, hopscotch: Ground.Cobble, stage_a: Ground.Stage, stage_b: Ground.Stage, stage_new: Ground.Stage, landing_stage: Ground.Stage,
 };
 const OF = new Uint8Array(256); for (const k in MADE_OF) OF[PIECE_ID[k as Piece]] = MADE_OF[k as Piece]!;
 /** The ground of a whole level by its cells, worked out once from the slabs that were laid: each covers two metres by two. */

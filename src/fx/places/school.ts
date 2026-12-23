@@ -23,13 +23,14 @@ import { S } from '../solids.ts';
 import { makeNoise } from '../textures.ts';
 import { Fog } from './fog.ts';
 
-const CHALK: Rgb = [1.5, 1.5, 1.42], SLATE: Rgb = [0.055, 0.066, 0.082], BRASS: Rgb = [1.5, 1.0, 0.42], WATER: Rgb = [0.42, 0.52, 0.54];
+const CHALK: Rgb = [1.5, 1.5, 1.42], SLATE: Rgb = [0.055, 0.066, 0.082], BRASS: Rgb = [1.5, 1.0, 0.42], WATER: Rgb = [0.42, 0.52, 0.54], INK: Rgb = [0.016, 0.022, 0.055], SHEEN: Rgb = [0.10, 0.17, 0.46];
 const chalkDust: Spec = { ...dust, color: CHALK, life: 1.05, size: 0.14, end: 0.62, cover: 0.32, drag: 2.8 };
 /** Crumbs of it, which fall. */
 const chalkBit: Spec = { kind: P.Drop, color: CHALK, life: 0.6, size: 0.022, end: 0.016, gravity: 9, drag: 1, vary: 0.5, soft: 0.05 };
 const breath: Spec = { kind: P.Smoke, color: [1.7, 1.8, 1.85], life: 1.5, size: 0.05, end: 0.32, gravity: -0.12, drag: 1.9, spin: 0.5, cover: 0.2, wobble: 0.1, soft: 0.2, vary: 0.25 };
 const drip: Spec = { ...drop, color: WATER, life: 0.72, size: 0.022, end: 0.02, gravity: 10, drag: 0, vary: 0 };
 const spray: Spec = { ...drop, color: WATER, life: 0.62, size: 0.036, end: 0.024, gravity: 9, vary: 0.55 };
+const inkDrop: Spec = { ...drop, color: INK, life: 0.6, size: 0.05, end: 0.035, gravity: 10, vary: 0.55 };
 const shine: Spec = { kind: P.Glow, color: [0.75, 0.5, 0.2], life: 0.5, size: 0.05, end: 0.02, gravity: -0.6, drag: 1.5, vary: 0.4 };
 
 const bellSwing: Swing = { ...tollSweep, color: BRASS, gain: 1.2, cover: 0.2 };
@@ -68,6 +69,17 @@ export class SchoolFx {
     }
   }
 
+  /** Ink in the air: `(dx, dz)` is the way it goes. */
+  ink(e: number, x: number, y: number, z: number, dx: number, dz: number) {
+    const fx = this.fx; fx.solids.show(S.Glob, INK, 1, 0, x, y, z, 0.15, 0.12, 0.18, 0.71, 0, 0.71, fx.time * 8 + e, (e * 0.137) % 1);
+    if (rnd() < fx.dt * 46 * fx.parts.share) fx.parts.spawn(inkDrop, x + spread(0.07), y, z + spread(0.07), -dx, 0.3, -dz, 0.8);
+  }
+  /** Where it came down, for as long as it stays wet: black, uneven, and blue where the light gets at it. */
+  blot(x: number, y: number, z: number, r: number, age: number, left: number, id: number) {
+    const on = saturate(age * 7) * saturate(left * 1.4), d = this.fx.decals;
+    d.push(D.Dark, x, y, z, r * 1.12, 0, 1, 0, INK, 0, 0.5 * on, 0, id); d.push(D.Scorch, x, y, z, r * 1.22 * (0.82 + 0.18 * saturate(age * 5)), 0, 1, 0, SHEEN, 0.75 * on, 0.96 * on, 0.02, id);
+  }
+
   event(g: Game, i: number): boolean {
     const b = g.events, fx = this.fx, p = fx.parts, e = b.a[i]!, c = b.c[i]!, x = b.x[i]!, z = b.z[i]!, v = b.v[i]!, dx = b.dx[i]!, dz = b.dz[i]!;
     switch (b.type[i]) {
@@ -81,6 +93,10 @@ export class SchoolFx {
         // It goes out over the hall, and where it has been they are sitting.
         for (let k = 0; k < 3; k++) fx.stamp(D.Shock, x, 0, z, 15 - k * 3.5, 0, 1, 0.1 + k * 0.05, CHALK, 0.42 - k * 0.1, 0.1, 1.15 + k * 0.12, 0.08 + k * 0.62);
         p.ring(chalkDust, 18, x, 0.2, z, 0.5, 4.6, 0.3, 1.2, 0.1); p.ring(shine, 14, x, 2.2, z, 0.2, 1.8, 0.4); this.fog.clear(x, z, 16);
+        return true;
+      case Ev.Stare:
+        // It has always stood there. Only the chalk has not settled yet. And three of them, a hand's breadth behind her.
+        if (c === 0) this.chalk(x, 0.15, z, 3); else if (c === 2) { fx.stamp(D.Shock, fx.px, 0, fx.pz, 2.6, 0, 1, 0.35, CHALK, 0.4, 0.2, 0.45); this.fog.clear(fx.px, fx.pz, 3.5); }
         return true;
       case Ev.Out:
         // Three hands, and all the chalk that was on them.
@@ -121,6 +137,7 @@ export class SchoolFx {
     const fx = this.fx, p = fx.parts, yaw = Math.atan2(dx, dz);
     if (skill === SkillId.MonitorSwing) { fx.smear(bellSwing, x, y, z, yaw, r, who); p.burst(dust, 5, x + dx * r * 0.6, y + 0.2, z + dz * r * 0.6, r * 0.35, 1, 0.4, dx * 1.5, dz * 1.5); fx.stamp(D.Shock, x + dx * r * 0.7, y, z + dz * r * 0.7, 1.6, 0, 1, 0.25, BRASS, 0.35, 0.1, 0.4); this.fog.clear(x + dx * r * 0.6, z + dz * r * 0.6, 2.6); return true; }
     if (skill === SkillId.SlateHand) { fx.smear(hand, x, y, z, yaw, r, who); this.chalk(x + dx * r * 0.75, y + 0.95, z + dz * r * 0.75, 4, dx, dz); return true; }
+    if (skill === SkillId.InkThrow) { p.ring(inkDrop, 16, x, y + 0.12, z, 0.15, 2.4, 2, 1.1); p.burst(inkDrop, 9, x, y + 0.25, z, 0.1, 1.2, 3); fx.stamp(D.Shock, x, y, z, r * 1.2, 0, 1, 0.3, SHEEN, 0.9, 0.4, 0.35); this.fog.clear(x, z, 1.8); return true; }
     return skill === SkillId.MonitorBell;
   }
 

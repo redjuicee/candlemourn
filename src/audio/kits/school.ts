@@ -1,9 +1,8 @@
 /** The Ferry School, heard: boards, cobbles and the river under both, a bell that hurries and a bell that seats, small steps that stop when she turns round, a dog, and somebody ruling lines. */
-import { MAX_ENTITIES, type Query } from '../../core/ecs.ts';
 import { Ev } from '../../core/events.ts';
-import { Anim, Brain, Corpse, Model, Transform } from '../../game/components.ts';
+import { Transform } from '../../game/components.ts';
 import type { Game } from '../../game/game.ts';
-import { Clip, MODEL_FILES, ModelId, roleOf, SkillId, type Place } from '../../game/ids.ts';
+import { Clip, MODEL_FILES, ModelId, roleOf, SkillId } from '../../game/ids.ts';
 import { waterAt } from '../../game/water.ts';
 import { PEAL } from '../../game/data/windows.ts';
 import { SONG } from '../music.ts';
@@ -13,24 +12,17 @@ import { before, Ground, groundOf, underfoot, warn, type PlaceSounds } from './p
 
 const cobble = id('footCobble'), wade = id('footWade'), wadeSoft = id('footWadeSoft'), board = id('footWood'), plank = id('footPlank');
 const monitorFoot = id('footMonitor'), slateFoot = id('stepSlate'), paw = id('stepPaw'), allbrightFoot = id('footAllbright');
-const up = id('bellUp'), ring = id('bellRing'), swing = id('bellSwing'), struck = id('bellHit'), stop = id('stopSlate'), handOut = id('handOut'), handOn = id('handOn'), out = id('outThree');
+const up = id('bellUp'), ring = id('bellRing'), swing = id('bellSwing'), struck = id('bellHit'), stop = id('stopSlate'), three = id('threeStand'), ink = id('inkThrow'), inkLands = id('inkLands'), handOut = id('handOut'), handOn = id('handOn'), out = id('outThree');
 const shake = id('dogShake'), has = id('dogHas'), gives = id('dogGives'), rope = id('ropeRing'), sit = id('allSit'), rise = id('allRise');
 const rule = id('ruleLine'), lands_ = id('lineLands'), point = id('pointer'), pointed = id('pointerDown'), page = id('pageTurn'), crank = id('crank'), crankBack = id('crankBack'), beam = id('beamOver'), clap = id('clap');
 const lampOff = id('lampOff'), lampSwing = id('lampSwing'), held = id('lampHeld'), call = id('callOver'), lampDown = id('lampDown'), windowOn = id('window');
 const none = () => new Int16Array(MODEL_FILES.length).fill(-1);
-/** The places whose boards have the river under them. The others stand on the bank. */
-const over = (p: Place) => p === 'stage' || p === 'causeway' || p === 'lamphead';
-/** How long the bell on the rope seats them, for the sound of their getting up (systems/ropes.ts has the rule). */
-const SEATED = 4;
 
 class School implements PlaceSounds {
   readonly hit = none(); readonly fall = none(); readonly notice = none();
   /** Her lamp being turned down, instead of a candle being put out. */
   readonly out = lampDown; readonly songAt = PEAL.from + 8 * PEAL.every + PEAL.last + 3;
   private ground = new Uint8Array(0); private look = 0; private near = -1; private far = -1;
-  private bodies: Query | null = null;
-  /** Which of the Slates were walking when last looked at. */
-  private readonly walks = new Uint8Array(MAX_ENTITIES);
   private upAt = 0; private turning = 0;  private windows = 0; private endedAt = -1;
   constructor() {
     const { Monitor, Slate, FerryDog, Allbright } = ModelId;
@@ -39,7 +31,7 @@ class School implements PlaceSounds {
     this.notice[Monitor] = id('noticeMonitor'); this.notice[Slate] = id('noticeSlate'); this.notice[FerryDog] = id('noticeDog');
   }
   begin(g: Game) {
-    this.ground = groundOf(g); this.bodies = g.world.query(Brain, Model, Transform); this.walks.fill(0);
+    this.ground = groundOf(g);
     this.look = this.upAt = this.turning = this.windows = 0; this.near = this.far = -1; this.endedAt = -1;
   }
 
@@ -49,7 +41,7 @@ class School implements PlaceSounds {
       if (wet > 0.15) { m.play(wade, 0.6 + wet * 0.4, 1, foot ? 0.05 : -0.05); return true; }
       const k = underfoot(g, this.ground, x, z);
       if (k === Ground.None) return false;
-      m.play(k === Ground.Board ? (over(g.level.place) ? plank : board) : cobble, 1, k === Ground.Gravel ? 0.86 : 1, foot ? 0.05 : -0.05);
+      m.play(k === Ground.Stage ? plank : k === Ground.Board ? board : cobble, 1, k === Ground.Gravel ? 0.86 : 1, foot ? 0.05 : -0.05);
       return true;
     }
     if (model === ModelId.Monitor) m.playAt(monitorFoot, x, z); else if (model === ModelId.Allbright) m.playAt(allbrightFoot, x, z);
@@ -66,12 +58,15 @@ class School implements PlaceSounds {
       // The arm going up is Ev.HandBell; a ring that is drawn on the floor for it is the same thing.
       case SkillId.MonitorBell: break;
       case SkillId.SlateHand: m.playAt(handOut, x, z, 1, 1, before(now, lands, 0.4)); break;
+      case SkillId.InkThrow: m.playAt(ink, m.x + (x - m.x) * 0.4, m.z + (z - m.z) * 0.4, 0.9); break;
       case SkillId.AllbrightLines: warn(m, rule, x, z, lands, 0.9); break;
-      case SkillId.AllbrightPoint: case SkillId.AllbrightPage: case SkillId.AllbrightAgain: warn(m, point, x, z, lands, 0.6); break;
+      // The margin, drawn down the page and not across it.
+      case SkillId.AllbrightPage: warn(m, rule, x, z, lands, 0.9, 0.85); break;
+      case SkillId.AllbrightPoint: case SkillId.AllbrightAgain: warn(m, point, x, z, lands, 0.6); break;
       case SkillId.AllbrightSwing: warn(m, lampSwing, x, z, lands, 0.5); break;
-      // The beam is there all the time and says so once each time round.
-      case SkillId.AllbrightBeam: m.playAt(beam, x, z, 0.8); break;
-      case SkillId.AllbrightCall: warn(m, clap, x, z, lands, 0.26); break;
+      // The beam is there all the time: frame() says when it is coming. And the lamp held up to see who it is.
+      case SkillId.AllbrightBeam: break;
+      case SkillId.AllbrightCall: m.playAt(beam, x, z, 1, 1.1, before(now, lands, 0.4), Group.Warn); break;
       default: return false;
     }
     return true;
@@ -81,11 +76,12 @@ class School implements PlaceSounds {
       case SkillId.MonitorSwing: m.playAt(struck, x, z); break;
       case SkillId.MonitorBell: break;
       case SkillId.SlateHand: m.playAt(handOn, x, z, 0.7); break;
-      case SkillId.AllbrightLines: m.playAt(lands_, x, z); break;
-      case SkillId.AllbrightPoint: case SkillId.AllbrightPage: case SkillId.AllbrightAgain: m.playAt(pointed, x, z); break;
-      case SkillId.AllbrightBeam: m.playAt(beam, x, z); break;
+      case SkillId.InkThrow: m.playAt(inkLands, x, z); break;
+      case SkillId.AllbrightLines: case SkillId.AllbrightPage: m.playAt(lands_, x, z); break;
+      case SkillId.AllbrightPoint: case SkillId.AllbrightAgain: m.playAt(pointed, x, z); break;
+      case SkillId.AllbrightBeam: break;
       case SkillId.AllbrightSwing: m.playAt(lands_, x, z, 0.8, 0.9); break;
-      case SkillId.AllbrightCall: break;
+      case SkillId.AllbrightCall: m.playAt(pointed, x, z, 0.6, 1.2); break;
       default: return false;
     }
     return true;
@@ -100,8 +96,10 @@ class School implements PlaceSounds {
         return true;
       case Ev.Rope:
         m.playAt(rope, x, z, 1, 1, 0, Group.Warn); m.duck(0.35, 2);
-        if (v > 0) { m.play(sit, Math.min(1, 0.5 + v * 0.07), 1, 0, 18000, now + 0.35); this.upAt = g.time + SEATED; }
+        if (v > 0) { m.play(sit, Math.min(1, 0.5 + v * 0.07), 1, 0, 18000, now + 0.35); this.upAt = g.time + ev.w[i]!; }
         return true;
+      // That they stop is heard, once for each of them; that they go is not, or not from here.
+      case Ev.Stare: if (c === 0) m.playAt(stop, x, z); else if (c === 2) { m.playAt(three, x, z); m.duck(0.4, 0.9); } return true;
       case Ev.Out: m.play(out, 1, 1, 0, 18000, now + 0.08); m.duck(0.5, 1); return true;
       case Ev.Fetched:
         if (c === 0) m.playAt(has, x, z); else if (c === 1) m.playAt(gives, x, z); else if (c === 2) { m.playAt(gives, x, z, 0.6, 0.94); m.playAt(shake, x, z, 1, 1, now + 0.7); } else m.playAt(shake, x, z, 0.8);
@@ -110,37 +108,32 @@ class School implements PlaceSounds {
     }
   }
   gesture(m: Mixer, clip: number, x: number, z: number) {
-    const now = m.ctx.currentTime, was = this.turning; this.turning = 0;
-    if (clip === Clip.circle) { if (was < 0) { m.playAt(crankBack, x, z); this.turning = 1.2; } else this.turning = 0.001; }
-    else if (clip === Clip.snuffout) { m.playAt(page, x, z); m.duck(0.6, 1); }
+    const now = m.ctx.currentTime;
+    if (clip === Clip.snuffout) { m.playAt(page, x, z); m.duck(0.6, 1); }
     else if (clip === Clip.summon) { m.playAt(clap, x, z, 1, 1, now + 0.3, Group.Warn); m.duck(0.4, 1); }
     else if (clip === Clip.rise) { m.playAt(lampOff, x, z); m.duck(0.4, 1.6); }
     else if (clip === Clip.stuck) { m.playAt(held, x, z); m.playAt(call, x, z, 1, 1, now + 0.55, Group.Voice); m.duck(0.35, 2.4); }
     else if (clip === Clip.kneel) m.playAt(page, x, z, 1, 0.9, now + 0.9);
   }
-  /** Her lamp has stopped and is about to turn the other way: whoever has that from her says it here. */
-  back(m: Mixer, x: number, z: number) { m.playAt(crankBack, x, z, 1, 1, 0, Group.Warn); m.duck(0.5, 0.8); this.turning = 1.4; }
-
-  /** The Slates walk when nobody looks. That they stop is heard, once for each of them. */
-  private slates(g: Game, m: Mixer) {
-    const q = this.bodies; if (q === null) return;
-    for (let i = 0; i < q.count; i++) {
-      const e = q.ids[i]!;
-      if (Model.id[e] !== ModelId.Slate) { if (Model.id[e] === ModelId.Allbright && Anim.clip[e] === Clip.circle) { this.x = Transform.x[e]!; this.z = Transform.z[e]!; } continue; }
-      const c = Anim.clip[e]!, on = c === Clip.run || c === Clip.walk;
-      if (this.walks[e] === 1 && !on && c !== Clip.attack && c !== Clip.death && !g.world.has(e, Corpse)) m.playAt(stop, Transform.x[e]!, Transform.z[e]!);
-      this.walks[e] = on ? 1 : 0;
-    }
+  /** Which way the beam went when last looked at, and whether it is on its way to her. */
+  private way = 0; private comes = false;
+  /** The lamp at the end: the crank as long as it goes round, the pawl when it turns back, and the beam before it gets to her. */
+  private lamp(m: Mixer, g: Game, dt: number) {
+    const l = g.level.lamp; if (l.way === 0 || l.held || g.player < 0) { if (this.way !== 0 && l.way === 0 && !l.held && l.lit > 0) m.playAt(crankBack, l.x, l.z, 1, 1, 0, Group.Warn); this.way = 0; this.comes = false; return; }
+    if (this.way !== l.way) { this.way = l.way; this.turning = 0.05; }
+    if ((this.turning -= dt) <= 0) { this.turning = 1.35; m.playAt(crank, l.x, l.z, 0.7); }
+    const dx = Transform.x[g.player]! - l.x, dz = Transform.z[g.player]! - l.z; let a = (Math.atan2(dx, dz) - l.angle) * l.way; a -= Math.floor(a / (Math.PI * 2)) * Math.PI * 2;
+    // Less than a second off: it is heard coming, from where it is.
+    const near = a < 0.5; if (near && !this.comes) { const d = Math.sqrt(dx * dx + dz * dz); m.playAt(beam, l.x + Math.sin(l.angle) * d, l.z + Math.cos(l.angle) * d, 1, 0.8, 0, Group.Warn); } this.comes = near;
   }
-  private x = 0; private z = 0;
 
   frame(s: SoundStage, g: Game, dt: number) {
     const m = s.mixer, l = g.level;
-    if (this.turning > 0 && (this.turning -= dt) <= 0) { this.turning = 1.35; m.playAt(crank, this.x, this.z); }
+    this.lamp(m, g, dt);
     if (this.upAt > 0 && g.time > this.upAt) { this.upAt = 0; m.play(rise, 0.8); }
     this.peal(m, g);
     if ((this.look -= dt) > 0) return;
-    this.look = 0.05; this.slates(g, m);
+    this.look = 0.15;
     // The fog keeps the river near and everything else away. When a hall's lamp takes it draws off, and the other bank is there again.
     let clear = roleOf(l.place) === 'hall' ? 0 : l.lampsLit / 3;
     for (let i = 0; i < l.lamps.length; i++) if (l.lamps[i]!.lit && l.lamps[i]!.place === l.place) clear = 1;
