@@ -21,6 +21,8 @@ export interface PlaceSounds {
   /** Whoever keeps the candle has begun another clip. */
   gesture(m: Mixer, clip: number, x: number, z: number): void;
   frame(s: SoundStage, g: Game, dt: number): void;
+  /** What is heard when its light goes out, if that isn't a candle, and seconds from there until the song. */
+  readonly out?: number; readonly songAt?: number;
 }
 
 /** When a sound has to start for the moment `lead` seconds into it to fall together with the blow. */

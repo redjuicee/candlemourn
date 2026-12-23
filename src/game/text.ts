@@ -2,6 +2,7 @@ import type { FindId, SetId } from './data/finds.ts';
 import { BELONGINGS, FOUND } from './words/finds.ts';
 import type { ClassKey } from './ids.ts';
 import { BIDDER, BIDDER_SAYS } from './words/bidder.ts';
+import { ALLBRIGHT } from './words/allbright.ts';
 import { HARVEY } from './words/harvey.ts';
 import { HESTER } from './words/hester.ts';
 import { IDA_LATER } from './words/house.ts';
@@ -1456,7 +1457,7 @@ export const KEEPERS: readonly KeeperWords[] = [
     tells: [{ word: PLAYER_SAYS.slice(0, -1), says: PLAYER_SAYS }], prompt: ENDING.prompt, dark: ENDING.dark.slice(1), last: LAST_NAMES, after: ENDING.after,
     ledger: 'He sent for you himself, and had forgotten it.',
   },
-  HESTER, HARVEY,
+  HESTER, HARVEY, ALLBRIGHT,
 ];
 /** A place without a keeper of its own borrows the abbey's. */
 export const keeperOf = (area: number): KeeperWords => KEEPERS[area] ?? KEEPERS[0]!;
