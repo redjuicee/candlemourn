@@ -11,7 +11,7 @@
 import fs from 'node:fs';
 import { hands, KEY } from './hands.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; };
-const cls = opt('cls', 'mourner'), CLS = ['mourner', 'ringer', 'sexton', 'teller', 'bidder'].indexOf(cls), area = ['abbey', 'weir', 'field'].indexOf(opt('area', 'weir')), sitting = a.includes('--sitting');
+const cls = opt('cls', 'mourner'), CLS = ['mourner', 'ringer', 'sexton', 'teller', 'bidder'].indexOf(cls), area = ['abbey', 'weir', 'field', 'school'].indexOf(opt('area', 'weir')), sitting = a.includes('--sitting');
 const me = await hands({ W: +opt('w', 960), H: +opt('h', 540), dist: opt('dist', 'dist'), shots: opt('shots', `bench/out/${sitting ? 'sitting' : opt('area', 'weir')}`), draw: a.includes('--draw'), from: opt('from') });
 const { W, H, page, look, wait, shot, until, need, point, click, walk, clear, press, leave, loaded, goIn, same, part, finishKeeper, name, throughLedger, reloads, url } = me;
 page.strong = true;

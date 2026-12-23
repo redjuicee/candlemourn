@@ -10,6 +10,7 @@ export const KINDS: readonly Kind[] = [
   { id: 'chandler', tile: 2, area: AreaId.Abbey, of: ['kill.chandler'] }, { id: 'tollman', tile: 3, area: AreaId.Abbey, of: ['kill.tollman'] }, { id: 'osmer', tile: 4, area: AreaId.Abbey, of: ['kill.osmer'], keeper: true },
   { id: 'drowned', tile: 5, area: AreaId.Weir, of: ['kill.drowned'] }, { id: 'eelwife', tile: 6, area: AreaId.Weir, of: ['kill.eelwife'] }, { id: 'lockman', tile: 7, area: AreaId.Weir, of: ['kill.lockman'] }, { id: 'hester', tile: 8, area: AreaId.Weir, of: ['kill.hester'], keeper: true },
   { id: 'gleaner', tile: 9, area: AreaId.Field, of: ['kill.gleaner'] }, { id: 'crowman', tile: 10, area: AreaId.Field, of: ['kill.crowman'] }, { id: 'mower', tile: 11, area: AreaId.Field, of: ['kill.mower'] }, { id: 'harvey', tile: 12, area: AreaId.Field, of: ['kill.harvey'], keeper: true },
+  { id: 'monitor', tile: 13, area: AreaId.School, of: ['kill.monitor'] }, { id: 'slate', tile: 14, area: AreaId.School, of: ['kill.slate'] }, { id: 'ferry_dog', tile: 15, area: AreaId.School, of: ['kill.ferry_dog'] }, { id: 'allbright', tile: 16, area: AreaId.School, of: ['kill.allbright'], keeper: true },
 ];
 const SHEET = new URL(`${import.meta.env.BASE_URL}assets/icons/dead.webp`, document.baseURI).href;
 /** Loaded when the page is first read: nothing of it is needed in a fight. */

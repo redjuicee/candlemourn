@@ -3,7 +3,7 @@
 // level, a death, the house and everybody in it, every page of the interface, the boss and the ending,
 // then the start of a later night in a page of its own, and lists every pipeline, texture, target and buffer made on the way.
 //   npx vite build && node bench/warm.mjs [--tier high] [--webgl] [--every 12] [--dist dist] [--part first|later|ringer|sexton|teller|bidder]
-// --area weir|field plays that place instead: its dead, everything its effects can do, its lamps and gates, who keeps its candle in all three parts, and the end.
+// --area weir|field|school plays that place instead: its dead, everything its effects can do, its lamps and gates, who keeps its candle in all three parts, and the end.
 import { launch, serve } from './browser.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, has = (k) => a.includes(`--${k}`);
 const SPY = () => {
@@ -71,22 +71,24 @@ const played = await page.evaluate(async ([every, part]) => {
     for (const c of [1, 14]) { g.run.notice = { area: 0, condition: c, pay: 0, slot: 0, pennies: 0 }; await run(`condition ${c}`, 1.5, false); } g.run.notice = null;
   };
   // Whoever keeps a candle has met her before, and does what he only does then (enemies/again.ts).
-  for (const k of ['abbey', 'weir', 'field']) g.home.register.counts[`candles.${k}`] = 1;
+  for (const k of ['abbey', 'weir', 'field', 'school']) g.home.register.counts[`candles.${k}`] = 1;
   if (part === 'area') {
-    const E = g.events, dead = g.run.area === 1 ? [21, 22, 23] : [25, 26, 27], Fi = C.Fighter, Mo = C.Model;
+    const E = g.events, dead = g.run.area === 1 ? [21, 22, 23] : g.run.area === 2 ? [25, 26, 27] : [29, 30, 31], school = g.run.area === 3, Fi = C.Fighter, Mo = C.Model;
     const some = () => { const p = near(); for (const id of dead) for (let k = 0; k < 2; k++) { const e = cm.spawnEnemy(g, id, p.x + 2 + k, p.z + 1.5 - k * 2, 0, -1, 'idle', 3); if (e >= 0) cm.wake(g, e, 0); } };
     g.ps.godMode = true; await run('the first room', 1.5, false);
     for (const l of g.dungeon.lamps) { go(l, 1.1); some(); await run('lamp', 4, false); await run('its room', 5, true); }
+    for (const l of g.level.lamps) if (!l.lit) { l.lit = true; g.level.lampsLit++; }
     // Whatever the fight did not happen to show: every event the effects of a place answer to, one after another.
     await run('all that shows', 5, false, (i) => {
       const p = near(), n = i / 6; if (i % 6) return;
       const e = E.emit([39, 40, 41, 42, 43, 13, 49, 48, 45, 50][n % 10], g.player, -1, [n % 6, n % 3, n % 2, n % 2, n % 3, 0, (n * 7) % 30, 2, 0, 3][n % 10], p.x + 0.5, n % 10 === 3 ? 1.7 : 0, p.z, 2); E.w[e] = 1; E.dx[e] = 1;
-      if (n % 5 === 0) for (const s of [25, 26, 29, 30, 31, 9, 10, 11, 12, 13, 14, 15]) { const t = E.emit(5, g.player, s, 2, p.x, 1.2, p.z, 3); E.dx[t] = 1; E.w[t] = 0.1; const h = E.emit(4, g.player, 2, s, p.x, 0, p.z, 3); E.dx[h] = 1; }
+      if (school) { const e = E.emit([52, 53, 54, 55, 56][n % 5], g.player, 1, [n % 2, n % 4, 0, n % 2, n % 3][n % 5], p.x + 0.5, 1.8, p.z, 6); E.w[e] = 1; }
+      if (n % 5 === 0) for (const s of school ? [38, 80, 82, 83, 84, 85, 87, 88, 89] : [25, 26, 29, 30, 31, 9, 10, 11, 12, 13, 14, 15]) { const t = E.emit(5, g.player, s, 2, p.x, 1.2, p.z, 3); E.dx[t] = 1; E.w[t] = 0.1; const h = E.emit(4, g.player, 2, s, p.x, 0, p.z, 3); E.dx[h] = 1; }
     });
     const gate = g.dungeon.gates[0]; if (gate) { go(gate, 2.5); await run('the last gate', 3, false); }
     const A = g.dungeon.arenaLamps, mid = g.dungeon.boss ?? { x: A[0].x, z: A[0].z };
     go(mid, 3); await run('who keeps the candle', 14, false);
-    const boss = () => { const q = g.world.query(Fi, Mo); for (let i = 0; i < q.count; i++) if ([6, 24, 28].includes(Mo.id[q.ids[i]])) return q.ids[i]; return -1; }, met = boss() >= 0;
+    const boss = () => { const q = g.world.query(Fi, Mo); for (let i = 0; i < q.count; i++) if ([6, 24, 28, 32].includes(Mo.id[q.ids[i]])) return q.ids[i]; return -1; }, met = boss() >= 0;
     for (const share of [0.6, 0.3]) { const e = boss(); if (e >= 0) H.hp[e] = H.max[e] * share; await run(`below ${share}`, 16, false); }
     { const e = boss(); if (e >= 0) H.hp[e] = 1; } await run('the end of it', 12, true); g.commands.finishCandle(); await run('the ending', 8, false);
     return { loading, seen, draws: Math.round(n / every), facts: { died: true, visited: true, met, area: g.run.area, lamps: g.level.lampsLit, state: g.level.state, steps: g.tick } };

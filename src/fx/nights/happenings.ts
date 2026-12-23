@@ -6,7 +6,7 @@ import { TAU } from '../../core/math.ts';
 import { LightFlag } from '../../engine/lights.ts';
 import type { Query } from '../../core/ecs.ts';
 import { Anim, Brain, Model, Transform } from '../../game/components.ts';
-import { Happen, Is, Now } from '../../game/data/happenings.ts';
+import { Happen, HOPS, hopX, hopZ, Is, Now } from '../../game/data/happenings.ts';
 import { draught } from '../../game/draught.ts';
 import type { Game } from '../../game/game.ts';
 import { things as T } from '../../game/systems/happenings.ts';
@@ -21,9 +21,10 @@ import { small } from './small.ts';
 
 /** Paler than a dish and greener than the moon: nothing else in the night has it. */
 const ASIDE: Rgb = [1.15, 1.45, 1.05];
+const CHALK: Rgb = [0.8, 0.8, 0.74];
 const PAPER: Rgb = [0.78, 0.72, 0.58], WOOD: Rgb = [0.2, 0.125, 0.07], PEWTER: Rgb = [0.34, 0.35, 0.37], SACK: Rgb = [0.3, 0.24, 0.15], BLACK: Rgb = [0, 0, 0], EEL_SKIN: Rgb = [0.045, 0.06, 0.05], EEL_WATER: Rgb = [0.1, 0.16, 0.16];
-/** What lies two rooms on, by AreaId: boot leather, a cup, a collar. */
-const LOST: readonly Rgb[] = [[0.16, 0.09, 0.05], [0.7, 0.68, 0.62], [0.32, 0.08, 0.06]];
+/** What lies two rooms on, by AreaId: boot leather, a cup, a collar, a mitten. */
+const LOST: readonly Rgb[] = [[0.16, 0.09, 0.05], [0.7, 0.68, 0.62], [0.32, 0.08, 0.06], [0.42, 0.045, 0.035]];
 const mote: Spec = { ...R.mote, color: [1.5, 1.8, 1.4], life: 2.1, size: 0.034, gravity: -0.3 };
 const done: Spec = { ...R.goldMote };
 /** Nothing is drawn further off than this. */
@@ -56,7 +57,7 @@ export class Happenings {
       if (dx * dx + dz * dz > FAR * FAR) continue;
       this.stands(g, i);
       if (is === Is.Waits) this.invites(i);
-      if (is !== Is.Done && T.held[i]! > 0.01 && T.of[i] !== Happen.breath && T.of[i] !== Happen.change) fx.over.push(D.Progress, T.x[i]!, T.y[i]!, T.z[i]!, T.of[i] === Happen.dinner ? 2.2 : 0.95, 0, 1, 0, ASIDE, 0.9, 0.4, T.held[i]!, i * 0.13);
+      if (is !== Is.Done && T.held[i]! > 0.01 && T.of[i] !== Happen.breath && T.of[i] !== Happen.change && !(T.of[i] === Happen.hopscotch && T.part[i] === 1)) fx.over.push(D.Progress, T.x[i]!, T.y[i]!, T.z[i]!, T.of[i] === Happen.dinner ? 2.2 : 0.95, 0, 1, 0, ASIDE, 0.9, 0.4, T.held[i]!, i * 0.13);
     }
     if (draught.k > 0.02) this.showing(g);
     // While the draught has her light it goes round and round her.
@@ -78,7 +79,7 @@ export class Happenings {
 
   /** There is something here. A pool of pale light, a mote now and then, and over what she was sent for a line of light to find it by. */
   private invites(i: number) {
-    const { fx } = this, x = T.x[i]!, y = T.y[i]!, z = T.z[i]!, id = (i * 0.37 + 0.2) % 1, breath = 0.8 + 0.2 * Math.sin(fx.time * 1.7 + id * 9), of = T.of[i]!, sent = T.part[i] === 1 && (of === Happen.boot || of === Happen.dog || of === Happen.eel);
+    const { fx } = this, x = T.x[i]!, y = T.y[i]!, z = T.z[i]!, id = (i * 0.37 + 0.2) % 1, breath = 0.8 + 0.2 * Math.sin(fx.time * 1.7 + id * 9), of = T.of[i]!, sent = T.part[i] === 1 && (of === Happen.boot || of === Happen.dog || of === Happen.eel || of === Happen.hopscotch);
     // Somebody trying not to laugh: that is all there is to find them by.
     if (of === Happen.hiding && T.part[i]! > 0) { if (rnd() < fx.dt * 2.2 * fx.parts.share) fx.parts.spawn(mote, x + spread(0.2), y + 0.9, z + spread(0.2), 0, 0.5, 0); return; }
     fx.decals.push(D.Glow, x, y, z, of === Happen.dinner ? 2.4 : 1.3, 0, 1, 0, ASIDE, (sent ? 0.16 : 0.1) * breath, 0, 0, id);
@@ -96,6 +97,7 @@ export class Happenings {
       case Happen.change: this.sack(g, i, is); break;
       case Happen.eel: if (T.part[i] === 0 && is !== Is.Done) this.bucket(x, y + (is === Is.Busy ? 0.55 : 0), z, T.rot[i]!); break;
       case Happen.situp: this.alone(i, x, y, z, is); break;
+      case Happen.hopscotch: if (T.part[i] === 0) this.squares(i, x, y, z, is); break;
       case Happen.draught:
         if (is !== Is.Waits) break;
         fx.decals.push(D.Dark, x, y, z, 1.7, 0, 1, 0, BLACK, 0, 0.75, 0, 0.3);
@@ -105,6 +107,7 @@ export class Happenings {
   }
   private lost(area: number, x: number, y: number, z: number) {
     const { solids: s } = this.fx, c = LOST[area]!;
+    if (area === 3) { s.show(S.Glob, c, 1, 0, x, y + 0.045, z, 0.075, 0.04, 0.105, 0, 1, 0, 0.6, 0.3); s.show(S.Glob, c, 1, 0, x + 0.075, y + 0.045, z + 0.01, 0.028, 0.03, 0.05, 0, 1, 0, 1.2, 0.5); s.show(S.Parcel, c, 0.7, 0, x - 0.06, y + 0.045, z - 0.1, 0.05, 0.034, 0.04, 0, 1, 0, 0.6, 0.6); return; }
     if (area === 1) { s.show(S.Plate, PEWTER, 1, 0, x, y + 0.03, z, 0.17, 0.17, 0.02, 1, 0, 0, -Math.PI / 2, 0.2); s.show(S.Candle, c, 1, 0, x, y + 0.11, z, 0.085, 0.075, 0.085, 0, 1, 0, 0, 0.5); }
     else if (area === 2) for (let k = 0; k < 8; k++) { const a = (k / 8) * TAU; s.show(S.Plank, k === 0 ? PEWTER : c, 1, 0, x + Math.sin(a) * 0.13, y + 0.05, z + Math.cos(a) * 0.13, 0.055, 0.03, 0.014, 0, 1, 0, a, 0.3); }
     else { s.show(S.Parcel, c, 1, 0, x, y + 0.08, z, 0.085, 0.07, 0.19, 0, 1, 0, 0.6, 0.2); s.show(S.Parcel, c, 1, 0, x - 0.06, y + 0.24, z - 0.09, 0.085, 0.17, 0.09, 0, 1, 0, 0.6, 0.6); }
@@ -124,6 +127,11 @@ export class Happenings {
     this.candle(x, y, z, 1.5 - 0.7 * (is === Is.Done ? 1 : T.held[i]!), is === Is.Done ? 0 : 1, i, false);
     s.show(S.Plank, WOOD, 1, 0, sx, y + 0.4, sz, 0.2, 0.025, 0.2, 0, 1, 0, r, 0.3);
     for (let k = -1; k <= 1; k += 2) s.show(S.Plank, WOOD, 0.8, 0, sx + Math.cos(r) * 0.14 * k, y + 0.19, sz - Math.sin(r) * 0.14 * k, 0.022, 0.19, 0.16, 0, 1, 0, r, 0.5);
+  }
+  /** Ten squares in chalk on whatever floor there is. Those she has been in are the whiter for it; the tenth was always drawn over again. */
+  private squares(i: number, x: number, y: number, z: number, is: number) {
+    const { decals } = this.fx, r = T.rot[i]!, sin = Math.sin(r), cos = Math.cos(r), at = is === Is.Busy && T.part[i + 1] === 1 ? Math.round(T.held[i + 1]! * HOPS.length) : is === Is.Done ? HOPS.length : 0;
+    for (let k = 0; k < HOPS.length; k++) decals.push(D.Chalk, hopX(k, x, r), y, hopZ(k, z, r), 0.47, sin, cos, k + 1, CHALK, 1, 1, k < at || k === HOPS.length - 1 ? 1 : 0.25, k * 0.13);
   }
   /** A bucket with a hoop round it, water to the brim, and as much of him as there is room for. */
   private bucket(x: number, y: number, z: number, r: number) {

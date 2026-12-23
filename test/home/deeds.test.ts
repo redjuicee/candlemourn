@@ -7,7 +7,8 @@ import { BY_CLASS, C, CHAPTER_IDS, CONDITION_COUNTS, DEED_AT, DEED_NIGHT, DEED_R
 import { HAPPEN_COUNTS } from '../../src/game/data/happenings.ts';
 import { Kind, KINDNESS_IDS, kindFor, HEAVY_IDS } from '../../src/game/data/nights.ts';
 import type { Game } from '../../src/game/game.ts';
-import { CLASS_COUNT, NpcId, Rarity } from '../../src/game/ids.ts';
+import { spawnEnemy } from '../../src/game/enemies/index.ts';
+import { CLASS_COUNT, ModelId, NpcId, Rarity } from '../../src/game/ids.ts';
 import { CANDLE_IDS, count, KILL_IDS, kindOpen } from '../../src/game/register.ts';
 import { nextNight, readSave } from '../../src/game/save.ts';
 import { have, isDone, total } from '../../src/game/systems/deeds.ts';
@@ -19,9 +20,9 @@ import { thing } from './util.ts';
 
 const at = (id: string) => DEED_AT.get(id)!, done = (g: Game, id: string) => isDone(g, at(id));
 
-test('about sixty deeds in six chapters: words for each, short and plain, and steps that grow', () => {
+test('about seventy deeds in six chapters: words for each, short and plain, and steps that grow', () => {
   assert.deepEqual(Object.keys(CHAPTERS), [...CHAPTER_IDS]); assert.deepEqual(Object.keys(DEEDS_TEXT).sort(), DEED_ROWS.map((r) => r.id).sort());
-  assert.ok(DEED_ROWS.length >= 55 && DEEDS.length <= 134, `${DEED_ROWS.length} rows, ${DEEDS.length} steps`); assert.equal(new Set(DEEDS.map((d) => d.id)).size, DEEDS.length);
+  assert.ok(DEED_ROWS.length >= 55 && DEEDS.length <= 150, `${DEED_ROWS.length} rows, ${DEEDS.length} steps`); assert.equal(new Set(DEEDS.map((d) => d.id)).size, DEEDS.length);
   assert.equal(new Set(Object.values(DEEDS_TEXT).map((t) => t.name)).size, DEED_ROWS.length);
   for (const [id, t] of Object.entries(DEEDS_TEXT)) { assert.ok(t.name.length <= 32, t.name); assert.ok(t.line.length <= 58, t.line); assert.match(t.line, /\.$/, id); }
   assert.ok(!/[\u2013\u2014]/.test(JSON.stringify([DEEDS_TEXT, CHAPTERS])), 'a dash');
@@ -77,6 +78,19 @@ test('a kindness that waits for a deed is on no dish until then, and the rest ar
   const n = night(null, 5), { g } = n, seen = new Set<number>(), all = (rounds: number) => { for (let i = 0; i < rounds; i++) { g.run.offers = []; offer(g, g.dungeon.start.x, g.dungeon.start.z, -1, 6, 1); for (const o of g.run.offers) seen.add(o.kind); } };
   all(150); assert.ok(waits.every((k) => !seen.has(k))); assert.ok(seen.size >= 29, String(seen.size));
   g.home.register.deeds.push(...new Set(KIND_NEEDS.filter((d) => d))); all(400); for (const k of waits) assert.ok(seen.has(k), KINDNESS_IDS[k]);
+});
+
+test('at the Ferry School: ropes, a bell that was stopped, the dog, a lamp with no hand on her, and all four in one sitting', () => {
+  const n = night(savedNight(4), 5, 3), { g } = n, c = g.home.register.counts, ev = g.events, p = g.player; n.leave(); n.run(0.1); g.run.area = 3;
+  const slate = spawnEnemy(g, ModelId.Slate, n.d.start.x + 2, n.d.start.z, 0, -1, 'idle', 1), monitor = spawnEnemy(g, ModelId.Monitor, n.d.start.x + 3, n.d.start.z, 0, -1, 'idle', 1);
+  const bell = (rings: boolean) => { ev.w[ev.emit(Ev.HandBell, monitor, -1, 0, 0, 0, 0, 8)] = 0.9; n.run(0.5); if (rings) ev.emit(Ev.HandBell, monitor, 3, 1, 0, 0, 0, 8); n.run(1); };
+  bell(true); assert.equal(c[C.bellStopped], undefined); bell(false); assert.equal(c[C.bellStopped], 1); n.run(3); assert.equal(c[C.bellStopped], 1);
+  ev.emit(Ev.Fetched, monitor, 0, 0); ev.emit(Ev.Fetched, monitor, 0, 1); n.run(0.1); assert.equal(c[C.fetched], 1);
+  const lamp = (seen: number, hands: number) => { for (let i = 0; i < seen; i++) ev.emit(Ev.Death, slate, -1, 0); for (let i = 0; i < hands; i++) ev.emit(Ev.Hit, p, slate, 0, 0, 0, 0, 7); n.run(0.05); ev.emit(Ev.BrazierLit, p, -1, 0, 0, 0, 0); n.run(0.05); };
+  lamp(2, 0); assert.equal(c[C.slateFree], undefined, 'there was hardly anybody there'); lamp(9, 1); assert.equal(c[C.slateFree], undefined, 'one hand is one too many'); lamp(9, 0); assert.equal(c[C.slateFree], 1);
+  // One light after another, in whatever order the stairs lead.
+  for (const [depth, area] of [[0, 3], [1, 0], [2, 0], [3, 1], [4, 2]] as const) { g.run.depth = depth; g.run.area = area; ev.emit(Ev.BossDead, -1); n.run(0.1); assert.equal(c[C.allFour], depth === 4 ? 1 : undefined, `${depth}`); }
+  g.run.depth = 0; g.run.area = 2; ev.emit(Ev.BossDead, -1); n.run(0.1); assert.equal(c[C.allFour], 1);
 });
 
 test('how a candle was put out: without going out, without a drop, on the last stub, with next to nothing left', () => {

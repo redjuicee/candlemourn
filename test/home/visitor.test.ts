@@ -33,7 +33,7 @@ test('one night in three, never the first, not the same ones for everybody', () 
   assert.ok(!looksIn(0, 1)); assert.ok(new Set(all.map((a) => a.join())).size === 5); assert.ok(all[0]!.some((v, i) => v && i % 3 === 0) && all[0]!.some((v, i) => v && i % 3 === 2));
 });
 
-test('the three take turns, five times each, once a night, and then nobody comes', () => {
+test('the three take turns, six times each, once a night, and then nobody comes', () => {
   const { g } = home(); const seen: string[] = [];
   for (let night = 1; night < 80; night++) {
     g.home.night = night; const n = visitOf(g); if (n < 0) continue;
@@ -41,13 +41,13 @@ test('the three take turns, five times each, once a night, and then nobody comes
     // Somebody else goes out in between, on a night of their own: the next visit, not the same.
     const again = readSave(JSON.stringify(toSave(g)))!; assert.equal(again.register.counts['visits'], n + 1);
   }
-  assert.equal(seen.length, VISITS.most); assert.equal(new Set(seen).size, 15); assert.deepEqual(seen.slice(0, 4).map((s) => s.split(' ')[0]), ['corner', 'early', 'tuner', 'corner']);
+  assert.equal(seen.length, VISITS.most); assert.equal(new Set(seen).size, 18); assert.deepEqual(seen.slice(0, 4).map((s) => s.split(' ')[0]), ['corner', 'early', 'tuner', 'corner']);
   g.home.night = nightOf(true, 1); g.ps.cls = 1; assert.equal(visitOf(g), -1, 'they have all been');
 });
 
-test('the words: three people, five visits, short, and no dashes', () => {
+test('the words: three people, six visits, short, and no dashes', () => {
   const lines = VISITORS.flatMap((v) => v.visits.flat()); assert.equal(VISITORS.length, 3); assert.equal(new Set(lines).size, lines.length);
-  for (const v of VISITORS) { assert.equal(v.visits.length, 5); assert.ok(v.name.length <= 28); for (const s of v.visits) assert.ok(s.length >= 2 && s.length <= 3); }
+  for (const v of VISITORS) { assert.equal(v.visits.length, 6); assert.ok(v.name.length <= 28); for (const s of v.visits) assert.ok(s.length >= 2 && s.length <= 3); }
   assert.deepEqual(lines.filter((s) => s.length > 70), []); assert.deepEqual(lines.filter((s) => /[\u2013\u2014]|\b(Linnet|Ida|mourner|daughter|child|soul|ancient|evil)\b/i.test(s)), []);
 });
 

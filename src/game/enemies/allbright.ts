@@ -40,8 +40,8 @@ const B = {
   /** The beam: whether it goes round, since when and from which angle, which way, when it stops, and when its next piece comes. When the next of them gets up. */
   beam: false, from: 0, angle: 0, way: 1, end: 0, next: 0, riseAt: 0,
   /** The register: the second square she calls and the first, when she calls next, and how often she has. When she may, never at a first meeting. */
-  one: 0, two: 0, callAt: 0, called: 0, registerAt: Infinity,
-  risen: 0, home: false,
+  one: 0, two: 0, callAt: 0, called: 0, registerAt: Infinity, lastCall: -99,
+  risen: 0, home: false, /** The lamp is in her hand; and she stands close by the post, where nobody else has room. */ carries: false, slim: false,
   speakAt: 0, idleAt: 0, lowAt: 0, lostSince: 0, endAt: 0, saidEnd: false,
 };
 /** Seconds after the page is begun at which something is ruled on it, what, and where: metres from the middle. */
@@ -72,7 +72,7 @@ export function spawnAllbright(g: Game, x: number, z: number): number {
 
 function settle(g: Game) {
   const e = B.e, l = g.level.lamp;
-  B.mode = M.Wait; B.phase = 0; B.beat = 0; B.act = A.None; B.speakAt = 0; B.lostSince = 0; B.saidEnd = false; B.pages = 0; B.beam = false; B.risen = 0; B.home = false; B.registerAt = Infinity;
+  B.mode = M.Wait; B.phase = 0; B.beat = 0; B.act = A.None; B.speakAt = 0; B.lostSince = 0; B.saidEnd = false; B.pages = 0; B.beam = false; B.risen = 0; B.home = false; B.registerAt = Infinity; B.lastCall = -99; B.carries = B.slim = false; Motion.ghost[e] = 0; Motion.radius[e] = ST.radius;
   Health.hp[e] = Health.max[e]!; Health.armor[e] = ST.armor; Health.invuln[e] = 0;
   Status.burnUntil[e] = Status.slowUntil[e] = Status.stunUntil[e] = 0;
   Model.flame[e] = 0.5; Model.glow[e] = 0; Anim.rate[e] = 1;
@@ -104,6 +104,8 @@ export function createAllbrightSystem(hooks: EnemyHooks): System {
 function think(g: Game, e: number, dt: number) {
   const p = g.player, now = g.time;
   if (B.home) goingHome(g, dt);
+  // Away from the post again she takes up her room by and by, so that it does not push her off.
+  Motion.ghost[e] = B.slim ? 1 : 0; Motion.radius[e] = B.slim ? 0.05 : Math.min(ST.radius, Motion.radius[e]! + dt);
   if (B.mode === M.Naming || B.mode === M.Over) { naming(g, e, dt); return; }
   // Damage never finishes her; it only brings her to the end (see die() in game/damage.ts).
   if (Health.hp[e]! <= 1 && Health.invuln[e] === Infinity) {
@@ -158,7 +160,7 @@ function begin(g: Game, e: number) {
 }
 
 function breathe(g: Game) {
-  B.mode = M.Breath; B.at = g.time; B.act = A.None; Anim.rate[B.e] = 1;
+  B.mode = M.Breath; B.at = g.time; B.act = A.None; B.slim = false; Anim.rate[B.e] = 1;
   B.until = g.time + MV.breath[Math.max(0, B.phase - 1)]!;
 }
 /** Looking down the page, or out over the water: that is when to hit her. */
@@ -173,7 +175,8 @@ function breath(g: Game, e: number, dt: number, dx: number, dz: number, d: numbe
     return;
   }
   turnTo(e, x + dx, z + dz, dt, 1);
-  if (d > MV.near) go(e, x + dx, z + dz, Math.min(speed, (d - MV.near) * 2 + 0.2), dt); else hold(e, dt);
+  const near = Math.max(MV.near, room(g.player));
+  if (d > near) go(e, x + dx, z + dz, Math.min(speed, (d - near) * 2 + 0.2), dt); else hold(e, dt);
   stand(e);
   if (now < B.until) return;
   if (now > B.registerAt && lay(g, e)) { start(g, e, A.Register); return; }
@@ -206,21 +209,20 @@ function start(g: Game, e: number, move: number) {
     case A.Crank: toLamp(e); B.until = now + MV.crank.patience + MV.crank.length; return;
     case A.Steps: {
       const m = MV.steps;
-      B.turnAt = now + m.steps[2]!; B.until = B.turnAt + m.recover;
-      play(e, Clip.frenzy, 1, 0.15, false, true);
-      pace(g, e, m.step, m.turn, m.steps[0]!);
+      B.turnAt = now + m.lead + 2 * m.every; B.until = B.turnAt + m.recover;
+      swing(g, e, 0);
       return;
     }
     case A.Light: {
       const m = MV.light;
       B.turnAt = now + m.warn + (m.count - 1) * m.every; B.until = B.turnAt + m.recover;
-      play(e, Clip.speak, 1, 0.2, true); look(g, e);
+      play(e, Clip.stuck, 1, 0.2, true); look(g, e);
       if (g.rng.chance(0.6)) say(g, Moment.Ask, false);
       return;
     }
     case A.Listen: toRail(g, e); B.until = now + MV.listen.patience; return;
     default: // Register
-      B.registerAt = now + AGAIN.allbright.again; B.called = 0;
+      B.registerAt = now + AGAIN.allbright.again; B.lastCall = now; B.called = 0;
       // The light has to have come to rest first.
       B.callAt = now + 0.8;
       if (B.beam) { B.end = B.next - MV.beam.beat; B.callAt = Math.max(B.callAt, B.end + 0.05); }
@@ -254,13 +256,12 @@ function act(g: Game, e: number, dt: number) {
     }
     case A.Crank: crank(g, e, dt); return;
     case A.Steps: {
-      const m = MV.steps;
-      for (let i = 0; i < 2; i++) if (crossed(t0, t1, m.steps[i]!)) thump(g, e, 0.1);
-      // Where the swing will be is shown with the first step: the two that follow go there.
-      if (crossed(t0, t1, m.steps[2]! - m.shown)) cone(g, e, m.reach, m.half, m.shown, m.damage, m.push, 2 * m.step);
-      if (crossed(t0, t1, m.steps[2]!)) thump(g, e, 0.3);
+      const m = MV.steps, rate = (m.contact[1]! - m.contact[0]!) / m.every;
+      if (crossed(t0, t1, m.lead - m.contact[0]! / rate)) play(e, Clip.frenzy, rate, 0.15, false, true);
+      for (let i = 1; i < 3; i++) if (crossed(t0, t1, i * m.every)) swing(g, e, i);
+      for (let i = 0; i < 3; i++) if (crossed(t0, t1, m.lead + i * m.every)) { thump(g, e, i === 2 ? 0.35 : 0.15); if (i < 2) onTo(now, i + 1); else Anim.rate[e] = 1; }
       stride(e, now, dt);
-      if (now >= B.until && close(e, p)) { back(g, e); return; }
+      if (now >= B.until && close(e, p) && room(p) < 2) { back(g, e); return; }
       break;
     }
     case A.Back:
@@ -320,8 +321,8 @@ function drop(g: Game, e: number, skill: number, radius: number, delay: number, 
   strike(g, e, skill, TelegraphShape.Circle, Transform.x[p]!, Transform.z[p]!, 0, 1, radius, 0, delay, amount, push, true);
 }
 function point(g: Game, e: number) {
-  // Right by the post, with the light going round, there are only two ways to go: she is given time for one of them.
-  const m = MV.point, dx = Transform.x[g.player]! - B.cx, dz = Transform.z[g.player]! - B.cz, windup = m.windup + (B.beam && dx * dx + dz * dz < 4 ? 0.45 : 0);
+  // By the post, with the light going round, there are fewer ways out: a little longer.
+  const m = MV.point, windup = m.windup + (B.phase === 2 && room(g.player) > 2 ? m.crowded : 0);
   play(e, Clip.attack, m.contact / windup, 0.12, false, true);
   drop(g, e, SkillId.AllbrightPoint, m.radius, windup, m.damage, m.push);
   if (g.rng.chance(VOICE.sweep)) say(g, Moment.Sweep, false);
@@ -372,7 +373,8 @@ function toLamp(e: number) {
 /** Goes to the lamp, or as near as she can get in `patience` seconds; true on the step she puts her hand to it. */
 function reached(g: Game, e: number, dt: number, patience: number): boolean {
   const ox = B.toX - Transform.x[e]!, oz = B.toZ - Transform.z[e]!;
-  if (ox * ox + oz * oz > 0.12 && g.time < B.at + patience) { turnTo(e, B.toX, B.toZ, dt, 1.4); go(e, B.toX, B.toZ, ST.haste, dt); stand(e); return false; }
+  if (ox * ox + oz * oz < 1.2) B.slim = true;
+  if (ox * ox + oz * oz > 0.03 && g.time < B.at + patience) { turnTo(e, B.toX, B.toZ, dt, 1.4); go(e, B.toX, B.toZ, ST.haste, dt); stand(e); return false; }
   B.there = true; B.since = g.time;
   return true;
 }
@@ -423,15 +425,22 @@ function goingHome(g: Game, dt: number) {
 // ---------------------------------------------------------------------------------------------
 // Looking for herself
 
-/** One step after you: turns by at most `most`, and is `far` metres on in `seconds`. */
-function pace(g: Game, e: number, far: number, most: number, seconds: number) {
-  const p = g.player, x = Transform.x[e]!, z = Transform.z[e]!, dx = Transform.x[p]! - x, dz = Transform.z[p]! - z, d = Math.sqrt(dx * dx + dz * dz);
-  const rot = d > 0.1 ? turn(Transform.rot[e]!, Math.atan2(dx, dz), most) : Transform.rot[e]!, ux = Math.sin(rot), uz = Math.cos(rot);
-  let s = clamp(d - 1.8, 0, far);
+/** Where each of the three swings is made from, and which way: known when it is shown, and she goes there for it. */
+const fromX = new Float64Array(3), fromZ = new Float64Array(3), toward = new Float64Array(3);
+function swing(g: Game, e: number, i: number) {
+  const m = MV.steps, p = g.player, x = i ? fromX[i - 1]! : Transform.x[e]!, z = i ? fromZ[i - 1]! : Transform.z[e]!, dx = Transform.x[p]! - x, dz = Transform.z[p]! - z, d = Math.sqrt(dx * dx + dz * dz);
+  const was = i ? toward[i - 1]! : Transform.rot[e]!, rot = d > 0.1 ? turn(was, Math.atan2(dx, dz), m.turn[i]!) : was, ux = Math.sin(rot), uz = Math.cos(rot);
+  let s = clamp(d - room(p), 0, m.step);
   while (s > 0.1 && !floor(g, x + ux * s, z + uz * s)) s -= 0.3;
   s = Math.max(0, s);
-  B.aim = rot; B.toX = x + ux * s; B.toZ = z + uz * s; B.dash = g.time; B.stride = seconds * 0.9;
+  toward[i] = rot; fromX[i] = x + ux * s; fromZ[i] = z + uz * s;
+  strike(g, e, SkillId.AllbrightSwing, TelegraphShape.Cone, fromX[i]!, fromZ[i]!, ux, uz, m.reach[i]!, m.half[i]!, m.lead, m.damage[i]!, m.push, true);
+  if (i === 0) onTo(g.time, 0);
 }
+/** Sets out for the place of swing `i`. */
+function onTo(now: number, i: number) { B.aim = toward[i]!; B.toX = fromX[i]!; B.toZ = fromZ[i]!; B.dash = now; B.stride = i ? MV.steps.every * 0.85 : MV.steps.lead * 0.9; }
+/** How near she comes. Nobody is to be caught between her and the post: there she stays further off. */
+const room = (p: number) => ((Transform.x[p]! - B.cx) ** 2 + (Transform.z[p]! - B.cz) ** 2 < 2.2 * 2.2 ? 3 : 1.8);
 const floor = (g: Game, x: number, z: number) => g.nav.free(x, z, ST.radius) && !outside(x, z) && (x - B.cx) ** 2 + (z - B.cz) ** 2 > 1.4 * 1.4;
 function stride(e: number, now: number, dt: number) {
   const t = now - B.dash;
@@ -441,7 +450,7 @@ function stride(e: number, now: number, dt: number) {
 /** The swing, from where the next `far` metres of steps will have brought her. It is not turned any more once it is shown. */
 function cone(g: Game, e: number, reach: number, half: number, delay: number, amount: number, push: number, far: number) {
   const p = g.player, x = Transform.x[e]!, z = Transform.z[e]!, dx = Transform.x[p]! - x, dz = Transform.z[p]! - z, d = Math.sqrt(dx * dx + dz * dz), ux = Math.sin(B.aim), uz = Math.cos(B.aim);
-  let s = clamp(d - 1.8, 0, far);
+  let s = clamp(d - room(p), 0, far);
   while (s > 0.1 && !floor(g, x + ux * s, z + uz * s)) s -= 0.3;
   s = Math.max(0, s);
   B.toX = x + ux * s; B.toZ = z + uz * s; B.dash = g.time; B.stride = Math.max(0.1, delay - 0.12);
@@ -520,7 +529,7 @@ function register(g: Game, e: number, dt: number) {
   square(g, n);
   const x = spot[0]!, z = spot[1]!, far = Math.sqrt((Transform.x[g.player]! - x) ** 2 + (Transform.z[g.player]! - z) ** 2);
   // Whoever has strayed is waited for: there is always time to walk it.
-  const wait = Math.max(B.called === 0 ? m.warn : m.next, far / m.pace + 0.45);
+  const wait = Math.max(B.called === 0 ? m.warn : m.next, far / m.pace + 0.6);
   c.called = n; c.calls = ++B.called; c.from = now; c.till = now + wait + 0.3;
   // Everything but the square: a strip on either side of it, and what is left before and behind it.
   const left = x - half - (B.cx - H), right = B.cx + H - (x + half), fore = z - half - (B.cz - H), aft = B.cz + H - (z + half);
@@ -538,7 +547,7 @@ function register(g: Game, e: number, dt: number) {
 function nextPhase(g: Game, e: number, phase: number, from: number) {
   cancelStrikes(g, e);
   if (B.beam) B.end = Math.min(B.end, g.time);
-  B.phase = phase; B.beat = 0; B.mode = M.Turn; B.at = g.time; B.act = A.None; B.turnAt = 0; B.registerAt = Infinity; Anim.rate[e] = 1; g.level.lamp.course.till = 0;
+  B.slim = false; B.phase = phase; B.beat = 0; B.mode = M.Turn; B.at = g.time; B.act = A.None; B.turnAt = 0; B.registerAt = Infinity; Anim.rate[e] = 1; g.level.lamp.course.till = 0;
   Health.hp[e] = Math.max(Health.hp[e]!, Health.max[e]! * (from - ST.spill));
   Health.invuln[e] = g.time + ST.safe;
   g.level.bossPhase = phase;
@@ -563,10 +572,10 @@ function turning(g: Game, e: number, dt: number) {
   hold(e, dt); turnTo(e, B.cx, B.cz, dt, 1);
   if (crossed(now - dt - B.since, now - B.since, m.at)) {
     if (B.phase === 2) { B.angle = Math.atan2(Transform.x[g.player]! - B.cx, Transform.z[g.player]! - B.cz) + Math.PI; B.from = B.end = now; turnOn(g, g.rng.chance(0.5) ? 1 : -1); B.riseAt = B.from + MV.beam.first; }
-    else g.level.lamp.held = true;
+    else g.level.lamp.held = B.carries = true;
   }
   if (now < B.until) return;
-  if (met(g) > 0) B.registerAt = now + AGAIN.allbright.first;
+  if (met(g) > 0) B.registerAt = Math.max(now + AGAIN.allbright.first, B.lastCall + AGAIN.allbright.again);
   breathe(g);
 }
 
@@ -576,7 +585,7 @@ function turning(g: Game, e: number, dt: number) {
 /** She goes back to her page. When you come again it is the same afternoon. */
 function alone(g: Game, e: number, dt: number, d: number) {
   if (B.mode !== M.Alone) {
-    B.mode = M.Alone; B.at = g.time; B.beam = false; g.level.lamp.held = false; g.level.lamp.course.till = 0;
+    B.mode = M.Alone; B.at = g.time; B.beam = false; B.carries = B.slim = false; g.level.lamp.held = false; g.level.lamp.course.till = 0;
     cancelStrikes(g, e);
     say(g, Moment.PlayerDead, true);
   }
@@ -605,9 +614,9 @@ function startNaming(g: Game, e: number) {
   g.level.state = 'naming';
   Motion.kx[e] = Motion.kz[e] = 0;
   if (g.player >= 0) Health.invuln[g.player] = Infinity;
-  // The lamp goes back where it belongs. She does not put it out before she has been told.
-  B.toX = B.cx; B.toZ = B.cz + DECK.crank; B.there = false;
-  play(e, Clip.speak, 1, 0.4, true, true);
+  // She goes to the post with it, to the side from which she has the water on her right. She does not hang it up before she has been told.
+  B.toX = B.cx + DECK.crank; B.toZ = B.cz; B.there = false;
+  play(e, Clip.stuck, 1, 0.4, true, true);
   emit(g, Ev.BossDead, e, 0);
   say(g, Moment.Named, true);
   gather(g);
@@ -619,16 +628,16 @@ function gather(g: Game) {
   const own = ENEMIES[ModelId.Slate] !== undefined;
   for (let i = 0; i < company.length; i++) {
     company[i] = 0;
-    const front = i < 5, x = front ? (i - 2) * 1.7 : (i - 6.5) * 1.7, z = front ? 5 : 6.7;
+    const front = i < 5, z = front ? (i - 2) * 1.7 : (i - 6.5) * 1.7, x = front ? -4.6 : -6.3;
     if (!g.nav.nearestFree(B.cx + x, B.cz + z, 0.4, spot)) continue;
-    const e = spawnEnemy(g, own ? ModelId.Slate : ModelId.TallowedA, spot[0]!, spot[1]!, Math.PI, -1, 'idle', 1);
+    const e = spawnEnemy(g, own ? ModelId.Slate : ModelId.TallowedA, spot[0]!, spot[1]!, Math.PI / 2, -1, 'idle', 1);
     if (e < 0) return;
     Model.dissolve[e] = 1; company[i] = g.world.ref(e);
   }
 }
 
-/** Seconds after the lamp has been turned down at which she has sat, and how long its light takes to go. The windows come on by data/windows.ts. */
-const SITS = 2.2, FADES = 1.6;
+/** Seconds after the lamp has been turned down at which it hangs again, at which she has shut the register, and how long its light takes to go. The windows come on by data/windows.ts. */
+const HUNG = 0.67, SITS = 3, FADES = 1.6;
 function naming(g: Game, e: number, dt: number) {
   const l = g.level.lamp, now = g.time;
   for (let i = 0; i < company.length; i++) { const c = g.world.deref(company[i]!); if (c >= 0 && now > B.endAt - ST.thanks + 1.5 + i * 0.4) Model.dissolve[c] = Math.max(0, Model.dissolve[c]! - dt / 1.6); }
@@ -637,23 +646,20 @@ function naming(g: Game, e: number, dt: number) {
     hold(e, dt);
     const t1 = now - B.at, t0 = t1 - dt;
     Model.flame[e] = Math.max(0, Model.flame[e]! - dt * 0.5);
-    l.lit = Math.max(0, l.lit - dt / FADES);
+    if (t1 > HUNG) { l.held = B.carries = false; l.lit = Math.max(0, l.lit - dt / FADES); }
     for (let i = 0; i < 9; i++) if (crossed(t0, t1, PEAL.from + i * PEAL.every)) l.windows = i + 1;
     if (crossed(t0, t1, PEAL.from + 8 * PEAL.every + PEAL.last)) l.windows = 10;
     if (crossed(t0, t1, SITS)) play(e, Clip.sit, 1, 0.25, false, true);
     return;
   }
-  // Round the post and to the front of it, a step at a time.
-  if (!B.there) {
-    const ox = B.toX - Transform.x[e]!, oz = B.toZ - Transform.z[e]!;
-    if (ox * ox + oz * oz > 0.12 && now < B.at + 7) { turnTo(e, B.toX, B.toZ, dt, 1); go(e, B.toX, B.toZ, ST.walk * 1.3, dt); stand(e); }
-    else { B.there = true; l.held = false; play(e, Clip.speak, 1, 0.4, true); }
-  } else { hold(e, dt); Transform.rot[e] = turn(Transform.rot[e]!, 0, 1.6 * dt); }
+  // Round the post, until she has all nine before her.
+  if (!B.there) reached(g, e, dt, 7);
+  else { hold(e, dt); Transform.rot[e] = turn(Transform.rot[e]!, -Math.PI / 2, 2.5 * dt); stand(e); }
   if (!B.saidEnd && now > B.endAt) { B.saidEnd = true; say(g, Moment.End, true); }
   if (!finishAsked) return;
   finishAsked = false;
-  B.mode = M.Over; B.at = now; l.held = false;
-  // She sits down, and closes the register.
+  B.mode = M.Over; B.at = now;
+  // She hangs it on its hook, sits down, rules a line under the register, and closes it.
   play(e, Clip.kneel, 1, 0.3, false, true);
   g.level.state = 'ended';
 }
@@ -680,7 +686,9 @@ function go(e: number, x: number, z: number, speed: number, dt: number) {
   const ex = Transform.x[e]!, ez = Transform.z[e]!, ox = ex - B.cx, oz = ez - B.cz, o = Math.sqrt(ox * ox + oz * oz);
   let ux = x - ex, uz = z - ez; const d = Math.sqrt(ux * ux + uz * uz);
   if (d > 0.01) { ux /= d; uz /= d; } else ux = uz = 0;
-  if (o > 0.01 && o < DECK.post && ux * ox + uz * oz < 0) {
+  // Right up to it only on the side where she is wanted.
+  const tx = x - B.cx, tz = z - B.cz, up = tx * tx + tz * tz < 1 && tx * ox + tz * oz > 0.7 * o * Math.sqrt(tx * tx + tz * tz);
+  if (o > 0.01 && o < DECK.post && !up && ux * ox + uz * oz < 0) {
     const nx = ox / o, nz = oz / o, side = ux * nz - uz * nx < 0 ? -1 : 1;
     ux = nz * side + nx * (DECK.post - o) * 2; uz = -nx * side + nz * (DECK.post - o) * 2;
   }
@@ -693,7 +701,9 @@ function turnTo(e: number, x: number, z: number, dt: number, rate: number) {
 }
 function stand(e: number) {
   const v = Math.sqrt(Motion.vx[e]! ** 2 + Motion.vz[e]! ** 2);
-  if (v > 0.25) play(e, Clip.walk, clamp(v / ST.walkClip, 0.5, 2.6), 0.25, true); else play(e, Clip.idle, 1, 0.3, true);
+  // With the lamp in her hand she has another way of going, and of standing.
+  if (B.carries) { if (v > 0.25) play(e, Clip.run, clamp(v / ST.runClip, 0.5, 2.2), 0.25, true); else play(e, Clip.stuck, 1, 0.3, true); }
+  else if (v > 0.25) play(e, Clip.walk, clamp(v / ST.walkClip, 0.5, 2.6), 0.25, true); else play(e, Clip.idle, 1, 0.3, true);
 }
 
 /** For tests and the overlay. */

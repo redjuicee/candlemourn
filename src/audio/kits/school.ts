@@ -112,14 +112,19 @@ class School implements PlaceSounds {
     if (clip === Clip.snuffout) { m.playAt(page, x, z); m.duck(0.6, 1); }
     else if (clip === Clip.summon) { m.playAt(clap, x, z, 1, 1, now + 0.3, Group.Warn); m.duck(0.4, 1); }
     else if (clip === Clip.rise) { m.playAt(lampOff, x, z); m.duck(0.4, 1.6); }
-    else if (clip === Clip.stuck) { m.playAt(held, x, z); m.playAt(call, x, z, 1, 1, now + 0.55, Group.Voice); m.duck(0.35, 2.4); }
+    // She stands like that whenever she has the lamp in her hand. She only calls from the rail.
+    else if (clip === Clip.stuck) {
+      const dx = x - this.postX, dz = z - this.postZ; if (dx * dx + dz * dz < 64) return;
+      m.playAt(held, x, z); m.playAt(call, x, z, 1, 1, now + 0.55, Group.Voice); m.duck(0.35, 2.4); }
     else if (clip === Clip.kneel) m.playAt(page, x, z, 1, 0.9, now + 0.9);
   }
+  /** Where the lamp stands when nobody has it. */ private postX = 0; private postZ = 0;
   /** Which way the beam went when last looked at, and whether it is on its way to her. */
   private way = 0; private comes = false;
   /** The lamp at the end: the crank as long as it goes round, the pawl when it turns back, and the beam before it gets to her. */
   private lamp(m: Mixer, g: Game, dt: number) {
-    const l = g.level.lamp; if (l.way === 0 || l.held || g.player < 0) { if (this.way !== 0 && l.way === 0 && !l.held && l.lit > 0) m.playAt(crankBack, l.x, l.z, 1, 1, 0, Group.Warn); this.way = 0; this.comes = false; return; }
+    const l = g.level.lamp; if (!l.held) { this.postX = l.x; this.postZ = l.z; }
+    if (l.way === 0 || l.held || g.player < 0) { if (this.way !== 0 && l.way === 0 && !l.held && l.lit > 0) m.playAt(crankBack, l.x, l.z, 1, 1, 0, Group.Warn); this.way = 0; this.comes = false; return; }
     if (this.way !== l.way) { this.way = l.way; this.turning = 0.05; }
     if ((this.turning -= dt) <= 0) { this.turning = 1.35; m.playAt(crank, l.x, l.z, 0.7); }
     const dx = Transform.x[g.player]! - l.x, dz = Transform.z[g.player]! - l.z; let a = (Math.atan2(dx, dz) - l.angle) * l.way; a -= Math.floor(a / (Math.PI * 2)) * Math.PI * 2;

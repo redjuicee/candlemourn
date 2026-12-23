@@ -24,7 +24,7 @@ const SIDE = 160, HALF = 24, SQUARES = 28, TOP = 0.66;
 /** What a point of the map belongs to: nothing, a hall (1 to 3: its lamp), the ground outside, the river. */
 const YARD = 4, OUT = 5;
 /** How thick it is there at the most, of 255. */
-const THICK = [0, 235, 235, 235, 84, 255] as const;
+const THICK = [0, 220, 220, 220, 80, 215] as const;
 
 export class Fog {
   readonly mesh: Mesh;
@@ -56,8 +56,8 @@ export class Fog {
       const wide = role === 'start' || role === 'way' || role === 'keep' ? 16 : 3;
       for (let z = Math.max(0, Math.floor(r.z - wide)); z < Math.min(d.h, SIDE, r.z + r.d + wide); z++) for (let x = Math.max(0, Math.floor(r.x - wide)); x < Math.min(d.w, SIDE, r.x + r.w + wide); x++) {
         const i = z * d.w + x, k = z * SIDE + x, t = d.tile[i]!;
-        if (d.roomOf[i] === r.id + 1 && t !== Tile.Wall) { if (role !== 'keep') of[k] = (d.water?.[i] ?? 0) > 0 ? OUT : kind; }
-        else if (t !== Tile.Floor && t !== Tile.Gate && t !== Tile.Wall && of[k] === 0) of[k] = OUT;
+        const wet = (t !== Tile.Floor && t !== Tile.Gate && t !== Tile.Wall) || (d.water?.[i] ?? 0) > 0;
+        if (wet) of[k] = OUT; else if (t !== Tile.Wall && role !== 'keep' && d.roomOf[i] === r.id + 1) of[k] = kind;
       }
     }
     this.tex.needsUpdate = true;
@@ -68,7 +68,7 @@ export class Fog {
   frame(v: View, g: Game, dt: number, bodies: Query | null, warm: boolean) {
     const at = this.at.value; at.x = v.focusX; at.z = v.focusZ; at.y += dt; at.w = 1;
     this.mesh.visible = warm || !g.home.inside; if (g.home.inside) return;
-    if (v.pipeline) { const f = v.pipeline.fogTint.value as Color; this.tint.value.setRGB(f.r * 0.75 + 0.03, f.g * 0.75 + 0.035, f.b * 0.75 + 0.04); }
+    if (v.pipeline) { const f = v.pipeline.fogTint.value as Color; this.tint.value.setRGB(f.r * 0.66 + 0.025, f.g * 0.66 + 0.03, f.b * 0.66 + 0.035); }
     const { much, of, map, ring } = this, l = g.level, x0 = Math.max(0, Math.floor(v.focusX - HALF)), x1 = Math.min(SIDE - 1, Math.ceil(v.focusX + HALF)), z0 = Math.max(0, Math.floor(v.focusZ - HALF)), z1 = Math.min(SIDE - 1, Math.ceil(v.focusZ + HALF));
     // Half of the rows in one frame and half in the next. The first time all of it is there at once.
     const first = !this.filled, fill = first ? 1 : Math.min(1, dt * 0.9), gone = first ? 1 : Math.min(1, dt * 0.8), all = l.state === 'ended' ? 0 : 1 - l.lampsLit * 0.14; this.filled = true; this.turn ^= 1;
@@ -115,7 +115,7 @@ export class Fog {
       const billow: N = ramp(0.22, 0.78, big.x.mul(0.62).add(fine.x.mul(0.38))).toVar();
       const long: N = sqrt(max(dot(ray, ray), 1e-6)).mul(deep).div(down).toVar();
       // It is thin at the top, and thickest where it touches the water.
-      const a: N = saturate(exp(long.mul(deep.mul(0.9).add(0.45)).mul(there.mul(there)).mul(mix(0.16, 1.5, billow)).negate()).oneMinus()).mul(0.86).toVar();
+      const a: N = saturate(exp(long.mul(deep.mul(0.9).add(0.45)).mul(there.mul(there)).mul(mix(0.16, 1.5, billow)).negate()).oneMinus()).mul(0.76).toVar();
       const edge: N = max(where.x.sub(at.x).abs(), where.z.sub(at.z).abs()).div(HALF);
       a.mulAssign(ramp(1, 0.86, edge));
       const rgb: N = tint.mul(fine.y.mul(0.35).add(billow.mul(0.35)).add(0.62)).add(lit.mul(vec3(0.105, 0.108, 0.11)));
