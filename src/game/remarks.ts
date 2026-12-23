@@ -13,7 +13,7 @@ import { CLASS_KEYS, Rarity } from './ids.ts';
 import { wornOf } from './keepsakes.ts';
 import { NPC_KEYS } from './text.ts';
 import { REMARKS, THREAD_NIGHTS, THREADS, type RemarkId } from './words/house.ts';
-import { LETTERS } from './words/letters.ts';
+import { LETTERS, STORY } from './words/letters.ts';
 
 export interface Remark { readonly line: string; /** For commands.said. */ readonly key: number; readonly mark: number }
 interface Topic {
@@ -38,7 +38,8 @@ export const TOPICS: readonly Topic[] = [
   { id: 'field', news: true, mark: (g) => met(g, 2, 'gleaner', 'crowman', 'mower') },
   { id: 'weir', news: true, mark: (g) => met(g, 1, 'drowned', 'eelwife', 'lockman') },
   { id: 'beaten', again: true, mark: (g) => (wasOut(g) ? counted(g, 'deaths') : 0) },
-  { id: 'letters', mark: (g) => (counted(g, 'letters') >= LETTERS.length ? 1 : 0) },
+  { id: 'thursday', mark: (g) => (counted(g, 'letters') >= LETTERS.length ? 1 : 0) },
+  { id: 'letters', mark: (g) => (counted(g, 'letters') >= STORY ? 1 : 0) },
   { id: 'letter', again: true, mark: (g) => Math.min(LETTERS.length, counted(g, 'letters')) },
   { id: 'sitting', again: true, mark: (g) => (g.run.depth === 0 ? counted(g, 'sittings') : 0) },
   ...SET_IDS.map((s): Topic => ({ id: `set.${s}`, mark: (g) => (wornOf(g, s) >= 4 ? 1 : 0) })),

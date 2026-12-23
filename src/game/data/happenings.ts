@@ -10,8 +10,8 @@ export type HappenId = (typeof HAPPEN_IDS)[number];
 export const Happen = Object.fromEntries(HAPPEN_IDS.map((id, i) => [id, i])) as Readonly<Record<HappenId, number>>;
 /** All but the letter: these take turns, two to a night, over four nights. */
 export const TURNS = 8, NIGHTS_ROUND = 4;
-/** Letters there are to be found. Ida reads them out, and the register has a page for them: `counts.letters` is how many were found. */
-export const LETTERS = 12;
+/** Letters there are to be found, two stories of twelve. Ida reads them out, and the register has a page for them: `counts.letters` is how many were found. */
+export const LETTERS = 24;
 
 /** By Happen: what the register counts when one is done. And by ClassId: which of tonight's are done, night * 4 + a bit for each place on the list. */
 export const HAPPEN_COUNTS: readonly string[] = HAPPEN_IDS.map((id) => (id === 'letter' ? 'letters' : `happen.${id}`));

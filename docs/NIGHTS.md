@@ -88,7 +88,7 @@ From the second night on one or two small things lie aside from the way (at leas
 | `dog` | a hound told to stay: walk it to a stone in another hall | it is *A Dog That Likes You* from then on |
 | `stones` | three stones and a question; the answer is on a wall of the same hall (`RIDDLES`) | something cherished; a wrong one a few pennies |
 | `draught` | 30 s without her lantern, and everybody glows | five times the pennies for whoever is finished meanwhile |
-| `letter` | lies there | one more in the register (`counts.letters`, up to 12) |
+| `letter` | lies there | one more in the register (`counts.letters`, up to 24) |
 
 - **Which.** `tonights(cls, night, letters)` in `game/happenspots.ts`: two a night, never the same on two nights running, all eight within eight nights; every other night a letter instead of the second. **Where** is worked out from the abbey's own number before the first step (`layOut`).
 - **State.** `things` in `systems/happenings.ts` (what, where, what it is up to, how far along), `Ev.Happen` (c: which, b: `Now`). What is done tonight is the number `happened.<class>` in the register (night * 4 and a bit for each), so nothing in the save had to change and nothing pays twice. Counted under `happen.<id>`.

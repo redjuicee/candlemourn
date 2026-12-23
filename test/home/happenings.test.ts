@@ -30,7 +30,7 @@ function on(of: number, area = 0, seed = 5) {
 }
 const lying = (g: ReturnType<typeof night>['g'], rarity: number) => { const q = g.world.query(Loot); let n = 0; for (let i = 0; i < q.count; i++) if (Loot.rarity[q.ids[i]!]! >= rarity) n++; return n; };
 
-test('none on the first night; never the same two nights running; all eight within two rounds; twelve letters and no more', () => {
+test('none on the first night; never the same two nights running; all eight within two rounds; two dozen letters and no more', () => {
   for (let cls = 0; cls < 5; cls++) {
     assert.deepEqual(tonights(cls, 1, 0), []);
     let before: number[] = [];

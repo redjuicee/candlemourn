@@ -12,7 +12,7 @@ import { CLASSES } from '../../game/text.ts';
 import { yearOf } from '../../game/trade.ts';
 import { CHAPTERS, DEEDS_TEXT } from '../../game/words/deeds.ts';
 import { KINDNESSES, NIGHTS_UI } from '../../game/words/nights.ts';
-import { LETTERS, LETTERS_UI } from '../../game/words/letters.ts';
+import { LETTERS, LETTERS_UI, STORY } from '../../game/words/letters.ts';
 import { DEAD_TEXT, REGISTER_UI as W } from '../../game/words/register.ts';
 import { Flag, h, svg } from '../dom.ts';
 import { keyCap, price } from '../look/look.ts';
@@ -43,6 +43,8 @@ function standing(g: Game, row: DeedRow): Standing {
 /** What is left under the pin of a letter that nobody has found. */
 const TORN = '<svg viewBox="0 0 120 70"><path d="M4 4h92l-9 7 3 8-14 4 1 9-17 2-3 10-15-1-6 10-13 1-7 9-12 4z" fill="#e6d8b2" stroke="#6d5434" stroke-width="1.400" stroke-linejoin="round"/><path d="M16 20h44M16 31h27" stroke="#4b3a28" stroke-width="1.600" stroke-linecap="round" opacity=".34"/><circle cx="13" cy="11" r="4.200" fill="#8a2f14"/><circle cx="11.800" cy="9.800" r="1.300" fill="#e08a62"/></svg>';
 const lettersIn = (g: Game) => Math.min(LETTERS.length, g.home.register.counts['letters'] ?? 0);
+/** How many letters the page speaks of: the first story, and both once that is whole. */
+const lettersOf = (n: number) => (n < STORY ? STORY : LETTERS.length);
 /** Why there is nothing to read about a place yet. */
 const shutFor = (g: Game, a: number) => (g.home.candles[a - 1] ? W.blank : W.closed[a]!);
 const shown = (g: Game, row: DeedRow) => row.area === undefined || areaOpen(g.home.candles, row.area) || total(g, row) > 0;
@@ -73,7 +75,7 @@ export class Register {
     this.g = g; this.open = true; this.on.set(true); this.el.inert = false; pointerOver(PART, true); uiSound(UiSound.Open);
     let all = 0, near = 0;
     for (const c of CHAPTER_IDS) { let n = 0, of = 0; for (const row of DEED_ROWS) if (row.chapter === c) { const s = standing(g, row); n += s.done; of += row.steps.length; if (s.next && s.share >= NEAR && shown(g, row)) near++; } all += n; this.counts.get(c)!.textContent = n ? `${n} / ${of}` : ''; this.tabs.get(c)!.classList.toggle('whole', n === of); }
-    const got = lettersIn(g); this.counts.get('letters')!.textContent = got ? `${got} / ${LETTERS.length}` : ''; this.tabs.get('letters')!.classList.toggle('whole', got === LETTERS.length);
+    const got = lettersIn(g); this.counts.get('letters')!.textContent = got ? `${got} / ${lettersOf(got)}` : ''; this.tabs.get('letters')!.classList.toggle('whole', got === LETTERS.length);
     this.counts.get('near')!.textContent = near ? String(near) : ''; this.sum.textContent = W.written.replace('#', String(all)).replace('~', String(DEEDS.length));
     this.turn(leaf ?? 'near', true);
   }
@@ -146,11 +148,11 @@ export class Register {
     return [three, h('table', 'five', h('thead', '', h('tr', '', h('th', '', W.who), ...[W.candles, W.finished, W.longest, W.years].map((t) => h('th', '', t)))), h('tbody', '', ...rows))];
   }
 
-  /** Those that were found, pinned in as they came, then a torn corner for each that was not. */
+  /** Those that were found, pinned in as they came, the second story under a line of its own, then a torn corner for each that was not. */
   private letters(g: Game) {
-    const n = lettersIn(g), found = LETTERS.slice(0, n).map((l) => h('article', `letter ${l.hand}`, h('p', 'to', l.to), h('p', 'text', l.text), h('p', 'from', l.from)));
-    const rest = LETTERS.slice(n).map(() => h('i', 'torn', svg(TORN)));
-    return [...(n ? [h('div', 'found', ...found)] : []), ...(rest.length ? [h('p', 'blank', LETTERS_UI.none), h('div', 'missing', ...rest)] : [])];
+    const n = lettersIn(g), pinned = (from: number, to: number) => h('div', 'found', ...LETTERS.slice(from, to).map((l) => h('article', `letter ${l.hand}`, h('p', 'to', l.to), h('p', 'text', l.text), ...(l.from ? [h('p', 'from', l.from)] : [])))); // alloc-ok: the page of letters is turned to
+    const rest = LETTERS.slice(n, lettersOf(n)).map(() => h('i', 'torn', svg(TORN)));
+    return [...(n ? [pinned(0, Math.min(n, STORY))] : []), ...(n >= STORY ? [h('p', 'blank', LETTERS_UI.second)] : []), ...(n > STORY ? [pinned(STORY, n)] : []), ...(rest.length ? [...(n < STORY ? [h('p', 'blank', LETTERS_UI.none)] : []), h('div', 'missing', ...rest)] : [])];
   }
 
   // --------------------------------------------------------------------------------------- the keys
