@@ -283,8 +283,8 @@ function carry() {
 
 export const gate: Job = {
   id: JobId.Gate, area: AreaId.Weir,
-  init: lie,
-  enter(g) { lie(g); gather(g); bodies = g.world.query(Corpse, Motion, Transform, Fighter); comes = g.time + 1.5; sends = g.time + 6; warned = false; side = g.rng.next() * 6; lockmen = 0; struck = 0; said = 0; lay(g); },
+  init(g) { gather(g); bodies = g.world.query(Corpse, Motion, Transform, Fighter); lie(g); },
+  enter(g) { lie(g); comes = g.time + 1.5; sends = g.time + 6; warned = false; side = g.rng.next() * 6; lockmen = 0; struck = 0; said = 0; lay(g); },
   step(g, dt) { step(g, dt); g.level.water[0] = G_.high; },
   goal(g) {
     const j = g.level.job!;

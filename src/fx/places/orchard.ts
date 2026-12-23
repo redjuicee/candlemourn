@@ -9,7 +9,6 @@ import { Model, Transform } from '../../game/components.ts';
 import { ORCHARD as K } from '../../game/data/jobs2.ts';
 import type { Game } from '../../game/game.ts';
 import { Apple, coldAt, OrchardDoes as Does, picking as O } from '../../game/jobs/orchard.ts';
-import { Tile } from '../../world/types.ts';
 import { D } from '../decals.ts';
 import type { Fx } from '../index.ts';
 import { Props } from '../nights/props.ts';
@@ -80,7 +79,7 @@ export class OrchardFx {
 
   frame(_v: View, g: Game, alpha: number, warm: boolean) {
     const fx = this.fx, p = fx.parts, t = fx.time, dt = fx.dt, { frost, trees, lanterns, apples } = this;
-    if (!this.laid) { this.laid = true; const d = g.dungeon; frost.lay((x, z) => { const k = d.tile[Math.floor(z) * d.w + Math.floor(x)]; return k === Tile.Floor || k === Tile.Gate; }); for (let i = 0; i < L; i++) this.shine[i] = O.lit[i]!; }
+    if (!this.laid) { this.laid = true; frost.lay(g); for (let i = 0; i < L; i++) this.shine[i] = O.lit[i]!; }
     frost.frame(dt);
     (trees.hero.value as { set(x: number, y: number, z: number): void }).set(fx.px, 1, fx.pz); trees.time.value = t;
     lanterns.begin(); apples.begin();
