@@ -125,7 +125,7 @@ export class Plays {
   /** One of the big quiet ones, who comes up when somebody knocks. */
   private bearer(x: number, y: number, t: number, i: number) {
     const c = this.c!, up = over(t, 0.75 + i * 0.18, 0.5), a = c.globalAlpha, hits = i ? 2.5 : 2.15, k = Math.max(1 - Math.abs(t - hits) / 0.3, 1 - Math.abs(t - hits - 1.1) / 0.3, 0); if (up <= 0) { if (t > 0.6) this.ring(84, 86, 46 * over(t, 0.6, 0.4), 'rgba(185,208,255,.5)', 1.6); return; }
-    c.globalAlpha = a * up; this.shade(x, y, 17); const h = 45 * up, l = k * 9, g = c.createLinearGradient(x - 14, 0, x + 14, 0); g.addColorStop(0, '#2c3a52'); g.addColorStop(0.5, '#161d2a'); g.addColorStop(1, '#0a0d14'); c.fillStyle = g;
+    c.globalAlpha = a * up; this.shade(x, y, 17); const h = 38 * up, l = k * 9, g = c.createLinearGradient(x - 14, 0, x + 14, 0); g.addColorStop(0, '#2c3a52'); g.addColorStop(0.5, '#161d2a'); g.addColorStop(1, '#0a0d14'); c.fillStyle = g;
     c.beginPath(); c.moveTo(x - 14, y); c.quadraticCurveTo(x - 15 + l * 0.4, y - h * 0.7, x - 6 + l, y - h * 0.82); c.arc(x + l, y - h * 0.88, 6, Math.PI, 0); c.quadraticCurveTo(x + 15 + l * 1.3, y - h * 0.68, x + 14, y); c.closePath(); c.fill(); c.strokeStyle = 'rgba(160,190,255,.55)'; c.lineWidth = 1.1; c.stroke();
     if (k > 0.1) { c.strokeStyle = `rgba(185,208,255,${k})`; c.lineWidth = 3; c.beginPath(); c.arc(x + 8, y - 20, 17, -0.9, 0.8); c.stroke(); } c.globalAlpha = a; // alloc-ok: the night stands still while this page is up
   }
