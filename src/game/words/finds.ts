@@ -55,6 +55,13 @@ export const FOUND: readonly CherishedItem[] = [
   { id: 'eunice_boots', slot: 'boots', name: "Eunice Hobb's Lane Boots", flavour: 'Resoled eleven times. Everybody she walked home paid for one.', effect: 'seenHome', effectText: 'Nothing slows you. Finish somebody far off, and you mend a little.', pic: 'carrier_boots' },
   { id: 'jonas_gloves', slot: 'gloves', name: "Jonas Tapley's Match Gloves", flavour: 'Every finger is burnt. He never could count and light.', effect: 'bitLate', effectText: 'Hit one again and it hurts more. Unawares, it hurts twice as much.', pic: 'market_mitts' },
   { id: 'binns_coat', slot: 'shroud', name: "Goliath Binns's Buttoned Coat", flavour: 'It has never once hung on the back of a chair.', effect: 'buttonedUp', effectText: 'Who hits you close by is thrown off, burning. Badly hurt, you mend.', pic: 'toast_habit' },
+  // From the six, each to whoever has been out with them ten times (docs/COMPANY.md).
+  { id: 'from_mourner', slot: 'lantern', name: "The Mourner's Window Lamp", flavour: 'It has been lit every night for somebody. Now it is you.', effect: 'leftOn', effectText: 'Your great skill throws everybody back. Badly hurt, you mend.', pic: 'window_lamp' },
+  { id: 'from_ringer', slot: 'gloves', name: "The Ringer's Rope Gloves", flavour: 'Worn through at one finger. That one keeps count.', effect: 'bothHands', effectText: 'Hit one again and it hurts more. The third blow brings a stone.', pic: 'string_mittens' },
+  { id: 'from_sexton', slot: 'boots', name: "The Sexton's Good Boots", flavour: 'Blacked for funerals, and kept at the back of all of them.', effect: 'goodSoil', effectText: 'Nothing slows you. Keep to one spot, and you hit harder.', pic: 'second_boots' },
+  { id: 'from_teller', slot: 'hood', name: "The Teller's Second Hat", flavour: 'There is one bee in it. It says it is not lost.', effect: 'theyKnowIt', effectText: 'Whoever wakes near you stands a moment. Unawares, it hurts double.', pic: 'bee_veil' },
+  { id: 'from_bidder', slot: 'brooch', name: "The Bidder's Crape Pin", flavour: 'Worn at every door in the parish, and at yours.', effect: 'doCome', effectText: 'Hit, you throw them back. A step through a blow comes back too.', pic: 'glass_curl' },
+  { id: 'from_eater', slot: 'ring', name: "The Sin-Eater's Napkin Ring", flavour: 'It means there is a place laid, and whose.', effect: 'yourPlace', effectText: 'The finished leave you apples. What hurt you goes on your next blow.', pic: 'soap_ring' },
 ];
 
 /** Things that were one person's. The first of each is a lantern, so that anybody can carry it. */

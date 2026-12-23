@@ -3,42 +3,51 @@
  * nobody asked nothing in here does anything. A Fighter on her side with a brain and two things to do of its own: none of the kits, which
  * keep state for the one who is played. Whoever shows them reads `along` (game/along.ts) and Ev.Company (CompanyNews in data/company.ts).
  */
-import { Ev, type EventReader } from '../../core/events.ts';
+import { MAX_ENTITIES, type Query } from '../../core/ecs.ts';
+import { Ev, HitFlag, type EventReader } from '../../core/events.ts';
 import { angleDelta, clamp, turn } from '../../core/math.ts';
 import { DOOR } from '../../world/homespots.ts';
-import { along, alongAt, mayCome } from '../along.ts';
+import { stampOf } from '../almanack.ts';
+import { along, alongAt, hasToSay, heardOf, mayCome, nightsWith, offersCompany } from '../along.ts';
 import { play, playFor } from '../anim.ts';
 import { Anim, Corpse, Fighter, Health, Model, Motion, Status, Transform, Zone } from '../components.ts';
-import { slow, spawnFighter } from '../damage.ts';
-import { COMPANY as N, CompanyNews as News, Say, Shape, WAYS_ALONG, WITH_IDS, type Does } from '../data/company.ts';
+import { slow, spawnFighter, stun } from '../damage.ts';
+import { COMPANY_GIFTS } from '../data/askedgifts.ts';
+import { COMPANY as N, CompanyNews as News, FRIENDS, HEARD_IDS, KNOWN, RUNG, Say, Shape, THIRD_AFTER, THIRDS, WAYS_ALONG, WITH_IDS, type Does } from '../data/company.ts';
+import { ITEM_LEVEL } from '../data/items.ts';
+import { growth, NIGHT } from '../data/home.ts';
 import { isBoss } from '../data/skills.ts';
 import { signOver } from '../enemies/strikes.ts';
 import { companyHealth, companyPower } from '../foes.ts';
 import type { Game, System } from '../game.ts';
 import { COMPANY_TEXT } from '../words/company.ts';
-import { BODY_OF, Clip, ModelId, roleOf, Side, UiSound } from '../ids.ts';
-import { count } from '../register.ts';
+import { BODY_OF, ClassId, Clip, ModelId, Rarity, roleOf, Side, UiSound } from '../ids.ts';
+import { findItem, rollItem } from '../keepsakes.ts';
+import { gainFlame } from '../player/state.ts';
+import { count, foundCherished } from '../register.ts';
 import { fighters } from '../spatial.ts';
-import { collectArc, collectCircle, collectLine, hits, strike } from './combat.ts';
+import { collectArc, collectCircle, collectLine, hits, shake, strike } from './combat.ts';
 import { onLevelFloor } from './movement.ts';
-import type { Query } from '../../core/ecs.ts';
 import { awake } from './wakeful.ts';
 
-const Do = { Keep: 0, One: 1, Two: 2, Go: 3, Home: 4 } as const;
+const Do = { Keep: 0, One: 1, Two: 2, Go: 3, Home: 4, Three: 5 } as const;
 const fresh = {
   doing: 0 as number, t: 0, struck: false, foe: 0, rest1: 0, rest2: 0, stuck: 0, straight: true, inside: false, /** Home before her, until she is up again. */ away: false, came: false,
   /** The sign that was looked at last (the moment it lands), and whether it was seen. */ sign: 0, seen: false,
-  ask: -1, help: 0, stone: 0, stoneTill: 0, spoke: -99, door: false, first: 0, counted: false, awayX: 0, awayZ: 0, heading: 0, lamps: 0, hurt: -99, /** The place has been remarked on. */ placed: false,
+  ask: -1, help: 0, rest3: 0, /** Struck together again from this moment on. */ bothAt: 0,
+  /** The trench: its middle, which way it lies, and until when. */ digX: 0, digZ: 0, digDx: 0, digDz: 1, digTill: 0, /** The chests the bees have been to, a bit for each, and the one they are off to. */ been: 0, box: -1,
+  stone: 0, stoneTill: 0, spoke: -99, door: false, first: 0, counted: false, awayX: 0, awayZ: 0, heading: 0, lamps: 0, hurt: -99, /** The place has been remarked on. */ placed: false,
 };
 const A = { ...fresh };
 /** How often each kind of sentence has been said since she came in here. */
 const used = new Uint8Array(8);
 const out = new Float32Array(2), spot = new Float32Array(2), sign = new Float64Array(3);
 let news: EventReader | null = null, patches: Query;
+/** Her last blow and theirs on each body: when, on whom, how much. */
+const last = [0, 1].map(() => ({ at: new Float64Array(MAX_ENTITIES), on: new Int32Array(MAX_ENTITIES), dealt: new Float32Array(MAX_ENTITIES) })) as [Blows, Blows], hers = last[0], theirs = last[1];
+interface Blows { at: Float64Array; on: Int32Array; dealt: Float32Array }
 
 const tell = (g: Game, what: number, e: number, b = -1, v = 0) => g.events.emit(Ev.Company, e, b, what, e >= 0 ? Transform.x[e] : 0, 0, e >= 0 ? Transform.z[e] : 0, v);
-/** How many nights they have finished together. */
-export const nightsWith = (g: Game, cls: number) => g.home.register.counts[WITH_IDS[cls]!] ?? 0;
 const power = (g: Game) => N.much * Fighter.power[g.player]! * (1 + N.each * Math.min(N.nights, nightsWith(g, along.cls))) * companyPower(g);
 
 /** One sentence, and then nothing for a while. Nothing is said twice in a night, and in a sitting hardly anything (every candle counts as a night together, so the two of a kind take turns). */
@@ -185,10 +194,21 @@ function choose(g: Game, e: number, away: number) {
 const foeNow = (g: Game) => { const f = A.foe ? g.world.deref(A.foe) : -1; return f >= 0 && !g.world.has(f, Corpse) && Fighter.side[f] === Side.Dead ? f : -1; };
 
 function begin(g: Game, e: number, which: number) {
-  const w = WAYS_ALONG[along.cls]!, d = which === Do.One ? w.one : w.two;
+  const w = WAYS_ALONG[along.cls]!, d = which === Do.One ? w.one : which === Do.Two ? w.two : THIRDS[along.cls]!;
   A.doing = which; A.t = 0; A.struck = false; halt(e);
   playFor(e, Model.id[e]!, d.clip, d.total, 0.07);
-  if (which === Do.One) A.rest1 = g.time + d.total + d.rest * (0.85 + 0.3 * g.rng.next()); else A.rest2 = g.time + d.rest * (0.9 + 0.2 * g.rng.next());
+  if (which === Do.One) A.rest1 = g.time + d.total + d.rest * (0.85 + 0.3 * g.rng.next()); else if (which === Do.Two) A.rest2 = g.time + d.rest * (0.9 + 0.2 * g.rng.next()); else A.rest3 = g.time + d.rest;
+}
+function mark(g: Game, whose: Blows, o: number, dealt: number) { const r = g.world.ref(o); whose.dealt[o] = whose.on[o] === r && g.time - whose.at[o]! < 0.05 ? whose.dealt[o]! + dealt : dealt; whose.at[o] = g.time; whose.on[o] = r; }
+/** Both have hit the same one, almost at once: half as much again of both. */
+function together(g: Game, e: number, o: number) {
+  if (g.time < A.bothAt || g.world.has(o, Corpse)) return;
+  const r = g.world.ref(o), B = N.both;
+  if (hers.on[o] !== r || theirs.on[o] !== r || g.time - Math.min(hers.at[o]!, theirs.at[o]!) > B.within) return;
+  A.bothAt = g.time + B.every;
+  const more = Math.min(B.most * Fighter.power[g.player]!, B.more * (hers.dealt[o]! + theirs.dealt[o]!)), x = Transform.x[o]!, z = Transform.z[o]!;
+  const dealt = strike(g, e, o, isBoss(Model.id[o]!) ? more * N.keeper : more, HitFlag.Kind, 0, 0, 0);
+  if (dealt > 0) g.events.emit(Ev.Company, o, along.cls, News.Together, x, 1.1 * Model.scale[o]!, z, dealt);
 }
 function hurt(g: Game, e: number, o: number, d: Does, amount: number) {
   let dx = Transform.x[o]! - Transform.x[e]!, dz = Transform.z[o]! - Transform.z[e]!;
@@ -196,6 +216,8 @@ function hurt(g: Game, e: number, o: number, d: Does, amount: number) {
   const dealt = strike(g, e, o, isBoss(Model.id[o]!) ? amount * N.keeper : amount, 0, dx, dz, isBoss(Model.id[o]!) ? 0 : d.push);
   if (dealt <= 0 || g.world.has(o, Corpse)) return;
   Fighter.poiseLeft[o] = Math.min(Fighter.poise[o]!, Fighter.poiseLeft[o]! + dealt * (1 - N.jolt));
+  mark(g, theirs, o, dealt); together(g, e, o);
+  if (g.world.has(o, Corpse)) return;
   if (d.slowFor > 0 && !isBoss(Model.id[o]!)) slow(g, o, d.slow, d.slowFor);
 }
 function land(g: Game, e: number, d: Does, second: boolean) {
@@ -214,15 +236,77 @@ function land(g: Game, e: number, d: Does, second: boolean) {
   }
   // The first few whole, the rest in passing: company is no scythe through a crowd.
   for (let k = 0; k < n; k++) if (awake(g, hits[k]!)) hurt(g, e, hits[k]!, d, k < 2 ? amount : amount * 0.35);
-  const i = g.events.emit(Ev.Company, e, second ? 1 : 0, News.Does, ax, 0, az, d.size);
-  g.events.dx[i] = s; g.events.dz[i] = c; g.events.w[i] = along.cls;
+  told(g, e, second ? 1 : 0, ax, az, s, c, d.size);
+}
+// The third things, once they have been out together a few times.
+const third = (g: Game) => nightsWith(g, along.cls) >= THIRD_AFTER;
+/** The candle for which the bell has been rung: another one on the next stair. */
+const candleNow = (g: Game) => (stampOf(g) * 100 + Math.min(99, g.run.depth)) * 10 + g.ps.cls;
+/** How many of the dead stand within reach of her, awake. */
+function crowding(g: Game, r: number) { const p = g.player, n = collectCircle(g, Side.Mourner, Transform.x[p]!, Transform.z[p]!, r); let k = 0; for (let i = 0; i < n; i++) if (awake(g, hits[i]!) && !isBoss(Model.id[hits[i]!]!)) k++; return k; }
+/** A chest that is still shut and not far off, and that they have not been to yet. */
+function shutBox(g: Game, x: number, z: number, r: number) {
+  const { chests } = g.dungeon; let best = -1, least = r * r;
+  for (let i = 0; i < chests.length && i < 31; i++) { const c = chests[i]!; if (g.level.chestsOpen[i] || A.been & (1 << i)) continue; const d = (c.x - x) ** 2 + (c.z - z) ** 2; if (d < least) { least = d; best = i; } }
+  return best;
+}
+/** Whether there is anything for the third thing to do now. */
+function wants(g: Game, e: number, f: number, gap: number, away: number): boolean {
+  if (g.time < A.rest3 || g.ps.dead || !third(g)) return false;
+  const d = THIRDS[along.cls]!, p = g.player;
+  switch (d.shape) {
+    case Shape.Light: return away < d.from && g.ps.flame < g.ps.flameMax * N.light.below;
+    case Shape.Trench: return f >= 0 && gap < d.from;
+    case Shape.Finds: if (f >= 0 || (g.tick & 15) !== 0) return false; A.box = shutBox(g, Transform.x[e]!, Transform.z[e]!, d.size); return A.box >= 0;
+    case Shape.Word: return (g.tick & 7) === 0 && away < d.from && crowding(g, d.size) >= N.word;
+    case Shape.Clean: return away < d.from && (Status.burnUntil[p]! > g.time + 0.4 || (Status.slowUntil[p]! > g.time + 0.4 && Status.slow[p]! < 1));
+  }
+  return false;
+}
+function landThird(g: Game, e: number, d: Does) {
+  const p = g.player, px = Transform.x[p]!, pz = Transform.z[p]!, f = foeNow(g);
+  let x = px, z = pz, dx = Math.sin(Transform.rot[e]!), dz = Math.cos(Transform.rot[e]!);
+  if (d.shape === Shape.Light) { if (!g.ps.dead) gainFlame(g, N.light.flame, false); }
+  else if (d.shape === Shape.Trench) {
+    if (f >= 0) { x = Transform.x[f]!; z = Transform.z[f]!; dx = x - px; dz = z - pz; } else { x = Transform.x[e]! + dx * 2; z = Transform.z[e]! + dz * 2; }
+    // Across the way to her, and a step nearer to her than he stands.
+    const l = Math.sqrt(dx * dx + dz * dz) || 1; dx /= l; dz /= l; x -= dx * 0.5; z -= dz * 0.5;
+    A.digX = x; A.digZ = z; A.digDx = -dz; A.digDz = dx; A.digTill = g.time + d.slowFor; dx = A.digDx; dz = A.digDz;
+  } else if (d.shape === Shape.Finds) {
+    const c = g.dungeon.chests[A.box]; if (!c) return;
+    A.been |= 1 << A.box; x = c.x; z = c.z; dx = x - Transform.x[e]!; dz = z - Transform.z[e]!; const l = Math.sqrt(dx * dx + dz * dz) || 1; dx /= l; dz /= l;
+  } else if (d.shape === Shape.Word) {
+    const n = collectCircle(g, Side.Mourner, px, pz, d.size + 0.5);
+    for (let i = 0; i < n; i++) {
+      const o = hits[i]!; if (!awake(g, o) || isBoss(Model.id[o]!)) continue;
+      const ox = Transform.x[o]! - px, oz = Transform.z[o]! - pz, k = d.push / (Math.sqrt(ox * ox + oz * oz) || 1) / Math.max(0.6, Motion.mass[o]!);
+      stun(g, o, d.slowFor); Motion.kx[o] = Motion.kx[o]! + ox * k; Motion.kz[o] = Motion.kz[o]! + oz * k;
+    }
+  } else if (d.shape === Shape.Clean) { Status.burnUntil[p] = 0; if (Status.slow[p]! < 1) Status.slowUntil[p] = 0; }
+  told(g, e, 2, x, z, dx, dz, d.size);
+}
+function told(g: Game, e: number, which: number, x: number, z: number, dx: number, dz: number, v: number) { const i = g.events.emit(Ev.Company, e, which, News.Does, x, 0, z, v); g.events.dx[i] = dx; g.events.dz[i] = dz; g.events.w[i] = along.cls; }
+/** Whoever stands in the trench wades. */
+function wade(g: Game) {
+  if (g.time >= A.digTill || g.tick % 12 !== 0) return;
+  const d = THIRDS[ClassId.Sexton]!, n = collectLine(g, Side.Mourner, A.digX - A.digDx * d.size, A.digZ - A.digDz * d.size, A.digDx, A.digDz, d.size * 2, d.half);
+  for (let i = 0; i < n; i++) if (!isBoss(Model.id[hits[i]!]!)) slow(g, hits[i]!, d.slow, 0.3);
+}
+/** The one stroke that gets her up: everybody near is thrown back by it. */
+function rungUp(g: Game, e: number) {
+  along.rang = false; g.home.register.counts[RUNG] = candleNow(g); g.home.saveVersion++;
+  const d = THIRDS[ClassId.Ringer]!, p = g.player, x = Transform.x[p]!, z = Transform.z[p]!, n = collectCircle(g, Side.Mourner, x, z, d.size);
+  for (let i = 0; i < n; i++) { const o = hits[i]!; if (isBoss(Model.id[o]!)) continue; const ox = Transform.x[o]! - x, oz = Transform.z[o]! - z, k = d.push / (Math.sqrt(ox * ox + oz * oz) || 1) / Math.max(0.6, Motion.mass[o]!); Motion.kx[o] = Motion.kx[o]! + ox * k; Motion.kz[o] = Motion.kz[o]! + oz * k; }
+  shake(g, 0.4, 0.3);
+  if (e >= 0) { halt(e); A.doing = Do.Three; A.struck = true; A.t = 0; playFor(e, Model.id[e]!, d.clip, d.total, 0.05); }
+  told(g, e, 2, x, z, 0, 0, d.size);
 }
 function act(g: Game, e: number, dt: number) {
-  const w = WAYS_ALONG[along.cls]!, second = A.doing === Do.Two, d = second ? w.two : w.one, f = foeNow(g);
+  const w = WAYS_ALONG[along.cls]!, second = A.doing === Do.Two, more = A.doing === Do.Three, d = more ? THIRDS[along.cls]! : second ? w.two : w.one, f = foeNow(g);
   A.t += dt; ease(e, dt);
   if (!A.struck) {
     if (f >= 0 && d.shape !== Shape.Mend) face(e, Transform.x[f]! - Transform.x[e]!, Transform.z[f]! - Transform.z[e]!, dt * 1.4);
-    if (A.t >= d.contact) { A.struck = true; land(g, e, d, second); }
+    if (A.t >= d.contact) { A.struck = true; if (more) landThird(g, e, d); else land(g, e, d, second); }
   }
   if (A.t >= d.total) { A.doing = Do.Keep; gait(e); }
 }
@@ -242,7 +326,12 @@ function listen(g: Game) {
   const r = news!, ev = g.events;
   while (r.next()) {
     const t = ev.type[r.i];
-    if (t === Ev.BrazierLit && ev.c[r.i]! < 3 && g.level.bossPhase === 0) { A.lamps++; const e = alongAt(g.world); if (e < 0 || A.inside) continue; if (along.down) rise(g, e, N.lamp); else Health.hp[e] = Math.max(Health.hp[e]!, Health.max[e]! * N.lamp); say(g, Say.Lamp); }
+    if (t === Ev.Hit) {
+      const o = ev.a[r.i]!, e = alongAt(g.world);
+      if (e < 0 || ev.b[r.i] !== g.player || o === g.player || o < 0 || ev.c[r.i]! & (HitFlag.Kind | HitFlag.Burn) || !g.world.isAlive(o) || g.world.has(o, Corpse) || Fighter.side[o] !== Side.Dead) continue;
+      mark(g, hers, o, ev.v[r.i]!); together(g, e, o);
+    }
+    else if (t === Ev.BrazierLit && ev.c[r.i]! < 3 && g.level.bossPhase === 0) { A.lamps++; const e = alongAt(g.world); if (e < 0 || A.inside) continue; if (along.down) rise(g, e, N.lamp); else Health.hp[e] = Math.max(Health.hp[e]!, Health.max[e]! * N.lamp); say(g, Say.Lamp); }
     else if (t === Ev.PlayerRespawn) A.away = false;
     // The last door has fallen shut behind her: in with them, on their feet, whichever side of it they were on.
     else if (t === Ev.GateClose) { const e = alongAt(g.world); if (e < 0 || A.inside || A.doing === Do.Go || (!along.down && g.nav.lineClear(Transform.x[g.player]!, Transform.z[g.player]!, Transform.x[e]!, Transform.z[e]!, 0.3))) continue; if (along.down) rise(g, e, N.up); beside(g, e); tell(g, News.Comes, e, -1, 0); }
@@ -256,25 +345,44 @@ function agreed(g: Game) {
   g.events.emit(Ev.Company, -1, cls, News.Agreed);
 }
 
+/** What they had to say has been heard: at once, because the page is up and nothing moves meanwhile. The last time they leave something with her. */
+function heard(g: Game, cls: number) {
+  if (!g.home.inside || !offersCompany(g) || !hasToSay(g, cls)) return;
+  count(g, HEARD_IDS[cls]!); const n = heardOf(g, cls);
+  if (n >= KNOWN.length) {
+    count(g, FRIENDS);
+    const base = findItem(COMPANY_GIFTS[cls]!), { ps, home } = g, { start } = g.dungeon;
+    if (base) {
+      const it = rollItem(g.rng, base, Rarity.Cherished, ITEM_LEVEL + NIGHT.items * growth(home.night));
+      foundCherished(g, base.id); ps.itemsVersion++;
+      if (ps.stash.length < ps.stashMax) ps.stash.push(it); else if (ps.bag.length < ps.bagMax) ps.bag.push(it); else (home.bundle ??= { x: start.x, z: start.z, items: [] }).items.push(it); // alloc-ok: once with each of them
+    }
+  }
+  g.home.saveVersion++; g.home.saveAtOnce++;
+  g.events.emit(Ev.Company, -1, cls, News.Heard, 0, 0, 0, n - 1);
+}
+
 export const companySystem: System = {
   name: 'company',
   init(g) {
-    Object.assign(A, fresh); used.fill(0); along.world = g.world; along.ref = 0; along.cls = -1; along.down = false; along.up = 0; along.till = -1;
+    Object.assign(A, fresh); used.fill(0); along.world = g.world; along.ref = 0; along.cls = -1; along.down = false; along.up = 0; along.till = -1; along.rings = along.rang = false; for (const b of last) { b.at.fill(-9); b.on.fill(0); }
     // The last page opened again: that night has been counted.
     A.counted = g.level.state === 'ended';
     news = g.events.reader(); patches = g.world.query(Transform, Zone);
-    g.commands.askAlong = (cls) => { A.ask = cls; }; g.commands.helpUp = () => { A.help = 1; };
+    g.commands.askAlong = (cls) => { A.ask = cls; }; g.commands.helpUp = () => { A.help = 1; }; g.commands.hearOut = (cls) => { heard(g, cls); };
   },
   step(g, dt) {
     if (A.ask >= 0) agreed(g);
     const cls = g.run.with, p = g.player, { state } = g.level;
-    if (cls < 0 || cls === g.ps.cls || p < 0) { if (along.ref !== 0) drop(g); along.cls = -1; return; }
+    if (cls < 0 || cls === g.ps.cls || p < 0) { if (along.ref !== 0) drop(g); along.cls = -1; along.rings = false; return; }
     if (along.cls !== cls) { drop(g); along.cls = cls; A.away = A.came = false; }
     listen(g);
     if (g.home.passing > 0) return;
     // The candle is out, or it is morning: that was a night together.
     if (state === 'ended' && !A.counted) { A.counted = true; if (!g.run.over) { count(g, WITH_IDS[cls]!); g.home.saveVersion++; } }
     let e = alongAt(g.world);
+    if (along.rang) rungUp(g, e);
+    along.rings = cls === ClassId.Ringer && e >= 0 && !A.inside && !along.down && state === 'playing' && third(g) && g.home.register.counts[RUNG] !== candleNow(g);
     // She is out: they are home before her.
     if (g.ps.dead && !A.away) { A.away = true; if (e >= 0) goes(g, e); }
     if (e < 0 || A.inside !== g.home.inside) { if (A.away || state !== 'playing') return; arrive(g); return; }
@@ -287,6 +395,7 @@ export const companySystem: System = {
     if (Model.dissolve[e]! > 0) Model.dissolve[e] = Math.max(0, Model.dissolve[e]! - dt / N.come);
     if (A.doing === Do.Home) { halt(e); Health.invuln[e] = g.time + 1; if (away < 4) Transform.rot[e] = turn(Transform.rot[e]!, N.table.rot + clamp(angleDelta(N.table.rot, Math.atan2(dx, dz)), -1.2, 1.2), 2 * dt); return; }
     if (A.stone && g.time >= A.stoneTill) takeStone(g);
+    if (cls === ClassId.Sexton) wade(g);
     const most = fullOf(g); if (most !== Health.max[e]) { Health.hp[e] = Health.hp[e]! * (most / Health.max[e]!); Health.max[e] = most; }
     Fighter.power[e] = Fighter.power[p]!;
     if (state === 'ended') { goes(g, e); return; }
@@ -306,8 +415,9 @@ export const companySystem: System = {
     if (away > N.lost || A.stuck > N.stuck) { beside(g, e); tell(g, News.Comes, e, -1, 0); return; }
     if ((g.tick & 7) === 0) choose(g, e, away);
     const f = foeNow(g), w = WAYS_ALONG[cls]!;
-    if (f < 0) { keepUp(g, e, away, dt); return; }
+    if (f < 0) { if (wants(g, e, -1, 99, away)) begin(g, e, Do.Three); else keepUp(g, e, away, dt); return; }
     const fx = Transform.x[f]! - x, fz = Transform.z[f]! - z, gap = Math.sqrt(fx * fx + fz * fz) - Motion.radius[f]! - N.radius, turned = Math.abs(angleDelta(Transform.rot[e]!, Math.atan2(fx, fz))) < 0.5;
+    if (wants(g, e, f, gap, away)) { begin(g, e, Do.Three); return; }
     if (g.time >= A.rest2 && gap < w.two.from && turned && (w.two.shape !== Shape.Mend || (!g.ps.dead && Health.hp[p]! < Health.max[p]! * N.mend.below && away < w.two.size))) { begin(g, e, Do.Two); return; }
     if (g.time >= A.rest1 && gap < w.one.from && turned) { begin(g, e, Do.One); return; }
     if (gap > w.apart) go(g, e, fx, fz, N.run, dt, false);

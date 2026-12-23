@@ -13,8 +13,25 @@ export const COMPANY_UI = {
   nights: ['Not been down yet', 'Down with you once', 'Down with you # times'],
   pennies: '# pennies', leafed: 'Nobody goes along on a night from the almanack.',
   /** Over the dark, when a candle is out. ~ is a name, # what they say. */ wayHome: '~, afterwards: "#"',
+  /** How well she knows them, by how many stubs burn, and what comes next: # nights. */
+  known: ['You know them to nod to.', 'You have been down there together.', 'You know how they take their tea.', 'You know when not to talk.', 'You know them as well as anybody can.'],
+  next: ['Go down together once, and there will be something to say.', '# more nights, and they have another thing they do for you.', '# more nights, and they will tell you something.', '# more nights, and they have something for you.', ''],
+  nextOne: ['Go down together once, and there will be something to say.', 'One more night, and they have another thing they do for you.', 'One more night, and they will tell you something.', 'One more night, and they have something for you.', ''],
+  /** Somebody has something to say: under their picture, and to press. What is left with her: ~ is a thing. */
+  due: 'Has something to say', sit: 'Sit down a moment', on: 'Go on', up: 'Get up again', you: 'You', gave: '~ is in your cupboard',
+  /** Over the dead, when both have hit the same one at once. */ both: 'together',
   down: 'has sat down', help: 'Stand by them', does: 'Helps with',
 } as const;
+
+/** By ClassId: the third thing, from the third night on. */
+export const THIRD_TEXT: readonly string[] = [
+  'When your lantern is low, they fill it from theirs.',
+  'Once a night, when you would go out, they ring you up again.',
+  'They dig a trench where the dead are thick, and those wade.',
+  'Their bees go to chests nearby that are still shut.',
+  'When you are crowded, they ask everybody to wait a moment.',
+  'What burns you or slows you, they eat.',
+];
 
 export interface CompanyText {
   /** What is said at the table, what the pennies are for, and the two things they do. */

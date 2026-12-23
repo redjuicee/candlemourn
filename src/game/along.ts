@@ -1,6 +1,6 @@
 /** Whoever comes along tonight (systems/company.ts, docs/COMPANY.md): whose body it is, for everybody who has to treat it differently. Written only there. */
 import type { World } from '../core/ecs.ts';
-import { COMPANY } from './data/company.ts';
+import { COMPANY, HEARD_IDS, KNOWN, WITH_IDS } from './data/company.ts';
 import type { Game } from './game.ts';
 
 export const along = {
@@ -9,6 +9,7 @@ export const along = {
   down: false, up: 0, since: 0,
   /** What is being said: Say in data/company.ts, which of its lines, and until when. */
   says: 0, line: 0, till: 0,
+  /** The Ringer would ring her up tonight if she went out now; and has just done it (damage.ts). */ rings: false, rang: false,
 };
 /** Whether this body is theirs. */
 export const isAlong = (world: World, e: number) => along.ref !== 0 && along.world === world && e >= 0 && world.deref(along.ref) === e;
@@ -21,5 +22,12 @@ export function offersCompany(g: Game): boolean {
   for (let a = 0; a < g.home.candles.length; a++) if (g.home.candles[a]! > 0) n++;
   return n >= COMPANY.candles;
 }
+/** How many nights they have finished together, and how many of the four times that there was something to say it has been heard. */
+export const nightsWith = (g: Game, cls: number) => g.home.register.counts[WITH_IDS[cls]!] ?? 0;
+export const heardOf = (g: Game, cls: number) => Math.min(KNOWN.length, g.home.register.counts[HEARD_IDS[cls]!] ?? 0);
+/** How well she knows them, 0 to 4: a stub for each. */
+export function knows(g: Game, cls: number): number { const n = nightsWith(g, cls); let k = 0; while (k < KNOWN.length && n >= KNOWN[k]!) k++; return k; }
+/** Whether there is something they would like to say, at the table. */
+export const hasToSay = (g: Game, cls: number) => cls !== g.ps.cls && cls >= 0 && cls < WITH_IDS.length && heardOf(g, cls) < knows(g, cls);
 /** Whether this one may be asked now. */
 export const mayCome = (g: Game, cls: number) => offersCompany(g) && g.run.with < 0 && cls !== g.ps.cls && cls >= 0 && cls < COMPANY.fee.length && g.home.inside && g.level.state === 'playing' && g.ps.pennies >= COMPANY.fee[cls]!;
