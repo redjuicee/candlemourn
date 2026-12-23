@@ -44,7 +44,7 @@ export class Frost {
     m.colorNode = Fn(() => {
       Discard(far.lessThan(mid.x.mul(0.6).add(0.12)));
       const grass: N = mix(vec3(0.026, 0.050, 0.018), vec3(0.070, 0.112, 0.036), saturate(blades.x.mul(0.7).add(big.x.sub(0.5).mul(1.1)))).mul(fine.x.mul(0.45).add(0.75)).toVar();
-      grass.assign(mix(grass, vec3(0.62, 0.47, 0.49), petal.mul(0.85)));
+      grass.assign(mix(grass, vec3(0.72, 0.47, 0.44), petal.mul(0.85)));
       const white: N = mix(vec3(0.30, 0.37, 0.44), vec3(0.78, 0.86, 0.94), saturate(blades.x.mul(0.75).add(fine.y.mul(0.5)).sub(0.08)));
       return mix(mix(grass, vec3(0.40, 0.50, 0.55), edge.mul(blades.y.mul(0.8))), white, ice.mul(0.92));
     })();
@@ -118,12 +118,12 @@ function treeGeometry(): BufferGeometry {
     // Lumps in it, the same wherever two corners meet.
     for (let i = 0; i < q.count; i++) { const x = q.getX(i) / r, y = q.getY(i) / r, z = q.getZ(i) / r, k = 0.86 + 0.20 * Math.sin(x * 7 + c * 3 + t.x * 5) * Math.sin(y * 8 + t.z * 4) + 0.10 * Math.sin(z * 13 + x * 9); q.setXYZ(i, q.getX(i) * k, q.getY(i) * k * 0.78, q.getZ(i) * k); }
     heart.computeVertexNormals(); heart.translate(cx, cy, cz);
-    list.push(part(heart, (_x, y) => { const low = Math.max(0, Math.min(1, (y - cy) / r + 0.5)); return { c: [0.22 + 0.30 * low, 0.155 + 0.26 * low, 0.165 + 0.25 * low], rough: 0.95, metal: 1, own: 0.8 }; }));
+    list.push(part(heart, (_x, y) => { const low = Math.max(0, Math.min(1, (y - cy) / r + 0.5)); return { c: [0.27 + 0.35 * low, 0.135 + 0.24 * low, 0.13 + 0.21 * low], rough: 0.95, metal: 1, own: 0.8 }; }));
     for (let n = 0; n < 96; n++) {
       const h = rng.range(-0.75, 1), a = rng.next() * 6.283, k = Math.sqrt(Math.max(0, 1 - h * h)), nx = Math.sin(a) * k, ny = h, nz = Math.cos(a) * k, d = r * rng.range(0.74, 1.10), s = rng.range(0.034, 0.062);
       const px = cx + nx * d, py = cy + ny * d * 0.8, pz = cz + nz * d, tilt = rng.next() * 6.283, ux = Math.cos(a) * Math.cos(tilt) + rng.range(-0.3, 0.3), uy = Math.sin(tilt), uz = -Math.sin(a) * Math.cos(tilt) + rng.range(-0.3, 0.3);
       let vx = ny * uz - nz * uy, vy = nz * ux - nx * uz, vz = nx * uy - ny * ux; const l = Math.hypot(vx, vy, vz) || 1; vx /= l; vy /= l; vz /= l;
-      const pink = rng.next(), col = pink < 0.16 ? [0.70, 0.36, 0.40] : pink < 0.24 ? [0.20, 0.26, 0.10] : [0.80, 0.70, 0.68 + rng.next() * 0.06];
+      const pink = rng.next(), col = pink < 0.16 ? [0.80, 0.33, 0.33] : pink < 0.24 ? [0.20, 0.26, 0.10] : [0.95, 0.70, 0.61 + rng.next() * 0.08];
       for (const [e, f] of [[-1, -0.6], [1, -0.6], [0, 1]] as const) { at_.push(px + (ux * e + vx * f) * s, py + (uy * e + vy * f) * s, pz + (uz * e + vz * f) * s); nor.push(nx, ny * 0.7 + 0.4, nz); dye.push(col[0]!, col[1]!, col[2]!); what.push(0.8, 0, 1, 0); }
     }
   }
@@ -155,13 +155,13 @@ export class Trees {
       const thin: N = ramp(2.1, 0.7, d).mul(ramp(1.2, 1.6, positionWorld.y)), dots: N = fract(sin(dot(positionWorld.xz.add(positionWorld.y).mul(23).floor(), vec2(12.9898, 78.233))).mul(43758.5));
       Discard(dots.lessThan(thin.mul(0.86)));
       // What is behind the petals is petals too, further in (`metal` says which that is).
-      const spots: N = texture(noise, positionWorld.xz.mul(1.7).add(positionWorld.yy.mul(vec2(1.1, 2.3)))), inner: N = mix(dye.mul(0.75), vec3(0.74, 0.62, 0.61), ramp(0.50, 0.60, spots.y).mul(dye.y.mul(1.9))).toVar();
+      const spots: N = texture(noise, positionWorld.xz.mul(1.7).add(positionWorld.yy.mul(vec2(1.1, 2.3)))), inner: N = mix(dye.mul(0.75), vec3(0.90, 0.61, 0.54), ramp(0.50, 0.60, spots.y).mul(dye.y.mul(1.9))).toVar();
       return mix(mix(dye.mul(grain.x.mul(0.5).add(0.72)), inner, stuff.y), vec3(0.62, 0.70, 0.78), cold.mul(stuff.z.mul(0.35).add(0.35)));
     })();
     m.roughnessNode = stuff.x;
     // Its lantern through the petals, and otherwise the little that the night has.
     const near: N = (varying as N)(p.sub(vec3(0, HANGS, 0)), 'ftNear'), glow: N = float(1).div(dot(near, near).mul(1.1).add(0.45));
-    m.emissiveNode = dye.mul(vec3(1.5, 0.62, 0.22).mul(glow).mul(how.x).add(vec3(0.10, 0.13, 0.19).mul(nw.y.mul(0.4).add(0.6).max(0)))).mul(stuff.z.mul(0.8).add(0.2));
+    m.emissiveNode = dye.mul(vec3(1.5, 0.62, 0.22).mul(glow).mul(how.x).add(vec3(0.15, 0.13, 0.15).mul(nw.y.mul(0.4).add(0.6).max(0)))).mul(stuff.z.mul(0.8).add(0.2));
     this.mesh = new Mesh(this.inst.geometry, m); this.mesh.name = 'fx trees'; this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.mesh.receiveShadow = true; this.mesh.matrixAutoUpdate = false;
   }
   add(s: Scene) { s.add(this.mesh); }

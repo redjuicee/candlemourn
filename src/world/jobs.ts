@@ -120,7 +120,7 @@ export class JobGround extends Generator {
   }
   /** The Top Orchard. marks: 0 the cart, 1 to 12 the trees. arenaLamps: the lantern in each of them, in the same order. */
   private orchard(f: Frame) {
-    const { b } = this, R = 14, room = this.round(f, R, 'stubble', 'hedge');
+    const { b } = this, R = 14, room = this.round(f, R, 'thresh', 'hedge');
     b.paint(f, room, -2, R - 2, 2, R + 4, 'track');
     this.start = this.point(f, 0, R - 3, Math.PI, this.place);
     b.add(f, 'cart', 0, 1, 0.35); b.claim(f, -2.2, -0.8, 2.2, 2.8, true); this.mark(f, 0, 1, 0.35);
@@ -135,7 +135,7 @@ export class JobGround extends Generator {
     // What they leave lying about while they work.
     const { rng } = this;
     for (const [p, r, scale] of [['ladder', 1.1, 1], ['corn_sacks', 0.8, 0.9], ['trough', 0.9, 0.9], ['straw_hat', 0.3, 1], ['cider', 0.4, 1], ['cart_wheel', 0.6, 1]] as const) for (let k = 0; k < 30; k++) { const a = rng.next() * 6.283, d = rng.range(6.5, 12.5); if (this.stand(f, p, Math.sin(a) * d, Math.cos(a) * d, rng.next() * 6.283, r, scale)) break; }
-    for (let k = 0; k < 60; k++) { const a = rng.next() * 6.283, d = rng.range(3, 13.4); b.add(f, 'grass_tuft', Math.sin(a) * d, Math.cos(a) * d, rng.next() * 6.283, { scale: rng.range(0.7, 1.2), solid: false }); }
+    for (let k = 0; k < 90; k++) { const a = rng.next() * 6.283, d = rng.range(3, 13.4); b.add(f, 'grass_tuft', Math.sin(a) * d, Math.cos(a) * d, rng.next() * 6.283, { scale: rng.range(0.7, 1.2), solid: false }); }
     this.moon(f, 8, 0.8);
   }
   /**
