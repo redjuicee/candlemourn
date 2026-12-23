@@ -6,13 +6,13 @@ export const JobId = { None: 0, Toll: 1, Quarry: 2, Orchard: 3, Gate: 4, Wake: 5
 export type JobId = (typeof JobId)[keyof typeof JobId];
 /** Without the Notice: this is what the saves and the pages count to. */
 export const JOB_COUNT = 6;
-/** How many of them the page of small jobs speaks of. The sixth, the Long Way Home, is there when this is 6; until then only ?job=home goes to it. */
-export const JOBS_SHOWN: number = 5;
+/** How many of them the page of small jobs speaks of. The sixth is the Long Way Home; with 5 only ?job=home goes to it. */
+export const JOBS_SHOWN: number = 6;
 /** By JobId, for the address (?job=toll), the register and the test player. */
 export const JOB_KEYS = ['', 'toll', 'quarry', 'orchard', 'gate', 'wake', 'home', 'notice'] as const;
 /** Whose kit, dead and sounds a job borrows. */
 export const JOB_AREA: readonly AreaId[] = [AreaId.Abbey, AreaId.Field, AreaId.Abbey, AreaId.Field, AreaId.Weir, AreaId.Field, AreaId.Field, AreaId.Abbey];
-const EVERYWHERE: readonly AreaId[] = [AreaId.Abbey, AreaId.Weir, AreaId.Field, AreaId.School, AreaId.Snow];
+export const EVERYWHERE: readonly AreaId[] = [AreaId.Abbey, AreaId.Weir, AreaId.Field, AreaId.School, AreaId.Snow];
 /** Where a job is tonight: the Long Way Home runs through any place whose light is out, by its seed. */
 export function jobArea(job: number, seed: number, candles: readonly number[] = []): AreaId {
   if (job !== JobId.Home) return JOB_AREA[job]!;
