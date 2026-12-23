@@ -114,7 +114,7 @@ export class Mixer {
     // Never the same take twice running.
     const k = takes.length, take = k === 1 ? 0 : (this.take[id]! + 1 + Math.floor(this.random() * (k - 1))) % k; this.take[id] = take;
     const buf = takes[take]; if (!buf) return null;
-    const start = v.src && v.ends > now ? t + 0.012 : t, src = this.ctx.createBufferSource(), speed = rate * (s.loop ? 1 : 0.955 + this.random() * 0.09);
+    const start = v.src && v.ends > now ? t + 0.012 : t, src = this.ctx.createBufferSource(), speed = rate * (s.loop || s.tuned ? 1 : 0.955 + this.random() * 0.09);
     if (v.src && v.ends > now) { v.gain.gain.cancelScheduledValues(now); v.gain.gain.setTargetAtTime(0, now, 0.003); v.src.stop(start); }
     src.buffer = buf; src.playbackRate.value = speed; src.loop = s.loop !== undefined; src.connect(v.filter);
     v.gain.gain.setValueAtTime(gain, start); v.pan.pan.setValueAtTime(pan, start); v.filter.frequency.setValueAtTime(cutoff, start);

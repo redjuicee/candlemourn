@@ -4,15 +4,21 @@ import { Ev } from '../../core/events.ts';
 import { Elite, Transform } from '../../game/components.ts';
 import { Condition, Kind, KINDNESS_COUNT, Trait } from '../../game/data/nights.ts';
 import { Happen, Now } from '../../game/data/happenings.ts';
+import { Did, scene } from '../../game/systems/scenes.ts';
 import type { Game } from '../../game/game.ts';
+import { AskedNews } from '../../game/systems/asked.ts';
 import { Group, soundId as id, type Mixer } from '../mixer.ts';
 import type { SoundName } from '../sounds.ts';
+import { AskedTunes } from './askedtunes.ts';
 
 const set = id('kindSet'), taken = id('kindTaken'), some = id('kindSome'), log = id('kindLog'), come = id('kindDogCome'), bite = id('kindDogBite'), down = id('kindDogDown'), up = id('kindDogUp'), back = id('kindBack');
 const there = id('traitThere'), gone = id('traitGone'), plates = id('traitPlates'), platesUp = id('traitPlatesUp'), twice = id('traitTwice'), stove = id('traitStove'), cold = id('traitCold'), door = id('traitDoor'), through = id('traitThrough'), care = id('traitCare');
 const twins = id('traitTwins'), grown = id('traitGrown'), call = id('traitCall'), draw = id('traitDraw'), fuse = id('traitFuse'), bang = id('traitBang');
 const stubOut = id('stubOut'), stubLit = id('stubLit'), deeper = id('nightDeeper'), noMoon = id('nightNoMoon'), fog = id('nightFog');
 const bell = id('bell'), board = id('cupboard'), lost = id('gutter'), purse = id('purse'), alight = id('relit'), page = id('uiOpen'), sigh = id('sigh');
+const pluck = id('tuneString'), card = id('cardDown'), drop = id('wellDrop'), pencil = id('pencil'), chair = id('kindChair');
+/** What the fiddler was to have played: a note for every step she gets right, as rates of one string. */
+const TUNE = [0, 4, 7, 4, 5, 9, 7, 5, 4, 7, 4, 2, 2, 0].map((n) => 0.75 * 2 ** (n / 12));
 const does = id('findDoes'), year = id('yearNotch'), fonder = id('fonder'), seal = id('deedSeal');
 /** When a find last said something small of its own. */
 let quietly = -9;
@@ -28,9 +34,10 @@ const before = (now: number, lands: number, lead: number) => now + Math.max(0, l
 
 export class NightSounds {
   /** Stubs of candle as they were last known, and whether this night still has to be told how it begins. */
-  private stubs = 0; private fresh = false;
-  begin(g: Game) { this.stubs = g.run.stubs; this.fresh = g.level.seconds < 1; }
+  private stubs = 0; private fresh = false; private readonly tunes = new AskedTunes();
+  begin(g: Game) { this.tunes.begin(); this.stubs = g.run.stubs; this.fresh = g.level.seconds < 1; }
   frame(m: Mixer, g: Game) {
+    this.tunes.frame(m, g);
     if (!this.fresh) return;
     this.fresh = false;
     if (g.level.seconds > 4) return;
@@ -51,6 +58,10 @@ export class NightSounds {
       case Happen.breath: if (v > 0) m.playAt(alight, x, z, 0.7, 1.3); else m.playAt(lost, x, z, 0.8); break;
       case Happen.dog: m.playAt(what === Now.Begins ? up : down, x, z); break;
       case Happen.draught: m.play(lost, 1, 0.7); m.duck(0.3, 2); break;
+      case Happen.cake: if (what === Now.Begins) m.playAt(alight, x, z, 0.8, 1.1); else if (v === Did.Step) { m.playAt(pluck, x, z, 2.2, TUNE[(scene.danced + TUNE.length - 1) % TUNE.length]!); m.playAt(pluck, x, z, 1.1, TUNE[(scene.danced + TUNE.length - 1) % TUNE.length]! * 0.5); } else if (v === Did.Puff) m.playAt(lost, x, z, 1.3); else m.playAt(chair, x, z, 0.8); break;
+      case Happen.cards: m.playAt(card, x, z); if (what === Now.Step && v === Did.Lost) m.playAt(purse, x, z, 0.6, 0.8, m.ctx.currentTime + 0.3); break;
+      case Happen.well: if (what === Now.Step && v === Did.Drop) m.playAt(drop, x, z, 1.4); else m.playAt(v === Did.Wrong ? sigh : some, x, z, 1.2, 0.8); break;
+      case Happen.likeness: m.playAt(pencil, x, z); break;
       default: m.playAt(some, x, z);
     }
   }
@@ -74,6 +85,7 @@ export class NightSounds {
       // It is written down once the fight has had its say.
       case Ev.Deed: m.play(seal, 1, 1, 0, 18000, m.ctx.currentTime + 0.5); m.duck(0.5, 1.8); return true;
       case Ev.Happen: this.happens(m, b, c, x, z, ev.v[i]!, g.run.area); return true;
+      case Ev.Asked: if (c === AskedNews.Found) this.tunes.found(m, ev.v[i]!); else if (c === AskedNews.Took || c === AskedNews.Gave) m.playAt(board, x, z, 0.8); return true;
       case Ev.Remembered: m.playAt(there, x, z); m.duck(0.4, 1.8); return true;
       case Ev.TraitDone: this.trait(m, a, c, x, z, ev.v[i]!, ev.w[i]!, m.ctx.currentTime, g); return true;
       case Ev.Stub: { const less = c < this.stubs; this.stubs = c; m.play(less ? stubOut : stubLit, 1, 1, 0, 18000, less ? m.ctx.currentTime + 0.7 : 0); m.duck(0.15, 3); return true; }

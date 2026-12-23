@@ -8,7 +8,7 @@
 import { Rng } from '../core/math.ts';
 import type { DungeonData } from '../world/types.ts';
 import { turnOf } from './almanack.ts';
-import { HAPPEN as H, Happen, HOPS, hopX, hopZ, LETTERS, NIGHTS_ROUND, OWN, OWN_EVERY, TURNS } from './data/happenings.ts';
+import { choiceX, choiceZ, HAPPEN as H, Happen, HOPS, hopX, hopZ, LETTERS, NIGHTS_ROUND, OWN, OWN_EVERY, RARE, RARE_FROM, RARE_ROUND, RARE_TWO, TURNS } from './data/happenings.ts';
 import type { Game } from './game.ts';
 import { roleOf, type Place } from './ids.ts';
 import { INSCRIPTIONS } from './text.ts';
@@ -36,6 +36,19 @@ export function tonights(cls: number, night: number, letters: number): number[] 
 
 /** What belongs to this place alone, from the third night on and every third night. Goes after the two of `tonights`. */
 export const ownTonight = (cls: number, night: number, area: number): number[] => (night >= 3 && (night + cls) % OWN_EVERY === 0 && OWN[area] !== undefined ? [OWN[area]!] : []);
+
+/** Which of the four bigger ones tonight has: none on about every second night, now and then two. Each of them once in eight nights. */
+export function rareTonight(cls: number, night: number): number[] {
+  if (night < RARE_FROM) return [];
+  const n = night - RARE_FROM, rng = new Rng((Math.imul(Math.floor(n / RARE_ROUND) + 1, 0x7f4a7c15) ^ Math.imul(cls + 1, 0x94d049bb)) >>> 0), all = RARE.slice();
+  for (let i = all.length - 1; i > 0; i--) { const j = rng.int(0, i + 1), q = all[i]!; all[i] = all[j]!; all[j] = q; }
+  const out: number[] = [];
+  for (let k = 0; k < all.length; k++) {
+    const on = k * 2 + rng.int(0, 2), also = rng.chance(RARE_TWO);
+    if (on === n % RARE_ROUND) { out.push(all[k]!); if (also) out.push(all[(k + 2) % all.length]!); }
+  }
+  return out;
+}
 
 /** One thing of a happening: `slot` its place on tonight's list, `part` which of its things. */
 export interface Lay { of: number; slot: number; part: number; x: number; z: number; rot: number; place: Place }
@@ -95,8 +108,10 @@ export function layOut(g: Game, list: readonly number[]): { lays: Lay[]; asked: 
   const lays: Lay[] = []; let asked: Asked | null = null;
   if (list.length === 0 || !g.dungeon.packs || !g.dungeon.home) return { lays, asked };
   const ground = new Ground(g), { nav } = g, d = g.dungeon;
+  const dark = (x: number, z: number) => d.lamps.every((l) => (l.x - x) ** 2 + (l.z - z) ** 2 > 23);
   const clear = (s: Spot) => !lays.some((l) => (l.x - s.x) ** 2 + (l.z - s.z) ** 2 < H.apart * H.apart);
   list.forEach((of, slot) => {
+    if (of < 0) return;
     const rng = new Rng((d.seed ^ Math.imul(turnOf(g), 0x2545f491) ^ Math.imul(of + 1, 0x9e3779b1)) >>> 0);
     const find = (r: number, ok: (s: Spot) => boolean = () => true): Spot | null => {
       const all = ground.spots.filter((s) => nav.free(s.x, s.z, r) && clear(s) && ok(s));
@@ -155,6 +170,28 @@ export function layOut(g: Game, list: readonly number[]): { lays: Lay[]; asked: 
         const wrong = R.wrong.slice(); const first = wrong.splice(rng.int(0, wrong.length), 1)[0]!, right = rng.int(0, 3), names = [first, wrong[rng.int(0, wrong.length)]!]; names.splice(right, 0, R.right);
         asked = { riddle: i, names, right };
         for (let p = 0; p < 3; p++) put(p, { x: s.x + (p - 1) * k, z: s.z - (p - 1) * k, place: s.place }, Math.PI / 4);
+        return;
+      }
+    } else if (of === Happen.cake) {
+      // Room to go round it, and at least five ways in for whoever comes.
+      const C = H.cake, round = (s: Spot, r: number, n: number, w: number) => { let k = 0; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, x = s.x + Math.sin(a) * r, z = s.z + Math.cos(a) * r; if (nav.free(x, z, w) && nav.lineClear(s.x, s.z, x, z, w)) k++; } return k; };
+      const s = find(C.room, (q) => hall(q) && round(q, C.ring, C.places, 0.45) === C.places && round(q, C.from * 0.7, 10, 0.4) >= 4) ?? find(1.2, (q) => round(q, C.ring, C.places, 0.4) === C.places);
+      if (s) { put(0, s, Math.PI / 4); put(1, s, 0); }
+    } else if (of === Happen.cards || of === Happen.well) {
+      // Whoever asks sits behind, and three places to stand on lie in front.
+      const back = of === Happen.cards ? 1.5 : 0.2, fits = (s: Spot) => [1, 2, 3].every((p) => dark(choiceX(p, s.x), choiceZ(p, s.z)) && nav.free(choiceX(p, s.x), choiceZ(p, s.z), 0.5) && nav.lineClear(s.x, s.z, choiceX(p, s.x), choiceZ(p, s.z), 0.35)) && nav.free(s.x - back * 0.7, s.z - back * 0.7, 0.4) && (back < 1 || (nav.free(s.x - back, s.z + 0.3, 0.4) && nav.free(s.x + 0.3, s.z - back, 0.4)));
+      const s = find(1, (q) => hall(q) && fits(q)) ?? find(0.9, fits);
+      if (s) { put(0, s, Math.PI / 4); for (let p = 1; p < 4; p++) put(p, { x: choiceX(p, s.x), z: choiceZ(p, s.z), place: s.place }, Math.PI / 4); }
+    } else if (of === Happen.likeness) {
+      // He sits, and they stand in a row with a wall of dark behind them: the row goes across the picture, he is in front of it.
+      const L = H.likeness, row = (s: Spot) => [-1.65, -0.55, 0.55, 1.65].every((o) => { const x = s.x - 2.6 * Math.SQRT1_2 + o * Math.SQRT1_2, z = s.z - 2.6 * Math.SQRT1_2 - o * Math.SQRT1_2; return dark(x, z) && nav.free(x, z, 0.5) && nav.lineClear(s.x, s.z, x, z, 0.35); });
+      for (let tries = 0; tries < 20; tries++) {
+        const a = find(0.9, (q) => hall(q) && row(q)) ?? find(0.8, row); if (!a) return;
+        const some = [a];
+        while (some.length <= L.many) { const b = find(0.7, (s) => { const m = Math.hypot(s.x - a.x, s.z - a.z); return s.place === a.place && m > L.from && m < L.to && some.every((q) => (q.x - s.x) ** 2 + (q.z - s.z) ** 2 > 16); }); if (!b) break; some.push(b); }
+        if (some.length <= L.many && tries < 19) continue;
+        put(0, a, Math.PI / 4 + Math.PI); put(1, { x: a.x - (2.6 - 0.55) * Math.SQRT1_2, z: a.z - (2.6 + 0.55) * Math.SQRT1_2, place: a.place }, Math.PI / 4);
+        for (let k = 1; k < some.length; k++) put(k + 1, some[k]!);
         return;
       }
     } else if (of === Happen.dinner) {

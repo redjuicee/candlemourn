@@ -64,6 +64,22 @@ export const HAPPENINGS: Readonly<Record<HappenId, HappenText>> = {
     name: 'Hopscotch, one to nine', line: 'Somebody has drawn a ten beside it, very neatly.', busy: '',
     begins: 'One. Then two. In order, and mind the lines.', done: 'Nine, and home. And ten, so that nobody is left over.', over: 'It has come on to rain. There is more chalk.',
   },
+  cake: {
+    name: 'A wedding cake, with its candle lit', line: 'It was to burn right down, for luck. It never got to.', busy: 'Stand in their way. Dance when you can.',
+    begins: 'They all want to be the one who blows it out. Keep it lit.', done: 'Right down, and out by itself. That is as lucky as it gets.', over: 'Out. They clap, and then they remember where they are.',
+  },
+  cards: {
+    name: 'Three of them, and a pack of cards', line: 'Nearest to nine has it. They could do with a fourth.', busy: '',
+    begins: 'Three hands, ten pennies each, from what you found tonight.', done: 'That was a good game. They will talk about it.', over: 'They deal you out. It was your turn, too.',
+  },
+  well: {
+    name: 'A well with a voice in it', line: 'It would like to know three things.', busy: 'Listen first.',
+    begins: 'I will not keep you long. Listen first.', done: 'Thank you. I can only see the one piece of sky.', over: 'Never mind. It was nice to be asked back.',
+  },
+  likeness: {
+    name: 'Somebody with a sheet of paper', line: 'He draws whoever stands still. He has had the practice.', busy: 'He is sharpening it. There is time to fetch them.',
+    begins: 'Three of them said they would come. Fetch them, or do not.', done: 'There. It will be up in the house before you are.', over: 'He has lost the light. He says it was a good likeness.',
+  },
 };
 /** What the dog wants to see, and what she is sent for. */
 export const THERE = { dog: ['A small stone', 'Nobody cut a name on it. Somebody knew.'], boot: [['The other boot', 'Laced, and polished.'], ['A cup', 'It goes with a saucer.'], ['A dog\'s collar', 'The name on it has worn off.'], ['A red mitten', 'Darned at the thumb, in the wrong red.']] } as const;
@@ -98,3 +114,28 @@ export const RIDDLES: readonly Riddle[] = [
   { area: 3, by: 'longroom_apart', asks: 'Which of us was moved, to be away from Edwin?', right: 'Dora', wrong: ['Molly', 'Kate', 'Hetty', 'Olive'] },
   { area: 3, by: 'cloaks_pegs', asks: 'How many of these pegs are worn smooth?', right: 'Nine', wrong: ['Ten', 'Eight', 'Seven', 'One'] },
 ];
+
+/** The four bigger ones (systems/scenes.ts). `~` is a number or a name. */
+const NUMBERS = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen'] as const;
+export const numberWord = (n: number) => NUMBERS[n] ?? String(n); // alloc-ok: a card or a question at a time
+export const CAKE = {
+  puffs: ['One puff. It is still in.', 'It is very low. One more would do it.'], turned: 'He says he will sit this one out.',
+  /** After so many steps. */ danced: { 4: 'They had a fiddler. He was paid beforehand.', 9: 'It was to have been a Saturday.', 14: 'That is the whole dance. She had wanted the whole dance.' } as Readonly<Record<number, string>>,
+} as const;
+export const CARDS = {
+  score: 'You have ~, she has ', under: ['The first hand.', 'The second hand.', 'The last hand.'], buttons: 'You found nothing yet tonight. They play for buttons.',
+  choices: [['Another card', 'One to five.'], ['That will do', 'And see what she has.'], ['Let her have it', 'She has not won since the harvest.']],
+  card: 'It is ~.', over: 'That makes ~. Too many.', won: 'Yours. She turns hers over to make sure.', lost: 'Hers. She is very nice about it.', same: 'The same. Everybody gets theirs back.',
+  let: 'She counts it twice, and puts it in her apron.', thanks: 'She knows what you did. Here, you have this.',
+} as const;
+export const WELL = {
+  drops: 'How many stones did I drop just now?', lamps: 'How many lamps have you lit tonight?', off: 'About how many have you seen off?', here: 'What do they call this part of it?', left: 'Which of these were you left tonight?', keeps: 'And who is it that keeps the candle?',
+  about: 'About ~', fewer: 'Fewer than ten', unsure: ['I don\'t know', 'It costs nothing to say so.'], pot: '~ pennies so far. A wrong one is the lot.', first: 'A right one pays. A wrong one is the lot.',
+  right: ['That is right.', 'So it is.', 'Right again. You have been listening.'], wrong: 'No, ~. It has let go of the pennies.', honest: 'No. Nor did I. That is why I ask.',
+} as const;
+export const LIKENESS = {
+  mark: ['Where you stand', 'With whoever is here. Then keep still.'], away: ['Somebody who said they would come', 'They did not like to go by themselves.'],
+  came: ['She is coming. She would like to be at the end.', 'He is coming. He asks if his hair is all right.', 'That is all of them. He has never once had all of them.'], moved: 'You moved. He is starting you again.',
+  /** On the wall of the Late House, by how many are in it. */
+  hangs: [['You, keeping still', 'Somebody has put it up straight.'], ['Two people, keeping still', 'One of them is you.'], ['Three people, keeping still', 'One of them blinked.'], ['Four people, keeping still', 'It is the only one there is of any of them.']],
+} as const;

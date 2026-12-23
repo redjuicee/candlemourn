@@ -14,7 +14,8 @@ import { Brain, Corpse, Elite, Loot, Model, Transform } from '../game/components
 import { houseOpen } from '../game/almanack.ts';
 import { S } from '../game/enemies/mind.ts';
 import type { Game } from '../game/game.ts';
-import { Happen, Is } from '../game/data/happenings.ts';
+import { Happen, onMap } from '../game/data/happenings.ts';
+import { ASKED_NAME } from '../game/systems/asked.ts';
 import { things as aside } from '../game/systems/happenings.ts';
 import { AreaId, ModelId, roleOf, type Place } from '../game/ids.ts';
 import { PLACES, UI } from '../game/text.ts';
@@ -41,6 +42,8 @@ import { UiSound } from '../game/ids.ts';
 const SIGHT = 13, FLAT = 0.8, R2 = Math.SQRT1_2;
 /** Metres from the middle of the round map to its rim. */
 const REACH = 17, REACH_HOME = 10;
+/** So near her, one of those who are asked after is on it. */
+const CLOSE = 24;
 
 /** Stones the river has left, ten shades of them. */
 const DRY = Array.from({ length: 10 }, (_, n) => `rgb(${66 + n * 1.5},${66 + n * 1.4},${54 + n * 1.2})`);
@@ -198,7 +201,7 @@ class Chart {
   }
 }
 
-type Mark = 'her' | 'dark' | 'lit' | 'shut' | 'open' | 'chest' | 'kept' | 'cherished' | 'bundle' | 'osmer' | 'dead' | 'remembered' | 'ida' | 'bess' | 'tobit' | 'maud' | 'board' | 'book' | 'with0' | 'with1' | 'with2' | 'with3' | 'with4' | 'with5' | 'arrow' | 'glow' | 'goal' | 'aside';
+type Mark = 'her' | 'dark' | 'lit' | 'shut' | 'open' | 'chest' | 'kept' | 'cherished' | 'bundle' | 'osmer' | 'dead' | 'remembered' | 'ida' | 'bess' | 'tobit' | 'maud' | 'board' | 'book' | 'with0' | 'with1' | 'with2' | 'with3' | 'with4' | 'with5' | 'arrow' | 'glow' | 'goal' | 'aside' | 'sought';
 /** Whoever comes along (systems/company.ts), by ClassId: a round dot in a ring, in their own colour. */
 const WITH_MARK = ['with0', 'with1', 'with2', 'with3', 'with4', 'with5'] as const, WITH_COLOR = ['#e0523a', '#5fbf9a', '#9fbf5a', '#f0b83a', '#dfe6f2', '#b878b4'] as const;
 const WITH = Object.fromEntries(WITH_MARK.map((m, c) => [m, [18, (g: CanvasRenderingContext2D) => { ink(g, 'M0 -7.5 A7.5 7.5 0 1 1 0 7.5 A7.5 7.5 0 1 1 0 -7.5 Z', WITH_COLOR[c]!, 3); g.fillStyle = '#1a120a'; g.beginPath(); g.arc(0, 0, 2.2, 0, 7); g.fill(); }]])) as unknown as Record<(typeof WITH_MARK)[number], [number, (g: CanvasRenderingContext2D) => void]>;
@@ -229,6 +232,8 @@ const MARKS: Record<Mark, [size: number, draw: (g: CanvasRenderingContext2D) => 
   book: [21, (g) => { ink(g, 'M0 -6 C-3 -8.5 -8 -8.5 -11 -7 V7 C-8 5.5 -3 5.5 0 8 C3 5.5 8 5.5 11 7 V-7 C8 -8.5 3 -8.5 0 -6 Z', '#f3e2b8', 2.6); g.strokeStyle = '#2a1a08'; g.lineWidth = 1.6; g.stroke(new Path2D('M0 -5 V7 M-8 -3 H-3.5 M-8 0.5 H-3.5 M3.5 -3 H8 M3.5 0.5 H8')); }],
   arrow: [22, (g) => { halo(g, 12, '255,150,50', 0.55); ink(g, 'M0 -11 L9 3 L0 -1 L-9 3 Z', '#ffb04f', 2.8); }],
   // Something aside from the way: a small pale light with nobody's name on it.
+  /** Somebody who is asked after: a small light held up, and three more round it. */
+  sought: [26, (g) => { halo(g, 13, '160,205,255', 0.75); for (let i = 0; i < 3; i++) { g.save(); g.rotate((i / 3) * Math.PI * 2); g.beginPath(); g.arc(0, -9.5, 2.3, 0, 7); g.lineWidth = 2.6; g.strokeStyle = '#0a0807'; g.stroke(); g.fillStyle = '#dcecff'; g.fill(); g.restore(); } ink(g, 'M0 -6.5 C4 -2 4.6 0.6 4.6 2 A4.6 4.6 0 0 1 -4.6 2 C-4.6 0.6 -4 -2 0 -6.5 Z', '#ffe2a6', 2.4); }],
   aside: [18, (g) => { halo(g, 12, '175,220,160', 0.55); g.beginPath(); g.arc(0, 0, 6, 0, 7); g.strokeStyle = '#0a0807'; g.lineWidth = 5; g.stroke(); g.strokeStyle = '#cfe6b8'; g.lineWidth = 2.4; g.stroke(); g.fillStyle = '#eef7dc'; g.beginPath(); g.arc(0, 0, 2, 0, 7); g.fill(); }],
   glow: [128, (g) => halo(g, 12, '255,176,92', 0.34)],
   goal: [34, (g) => { g.strokeStyle = '#0a0705'; g.lineWidth = 2.6; g.beginPath(); g.arc(0, 0, 10, 0, 7); g.stroke(); g.strokeStyle = '#ffb04f'; g.lineWidth = 1.3; g.stroke(); }],
@@ -442,11 +447,13 @@ export class MapView {
     }
     for (let i = 0; i < dead.count; i++) {
       const e = dead.ids[i]!, id = Model.id[e]!, ex = Transform.x[e]!, ez = Transform.z[e]!; if (e === keeper || Model.hidden[e] || (id === ModelId.Crowman && Model.flame[e] === 0) || g.world.has(e, Corpse)) continue;
+      // One of the twelve is on it as soon as she is close, walls or not: she hears them, too.
+      if (g.world.has(e, Elite) && Elite.name[e]! <= ASKED_NAME) { if ((ex - x) ** 2 + (ez - z) ** 2 < CLOSE * CLOSE) f.put('sought', ex, ez, 1, 0.92 + 0.16 * beat); continue; }
       if (g.world.has(e, Elite)) { if (this.near(ex, ez)) f.put('remembered', ex, ez, 1, 0.94 + 0.12 * beat); continue; }
       const dx = ex - x, dz = ez - z, far = dx * dx + dz * dz; if (far > 225 || Brain.state[e]! < S.Alert || Brain.state[e] === S.Return || !this.cell(Math.floor(ez) * w + Math.floor(ex), w)) continue;
       q[0] = ex; q[1] = ez; q[2] = 0.9 * smooth(15, 9, Math.sqrt(far)); f.crowd('dead');
     }
-    for (let i = 0; i < aside.count; i++) if (aside.seen[i] === 1 && !(aside.of[i] === Happen.hiding && aside.part[i]! > 0) && (aside.is[i] === Is.Waits || (aside.is[i] === Is.Busy && !(aside.of[i] === Happen.boot && aside.part[i] === 1) && !((aside.of[i] === Happen.eel || aside.of[i] === Happen.hopscotch) && aside.part[i] === 0)))) f.put('aside', aside.x[i]!, aside.z[i]!, 1, aside.part[i] === 1 && aside.of[i] !== Happen.stones ? 0.95 + 0.25 * beat : 1);
+    for (let i = 0; i < aside.count; i++) if (aside.seen[i] === 1 && onMap(aside.of[i]!, aside.part[i]!, aside.is[i]!)) f.put('aside', aside.x[i]!, aside.z[i]!, 1, aside.part[i] === 1 && aside.of[i] !== Happen.stones ? 0.95 + 0.25 * beat : 1);
     if (home && (g.home.inside || lv.place === 'house')) for (let i = 1; i < home.people.length; i++) { const p = home.people[i]; if (p) f.put(FOLK[i]!, p.x, p.z); }
     if (home && (g.home.inside || lv.place === 'house')) { if (g.home.board.length > 0) f.put('board', home.door.x - 1.15, home.door.z + 0.12); f.put('book', home.door.x + LECTERN.x - DOOR.x, home.door.z + LECTERN.z - DOOR.z); }
     if (keeper >= 0) f.put('osmer', Transform.x[keeper]!, Transform.z[keeper]!);

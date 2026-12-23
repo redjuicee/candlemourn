@@ -4,29 +4,33 @@ import test from 'node:test';
 import { Ev } from '../../src/core/events.ts';
 import { Brain, Corpse, Fighter, Health, Loot, Model, Motion, Transform as T } from '../../src/game/components.ts';
 import { damage } from '../../src/game/damage.ts';
-import { HAPPEN as N, HAPPEN_COUNTS, HAPPEN_IDS, Happen, HOPS, hopX, hopZ, Is, LETTERS, Now, OWN, TURNS } from '../../src/game/data/happenings.ts';
+import { DRAWN, HAPPEN as N, HAPPEN_COUNTS, HAPPEN_IDS, Happen, HOPS, hopX, hopZ, Is, LETTERS, Now, OWN, RARE, RARE_FROM, TURNS } from '../../src/game/data/happenings.ts';
 import { Kind } from '../../src/game/data/nights.ts';
 import { draught } from '../../src/game/draught.ts';
-import { layOut, ownTonight, tonights } from '../../src/game/happenspots.ts';
+import { layOut, ownTonight, rareTonight, tonights } from '../../src/game/happenspots.ts';
 import { Rarity, roleOf, Side } from '../../src/game/ids.ts';
 import { readSave, toSave } from '../../src/game/save.ts';
 import { dogAt } from '../../src/game/systems/dog.ts';
 import { S } from '../../src/game/enemies/mind.ts';
+import { P } from '../../src/game/player/state.ts';
 import { things as H } from '../../src/game/systems/happenings.ts';
 import { INSCRIPTIONS } from '../../src/game/text.ts';
-import { EEL, FOUND, HAPPENINGS, HOP, REMEMBER, RIDDLES, THERE } from '../../src/game/words/happenings.ts';
+import { nextGuest, scene, wellKnows } from '../../src/game/systems/scenes.ts';
+import { CAKE, CARDS, EEL, FOUND, HAPPENINGS, HOP, LIKENESS, REMEMBER, RIDDLES, THERE, WELL } from '../../src/game/words/happenings.ts';
 import { night, savedNight } from './night.ts';
 import { everything } from './util.ts';
 
 const at = (of: number, part = 0) => { for (let i = 0; i < H.count; i++) if (H.of[i] === of && H.part[i] === part) return i; return -1; };
 /** The first night of the Mourner's with this one on its list, and she can't be hurt. */
 function on(of: number, area = 0, seed = 5) {
-  let n = OWN.includes(of) ? 3 : 2; while (!OWN.includes(of) && !tonights(0, n, 0).includes(of)) n++;
+  let n = OWN.includes(of) ? 3 : 2; if (RARE.includes(of)) { n = RARE_FROM; while (!rareTonight(0, n).includes(of)) n++; } else while (!OWN.includes(of) && !tonights(0, n, 0).includes(of)) n++;
   const h = night(savedNight(n), seed, area); h.g.ps.godMode = true; h.leave(); h.run(1 / 60); assert.ok(at(of) >= 0, HAPPEN_IDS[of]);
   const said = (what: number) => { let k = 0; while (h.news.next()) if (h.g.events.type[h.news.i] === Ev.Happen && h.g.events.b[h.news.i] === what && h.g.events.c[h.news.i] === of) k++; return k; };
   const to = (part = 0) => { const i = at(of, part); h.go(H.x[i]!, H.z[i]!); };
   const counted = () => h.g.home.register.counts[HAPPEN_COUNTS[of]!] ?? 0;
-  return { ...h, said, to, counted };
+  /** What a hall full of finished ones is worth to the register comes a moment later: not now. */
+  const settled = () => { h.run(8, h.calm); return h; };
+  return { ...h, said, to, counted, settled };
 }
 const lying = (g: ReturnType<typeof night>['g'], rarity: number) => { const q = g.world.query(Loot); let n = 0; for (let i = 0; i < q.count; i++) if (Loot.rarity[q.ids[i]!]! >= rarity) n++; return n; };
 
@@ -171,6 +175,65 @@ test('three in hiding: nobody is there until she has asked, each is found by goi
   }
 });
 
+test('the four bigger ones: none before the fourth night, one on every second or so, each once in eight, seldom two', () => {
+  for (let cls = 0; cls < 6; cls++) {
+    for (let n = 1; n < RARE_FROM; n++) assert.deepEqual(rareTonight(cls, n), []);
+    let one = 0, two = 0; for (let n = RARE_FROM; n < RARE_FROM + 160; n++) { const t = rareTonight(cls, n); assert.ok(t.every((k) => RARE.includes(k)) && new Set(t).size === t.length); if (t.length) one++; if (t.length > 1) two++; }
+    assert.equal(one, 80); assert.ok(two > 0 && two < 24, `${two}`);
+    for (let from = RARE_FROM; from < 90; from += 8) { const all = new Set<number>(); for (let n = from; n < from + 8; n++) for (const k of rareTonight(cls, n)) all.add(k); assert.equal(all.size, 4); }
+  }
+});
+
+test('a wedding cake: left alone it is blown out, whoever stands in the way keeps it lit, and there is more for dancing', () => {
+  for (const [area, seed] of [[0, 5], [1, 3], [2, 5], [3, 3]] as const) {
+    const h = on(Happen.cake, area, seed), { g } = h, i = at(Happen.cake), to = at(Happen.cake, 1); assert.equal(H.is[to], Is.Away); h.to(); h.run(1.5, h.calm); assert.equal(h.said(Now.Begins), 1); assert.equal(H.is[i], Is.Busy); h.run(N.cake.lasts, h.calm); assert.equal(h.counted(), 0, 'nobody stood in the way'); assert.equal(H.is[i], Is.Done); assert.equal(scene.flame, 0);
+    // Somebody who sees to the guests, at a walk, and dances in between.
+    const b = on(Happen.cake, area, seed), j = at(Happen.cake), s = at(Happen.cake, 1); b.to(); b.run(1.5, b.calm); const had = b.g.ps.pennies, gifts = b.g.run.order.length;
+    b.run(N.cake.lasts, () => { b.calm(); if (H.is[j] !== Is.Busy) return; const e = nextGuest(b.g, H.x[j]!, H.z[j]!), near = e >= 0 && Math.hypot(T.x[e]! - H.x[j]!, T.z[e]! - H.z[j]!) < 4, tx = near ? T.x[e]! : H.x[s]!, tz = near ? T.z[e]! : H.z[s]!, dx = tx - T.x[b.p]!, dz = tz - T.z[b.p]!, m = Math.hypot(dx, dz); if (m > 0.2) b.go(T.x[b.p]! + (dx / m) * 0.085, T.z[b.p]! + (dz / m) * 0.085); });
+    assert.equal(b.counted(), 1, `${area}: ${scene.flame}`); assert.ok(scene.danced >= 8, `${scene.danced} steps`); assert.ok(b.g.ps.pennies >= had + N.cake.pennies + N.cake.each * 8); assert.equal(b.g.run.order.length > gifts, scene.danced >= N.cake.whole); assert.ok(g);
+    const again = night(b.kept(), seed, area); again.leave(); again.run(0.1); assert.equal(at(Happen.cake), -1, 'not twice in a night');
+  }
+});
+
+test('the bigger ones have a body: sent right to the middle of one she stops beside it, and that begins it', () => {
+  for (const which of [Happen.cake!, Happen.cards!, Happen.well!]) for (const a of [0, 2, 4]) {
+    const h = on(which), i = at(which); h.settled(); h.go(H.x[i]! + Math.sin(a) * 1.8, H.z[i]! + Math.cos(a) * 1.8); P.going = true; P.goalX = H.x[i]!; P.goalZ = H.z[i]!; h.run(2.2, h.calm);
+    assert.equal(H.is[i], Is.Busy, `${HAPPEN_IDS[which]} from ${a}`); assert.ok(Math.hypot(T.x[h.p]! - H.x[i]!, T.z[h.p]! - H.z[i]!) > 0.8); assert.ok(!P.going || Math.hypot(Motion.vx[h.p]!, Motion.vz[h.p]!) < 0.6);
+  }
+});
+
+test('a game of cards: more cards, enough, or let her have it; it costs no more than was found tonight', () => {
+  const play = (part: (mine: number) => number, rich: boolean) => {
+    const h = on(Happen.cards), { g } = h, i = at(Happen.cards); h.settled(); h.go(H.x[i]!, H.z[i]!); if (rich) { g.ps.pennies = 200; g.events.emit(Ev.Pennies, h.p, -1, 0, 0, 0, 0, 40); h.run(0.1, h.calm); } else g.ps.pennies = 5;
+    h.run(1.3, h.calm); assert.equal(H.is[i], Is.Busy); const had = g.ps.pennies; let hands = 0;
+    for (let t = 0; t < 60 && h.counted() === 0; t += 0.25) { if (scene.open) { const p = part(scene.mine); h.to(p); } h.run(0.25, h.calm); if (scene.shown) hands++; }
+    assert.equal(h.counted(), 1); assert.ok(hands > 0); return { h, left: g.ps.pennies - had, g };
+  };
+  const base = N.cards.pennies, a = play((m) => (m < 6 ? 1 : 2), true); assert.ok(a.left >= base - 3 * N.cards.stake);
+  const b = play(() => 3, true); assert.ok(b.left < base + 40); assert.equal(b.g.run.order.length, 1, 'she knows what was done'); assert.equal(scene.done, CARDS.thanks);
+  // Nothing to put down: nothing can be lost.
+  const c = play(() => 1, false); assert.ok(c.left >= base - N.cards.stake, `${c.left}`);
+  const d = on(Happen.cards); d.to(); d.run(1.3, d.calm); d.go(d.d.start.x, d.d.start.z); d.run(0.1); assert.equal(d.said(Now.Over), 1); assert.equal(d.counted(), 0);
+});
+
+test('a well with a voice: what it asks has one true answer, a wrong one empties the pot, and not knowing costs nothing', () => {
+  const play = (part: (n: number) => number, area = 0) => { const h = on(Happen.well, area), { g } = h; h.settled(); h.to(); h.run(1.3, h.calm); const had = g.ps.pennies; let n = 0, was = '', drops = 0; const r = g.events.reader();
+    for (let t = 0; t < 60 && H.is[at(Happen.well)] === Is.Busy; t += 0.25) { while (r.next()) if (g.events.type[r.i] === Ev.Happen && g.events.b[r.i] === Now.Step && scene.name === '') drops++; if (scene.open) { if (scene.name !== was) { was = scene.name; n++; assert.notEqual(scene.choices[0], scene.choices[1]); assert.ok(scene.name.length < 62 && scene.choices.every((q) => q.length > 0)); } h.to(part(n)); } h.run(0.25, h.calm); }
+    assert.equal(n, 3); return { h, left: g.ps.pennies - had, drops }; };
+  for (const area of [0, 1, 2, 3]) { const a = play(() => wellKnows(), area); assert.equal(a.h.counted(), 1); assert.ok(a.left >= 3 * N.well.each); }
+  const b = play((n) => (n < 3 ? wellKnows() : 3 - wellKnows())); assert.ok(b.left < N.well.each, 'the last one was wrong'); const c = play((n) => (n < 3 ? wellKnows() : 3)); assert.ok(c.left >= 2 * N.well.each); assert.ok(play(() => 3).h.counted() === 0);
+});
+
+test('a likeness: alone or with whoever was fetched, they walk where she walked, and it hangs in the house from then on', () => {
+  for (const [area, seed] of [[0, 5], [1, 3], [2, 5], [3, 3]] as const) for (const fetch of [0, 3]) {
+    const h = on(Happen.likeness, area, seed), { g } = h, i = at(Happen.likeness); h.to(); h.run(1.5, h.calm); assert.equal(H.is[i], Is.Busy);
+    const walk = (x: number, z: number) => { g.nav.requestPath(1, T.x[h.p]!, T.z[h.p]!, x, z, 0.45); const w = g.nav.path(1), way = Array.from({ length: w.count }, (_, k) => [w.points[k * 2]!, w.points[k * 2 + 1]!]); let k = 0; for (let t = 0; t < 30 && k < way.length; t += 1 / 60) h.run(1 / 60, () => { h.calm(); const [tx, tz] = way[Math.min(k, way.length - 1)]!, dx = tx! - T.x[h.p]!, dz = tz! - T.z[h.p]!, m = Math.hypot(dx, dz); if (m < 0.3) k++; else h.go(T.x[h.p]! + (dx / m) * 0.085, T.z[h.p]! + (dz / m) * 0.085); }); };
+    for (let k = 0; k < fetch; k++) if (at(Happen.likeness, 2 + k) >= 0) walk(H.x[at(Happen.likeness, 2 + k)]!, H.z[at(Happen.likeness, 2 + k)]!);
+    walk(H.x[i]!, H.z[i]!); const m = at(Happen.likeness, 1); walk(H.x[m]!, H.z[m]!); h.go(H.x[m]!, H.z[m]!); h.run(3, h.calm); assert.equal(h.counted(), 0); h.go(H.x[m]! + 1.2, H.z[m]!); h.run(0.1, h.calm); assert.equal(scene.drawn, 0, 'she moved'); h.go(H.x[m]!, H.z[m]!); h.run(N.likeness.still + 5, h.calm);
+    assert.equal(h.counted(), 1, `${area} ${fetch}`); assert.equal(g.home.register.counts[DRAWN], 1 + fetch, `${area}`); assert.equal(h.kept().register.counts[DRAWN], 1 + fetch);
+  }
+});
+
 test('a letter is picked up in passing, and counted for the register', () => {
   const h = on(Happen.letter); h.to(); h.run(0.1); assert.equal(h.counted(), 1); assert.equal(h.g.home.register.counts['letters'], 1); assert.equal(readSave(JSON.stringify(toSave(h.g)))!.register.counts['letters'], 1);
 });
@@ -180,6 +243,6 @@ test('whoever walks past pays nothing and gets nothing: nobody is woken, no list
 });
 
 test('words for each, short and plain, and for each place where they differ', () => {
-  const all: string[] = []; const walk = (v: unknown) => { if (typeof v === 'string') all.push(v); else if (v && typeof v === 'object') for (const q of Object.values(v)) walk(q); }; walk(HAPPENINGS); walk(THERE); walk(REMEMBER); walk(EEL); walk(FOUND); walk(HOP); walk(RIDDLES.map((r) => [r.asks, r.right, r.wrong]));
+  const all: string[] = []; const walk = (v: unknown) => { if (typeof v === 'string') all.push(v); else if (v && typeof v === 'object') for (const q of Object.values(v)) walk(q); }; walk(HAPPENINGS); walk(THERE); walk(REMEMBER); walk(EEL); walk(FOUND); walk(HOP); walk(CAKE); walk(CARDS); walk(WELL); walk(LIKENESS); walk(RIDDLES.map((r) => [r.asks, r.right, r.wrong]));
   assert.deepEqual(Object.keys(HAPPENINGS), [...HAPPEN_IDS]); for (const s of all) { assert.ok(s.length <= 62, s); assert.ok(!/[\u2013\u2014]/.test(s), s); }
 });
