@@ -1,5 +1,6 @@
 import { nextArea } from '../game/areas.ts';
 import { SaveTrouble, type Game } from '../game/game.ts';
+import { carried, carriedSkip, carry, carrySkip, setDown } from './carry.ts';
 import { canChangeHere, changedSave, changeHere } from '../game/coats.ts';
 import { leafOn } from '../game/almanack.ts';
 import { today } from './today.ts';
@@ -25,16 +26,20 @@ const wasAsked = () => { try { localStorage.setItem(ASKED, '1'); } catch { /* it
 /** Whether to ask who goes in before the first step: on a first visit, until it has been answered. */
 export function asksWho(kept: Save | null): boolean {
   if (!kept) return true;
-  if (!nobodyYet(kept)) return false;
+  if (!nobodyYet(kept) || cameAlong) return false;
   try { return localStorage.getItem(ASKED) !== '1'; } catch { return true; }
 }
 
 const parse = (s: Save | null) => s && opened(s, today());
 /** What there is, or null. A night that was finished and not followed by another comes back on its last page. */
 export function load(fresh: boolean): Save | null {
+  // Nothing may be asked of storage, then it holds nothing.
+  try { loaded = localStorage.getItem(SAVE_KEY); } catch { loaded = null; }
+  if (fresh) { setDown(); return null; }
+  const along = readSave(carried(loaded));
+  if (along) { cameAlong = true; return parse(along); }
   try {
-    const text = loaded = localStorage.getItem(SAVE_KEY);
-    if (fresh) return null;
+    const text = loaded;
     const s = readSave(text);
     if (s) { put(SPARE_KEY, text!); return parse(s); }
     if (text) put(BROKEN_KEY, text);
@@ -43,6 +48,8 @@ export function load(fresh: boolean): Save | null {
 }
 /** What was kept when this page was opened. */
 let loaded: string | null = null;
+/** Whether tonight's game was carried here by the tab (carry.ts), because storage would not have it. */
+let cameAlong = false;
 const BROKEN_KEY = 'candlemourn.save.1.unread';
 /** A copy that there may be no room for: the game goes on without it. */
 const put = (key: string, text: string) => { try { localStorage.setItem(key, text); } catch { /* no room */ } };
@@ -50,20 +57,22 @@ const put = (key: string, text: string) => { try { localStorage.setItem(key, tex
 /** The page again, without the word that would make it forget. `skip` goes past the title, straight in. */
 function again(skip: boolean) {
   leaving = true;
-  try { if (skip) sessionStorage.setItem(SKIP, '1'); } catch { /* the title it is, then */ }
+  try { if (skip) sessionStorage.setItem(SKIP, '1'); } catch { carrySkip(); }
   const u = new URL(location.href);
   // Neither may be asked for again: nobody is forgotten twice, and whoever was picked in the house stays.
   const asked = u.searchParams.has('fresh') || u.searchParams.has('class') || u.searchParams.has('job');
   u.searchParams.delete('fresh'); u.searchParams.delete('class'); u.searchParams.delete('job'); u.searchParams.delete('round');
-  if (asked) location.replace(u); else location.reload();
+  // The address changes in place, not to a new page: what is carried stays with this one.
+  if (asked) try { history.replaceState(history.state, '', u); } catch { location.replace(u); return; }
+  location.reload();
 }
 /** Whether this visit goes straight in. True once. */
 export function skipsTitle(): boolean {
-  try { const yes = sessionStorage.getItem(SKIP) === '1'; sessionStorage.removeItem(SKIP); return yes; } catch { return false; }
+  try { const yes = sessionStorage.getItem(SKIP) === '1'; sessionStorage.removeItem(SKIP); return yes; } catch { return carriedSkip(); }
 }
 /** "Begin again from nothing", after it has been asked twice: the first night, with empty hands. */
 export function forgetEverything() {
-  leaving = true;
+  leaving = true; setDown();
   try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(SPARE_KEY); localStorage.removeItem(ASKED); } catch { /* nothing was kept, then */ }
   again(false);
 }
@@ -102,16 +111,21 @@ export class Keeper {
   }
   /** Said once: the first reason stays, unless another tab has taken over, which nothing here can put right. */
   private fail(why: SaveTrouble) { const { home } = this.g; if (home.saveFailed === SaveTrouble.None || why === SaveTrouble.Elsewhere) home.saveFailed = why; }
-  /** Whether it is written down. */
+  private along = cameAlong;
+  /** Whether it is written down, or at least goes along with this tab. */
   private write(s: Save): boolean {
     const { home } = this.g;
     if (!this.inside || home.saveFailed === SaveTrouble.Newer || home.saveFailed === SaveTrouble.Elsewhere) return false;
+    const text = JSON.stringify(s);
+    let was: string | null = null;
     try {
       const last = localStorage.getItem(TAB);
       if (last !== null && last !== this.me) { this.fail(SaveTrouble.Elsewhere); return false; }
-      localStorage.setItem(SAVE_KEY, JSON.stringify(s));
+      was = localStorage.getItem(SAVE_KEY);
+      localStorage.setItem(SAVE_KEY, text);
+      if (this.along) { this.along = false; setDown(); }
       return true;
-    } catch { this.fail(SaveTrouble.Full); return false; /* full or forbidden: the night still plays, and the next change tries again */ }
+    } catch { this.fail(SaveTrouble.Full); return (this.along = carry(text, was)); /* full or forbidden: the night still plays, goes on with this tab, and the next change tries again */ }
   }
   /**
    * Somebody else goes in (game/coats.ts). Before the first step it happens on the spot; later everything is written down in one go,

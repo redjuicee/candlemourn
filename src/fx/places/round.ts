@@ -56,34 +56,40 @@ export class RoundFx {
     if (!coal && r !== LIGHT_R) return false;
     const fx = this.fx, p = fx.parts, x = Transform.x[e]!, y = Transform.y[e]!, z = Transform.z[e]!, max = Math.max(0.01, Zone.max[e]!), left = Zone.life[e]!, age = max - left, t = saturate(age / max), id = (e * 0.137) % 1;
     const out = smooth(0, 0.35, age), k = smooth(0, 0.7, left), low = fx.warned(x, z) ? 0.5 : 1;
+    // Up to a dozen lie at once and each has nine flames: their numbers go over in arrays (see `Particles.spawn`), or this is the most of the Round's garbage.
+    const l = fx.decals.q, f = fx.f, h = fx.lights.q, u = p.q;
+    l[0] = x; l[1] = y; l[2] = z; l[4] = 0; l[5] = 1; l[6] = 0; l[10] = id;
+    f[7] = 0; f[8] = 0; u[3] = 0; u[4] = 1; u[5] = 0; u[9] = id; u[11] = 0; h[0] = x; h[2] = z;
     if (coal) {
       // The snow gives way under it, and it goes from yellow to red to black.
-      const heat = 1 - 0.65 * t;
-      fx.decals.push(D.Puddle, x, y, z, r * (0.5 + 0.5 * out), 0, 1, 0, COAL, 0.9 * k, 0.9 * k, t * 0.6, id, 3);
-      fx.decals.push(D.Glow, x, y, z, r * 1.15, 0, 1, 0, COAL, 0.34 * k * heat, 0, 0, id);
+      const heat = 1 - 0.65 * t, b = fx.solids.q;
+      l[3] = r * (0.5 + 0.5 * out); l[7] = 0.9 * k; l[8] = 0.9 * k; l[9] = t * 0.6; l[11] = 3; fx.decals.lay(D.Puddle, COAL);
+      l[3] = r * 1.15; l[7] = 0.34 * k * heat; l[8] = 0; l[9] = 0; l[11] = 1; fx.decals.lay(D.Glow, COAL);
+      b[6] = 0; b[7] = 1; b[8] = 0; b[9] = 1; b[10] = 0; u[10] = 0.1;
       for (let s = 0; s < 4; s++) {
         const a = id * 6.283 + s * 1.9, d = s === 0 ? 0.04 : r * (0.24 + 0.1 * s), w = (s === 0 ? 0.13 : 0.085) * (0.8 + 0.4 * ((s * 0.618 + id) % 1)), cx = x + Math.cos(a) * d, cz = z + Math.sin(a) * d, beat = 0.75 + 0.25 * Math.sin(fx.time * (3 + s) + id * 9 + s * 2);
-        fx.solids.show(S.Shard, LUMP, 1, 0, cx, y + w * 0.55, cz, w, w * 0.8, w, 0, 1, 0, a, (id + s * 0.23) % 1);
-        p.show(P.Glow, COAL, 0.95 * k * heat * beat * low, cx, y + w * 0.9, cz, 0, 1, 0, w * 2.3, w * 2.3, id, 0.1);
+        b[0] = cx; b[1] = y + w * 0.55; b[2] = cz; b[3] = w; b[4] = w * 0.8; b[5] = w; b[11] = a; b[12] = (id + s * 0.23) % 1; fx.solids.put(S.Shard, LUMP);
+        u[0] = cx; u[1] = y + w * 0.9; u[2] = cz; u[6] = w * 2.3; u[7] = w * 2.3; u[8] = 0.95 * k * heat * beat * low; p.put(P.Glow, COAL);
       }
-      fx.flame(x, y + 0.1, z, 0.12 * k * heat, 0.3 * k * heat, 0.7 * low, id, 0, 0, COAL);
+      f[0] = x; f[1] = y + 0.1; f[2] = z; f[3] = 0.12 * k * heat; f[4] = 0.3 * k * heat; f[5] = 0.7 * low; f[6] = id; fx.burn(P.Flame, COAL, 0, 0.25);
       const many = fx.dt * p.share;
       if (rnd() < many * (age < 0.8 ? 14 : 3.2) * k) p.spawn(hiss, x + spread(r * 0.6), y + 0.06, z + spread(r * 0.6), 0, 0.35, 0);
       if (rnd() < many * 4 * k * heat) p.spawn(cinder, x + spread(0.2), y + 0.15, z + spread(0.2), 0, 0.5, 0);
-      fx.lights.hold(e + 3001, x, y + 0.4, z, COAL, 0.8 * k * heat, 3.2, LightFlag.NoShadow | LightFlag.Flicker);
+      h[1] = y + 0.4; h[3] = 0.8 * k * heat; h[4] = 3.2; fx.lights.keep(e + 3001, COAL, LightFlag.NoShadow | LightFlag.Flicker);
       return true;
     }
-    fx.decals.push(D.Puddle, x, y, z, r * (0.3 + 0.7 * out), 0, 1, 0, COAL, 0.3 * k, 0.92 * k, t * 0.5, id, 3);
-    fx.decals.push(D.Glow, x, y, z, r * 1.3, 0, 1, 0, LIT, 0.3 * k, 0, 0, id);
+    l[3] = r * (0.3 + 0.7 * out); l[7] = 0.3 * k; l[8] = 0.92 * k; l[9] = t * 0.5; l[11] = 3; fx.decals.lay(D.Puddle, COAL);
+    l[3] = r * 1.3; l[7] = 0.3 * k; l[8] = 0; l[9] = 0; l[11] = 1; fx.decals.lay(D.Glow, LIT);
+    u[0] = x; u[1] = y + 0.3; u[2] = z; u[6] = 0.7; u[7] = 0.7; u[8] = 0.3 * k; u[10] = 0.4; p.put(P.Glow, LIT);
     // Low and blue all round, as far as it hurts.
+    f[1] = y; f[3] = 0.13 * k; f[5] = 0.85 * low;
     for (let s = 0; s < 9; s++) {
-      const h = (s * 0.618 + id) % 1, a = id * 6.283 + s * 0.698 + 0.12 * Math.sin(fx.time * 1.3 + s), d = r * (0.72 + 0.14 * h) * out;
-      fx.flame(x + Math.cos(a) * d, y, z + Math.sin(a) * d, 0.13 * k, (0.24 + 0.16 * h) * k, 0.85 * low, (h + 0.17 * s) % 1, 0, 0, BLUE);
+      const v = (s * 0.618 + id) % 1, a = id * 6.283 + s * 0.698 + 0.12 * Math.sin(fx.time * 1.3 + s), d = r * (0.72 + 0.14 * v) * out;
+      f[0] = x + Math.cos(a) * d; f[2] = z + Math.sin(a) * d; f[4] = (0.24 + 0.16 * v) * k; f[6] = (v + 0.17 * s) % 1; fx.burn(P.Flame, BLUE, 0, 0.25);
     }
-    fx.flame(x, y, z, 0.17 * k, 0.55 * k * out, 1.05 * low, id, 0, 0, LIT);
-    p.show(P.Glow, LIT, 0.3 * k, x, y + 0.3, z, 0, 1, 0, 0.7, 0.7, id, 0.4);
+    f[0] = x; f[2] = z; f[3] = 0.17 * k; f[4] = 0.55 * k * out; f[5] = 1.05 * low; f[6] = id; fx.burn(P.Flame, LIT, 0, 0.25);
     if (rnd() < fx.dt * 3 * p.share * k) p.spawn(rnd() < 0.5 ? warmth : hiss, x + spread(r * 0.7), y + 0.1, z + spread(r * 0.7), 0, 0.3, 0);
-    fx.lights.hold(e + 3001, x, y + 0.6, z, LIT, 1.3 * k, 4.6, LightFlag.NoShadow | LightFlag.Flicker);
+    h[1] = y + 0.6; h[3] = 1.3 * k; h[4] = 4.6; fx.lights.keep(e + 3001, LIT, LightFlag.NoShadow | LightFlag.Flicker);
     return true;
   }
 
