@@ -52,6 +52,8 @@ export const SkillId = {
   /** The dead of the Weir (enemies/weir.ts). HookBlow is what follows when the hook has fetched her. */
   DrownedSlap: 25, DrownedHold: 26, NetThrow: 27, NetReel: 28, HookSweep: 29, HookPull: 30, HookBlow: 31,
   OsmerSweep: 32, OsmerFloor: 33, OsmerReach: 34, OsmerSnuffout: 35, OsmerSummon: 36, OsmerFrenzy: 37,
+  /** What an Inkwell throws in the Ferry School, and what stays on the floor of it (enemies/school.ts). */
+  InkThrow: 38, InkBlot: 39,
   // The other classes, eight numbers each in the order of the bar; Chrism (8) is everybody's. The last of each eight is for what their skills leave behind.
   Toll: 40, Peal: 41, PassingBell: 42, Muffle: 43, Sally: 44, NineTailors: 45, Backstroke: 46, Hum: 47,
   Dig: 48, Spadeful: 49, OpenGrave: 50, Headstone: 51, LychWay: 52, FillIn: 53, GoUnder: 54, Earth: 55,
