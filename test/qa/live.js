@@ -46,7 +46,7 @@ window.Q = { ev: [], err: [], paced: false, gaps: [] };
   };
   Q.foes = (r = 1e9) => { const q = g.world.query(c.Fighter, c.Health, T), o = [], p = g.player; for (let i = 0; i < q.count; i++) { const e = q.ids[i]; if (e === p || g.world.has(e, c.Corpse) || c.Health.hp[e] <= 0 || c.Fighter.side[e] !== 1) continue; const d = Math.hypot(T.x[e] - T.x[p], T.z[e] - T.z[p]); if (d < r) o.push({ e, m: c.Model.id[e], d: +d.toFixed(1), x: T.x[e], z: T.z[e], hp: Math.round(c.Health.hp[e]) }); } return o.sort((a, b) => a.d - b.d); };
   /** SkillIds by place on the bar; whoever fights on her side; how often each skill has been used since `from`. */
-  Q.bar = () => (g.ps.cls ? [0, 1, 2, 3, 4, 5, 6].map((n) => 32 + 8 * g.ps.cls + n) : [1, 2, 3, 5, 4, 6, 7]);
+  Q.bar = () => (g.ps.cls ? [0, 1, 2, 3, 4, 5, 6].map((n) => (g.ps.cls === 5 ? 97 : 32 + 8 * g.ps.cls) + n) : [1, 2, 3, 5, 4, 6, 7]);
   Q.guests = () => { const q = g.world.query(c.Fighter, c.Health, T), o = []; for (let i = 0; i < q.count; i++) { const e = q.ids[i]; if (e !== g.player && !g.world.has(e, c.Corpse) && c.Health.hp[e] > 0 && c.Fighter.side[e] === 0) o.push({ e, m: c.Model.id[e], hp: Math.round(c.Health.hp[e]), max: c.Health.max[e] }); } return o; };
   Q.casts = (from = 0) => { const b = Q.bar(), o = b.map(() => 0); for (const v of Q.ev) if (v[1] === CAST && v[2] === g.player && v[0] >= from) { const k = b.indexOf(v[4]); if (k >= 0) o[k]++; } return o; };
   Q.s = () => { const p = g.player, L = g.level, ps = g.ps; return { cls: ps.cls, t: +g.time.toFixed(1), place: L.place, state: L.state, x: +T.x[p].toFixed(1), z: +T.z[p].toFixed(1), hp: `${Math.round(c.Health.hp[p])}/${c.Health.max[p]}`, flame: Math.round(ps.flame), level: ps.level, chrism: ps.chrism, lamps: L.lampsLit, kills: L.kills, bag: ps.bag.length, worn: ps.equipped.map((i) => i && i.name), boss: L.bossPhase, near: Q.foes(12).length, scale: drs.scale, errors: Q.err.length }; };
@@ -58,12 +58,12 @@ window.Q = { ev: [], err: [], paced: false, gaps: [] };
   Q.key = (code, up) => window.dispatchEvent(new KeyboardEvent(up ? 'keyup' : 'keydown', { code, key: code, bubbles: true, cancelable: true })); Q.tap = (k) => { Q.key(k); Q.key(k, true); };
   Q.play = async (o) => {
     let held = 0, version = -1, path = null, w = 0, dash = -99, lance = -99, spin = -1, why = 'time', ce = Q.ev.length;
-    // The bar of whoever is out (Bar in game/ids.ts), so that all five can be played. One thing at a time, never twice in 24 frames.
+    // The bar of whoever is out (Bar in game/ids.ts), so that all six can be played. One thing at a time, never twice in 24 frames.
     const bar = Q.bar(); let last = -99;
     const use = (i, f, near, crowd) => {
       if (i - last < 24 || spin >= 0) return;
       const ps = g.ps, can = (n) => ps.unlocked[bar[n]] && ps.cooldown[bar[n]] <= 0 && ps.flame >= ps.cost[bar[n]] && !(o.only && !o.only.includes(n)), tap = (k) => { Q.tap(k); last = i; };
-      const second = [f.d > 3 && ps.flame >= 30 && i - lance > 40, crowd >= 2 && i - lance > 100, f.d < 4.5 && i - lance > 90, i - lance > 150, Q.guests().length < 4 && i - lance > 50][ps.cls];
+      const second = [f.d > 3 && ps.flame >= 30 && i - lance > 40, crowd >= 2 && i - lance > 100, f.d < 4.5 && i - lance > 90, i - lance > 150, Q.guests().length < 4 && i - lance > 50, f.d < 8 && i - lance > 90][ps.cls];
       if (can(5) && near.filter((q) => q.d < 6).length >= 6 && ps.flame > 70) tap('KeyR');
       else if (can(2) && (crowd >= 3 || (ps.cls && near.length >= 3))) { if (ps.cls) tap('KeyQ'); else { Q.key('KeyQ'); spin = i; } }
       else if (can(4) && (ps.cls ? near.length >= 2 : crowd >= 4 && ps.flame > 50)) tap('KeyE');
@@ -111,5 +111,5 @@ window.Q = { ev: [], err: [], paced: false, gaps: [] };
   };
   Q.lamp = async (i, sec = 25) => { const l = g.level.lamps[i], n = g.level.lampsLit; const r = l.lit ? null : await Q.go(l, sec, () => l.lit); if (r?.why === 'there') await Q.play({ sec: 2, until: () => l.lit }); return { lit: l.lit, before: n, ...(r ?? Q.s()) }; };
   Q.up2 = async () => { await Q.step(75); document.querySelector('.death button').click(); await Q.step(20); };
-  Q.start = async () => { document.querySelector('button.start').click(); await new Promise((r) => setTimeout(r, 300)); document.querySelector('.goes.on .main')?.click(); await Q.step(60); return Q.s(); };
+  Q.start = async () => { document.querySelector('button.start').click(); await new Promise((r) => setTimeout(r, 300)); if (document.querySelector('.tale.on')) { Q.tap('Escape'); await new Promise((r) => setTimeout(r, 900)); } document.querySelector('.goes.on .main')?.click(); await Q.step(60); return Q.s(); };
 })();
