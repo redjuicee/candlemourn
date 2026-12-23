@@ -2,7 +2,38 @@
 
 Findings first, worst first, then how to run the checks. Every finding was reproduced with a script unless it says "read".
 
-**Pass 1:** `main` at `3e6d625`, 2026-12-22. **Pass 2:** the merged build at `14e4927`. **Pass 3:** round two at `cd427dd`. **Pass 4:** round three at `f692d68`. **Pass 5:** the Late House at `6ae2b04`. **Pass 6:** round five at `a7cdd9c`. **Pass 7:** the save fixes and the five classes at `72f83fb`. **Pass 8:** more nights at `2ee98c0`. **Pass 9:** the Weir, the trade and the register at `f1d9eb8`. **Pass 10:** the Long Field, the places' effects and sound, save version 5 at `40304e5`. **Pass 11:** happenings, letters and what the house says at `a1be052`. **Pass 12:** the scale, the new boss moves, visitors and the parish at `a82e370`, 2026-12-23. **Pass 13:** the Ferry School at `8e8c535`, the same day. **Pass 14:** the sixth class, the almanack and the small jobs at `34eb28e`, the same day. **Pass 15:** second ways, the Late House, Farthing and the Wake at `e9cc425`, the same day. Nothing here says anything about 60 fps: this review runs without a graphics card. The QA play tests measure that
+**Pass 1:** `main` at `3e6d625`, 2026-12-22. **Pass 2:** the merged build at `14e4927`. **Pass 3:** round two at `cd427dd`. **Pass 4:** round three at `f692d68`. **Pass 5:** the Late House at `6ae2b04`. **Pass 6:** round five at `a7cdd9c`. **Pass 7:** the save fixes and the five classes at `72f83fb`. **Pass 8:** more nights at `2ee98c0`. **Pass 9:** the Weir, the trade and the register at `f1d9eb8`. **Pass 10:** the Long Field, the places' effects and sound, save version 5 at `40304e5`. **Pass 11:** happenings, letters and what the house says at `a1be052`. **Pass 12:** the scale, the new boss moves, visitors and the parish at `a82e370`, 2026-12-23. **Pass 13:** the Ferry School at `8e8c535`, the same day. **Pass 14:** the sixth class, the almanack and the small jobs at `34eb28e`, the same day. **Pass 15:** second ways, the Late House, Farthing and the Wake at `e9cc425`, the same day. **Pass 16:** Asked After at `e7a2cba`, the same evening. Nothing here says anything about 60 fps: this review runs without a graphics card. The QA play tests measure that
+
+## Pass 16: Asked After, main at `e7a2cba`
+
+"Run" = reproduced. "Read" = from the code only. Compared with `0e86c41`. Patch for A1 to A3, with two tests: `handover/review-asked-fix.patch`, on top of `e7a2cba`.
+
+**In short:** nothing serious. No save is spoiled, no night stops, no treasure is lost, and nobody gets into the fifth place.
+
+### A. To fix, worst first
+
+1. **A page from before today drops the twelve new things, and is not told to keep its hands off** (run). `save.ts`: the version stays 9, and the older game leaves out whatever it doesn't know by name: a save with Winnie's gloves has one thing in the new game and none in the page of `0e86c41`. It would then write that over the save. It takes a browser that still has the old page stored after the new one was played, so it is rare, but it is just what `SaveTrouble.Newer` is for. Fix: `SAVE_VERSION = 10`, nothing else; the old page then sees a version above its own and does not write. Every later stage that adds things to own needs the same.
+2. **The slip sends her to somebody who isn't there** (run). `askedafter.ts`, `nightMark`. When a night ends with her out of stubs, the next one has the same number (`nextNight`). If somebody was found in the first, `asked.paid` still says "this night", and whoever is on the new slip does not come. The same for good on night 9,999.
+3. **The same one can be found again and again by changing class to and fro** (run). `asked.paid`, `asked.slip` and `asked.out` are one each for all six, though each class has a night and a board of its own. The mark of the one wipes the other's: eight changes between two classes gave eight finds, 90 pennies and more each time, and one in six a cherished thing. Also the slip on the board of the one is replaced or taken by the other's evening.
+   Fix for 2 and 3: the three numbers by class, and the mark goes when a new night begins (`goOut` gets the class). With it: one find in the eight changes, and whoever is on the slip is there. What today's saves hold under the old names is left alone and does nothing.
+4. **`?asked=3` in the address works in a real game** (run): it takes her to that place with her own save, also one she has not opened, gives the thing and the pennies, and pays again each time the page is loaded. `?area=school` has always done the first half of that. If it is meant for builders, only `quick` should read it (`main.ts`). Not in the patch, because the play tests may need it.
+
+### B. Checked and holds
+
+- **Older saves** (run): 661 full saves of versions 1 to 9, the last hundred written by `0e86c41`, read whole; 461 were also played for nine seconds, kept, and sent round all six classes.
+- **Closing the page** (run): 9,928 visits over all four places, 287 of them to one of the twelve, cut off at any moment: before the fight, while Winnie is on her way back, just after the find, and after going out with the new thing in her bag. 251 finds, nothing lost or paid twice, each thing left once, and with bag and cupboard full it waits in the bundle. With the patch 4,410 visits more, the same.
+- **Going on after the keeper**, down in a sitting, to the next night and to the same one again: all in the visits above.
+- **The almanack and the small jobs** (run): 2,159 visits, nothing lost.
+- **192 whole nights by the test player** (run), six classes, four places, 16 notices, 0 to 5 pennyweights, with somebody asked after in each. All finished, and all 192 were found.
+- **The twelve fights** (run, `test/bot/asked.ts`): the average and the good player win each, as the Mourner and as the Ringer, in 40 to 114 seconds.
+- **The fifth place** (run, in the browser): not in `BUILT`, so no board, stair, sitting, slip or register leaf speaks of it, and a save can't hold it. `?area=snow` ends at "Part of the game did not arrive (snow_albedo.ktx2)", before anything is written; the save is the same afterwards.
+- **In the browser** (run, WebGL 2): each of the twelve met and fought, no page errors, nothing compiled on the way. `bench/warm.mjs --area school`: passed.
+- **Garbage** (run, sixty awake, one in ten remembered, five pennyweights, somebody asked after in the place): 10.5 to 13.8 KB of 16 in the abbey with the Ringer and Crispin, 10.5 to 16.7 in the Long Field with the Teller and Ada. That is where it stood before this stage (16.5): still nothing to spare.
+- `npm test`: 1,035 pass; 1,037 with the patch. `test/perf`: 151 pass.
+
+### Not checked
+
+The frame rate on a real card, WebGPU, the sounds, how the slip and the new leaf look on small screens, and how the twelve feel to a person.
 
 ## Pass 15: second ways, the Late House made better, Farthing, the lighter load and the Wake, main at `f52ca1e`, `c1a7b97` and `e9cc425`
 
