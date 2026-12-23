@@ -11,6 +11,7 @@ import { AreaId, CLASS_COUNT, ModelId, Rarity, SLOT_COUNT } from '../../src/game
 import { rollItem } from '../../src/game/keepsakes.ts';
 import { goingOn, isDone, leafAgain, leafTaken, newSave, nextNight, onLastPage, outAs, pack, readSave, SAVE_KEY, toSave, type Save } from '../../src/game/save.ts';
 import { leadersFor } from '../../src/game/systems/elites.ts';
+import { lampNow } from '../../src/game/systems/notices.ts';
 import { BELONGINGS, CHERISHED, ITEMS } from '../../src/game/text.ts';
 import { ADVICE, ALMANACK, LEAF_PAY_TEXT, SAINTS } from '../../src/game/words/almanack.ts';
 import { Rng } from '../../src/core/math.ts';
@@ -104,6 +105,10 @@ test('closed in the middle and opened again: the time goes on, going out is not 
   const t = a.kept().run.leaf!.tally; assert.equal(t[Tally.Out], 1); assert.ok(t[Tally.Finished]! >= killed); assert.ok(t[Tally.Seconds]! >= 6);
   const b = night(a.kept(), l.seed, l.area); b.run(5); const u = b.g.run.leaf!.tally; assert.equal(u[Tally.Finished], t[Tally.Finished]); assert.equal(u[Tally.Out], 1); assert.ok(u[Tally.Seconds]! >= t[Tally.Seconds]! + 4);
   assert.ok(!b.g.home.inside && !a.g.home.inside, 'nobody is at home');
+});
+
+test('the page about the landing lamp comes once, and not after every candle until the lamp is turned down again', () => {
+  const n = night(taken(ready(0, [2, 1, 1, 1])), leafOn(DATE, ALL).seed, leafOn(DATE, ALL).area); n.run(0.2); n.candle(); assert.equal(n.g.run.area, AreaId.Field); assert.equal(lampNow(n.g), false);
 });
 
 test('pennies: what each part comes to', () => {

@@ -96,7 +96,7 @@ export function candleOut(g: Game) {
   home.candles[run.area] = (home.candles[run.area] ?? 0) + 1;
   // All three, for the first time: one page more after the ending. The number says which ending it was (threeNow).
   if (allThree(home.candles) && !allThree(was)) best(g, 'three', burnedDown(g));
-  if (home.candles[AreaId.School] === 1) best(g, 'lampDown', burnedDown(g));
+  if (run.area === AreaId.School && home.candles[AreaId.School] === 1) best(g, 'lampDown', burnedDown(g));
   if (run.heavy > 0 && !run.leaf) best(g, HEAVY_IDS[run.heavy]!, 1);
   count(g, CANDLE_IDS[run.area]!); earn(g, YEARS.candle + YEARS.deeper * run.depth);
   // Sitting the same night twice is no way to be paid twice.
