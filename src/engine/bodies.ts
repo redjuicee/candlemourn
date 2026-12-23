@@ -12,7 +12,7 @@ import { Ev, HitFlag, type EventReader } from '../core/events.ts';
 import { angleDelta, clamp } from '../core/math.ts';
 import { Corpse, Health, Model, Motion, Transform } from '../game/components.ts';
 import { STEP, type Game } from '../game/game.ts';
-import { ClassId } from '../game/ids.ts';
+import { ClassId, Rarity } from '../game/ids.ts';
 
 export const Fate = { Cut: 0, Burnt: 1, Rung: 2 } as const;
 /** By ClassId: whether what ticks on a body is fire. A bee is not, nor is what the Sin-Eater gives back. */
@@ -58,8 +58,8 @@ export class Bodies {
     const r = this.news!, ev = g.events, { her } = this, p = g.player;
     while (r.next()) {
       const i = r.i, e = ev.a[i]!;
-      // A year in the trade, or a lamp that takes: she lifts her head.
-      if (ev.type[i] === Ev.LevelUp || (ev.type[i] === Ev.BrazierLit && ev.c[i]! < 3)) { her[GLAD] = GLADLY.seconds; continue; }
+      // A year in the trade, a lamp that takes, a dish somebody left for her, something beloved found: she lifts her head.
+      if (ev.type[i] === Ev.LevelUp || ev.type[i] === Ev.Kindness || (ev.type[i] === Ev.BrazierLit && ev.c[i]! < 3) || (ev.type[i] === Ev.LootPickup && ev.b[i] === p && ev.c[i]! >= Rarity.Cherished)) { her[GLAD] = GLADLY.seconds; continue; }
       if (e < 0) continue;
       if (ev.type[i] === Ev.Hit) {
         this.last[e] = ev.c[i]!;
