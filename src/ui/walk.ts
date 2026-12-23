@@ -28,7 +28,7 @@ export function nearestOf(a: Box, all: readonly Box[], dx: number, dy: number): 
   let best = -1, least = Infinity; for (let i = 0; i < all.length; i++) { const d = reachOf(a, all[i]!, dx, dy); if (d < least) { least = d; best = i; } } return best;
 }
 
-const WHAT = 'button, input, select, a[href], .nav, .cell', CHOICE = '.roadarm.on, .roadstop.on button';
+const WHAT = 'button, input, select, a[href], .nav, .cell', CHOICE = '.roadarm.on, .roadstop.on button, .nooffer.on .nocard:not([hidden])';
 /** Seconds until a held direction goes on by itself, and between two steps of it; and between two looks at whether the choice still stands. */
 const FIRST = 0.38, NEXT = 0.12, LOOK = 0.2;
 
@@ -100,6 +100,9 @@ class Walker {
     const p = pad.pressed, by = p & (1 << PadB.Right) || p & (1 << PadB.Down) ? 1 : p & (1 << PadB.Left) || p & (1 << PadB.Up) ? -1 : 0, all = [...document.querySelectorAll<HTMLButtonElement>(CHOICE)].filter((b) => !b.disabled);
     if (this.cur && !all.includes(this.cur as HTMLButtonElement)) this.point(null); if (!all.length) return;
     all.sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
+    // Two that are held out in the middle of a fight: left is the left one and right the right one, and that is all of it.
+    if (by && all[0]!.matches('.nocard')) { pad.pressed &= ~((1 << PadB.Up) | (1 << PadB.Down) | (1 << PadB.Left) | (1 << PadB.Right)); const el = all[by > 0 ? all.length - 1 : 0]!; el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 })); return; }
+    if (all[0]!.matches('.nocard')) return;
     if (by) { pad.pressed &= ~((1 << PadB.Up) | (1 << PadB.Down) | (1 << PadB.Left) | (1 << PadB.Right)); const at = this.cur ? all.indexOf(this.cur as HTMLButtonElement) : by > 0 ? -1 : 0; this.point(all[(at + by + all.length) % all.length]!); uiSound(UiSound.Hover); }
     if (this.cur && p & (1 << PadB.A)) { pad.pressed &= ~(1 << PadB.A); this.press(); this.point(null); }
   }

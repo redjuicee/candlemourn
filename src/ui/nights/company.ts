@@ -2,6 +2,8 @@
  * Whoever comes along (docs/COMPANY.md): the page at the long table, where one of the other five says yes; the small face over the left end
  * of the beam; and what they say, over their heads. Reads game/along.ts and `run.with`. The page only asks: `g.commands.askAlong` does it.
  */
+import { TOLD } from '../../game/data/notice.ts';
+import { SINCE } from '../../game/words/notice.ts';
 import { cap } from '../caps.ts';
 import './company.css';
 import { along, alongAt, hasToSay, heardOf, knows, nightsWith, offersCompany } from '../../game/along.ts';
@@ -91,7 +93,7 @@ export class TablePage {
     this.at = c;
     const g = this.g!, t = COMPANY_TEXT[c]!, w = CLASSES[c]!, n = COMPANY.fee[c]!, asked = g.run.with >= 0, enough = g.ps.pennies >= n;
     this.ones.forEach(({ el }, i) => { el.setAttribute('aria-checked', String(i === c)); el.classList.toggle('at', i === c); el.tabIndex = i === c ? 0 : -1; }); // alloc-ok: a page that has just been opened, and everything waits for it
-    this.name.textContent = w.name; this.trade.textContent = w.under; this.says.textContent = t.ask; this.does.textContent = t.does;
+    this.name.textContent = w.name; this.trade.textContent = w.under; this.says.textContent = (g.home.register.counts[TOLD] ?? 0) > 0 ? SINCE[c]! : t.ask; this.does.textContent = t.does;
     const due = hasToSay(g, c), k = knows(g, c), left = (KNOWN[k] ?? 0) - nightsWith(g, c);
     this.third.hidden = k < 2; this.third.textContent = THIRD_TEXT[c]!; this.sit.hidden = !due;
     this.well.textContent = `${W.known[k]} ${(left === 1 ? W.nextOne : W.next)[k]!.replace('#', String(left))}`.trim(); // alloc-ok: a page that has just been opened, and everything waits for it

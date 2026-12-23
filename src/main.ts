@@ -71,6 +71,7 @@ import { give, offer } from './game/systems/kindness.ts';
 import { dropLoot } from './game/systems/loot.ts';
 import { giveWays, waysNamed } from './game/ways.ts';
 import { audioParts, audioPresenter } from './audio/index.ts';
+import { fetchJob } from './fx/jobs.ts';
 import { fxOptions, fxPresenter, setBoneSource, setSceneDistance, setWicks } from './fx/index.ts';
 import { leftOff } from './ui/left.ts';
 import { walker } from './ui/walk.ts';
@@ -118,6 +119,7 @@ async function boot() {
   // The level is laid out by a worker, so it can start before anything is ready to draw it.
   const laying = loadLevel(arena && !hall ? 'arena' : url.get('scene'), job ? jobSeed : seed, area, job?.id, roomOf(begun ?? newSave(0)));
   laying.catch(() => {});
+  const jobArt = fetchJob(job?.id ?? 0); jobArt.catch(() => {});
   await progress(0.05, 'Finding the matches');
   const { renderer, info } = await createRenderer(canvas, lights, url.has('webgl'));
   // The driver was updated, the laptop switched cards, or the card ran out of memory. Nothing drawn before survives that.
@@ -194,6 +196,7 @@ async function boot() {
   const extras: Presenter[] = bare && !url.has('ui') ? [fxPresenter] : [fxPresenter, uiPresenter];
   const presenters: Presenter[] = bare ? [halls, crowd, ...extras] : [halls, crowd, ...extras, audioPresenter];
   await progress(0.35, 'Tuning the wicks');
+  await jobArt;
   for (const p of extras) await p.init(view, g);
   walker.listen();
   // For a picture or a count everything is there from the start. A player goes in first, and the rest comes behind.

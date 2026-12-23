@@ -9,6 +9,7 @@ import { notice, pinned } from '../../game/notice/state.ts';
 import { CLASSES } from '../../game/text.ts';
 import { clock } from '../../game/words/jobs.ts';
 import { AFTER_FROM, IDA_AGAIN, MORNING, NOTICE_UI as W, PAPER } from '../../game/words/notice.ts';
+import { cap } from '../caps.ts';
 import { Flag, h, Mover } from '../dom.ts';
 import { button } from '../look/look.ts';
 import { paper } from '../paper.ts';
@@ -20,12 +21,14 @@ const PART = 8192, NEAR = 5.5, REACH = 2.6;
 
 /** Over the door from inside. */
 export class NoticeSign {
-  private readonly el: HTMLElement; private readonly on: Flag; private readonly lit: Flag; private readonly spot: Mover; private readonly p = new Projector();
-  constructor(root: HTMLElement, read: () => void) {
-    this.el = h('div', 'sign rope nosign', h('div', '', h('b', '', W.sign), h('kbd', 'lk-key', 'F'), h('span', '', W.signUnder))); root.append(this.el); this.on = new Flag(this.el, 'on'); this.lit = new Flag(this.el, 'cap'); this.spot = new Mover(this.el);
+  private readonly el: HTMLElement; private readonly on: Flag; private readonly lit: Flag; private readonly spot: Mover; private readonly p = new Projector(); private readonly say: (line: string) => boolean; private up = 0; private said = false;
+  constructor(root: HTMLElement, read: () => void, say: (line: string) => boolean) {
+    this.say = say; this.el = h('div', 'sign rope nosign', h('div', '', h('b', '', W.sign), cap('F'), h('span', '', W.signUnder))); root.append(this.el); this.on = new Flag(this.el, 'on'); this.lit = new Flag(this.el, 'cap'); this.spot = new Mover(this.el);
     this.el.firstElementChild!.addEventListener('mousedown', (e) => { e.preventDefault(); if (this.on.value) read(); });
   }
-  frame(v: View, g: Game, covered: boolean) {
+  frame(v: View, g: Game, covered: boolean, dt: number) {
+    // Somebody who has never read it is told that it is there: a little while after it has been hung up, or after she has come in.
+    if (!this.said && !covered && pinned(g) && g.home.passing <= 0 && (this.up += dt) > 3.5) this.said = (g.home.register.counts[TOLD] ?? 0) > 0 || this.say(W.hangs);
     const m = g.dungeon.home?.mat; if (!m || covered || !g.home.inside || g.home.passing > 0 || g.player < 0 || !pinned(g)) { this.on.set(false); return; }
     const d = Math.hypot(Transform.x[g.player]! - m.x, Transform.z[g.player]! - m.z); this.on.set(d < NEAR); if (d >= NEAR) return;
     this.lit.set(d < REACH); this.p.read(v); this.p.at(m.x, 2.7, m.z); this.spot.to(this.p.x, this.p.y);

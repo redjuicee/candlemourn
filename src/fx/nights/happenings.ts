@@ -10,6 +10,8 @@ import { ACROSS, DRAWN, Happen, HOPS, hopX, hopZ, Is, Now, RARE } from '../../ga
 import { draught } from '../../game/draught.ts';
 import type { Game } from '../../game/game.ts';
 import { things as T } from '../../game/systems/happenings.ts';
+import { pinned } from '../../game/notice/state.ts';
+import { TOLD } from '../../game/data/notice.ts';
 import { Did, scene } from '../../game/systems/scenes.ts';
 import { DOOR, LIKENESS_AT } from '../../world/homespots.ts';
 import { D } from '../decals.ts';
@@ -23,6 +25,7 @@ import { small } from './small.ts';
 
 /** Paler than a dish and greener than the moon: nothing else in the night has it. */
 const ASIDE: Rgb = [1.15, 1.45, 1.05];
+const NOTICED: Rgb = [1.5, 1.05, 0.55];
 const CHALK: Rgb = [0.8, 0.8, 0.74];
 const PAPER: Rgb = [0.78, 0.72, 0.58], WOOD: Rgb = [0.2, 0.125, 0.07], PEWTER: Rgb = [0.34, 0.35, 0.37], SACK: Rgb = [0.3, 0.24, 0.15], BLACK: Rgb = [0, 0, 0], EEL_SKIN: Rgb = [0.045, 0.06, 0.05], EEL_WATER: Rgb = [0.1, 0.16, 0.16];
 const ICING: Rgb = [0.82, 0.78, 0.7], CLOTH: Rgb = [0.5, 0.47, 0.42], STONE: Rgb = [0.2, 0.2, 0.19], DEEP: Rgb = [0.012, 0.018, 0.022], INK: Rgb = [0.03, 0.025, 0.02], ROSE: Rgb = [0.45, 0.1, 0.1];
@@ -65,7 +68,7 @@ export class Happenings {
 
   frame(g: Game) {
     const { fx } = this;
-    if (g.home.inside || g.level.place === 'house') this.hangs(g);
+    if (g.home.inside || g.level.place === 'house') this.hangs(g); if (pinned(g)) this.notice(g);
     for (let i = 0; i < T.count; i++) {
       const is = T.is[i]!;
       if (is === Is.Away) continue;
@@ -283,6 +286,17 @@ export class Happenings {
       s.show(S.Plank, INK, 1, 0, x + cos * o, y - h * 0.86 + t * on, z - sin * o, w * 0.11, t * on, 0.004, 0, 1, 0, r, 0.3);
       if (on > 0.7) s.show(S.Plate, INK, 1.2, 0, x + cos * o, y - h * 0.86 + t * 2 + w * 0.1, z - sin * o, w * 0.085, w * 0.1, 0.006, 0, 1, 0, r, 0.4);
     }
+  }
+  private waits = 0;
+  /** The notice, on the inside of the door (docs/NOTICE.md). Until somebody has read it to the end it has a little light of its own, so that it is seen from the hearth. */
+  private notice(g: Game) {
+    const h = g.dungeon.home; if (!h) return;
+    const { solids: s, lights, parts, dt } = this.fx, x = h.door.x - 0.04, y = 1.43, z = h.door.z + 0.015, fresh = !g.home.register.counts[TOLD], b = fresh ? 0.75 + 0.25 * Math.sin(g.time * 1.7) : 0;
+    s.show(S.Plank, PAPER, 1.4, 0.22 * b, x, y, z, 0.17, 0.225, 0.006, 0, 0, 1, 0.05, 0.4); s.show(S.Plank, INK, 1, 0, x - 0.01, y + 0.145, z + 0.01, 0.11, 0.012, 0.004, 0, 0, 1, 0.05, 0.4);
+    for (let i = 0; i < 4; i++) s.show(S.Plank, INK, 1, 0, x, y + 0.06 - i * 0.07, z + 0.01, 0.13 - (i & 1) * 0.03, 0.007, 0.004, 0, 0, 1, 0.05, 0.3);
+    if (!fresh) return;
+    lights.hold(7131, x, y, z + 0.7, NOTICED, 0.9 * b, 3.4, LightFlag.NoShadow);
+    if ((this.waits -= dt) <= 0) { this.waits = 0.5; parts.spawn(R.goldMote, x + spread(0.25), y + spread(0.25), z + 0.1, 0, 0.12, 0.05, 0.7); }
   }
   /** On the wall by the door of the Late House, with two pins. */
   private hangs(g: Game) {
