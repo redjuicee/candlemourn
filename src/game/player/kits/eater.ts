@@ -415,12 +415,13 @@ function lay(g: Game, x: number, z: number) {
   while (ahead + back < TABLE.length && g.nav.sight(x, z, x - dx * (back + 0.5), z - dz * (back + 0.5))) back += 0.5;
   const len = Math.max(2, ahead + back), at = freeTable(g), sx = x - dx * back, sz = z - dz * back, mx = sx + dx * len * 0.5, mz = sz + dz * len * 0.5, y = groundAt(g, mx, mz), t = g.world.spawn();
   tables.ref[at] = 0; tables.x[at] = sx; tables.z[at] = sz; tables.dx[at] = dx; tables.dz[at] = dz; tables.len[at] = len;
-  tables.eatAt[at] = g.time + TABLE.sits; tables.goesAt[at] = g.time + TABLE.sits + (TABLE.model - TABLE.sits); tables.much[at] = flame; tables.share[at] = Fighter.power[e]!; tables.again[at] = has(g, Kind.secondSitting) ? 1 : 0;
+  tables.eatAt[at] = g.time + TABLE.sits; tables.goesAt[at] = g.time + TABLE.stands; tables.much[at] = flame; tables.share[at] = Fighter.power[e]!; tables.again[at] = has(g, Kind.secondSitting) ? 1 : 0;
   if (t >= 0) {
     g.world.add(t, Transform); g.world.add(t, Model); g.world.add(t, Anim);
     Transform.x[t] = Transform.px[t] = mx; Transform.z[t] = Transform.pz[t] = mz; Transform.y[t] = Transform.py[t] = y; Transform.rot[t] = Transform.prot[t] = Math.atan2(dx, dz);
-    Model.id[t] = ModelId.Table; Model.scale[t] = len / TABLE.length; Model.seed[t] = 0.5; Model.dissolve[t] = 1;
-    Anim.rate[t] = 1; Anim.blend[t] = 1; play(t, Clip.idle, 1, 0, true, true);
+    Model.id[t] = ModelId.Table; Model.scale[t] = len / TABLE.length; Model.seed[t] = 0.5;
+    // It comes down bay after bay, away from them.
+    Anim.rate[t] = 1; Anim.blend[t] = 1; play(t, Clip.rise, 1, 0, false, true);
     tables.ref[at] = g.world.ref(t);
   }
   seat(g, at, g.time + TABLE.sits + 0.15);
@@ -452,12 +453,13 @@ function stepTables(g: Game) {
       const more = tables.again[i] === 1;
       dine(g, i);
       tables.again[i] = 0;
-      if (more) { tables.eatAt[i] = g.time + KINDNESS.secondSitting.after; tables.goesAt[i] = tables.eatAt[i]! + 0.5; tables.share[i] = tables.share[i]! * KINDNESS.secondSitting.share; seat(g, i, tables.eatAt[i]! + 0.1); } else tables.eatAt[i] = 0;
+      if (more) { tables.eatAt[i] = g.time + KINDNESS.secondSitting.after; tables.goesAt[i] = tables.eatAt[i]! + TABLE.stands - TABLE.sits; tables.share[i] = tables.share[i]! * KINDNESS.secondSitting.share; seat(g, i, tables.eatAt[i]! + 0.1); } else tables.eatAt[i] = 0;
     }
     if (e < 0) { tables.ref[i] = 0; continue; }
-    // It comes up out of the dark, and when it has been cleared it goes.
-    if (g.time >= tables.goesAt[i]!) { Model.dissolve[e] = Model.dissolve[e]! + 0.05; if (Model.dissolve[e]! >= 1) { g.world.kill(e); tables.ref[i] = 0; } }
-    else Model.dissolve[e] = Math.max(0, Model.dissolve[e]! - 0.12);
+    // When it has been cleared it goes into the floor, the way it came.
+    if (g.time < tables.goesAt[i]!) continue;
+    if (Anim.clip[e] !== Clip.death) play(e, Clip.death, 1, 0, false, true);
+    else if (g.time >= tables.goesAt[i]! + TABLE.clears) { g.world.kill(e); tables.ref[i] = 0; }
   }
 }
 /** Said Twice: the table is still there. False when there is none. */
