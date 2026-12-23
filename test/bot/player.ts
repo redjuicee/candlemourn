@@ -18,7 +18,7 @@ const BODY = 0.45;
 /** Path slot of the worker that the test player asks in. The Mourner uses 0. */
 const WAY = 7;
 
-interface Goal { key: string; x: number; z: number; near: number; stay: number }
+export interface Goal { key: string; x: number; z: number; near: number; stay: number }
 
 export class Bot {
   readonly g: Game;
@@ -48,6 +48,8 @@ export class Bot {
   /** Whether she goes and does the happenings she comes across (docs/NIGHTS.md, 9), or walks past them. */
   happens = false;
   toGoal = Infinity;
+  /** What a small job asks of her at this moment, before any fight, or null. Set from outside. */
+  work: ((b: Bot, x: number, z: number, near: number) => Goal | null) | null = null;
 
   private nextLook = 0;
   private held = 0;
@@ -164,6 +166,15 @@ export class Bot {
         if (target >= 0 && this.dist(target, x, z) < 6) { this.fight(target, x, z, near3, near7, cx, cz, true); return; }
         this.stop(); return;
       }
+    }
+
+    // A small job has something that cannot wait for everybody to be finished first (jobs2.ts): she goes there through them, and stands and fights there.
+    const now = this.work?.(this, x, z, near3);
+    if (now) {
+      this.doing = now.key; this.setGoal(now);
+      if (Math.hypot(now.x - x, now.z - z) > now.near) { this.walk(x, z); return; }
+      if (target >= 0 && this.dist(target, x, z) < 6) { this.fight(target, x, z, near3, near7, cx, cz, true); return; }
+      this.stop(); return;
     }
 
     // 5. Too hurt to trade blows. Nobody runs for ever, for nothing gets better by it: after a few seconds she turns round.

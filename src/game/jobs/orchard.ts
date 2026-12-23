@@ -58,7 +58,7 @@ function lie(g: Game) {
   O.round = g.run.round - 1; O.x = d.x; O.z = d.z; O.r = d.r; O.cartX = d.marks[0]!.x; O.cartZ = d.marks[0]!.z;
   O.left = K.night; O.cart = O.carried = 0; O.over = 0; O.at = 0; O.cold = 0; O.ring = d.r + K.ring.from;
   O.is.fill(0); O.by.fill(0); O.kindled.fill(0); O.snuffed.fill(0); O.warm.fill(1); O.lit.fill(1); O.nLit = L;
-  for (let i = 0; i < L; i++) { O.tx[i] = d.marks[i + 1]!.x; O.tz[i] = d.marks[i + 1]!.z; ripe[i] = K.apples.first + (i % 4) * 0.8; if (g.level.arenaLamps[i]) g.level.arenaLamps[i]!.lit = true; }
+  for (let i = 0; i < L; i++) { O.tx[i] = d.marks[i + 1]!.x; O.tz[i] = d.marks[i + 1]!.z; ripe[i] = K.apples.first + ((i * 5) % L) * (K.apples.every / L); if (g.level.arenaLamps[i]) g.level.arenaLamps[i]!.lit = true; }
 }
 function step(g: Game, dt: number) {
   keep(g, dt);
@@ -142,7 +142,11 @@ function apples(g: Game, dt: number, px: number, pz: number, awake: boolean) {
     tell(g, OrchardDoes.Picked, g.player, O.carried, O.ax[k]!, O.az[k]!, 0.3);
   }
   tips = Math.max(0, tips - dt);
-  if (awake && O.carried > 0 && tips <= 0 && (O.cartX - px) ** 2 + (O.cartZ - pz) ** 2 < K.apples.cart ** 2) { O.carried--; O.cart++; tips = K.apples.tips; tell(g, OrchardDoes.InCart, g.player, O.cart, O.cartX, O.cartZ, 1.2); }
+  if (awake && O.carried > 0 && tips <= 0 && (O.cartX - px) ** 2 + (O.cartZ - pz) ** 2 < K.apples.cart ** 2) { O.carried--; O.cart++; tips = K.apples.tips; mend(g, K.apples.mends); tell(g, OrchardDoes.InCart, g.player, O.cart, O.cartX, O.cartZ, 1.2); }
+}
+function mend(g: Game, share: number) {
+  const e = g.player, got = Math.min(Health.max[e]! * share, Health.max[e]! - Health.hp[e]!);
+  if (got > 0) Health.hp[e] = Health.hp[e]! + got;
 }
 /** Somebody has it. Finished, or struck hard enough, they let it fall; past the hedge it is gone. */
 function carriedOff(g: Game, k: number) {
@@ -244,7 +248,7 @@ function coming(g: Game) {
   }
 }
 function from(g: Game, model: number, a: number, delay: number) {
-  const far = O.r - 1.1, e = arrive(g, model, O.x + Math.sin(a) * far, O.z + Math.cos(a) * far, 0.3 + delay);
+  const far = O.r - 1.1, e = arrive(g, model, O.x + Math.sin(a) * far, O.z + Math.cos(a) * far, 0.3 + delay, K.crowd.power);
   if (e >= 0) Model.flame[e] = 0.6;
 }
 

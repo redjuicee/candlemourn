@@ -117,7 +117,7 @@ export const depth = () => G_.high * K.deep;
 function wheels(g: Game, dt: number, px: number, pz: number, awake: boolean) {
   for (let i = 0; i < W; i++) {
     if (G_.done[i]) continue;
-    const x = G_.wx[i]!, z = G_.wz[i]!, was = G_.turned[i]!, here = awake && (x - px) ** 2 + (z - pz) ** 2 < K.wheel.near ** 2, n = busy(TurnBack, i, true);
+    const x = G_.wx[i]!, z = G_.wz[i]!, was = G_.turned[i]!, here = awake && (x - px) ** 2 + (z - pz) ** 2 < K.wheel.near ** 2 && g.time - Health.hurtAt[g.player]! > K.wheel.slips, n = busy(TurnBack, i, true);
     G_.hers[i] = here ? 1 : 0; G_.back[i] = n;
     // As long as she is at it nobody else gets a hand on it.
     const now = here ? was + (dt / K.wheel.takes) * (1 - (1 - K.wheel.drowned) * G_.high) : Math.max(0, was - (dt * n) / K.back.takes[G_.round]!);
@@ -125,10 +125,16 @@ function wheels(g: Game, dt: number, px: number, pz: number, awake: boolean) {
     // A tooth of the chain, sixteen to the whole of it.
     if (Math.floor(was * 16) !== Math.floor(now * 16)) tell(g, here ? GateDoes.Clicks : GateDoes.TurnedBack, -1, i, x, z, 1, now);
     if (now < 1) continue;
-    G_.done[i] = 1; G_.hers[i] = 0; G_.back[i] = 0; G_.nDone++;
+    G_.done[i] = 1; G_.hers[i] = 0; G_.back[i] = 0; G_.nDone++; mend(g, K.wheel.mends);
     tell(g, GateDoes.Round, g.player, i, x, z, 1, G_.nDone); shake(g, 0.35, 0.5);
     if (G_.nDone === W) { quiet(g); return; }
+    // The gate has given a hand's breadth, and the sea is at it at once.
+    if (G_.tide === Tide.Dry) G_.left = Math.min(G_.left, 0.9);
   }
+}
+function mend(g: Game, share: number) {
+  const e = g.player, got = Math.min(Health.max[e]! * share, Health.max[e]! - Health.hp[e]!);
+  if (got > 0) { Health.hp[e] = Health.hp[e]! + got; g.events.emit(Ev.Heal, e, -1, 0, Transform.x[e], 1.1, Transform.z[e], got); }
 }
 function sending(g: Game) {
   const B = K.back, folk = everybody();
@@ -147,16 +153,16 @@ function sending(g: Game) {
 function flood(g: Game) {
   const C = K.crowd, r = G_.round, n = Math.min(C.most[r]! - people.up, C.flood[r]! + C.more * (G_.floods - 1));
   for (let i = 0; i < n; i++) up(g, ModelId.Drowned, 0.35 + 0.55 * Math.sqrt(g.rng.next()), 0.4 + i * 0.16, true);
-  if (G_.floods >= C.lockman - r && lockmen < 5) { lockmen++; up(g, ModelId.Lockman, 0.8, 1.4, false); }
+  if (G_.floods >= C.lockman - r && lockmen < C.lockmen[r]!) { lockmen++; up(g, ModelId.Lockman, 0.8, 1.4, false); }
   if (r > 0 && G_.floods >= C.eelwife - r) up(g, ModelId.Eelwife, 0.85, 1.8, false);
 }
 function up(g: Game, model: number, far: number, delay: number, under: boolean) {
-  const p = g.player;
+  const p = g.player, C = K.crowd;
   for (let n = 0; n < 6; n++) {
     side += 2.4 + g.rng.next() * 0.5;
     const x = G_.x + Math.sin(side) * G_.r * far, z = G_.z + Math.cos(side) * G_.r * far;
     if ((x - Transform.x[p]!) ** 2 + (z - Transform.z[p]!) ** 2 < 12 || (x - G_.stoneX) ** 2 + (z - G_.stoneZ) ** 2 < 5) continue;
-    arrive(g, model, x, z, delay, under ? 'lying' : 'idle');
+    arrive(g, model, x, z, delay, C.power, under ? 'lying' : 'idle');
     return;
   }
 }
@@ -190,8 +196,7 @@ function finds(g: Game, px: number, pz: number, awake: boolean) {
     if (fish) {
       // Back into the water with it. That is all it wanted.
       G_.fish++; ps.flame = Math.min(ps.flameMax, ps.flame + F.flame);
-      const got = Math.min(Health.max[e]! * F.health, Health.max[e]! - Health.hp[e]!);
-      if (got > 0) { Health.hp[e] = Health.hp[e]! + got; g.events.emit(Ev.Heal, e, -1, 0, px, 1.1, pz, got); }
+      mend(g, F.health);
       tell(g, GateDoes.Fish, e, i, G_.lx[i]!, G_.lz[i]!, 0.2);
     } else { G_.purses++; tell(g, GateDoes.Purse, e, i, G_.lx[i]!, G_.lz[i]!, 0.2, F.pennies[G_.round]!); }
   }

@@ -18,11 +18,11 @@ export const people = { up: 0 };
 export function gather(g: Game) { folk = g.world.query(Brain, Transform); people.up = 0; forming.fill(0); }
 
 /** One of them, near (x, z), as heavy as the round, awake and after her `delay` seconds from now. Returns the entity or -1. */
-export function arrive(g: Game, model: number, x: number, z: number, delay: number, pose: SpawnSpec['pose'] = 'idle', hp = 1): number {
+export function arrive(g: Game, model: number, x: number, z: number, delay: number, power: number, pose: SpawnSpec['pose'] = 'idle'): number {
   if (!g.nav.nearestFree(x, z, 0.5, out)) return -1;
   const k = g.run.round - 1, px = Transform.x[g.player]!, pz = Transform.z[g.player]!, e = spawnEnemy(g, model, out[0]!, out[1]!, Math.atan2(px - out[0]!, pz - out[1]!), -1, pose, JOBS.level);
   if (e < 0) return -1;
-  Health.hp[e] = Health.max[e] = Health.max[e]! * JOBS.hp[k]! * hp; Fighter.power[e] = Fighter.power[e]! * JOBS.power[k]!;
+  Health.hp[e] = Health.max[e] = Health.max[e]! * JOBS.hp[k]!; Fighter.power[e] = Fighter.power[e]! * JOBS.power[k]! * power;
   noErrand(e); forming[e] = pose === 'lying' ? 0 : 1;
   if (forming[e]) Model.dissolve[e] = 1;
   wake(g, e, delay);
