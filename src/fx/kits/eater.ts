@@ -155,12 +155,17 @@ function carried(fx: Fx, g: Game) {
 
 /** Whoever owes has a crumb over them; whoever carries the loaf is bent under something dark. */
 function marks(fx: Fx, g: Game, alpha: number) {
+  const { parts } = fx, q = parts.q;
   if (world !== g.world) { world = g.world; bodies = g.world.query(Model, Transform, Status); } // alloc-ok: once for each world
   for (let i = 0; i < bodies.count; i++) {
     const e = bodies.ids[i]!, owes = owesFor(g, e), has = carriesFor(g, e);
     if ((owes <= 0 && has <= 0) || g.world.has(e, Corpse) || Model.hidden[e]) continue;
     const x = Transform.px[e]! + (Transform.x[e]! - Transform.px[e]!) * alpha, y = Transform.y[e]!, z = Transform.pz[e]! + (Transform.z[e]! - Transform.pz[e]!) * alpha, r = Motion.radius[e]!, top = y + (r > 0.8 ? 2.9 : 2) * Model.scale[e]!;
-    if (owes > 0) { const s = 0.05 * Math.min(1, owes); for (let k = 0; k < 2; k++) { const a = fx.time * 2 + e + k * 3.14; fx.parts.show(P.Glow, LINEN, 0.75, x + Math.cos(a) * 0.13, top, z + Math.sin(a) * 0.13, 0, 1, 0, s, s, e * 0.1 + k, 0.1); } }
+    if (owes > 0) {
+      // By way of `q`, for half a hall may owe at one time.
+      q[1] = top; q[3] = q[5] = 0; q[4] = 1; q[6] = q[7] = 0.05 * Math.min(1, owes); q[8] = 0.75; q[10] = 0.1; q[11] = 0;
+      for (let k = 0; k < 2; k++) { const a = fx.time * 2 + e + k * 3.14; q[0] = x + Math.cos(a) * 0.13; q[2] = z + Math.sin(a) * 0.13; q[9] = e * 0.1 + k; parts.put(P.Glow, LINEN); }
+    }
     if (has > 0) {
       fx.parts.show(P.Drop, SOOT, 1, x, y + (top - y) * 0.72, z, 0, 1, 0, 0.16, 0.13, e * 0.3, 0.05, 1);
       fx.decals.push(D.Life, x, y, z, r + 0.24, Math.SQRT1_2, Math.SQRT1_2, 0, DEEP, 1.3, 0.35, has, 0, has);

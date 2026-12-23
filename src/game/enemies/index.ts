@@ -28,13 +28,13 @@ import { gleaner } from './gleaner.ts';
 import { hound } from './hound.ts';
 import { lockman } from './lockman.ts';
 import { clearMind, ctx, enter, isSmall, isTallowed, Mind, readWorld, resetCtx, S } from './mind.ts';
-import { facePlayer, faceTravel, gait, halt, heading, lurch, move, turnTo } from './move.ts';
+import { facePlayer, faceTravel, gait, halt, heading, lurch, move, steer, turnTo, wish } from './move.ts';
 import { mower } from './mower.ts';
 import { resetSchool, school, stepSchool } from './school.ts';
 import { cancelStrikes, resetStrikes, stepStrikes, type EnemyHooks } from './strikes.ts';
 import { tallowed } from './tallowed.ts';
 import { tollman } from './tollman.ts';
-import { along, releaseWay, resetWays } from './way.ts';
+import { aim, along, releaseWay, resetWays } from './way.ts';
 import { resetWeir, splash, stepWeir } from './weir.ts';
 
 export type { AddZone, EnemyHooks, FireProjectile } from './strikes.ts';
@@ -393,8 +393,10 @@ function goHome(g: Game, e: number, wounded: boolean) {
   if (h < 0.5) { releaseWay(e); Fighter.poiseLeft[e] = Fighter.poise[e]!; Mind.turnAt[e] = 0; settle(g, e, Mind.pose[e] === S.Lie ? S.Idle : Mind.pose[e]!); return; }
   // Too long about it: this is home now.
   if (Brain.timer[e]! > 45) { releaseWay(e); Brain.homeX[e] = x; Brain.homeZ[e] = z; return; }
-  const go = along(g, e, hx, hz);
-  lurch(e); move(g, e, heading.x, heading.z, go ? Math.min(s.walk * 1.25 * Mind.gait[e]!, 0.3 + h * 2) : 0, 6);
+  aim[0] = hx; aim[1] = hz;
+  const go = along(g, e);
+  lurch(e); wish[0] = heading.x; wish[1] = heading.z; wish[2] = go ? Math.min(s.walk * 1.25 * Mind.gait[e]!, 0.3 + h * 2) : 0; wish[3] = 6; wish[4] = CROWD.air;
+  steer(g, e);
   faceTravel(e, 0.6); gait(e);
 }
 

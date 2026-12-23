@@ -5,14 +5,14 @@
  */
 import { Ev } from '../../core/events.ts';
 import { Brain, Elite, Health, Transform } from '../components.ts';
-import { ENEMIES } from '../data/enemies.ts';
+import { CROWD, ENEMIES } from '../data/enemies.ts';
 import { WEIGHT } from '../data/nights.ts';
 import type { Game } from '../game.ts';
 import { ModelId } from '../ids.ts';
 import { dropToken, enter, Mind, S, ctx, isSmall } from './mind.ts';
-import { faceTravel, gait, heading, lurch, move } from './move.ts';
+import { faceTravel, gait, heading, lurch, steer, wish } from './move.ts';
 import { sleepers, wakePack } from './index.ts';
-import { along, releaseWay } from './way.ts';
+import { aim, along, releaseWay } from './way.ts';
 
 const E = WEIGHT.errand;
 /** Who is on the way (handles), and when the next may go. */
@@ -58,7 +58,9 @@ export function errand(g: Game, e: number) {
     g.events.emit(Ev.Errand, e, o, 1, x, 1.4, z);
     return;
   }
-  const go = along(g, e, Transform.x[o]!, Transform.z[o]!);
-  lurch(e); move(g, e, heading.x, heading.z, go ? ENEMIES[Brain.kind[e]!]!.run * E.quick * Mind.gait[e]! : 0, 10);
+  aim[0] = Transform.x[o]!; aim[1] = Transform.z[o]!;
+  const go = along(g, e);
+  lurch(e); wish[0] = heading.x; wish[1] = heading.z; wish[2] = go ? ENEMIES[Brain.kind[e]!]!.run * E.quick * Mind.gait[e]! : 0; wish[3] = 10; wish[4] = CROWD.air;
+  steer(g, e);
   faceTravel(e); gait(e);
 }

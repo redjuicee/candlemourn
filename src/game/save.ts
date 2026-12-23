@@ -94,7 +94,8 @@ export function toSave(g: Game, floor = true): Save {
     candles: home.candles.slice(), register: { counts: { ...home.register.counts }, deeds: home.register.deeds.slice() }, almanack: home.almanack, job: null,
   };
   // On a small job the night is kept as it was left. Once the job is over a page that is opened again finds that night.
-  return run.job && home.waits ? { ...s, ...home.waits, job: level.job && level.job.stage > 1 ? null : { id: run.job, round: run.round, seed: g.dungeon.seed } } : s;
+  // What she has laid down there comes home with her: `s.bundle` holds nothing else while she is at work.
+  return run.job && home.waits ? { ...s, ...home.waits, bundle: [...home.waits.bundle, ...s.bundle], job: level.job && level.job.stage > 1 ? null : { id: run.job, round: run.round, seed: g.dungeon.seed } } : s;
 }
 
 const untouched = (): Save['tonight'] => ({ pennies: 0, lamps: 0, fromDead: 0, found: 0, slots: new Array<number>(SLOT_COUNT).fill(0), led: 0, extra: 0, chests: [] });
