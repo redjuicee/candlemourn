@@ -8,13 +8,13 @@ import { chromium } from 'playwright-core';
 import spx from '@sparticuz/chromium';
 import { serve } from './browser.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a.splice(i, 2)[1]; }, shots = opt('shots', ''), dist = opt('dist', '');
-// what to look at, and how it is left: esc (B shuts it), press (only an answer leaves it), stay (nothing to leave: it is there until she goes)
+// what to look at, and how it is left: esc (B shuts it), press (only an answer leaves it), stay (it goes on by itself; A only hurries it)
 const ALL = [
   ['title', 'press'], ['pause', 'esc'], ['settings', 'esc'], ['who-first', 'press'], ['who&candles=12', 'esc'], ['keepsakes&finds=1', 'esc'], ['trade', 'esc'], ['trade-tobit', 'esc'], ['pot', 'esc'], ['pot-line', 'esc'], ['cupboard', 'esc'], ['talk&night=6&told=1', 'esc'],
   ['trade-page', 'esc'], ['trade-page-pot', 'esc'], ['register', 'esc'], ...['abbey', 'others', 'trade', 'company', 'finds', 'long', 'dead', 'places', 'letters', 'asked', 'walked', 'notice', 'parish'].map((l) => [`register&much=0.6&letters=24&asked=5&leaf=${l}`, 'esc']),
   ['register&past=20&leaf=almanack', 'esc'], ['chart&real=3', 'esc'], ['board-home&open=5&heavy=2', 'esc'], ['board&open=4', 'esc'], ['jobs&candles=3,2,1,1,1', 'esc'], ['table&nights=0,1,3,6,10,0&heard=0,0,3,2,4,0', 'esc'], ['table&nights=0,1,3,6,10,0&heard=0,0,1,1,1,0&one=ringer&lines=1', 'esc'],
   ['notice-paper', 'esc'], ['notice-paper&told=1', 'esc'], ['notice-offer', 'walks'], ['notice-over', 'press'], ['road', 'walks'], ['road-bench', 'walks'], ['road-cart', 'walks'], ['road-over', 'press'], ['road-over&won=0', 'press'],
-  ['dishes', 'walks'], ['death', 'press'], ['ending', 'press'], ['ledger', 'press'], ['bill', 'press'], ['three', 'press'], ['morning', 'press'], ['ledger&leaf=2026-12-23', 'press'], ['wake', 'press'], ['naming', 'stay'], ['fight', 'walks'],
+  ['dishes', 'walks'], ['death', 'press'], ['ending', 'stay'], ['ledger', 'stay'], ['bill', 'press'], ['three', 'press'], ['morning', 'press'], ['ledger&leaf=2026-12-23', 'stay'], ['wake', 'press'], ['naming', 'stay'], ['fight', 'walks'],
 ];
 const list = a.length ? a.map((s) => ALL.find(([k]) => k === s) ?? [s, 'esc']) : ALL;
 if (shots) fs.mkdirSync(shots, { recursive: true });
