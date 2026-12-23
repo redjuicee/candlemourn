@@ -2,6 +2,7 @@ import { PerspectiveCamera } from 'three/webgpu';
 import { clamp, damp, lerp } from '../core/math.ts';
 import { Transform } from '../game/components.ts';
 import type { Game } from '../game/game.ts';
+import { AreaId } from '../game/ids.ts';
 import type { View } from './view.ts';
 
 /** Fixed-angle camera: yaw 45 degrees, 52 degrees down, a long lens so the view stays close to isometric. */
@@ -71,9 +72,16 @@ export class CameraRig {
     this.candleX = NaN;
     if (id >= 0) for (let i = 0; i < p.count; i++) if (p.piece[i] === id) { this.candleX = p.x[i]!; this.candleZ = p.z[i]!; }
     if (id >= 0 && this.candleX === this.candleX) return;
-    // At the Weir it is the wheel she stands under that everybody looks at, at the school the windows on the other bank.
-    const bank = pieceNames.indexOf('far_window'), wheel = bank >= 0 ? bank : pieceNames.indexOf('great_wheel'), { boss } = g.dungeon;
-    let near = (bank >= 0 ? 30 : 20) ** 2;
+    // At the Ferry School it is the water behind the lamp, and what comes on across it.
+    const deck = g.dungeon.arenaLamps;
+    if (g.dungeon.area === AreaId.School && deck.length > 0) {
+      let x = 0, z = 0; for (let i = 0; i < deck.length; i++) { x += deck[i]!.x / deck.length; z += deck[i]!.z / deck.length; }
+      this.candleX = x - 7.6; this.candleZ = z - 6.2;
+      return;
+    }
+    // At the Weir it is the wheel she stands under that everybody looks at.
+    const wheel = pieceNames.indexOf('great_wheel'), { boss } = g.dungeon;
+    let near = 20 * 20;
     if (wheel >= 0) for (let i = 0; i < p.count; i++) if (p.piece[i] === wheel) {
       const d = (p.x[i]! - boss.x) ** 2 + (p.z[i]! - boss.z) ** 2;
       if (d < near) { near = d; this.candleX = p.x[i]!; this.candleZ = p.z[i]!; }

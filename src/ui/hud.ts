@@ -121,7 +121,7 @@ function about(el: HTMLElement, spec: TileSpec, g: Game) {
 const AILS = [WORDS.burning, WORDS.slowed, WORDS.stunned] as const;
 class Ails {
   private readonly on: Flag[] = []; private readonly bar: Scale[] = []; private readonly full = new Float32Array(3); private readonly word: Txt[] = [];
-  constructor(root: HTMLElement) { const box = h('div', 'ails'); for (const t of AILS) { const i = h('i'), w = h('bdi', '', t), el = h('span', '', w, i); this.word.push(new Txt(w)); box.append(el); this.on.push(new Flag(el, 'on')); this.bar.push(new Scale(i, 'x')); } root.append(box); }
+  constructor(root: HTMLElement) { const box = h('div', 'ails'); for (const t of AILS) { const i = h('i'), w = h('bdi'), el = h('span', '', w, i), word = new Txt(w); word.set(t); this.word.push(word); box.append(el); this.on.push(new Flag(el, 'on')); this.bar.push(new Scale(i, 'x')); } root.append(box); }
   frame(g: Game) {
     const p = g.player; if (p < 0) return; const has = g.world.has(p, Status);
     for (let i = 0; i < 3; i++) {

@@ -12,6 +12,7 @@ import { TELLER, TELLER_SAYS } from './words/teller.ts';
 import { DEAD_NAMES_FIELD, FINISHED_FIELD } from './words/fielddead.ts';
 import { DEAD_NAMES_WEIR, FINISHED_WEIR } from './words/weir.ts';
 import { FINISHED_MORE } from './words/names.ts';
+import { DEAD_NAMES_SCHOOL, FINISHED_SCHOOL } from './words/school_dead.ts';
 import { FIELD_INSCRIPTIONS, FIELD_PLACES, type FieldPlace } from './words/field.ts';
 import { SCHOOL_INSCRIPTIONS, SCHOOL_PLACES, type SchoolPlace } from './words/school.ts';
 
@@ -193,6 +194,7 @@ export const FINISHED: readonly Finished[] = [
   ...FINISHED_WEIR,
   ...FINISHED_FIELD,
   ...FINISHED_MORE,
+  ...FINISHED_SCHOOL,
 ];
 
 /** What is shown at the edge of the screen. FINISHED_SHOWN[i] belongs to FINISHED[i]. */
@@ -386,7 +388,7 @@ export const DEAD_NAMES: Readonly<Record<FinishedKind, string>> = {
   tallowed: 'Tallowed', hound: 'Wickhound', chandler: 'Chandler', tollman: 'Tollman',
   ...DEAD_NAMES_WEIR,
   ...DEAD_NAMES_FIELD,
-  monitor: 'Monitor', slate: 'Slate', ferry_dog: 'Farthing',
+  ...DEAD_NAMES_SCHOOL,
 };
 
 // ---------------------------------------------------------------------------------------------

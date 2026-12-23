@@ -6,7 +6,7 @@ import { areaOpen } from '../../game/areas.ts';
 import { BY_CLASS, CHAPTER_IDS, DEED_AT, DEED_NIGHT, DEED_ROWS, DEEDS, type ChapterId, type Deed, type DeedRow } from '../../game/data/deeds.ts';
 import { Kind } from '../../game/data/nights.ts';
 import type { Game } from '../../game/game.ts';
-import { AREA_COUNT, CLASS_COUNT, UiSound } from '../../game/ids.ts';
+import { AREA_COUNT, AreaId, CLASS_COUNT, UiSound } from '../../game/ids.ts';
 import { total } from '../../game/systems/deeds.ts';
 import { CLASSES } from '../../game/text.ts';
 import { yearOf } from '../../game/trade.ts';
@@ -31,6 +31,8 @@ type Leaf = 'near' | ChapterId | 'dead' | 'places' | 'letters' | 'parish';
 const LEAVES: readonly Leaf[] = ['near', ...CHAPTER_IDS, 'dead', 'places', 'letters', 'parish'];
 /** A blob of red wax with a flame pressed into it. */
 const SEAL = '<svg viewBox="0 0 64 64"><path d="M31 3c7-1 10 4 16 5 7 2 12 6 12 13 0 6 3 9 1 16-1 7-7 9-10 14-5 7-11 10-19 9-7 0-12-2-17-7-5-4-9-8-9-15 0-6-3-9 0-16 2-7 7-8 11-13 4-4 8-6 15-6z" fill="#7d1c10"/><path d="M31 5c6-1 9 4 15 5 6 2 10 5 10 11" fill="none" stroke="#d8644a" stroke-width="2.4" stroke-linecap="round" opacity=".8"/><circle cx="32" cy="32" r="19" fill="#97281a"/><path d="M15 37a18 18 0 0 0 34 1" fill="none" stroke="#c44d36" stroke-width="2" opacity=".7"/><circle cx="32" cy="32" r="19" fill="none" stroke="#5a1009" stroke-width="2.4"/><path d="M32 17c6 8 9 11 9 17a9 9 0 0 1-18 0c0-6 3-9 9-17z" fill="#6d150c"/><path d="M32 27c3 4 4 6 4 8a4 4 0 0 1-8 0c0-2 1-4 4-8z" fill="#c44d36"/></svg>';
+/** The fourth light is a lamp on a post: it is turned up, or turned down. */
+const lamp = (lit: boolean) => `<svg viewBox="0 0 80 150">${lit ? '<circle cx="48" cy="66" r="30" fill="#e88a2c" opacity=".2"/>' : ''}<path d="M20 134V18h28v14M20 40l18-22" fill="none" stroke="#2c1d11" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M34 90h28l-4-42H38z" fill="${lit ? '#ffe29a' : '#d8c79c'}" stroke="#2c1d11" stroke-width="2.200"/><path d="M33 48c3-19 27-19 30 0zM32 90h32v8H32z" fill="#2c1d11"/>${lit ? '<path d="M48 56c7 10 9 14 9 19a9 9 0 0 1-18 0c0-5 2-9 9-19z" fill="#c8541c"/><path d="M48 68c3 4 4 6 4 9a4 4 0 0 1-8 0c0-3 1-5 4-9z" fill="#ffe29a"/>' : '<path d="M48 88v-10" stroke="#1c140d" stroke-width="2.600"/>'}<path d="M8 134h56c0 9-56 9-56 0z" fill="#2c1d11"/></svg>`; // alloc-ok: when the page is turned to
 /** A candle burned down to `k` of its length, in ink. */
 const candle = (k: number, lit: boolean) => { const top = 132 - 92 * k; return `<svg viewBox="0 0 80 150">${lit ? `<path d="M40 ${top - 38}c8 11 11 16 11 23a11 10 0 0 1-22 0c0-7 3-12 11-23z" fill="#c8541c"/><path d="M40 ${top - 22}c4 5 5 8 5 11a5 5 0 0 1-10 0c0-3 1-6 5-11z" fill="#ffe29a"/>` : `<path d="M41 ${top - 10}c-5-6 6-10 1-18-3-5 2-8 2-12" fill="none" stroke="#4b3a28" stroke-width="1.800" opacity=".6"/>`}<path d="M40 ${top - 8}v12" stroke="#1c140d" stroke-width="2.600"/><path d="M24 ${top + 3}c3-6 29-6 32 0l1 ${132 - top - 3}H23z" fill="#e9dab3" stroke="#2c1d11" stroke-width="2.200"/><path d="M26 ${top + 3}c-1 12 0 20 3 20s3-8 3-16M50 ${top + 2}c1 8 0 14 2 14s3-5 3-12" fill="none" stroke="#2c1d11" stroke-width="1.600"/><path d="M8 132h64c0 11-64 11-64 0z" fill="#2c1d11"/><path d="M70 133c9-2 9 8 1 7" fill="none" stroke="#2c1d11" stroke-width="2.600"/></svg>`; };
 
@@ -142,7 +144,7 @@ export class Register {
   private places(g: Game) {
     const { home, ps } = g, c = home.register.counts;
     const three = h('div', 'three3', ...Array.from({ length: AREA_COUNT }, (_, a) => { const n = home.candles[a] ?? 0, open = a === 0 || areaOpen(home.candles, a) || n > 0;
-      return h('figure', `stand${open ? '' : ' shut3'}`, svg(candle(n ? Math.max(0.12, 1 - n * 0.06) : 1, open && n === 0)), h('figcaption', '', h('b', '', NIGHTS_UI.areas[a]!), h('span', '', open ? `${W.candle}` : shutFor(g, a)), ...(open ? [h('strong', '', n === 0 ? W.never : n === 1 ? W.once : W.times.replace('#', String(n)))] : []))); }));
+      return h('figure', `stand${open ? '' : ' shut3'}`, svg(a === AreaId.School ? lamp(open && n === 0) : candle(n ? Math.max(0.12, 1 - n * 0.06) : 1, open && n === 0)), h('figcaption', '', h('b', '', NIGHTS_UI.areas[a]!), h('span', '', open ? (a === AreaId.School ? W.lamp : W.candle) : shutFor(g, a)), ...(open ? [h('strong', '', n === 0 ? W.never : n === 1 ? W.once : W.times.replace('#', String(n)))] : []))); }));
     const rows = Array.from({ length: CLASS_COUNT }, (_, k) => {
       const own = k === ps.cls ? home : home.others[k], b = BY_CLASS[k]!, sat = Math.max(c[b.sitting] ?? 0, own?.longest ?? 0), out = (c[b.candles] ?? 0) + (c[b.finished] ?? 0) > 0;
       return h('tr', `c${k}${out ? '' : ' none'}`, h('th', '', h('i', 'dot'), CLASSES[k]!.name), ...[c[b.candles] ?? 0, c[b.finished] ?? 0, sat > 1 ? sat : 0, own && own.trade.earned > 0 ? yearOf(own.trade.earned) : 0].map((v) => h('td', '', v ? v.toLocaleString('en') : '\u00b7')));

@@ -1,6 +1,6 @@
 /**
  * Who looks in at the Late House tonight (words/visitors.ts), if anybody: one night in every three from the second on, which one being
- * worked out from the night and the class, so that opening the page again changes nothing. The three take turns, and each comes five times.
+ * worked out from the night and the class, so that opening the page again changes nothing. The three take turns, and each comes six times.
  *
  * Kept among the numbers of the register: `visits`, how many there have been for everybody together, and for each class `visit.on.<class>`,
  * the night of the last one and which it was, so that whoever stood there before the page was closed still stands there after.

@@ -8,7 +8,7 @@ import type { SetId } from '../data/finds.ts';
 import type { ClassKey } from '../ids.ts';
 import type { EveningLine, NpcKey } from '../text.ts';
 
-export type RemarkId = 'three' | 'harvey' | 'hester' | 'field' | 'weir' | 'beaten' | 'letters' | 'thursday' | 'letter' | 'sitting' | 'beloved' | 'remembered' | 'heavy' | 'coat' | 'known.abbey' | 'known.weir' | 'known.field' | 'others' | 'weather' | 'places' | `set.${SetId}` | `first.${ClassKey}`;
+export type RemarkId = 'three' | 'harvey' | 'hester' | 'field' | 'weir' | 'beaten' | 'letters' | 'thursday' | 'letter' | 'sitting' | 'beloved' | 'remembered' | 'heavy' | 'coat' | 'known.abbey' | 'known.weir' | 'known.field' | 'school' | 'allbright' | 'known.school' | 'others' | 'weather' | 'places' | `set.${SetId}` | `first.${ClassKey}`;
 
 /** Several lines under one name are said in turn; where a topic goes by steps (game/remarks.ts), the second waits for the second step. */
 export const REMARKS: Readonly<Record<RemarkId, Readonly<Partial<Record<NpcKey, readonly string[]>>>>> = {
@@ -43,6 +43,19 @@ export const REMARKS: Readonly<Record<RemarkId, Readonly<Partial<Record<NpcKey, 
     tobit: ['Three candle ends, on my counter, no name. Were they yours?'],
     maud: ['I poured all three. I thought that you ought to know.'],
   },
+  // The Ferry School. The first of these have to be true before its lamp is down and after. One of the nine has a shop: he knows the slate, and does not know why.
+  school: {
+    ida: ["There's chalk on you. And somebody has told you to stand up straight."],
+    bess: ['Chalk. Let it dry, then brush it. People will rub.'],
+    tobit: ["That's chalk. I can smell the stove. Isn't that funny? What stove?"],
+    maud: ['A lamp, over there? No, not one of ours. Nobody ever asked us.'],
+  },
+  allbright: {
+    ida: ["She had a light out too? Well. It wants doing.", "You want telling when they're in. It's only a head round a door."],
+    bess: ["I let out Sim Tallis's coat for him. It was all in the arms.", 'Nine coats I cut for that school, one winter. All with room to grow.'],
+    tobit: ["There's a slate I won't sell. The sum's wrong, and it's my hand.", 'Somebody saw me up the lane once, in a fog. I never got his name.'],
+    maud: ['Yes, you can light one off another. It is the same flame after.', 'No, hers was not like the others. She only wanted them to see.'],
+  },
   // She went out, and is back.
   beaten: {
     ida: ['I saw it dip. I put two logs on.', 'Never mind how. Sit. Eat that.', 'It was only low. Low is not out.'],
@@ -70,6 +83,7 @@ export const REMARKS: Readonly<Record<RemarkId, Readonly<Partial<Record<NpcKey, 
   'set.slate': { bess: ["Una Slate's Monday black. She had the pins out by Tuesday."] },
   'set.thorpe': { ida: ["Addy Thorpe's, all of it. I can smell onions. Go on, sit."] },
   'set.tasker': { bess: ["Old Fen's cardigan. He was born wanting one."] },
+  'set.tallis': { ida: ["Sim Tallis's, all that. He'd never let you pay if it was raining."] },
   'set.pellow': { tobit: ["Ivy Pellow's best, and out of the box at last. Quite right."] },
   beloved: {
     ida: ['Somebody was fond of that. You can see where they held it.'],
@@ -118,6 +132,12 @@ export const REMARKS: Readonly<Record<RemarkId, Readonly<Partial<Record<NpcKey, 
     bess: ['He whistled at you? He whistled at everybody. It was friendly.'],
     tobit: ['He took you for one of the hands. I took you for the postman.'],
     maud: ['He half knew me once, at market. I half knew him. We left it.'],
+  },
+  'known.school': {
+    ida: ["So you're on her list now. You'll not be let off, you know."],
+    bess: ['She will have looked at your top button. Quite right.'],
+    tobit: ["She'd half placed you? Third row, I expect. By the window."],
+    maud: ['No, I was never in her class. I would have sat up straight.'],
   },
   // When there is no news, one a night, once the greetings of the first eight nights are used up: about each other, the weather, the places.
   others: {
@@ -221,5 +241,28 @@ export const IDA_LATER: readonly (readonly EveningLine[])[] = [
     { by: 'ida', line: 'Well, you can\'t have that in the cold. So I lit it.' },
     { by: 'ida', line: "That's all that is, in your lantern. It's the same fire." },
     { by: 'noticed', line: 'She breathes on the glass, and rubs it, and gives it back to you.' },
+  ],
+  [
+    { by: 'noticed', line: 'There is a nail by the back door, very low down, with nothing on it.' },
+    { by: 'ida', line: "That's for a coat. It was the only way to get it up off the floor." },
+    { by: 'ida', line: "I've had my hip on that nail for years. I'd not move it." },
+    { by: 'noticed', line: 'You hang yours there. You have to bend.' },
+  ],
+  // Sim Tallis and his dog, of the Ferry School (docs/PLACES-4.md). Nothing here says what became of him.
+  [
+    { by: 'ida', line: 'Sim Tallis came over when the river was too high to work it.' },
+    { by: 'ida', line: "He'd a dog with one ear, that never took its eyes off him." },
+    { by: 'ida', line: 'I said, can you swim? He said no, it would look like doubt.' },
+    { by: 'ida', line: "He'd not stop long. There was always somebody waiting to be told." },
+    { by: 'ida', line: "I'd say, they'll know. He'd say, they like to hear it, though." },
+    { by: 'noticed', line: 'There is a saucer down by the door. Nobody here has a dog.' },
+  ],
+  // The last there is.
+  [
+    { by: 'ida', line: "I'll go up, then. You'll see to the lamp?" },
+    { by: 'noticed', line: 'She has never once gone up before you.' },
+    { by: 'ida', line: "Mind the fourth stair. It creaks. I'd listen for it." },
+    { by: 'ida', line: 'I always knew when you were stepping over it.' },
+    { by: 'noticed', line: 'She does not look back to see if you are there.' },
   ],
 ];

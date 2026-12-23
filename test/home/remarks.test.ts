@@ -29,6 +29,14 @@ test('the other places: once she has been there, once somebody has put the candl
   const b = at(); b.g.run.area = 2; assert.equal(remarkOf(b.g, Tobit), null); b.g.level.lampsLit = 1; assert.deepEqual(all(b.g, Tobit), REMARKS.field.tobit);
 });
 
+test('the Ferry School: chalk first, then the lamp, and the three candles stay three', () => {
+  const { g, c } = at(); c['kill.slate'] = 1; assert.deepEqual(all(g, Bess), REMARKS.school.bess);
+  g.home.candles[0] = g.home.candles[1] = g.home.candles[2] = 1; for (const id of ['hester', 'harvey', 'weir', 'field'] as const) FOUR.forEach((_, i) => { c[`said.${id}.${['ida', 'bess', 'tobit', 'maud'][i]}`] = 9; });
+  assert.deepEqual(all(g, Tobit), [...REMARKS.three.tobit!, ...REMARKS.school.tobit!], 'all three, and nothing about a fourth');
+  g.home.candles[3] = 1; assert.deepEqual(all(g, Tobit), REMARKS.allbright.tobit); assert.equal(remarkOf(g, Tobit), null);
+  c['candles.school'] = 2; assert.deepEqual(all(g, Tobit), REMARKS['known.school'].tobit);
+});
+
 test('what comes again is remarked on by one of them, once each time', () => {
   const { g, c } = at(); c['deaths'] = 1; c[C.wentOut] = 4 * 10 + g.ps.cls;
   assert.equal(all(g, Bess).length, 1); for (const who of FOUR) assert.equal(remarkOf(g, who), null, 'the others let it be');
@@ -73,8 +81,8 @@ test('coming up to somebody: news first, then the greeting of the night, then th
   const late = at(20).g; const lines = Array.from({ length: 6 }, () => { const s = greeting(late, Ida); return s; }); assert.equal(lines.filter((s) => (THREADS[0]!.lines as readonly string[]).includes(s)).length, 1);
 });
 
-test('Ida has as many evenings again, and then is content', () => {
-  assert.equal(IDA_LATER.length, IDA_EVENINGS.length); for (let i = 0; i < 12; i++) assert.ok(idaEvening(i, 1)!.length >= 4); assert.equal(idaEvening(12, 1), null);
+test('Ida has as many evenings again and three more, and then is content', () => {
+  assert.equal(IDA_LATER.length, IDA_EVENINGS.length + 3); for (let i = 0; i < 15; i++) assert.ok(idaEvening(i, 1)!.length >= 4); assert.equal(idaEvening(15, 1), null);
 });
 
 test('the scale, the pot, and those who half know her: a line for each step, not before it', () => {

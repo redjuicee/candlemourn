@@ -12,7 +12,7 @@ import { play } from '../anim.ts';
 import { Anim, Brain, Corpse, Elite, Fighter, Health, Model, Motion, Transform } from '../components.ts';
 import { damage, spawnFighter } from '../damage.ts';
 import { ENEMIES, hpAt, powerAt, REMEMBERED } from '../data/enemies.ts';
-import { HAPPEN as N, HAPPEN_COUNTS, HAPPENED, Happen, Is, Now, OWN_DONE, OWN_SLOT } from '../data/happenings.ts';
+import { HAPPEN as N, HAPPEN_COUNTS, HAPPENED, Happen, HOPS, hopX, hopZ, Is, Now, OWN_DONE, OWN_SLOT } from '../data/happenings.ts';
 import { growth } from '../data/home.ts';
 import { Kind, KINDNESS_MOST } from '../data/nights.ts';
 import { draught } from '../draught.ts';
@@ -54,6 +54,7 @@ const D = {
   /** The candle with nobody by it: seconds sat beside it, and how much has been said. */ up: 0, said: 0,
   /** The eel: knocks he has had. */ knocks: 0,
   /** Hiding: how many have been found. */ found: 0,
+  /** Hopscotch: which square is next, and seconds since the last. */ hop: 0, hopFor: 0,
 };
 const fresh = { ...D };
 const guests = new Int32Array(16), called = new Int32Array(96), way = new Float32Array(POINTS * 2), order = new Uint8Array(3), lit = new Uint8Array(MAX_ENTITIES), spot = new Float32Array(2);
@@ -117,7 +118,7 @@ const evening = { init(g: Game) {
     else if (of === Happen.dog) T.ref[i] = stands(g, ModelId.Headstone, x, z, rot);
     else if (of === Happen.change) T.ref[i] = counter(g, x, z, rot);
     // Nobody has been sent for it yet.
-    if (part === 1 && (of === Happen.boot || of === Happen.dog || of === Happen.eel)) T.is[i] = Is.Away;
+    if (part === 1 && (of === Happen.boot || of === Happen.dog || of === Happen.eel || of === Happen.hopscotch)) T.is[i] = Is.Away;
     if (part > 0 && of === Happen.hiding) T.is[i] = Is.Away;
   }
 } };
@@ -387,6 +388,25 @@ function hiding(g: Game, i: number, dt: number, x: number, z: number) {
   up(g, her, T.x[i]!, T.z[i]!); close(g, i, true);
   pay(g, more(g, C.pennies, 7), x, z); dropLoot(g, x, z, levelOf(g), Rarity.Kept);
 }
+/** The Ferry School's own. One to nine in order, and the ten that somebody has drawn beside it. Out of turn or too slow, and one begins again: nobody is counting how often. Its second thing is the square that is next, `held` saying which. */
+function hopscotch(g: Game, i: number, dt: number, x: number, z: number) {
+  const C = N.hopscotch, to = find(Happen.hopscotch, 1), r = T.rot[i]!;
+  if (to < 0) return;
+  if (T.is[i] === Is.Waits) { if (stood(g, i, C.hold, dt, x, z, 1)) { T.is[i] = Is.Busy; T.is[to] = Is.Waits; T.seen[to] = 1; D.hop = 1; D.hopFor = 0; square(i, to); say(g, i, Now.Begins); } return; }
+  D.hopFor += dt;
+  if (beside(to, x, z, C.on)) {
+    D.hopFor = 0;
+    if (++D.hop < HOPS.length) { square(i, to); say(g, to, Now.Step, D.hop); return; }
+    close(g, i, true);
+    pay(g, more(g, C.pennies, 7), x, z); dropLoot(g, x, z, levelOf(g), Rarity.Kept);
+    return;
+  }
+  let slip = g.ps.dead || D.hopFor > C.each;
+  for (let k = D.hop + 1; k < HOPS.length && !slip; k++) { const dx = hopX(k, T.x[i]!, r) - x, dz = hopZ(k, T.z[i]!, r) - z; slip = dx * dx + dz * dz < C.wrong * C.wrong; }
+  if (!slip) return;
+  T.is[i] = Is.Waits; T.is[to] = Is.Away; T.held[i] = 0; say(g, i, Now.Step, 0);
+}
+function square(i: number, to: number) { T.x[to] = hopX(D.hop, T.x[i]!, T.rot[i]!); T.z[to] = hopZ(D.hop, T.z[i]!, T.rot[i]!); T.held[to] = D.hop / HOPS.length; }
 /** Gets to its feet, with its light on, and looks that way. */
 function up(g: Game, i: number, x: number, z: number) {
   const e = i >= 0 ? g.world.deref(T.ref[i]!) : -1;
@@ -452,6 +472,7 @@ export const happeningSystem: System = {
         case Happen.letter: letter(g, i, x, z); break;
         case Happen.eel: if (T.part[i] === 0) eel(g, i, dt, x, z); break;
         case Happen.hiding: hiding(g, i, dt, x, z); break;
+        case Happen.hopscotch: if (T.part[i] === 0) hopscotch(g, i, dt, x, z); break;
         case Happen.situp: sitUp(g, i, dt, x, z); break;
       }
     }

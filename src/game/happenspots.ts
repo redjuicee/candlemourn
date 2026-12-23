@@ -7,7 +7,7 @@
  */
 import { Rng } from '../core/math.ts';
 import type { DungeonData } from '../world/types.ts';
-import { HAPPEN as H, Happen, LETTERS, NIGHTS_ROUND, OWN, OWN_EVERY, TURNS } from './data/happenings.ts';
+import { HAPPEN as H, Happen, HOPS, hopX, hopZ, LETTERS, NIGHTS_ROUND, OWN, OWN_EVERY, TURNS } from './data/happenings.ts';
 import type { Game } from './game.ts';
 import { roleOf, type Place } from './ids.ts';
 import { INSCRIPTIONS } from './text.ts';
@@ -131,6 +131,12 @@ export function layOut(g: Game, list: readonly number[]): { lays: Lay[]; asked: 
         }
         if (some.length > H.hiding.many) { some.forEach((s, part) => put(part, s)); return; }
       }
+    } else if (of === Happen.hopscotch) {
+      // Ten squares on one floor with nothing standing on any of them, and a way straight through.
+      const same = (s: Spot, x: number, z: number) => { const r = d.roomOf[Math.floor(z) * d.w + Math.floor(x)]!; return r > 0 && d.rooms[r - 1]!.place === s.place; };
+      const fits = (s: Spot, rot: number) => HOPS.every((_, k) => { const x = hopX(k, s.x, rot), z = hopZ(k, s.z, rot); return same(s, x, z) && nav.free(x, z, 0.5) && nav.lineClear(s.x, s.z, x, z, 0.4); }) && !d.lamps.some((l) => HOPS.some((_, k) => (hopX(k, s.x, rot) - l.x) ** 2 + (hopZ(k, s.z, rot) - l.z) ** 2 < 9));
+      const ways = [0, 1, 2, 3].map((k) => (k * Math.PI) / 2), s = find(0.6, (q) => hall(q) && ways.some((w) => fits(q, w))) ?? find(0.6, (q) => ways.some((w) => fits(q, w)));
+      if (s) { const rot = ways.find((w) => fits(s, w))!; put(0, s, rot); put(1, { x: hopX(1, s.x, rot), z: hopZ(1, s.z, rot), place: s.place }, rot); }
     } else if (of === Happen.breath) {
       for (let tries = 0; tries < 40; tries++) {
         const a = find(0.7, hall); if (!a) return;
