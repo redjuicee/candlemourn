@@ -1,6 +1,6 @@
 # The Long Way Home
 
-*A plan: nothing here is in the game until docs/JOBS.md says so.*
+*The plan as it was written. What was built, and where it differs, is in docs/JOBS.md.*
 
 The sixth on the map of the parish, and the longest: twelve to twenty minutes, never twice the same. It is asked for once **three lights** are out.
 
