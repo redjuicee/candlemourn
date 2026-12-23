@@ -161,9 +161,9 @@ export const teller: KitFx = {
 
   patch(fx, _g, e) {
     const s0 = fx.spot, x = s0[0]!, y = s0[1]!, z = s0[2]!, age = s0[3]!, left = s0[4]!;
-    const p = fx.parts, r = Zone.radius[e]!, id = (e * 0.137) % 1, low = fx.warned(x, z) ? 0.5 : 1;
+    const p = fx.parts, r = Zone.radius[e]!, id = (e * 0.137) % 1;
     if (Zone.skill[e] === SkillId.Smoke) {
-      const k = smooth(0, 0.9, left);
+      const k = smooth(0, 0.9, left), low = fx.warned(x, z) ? 0.5 : 1;
       fx.decals.push(D.Dark, x, y, z, r * 1.1, 0, 1, 0, NONE, 0, 0.3 * k, 0, id);
       if (left > 0.7 && rnd() < fx.dt * 15 * p.share) { const a = rnd() * TAU, d = Math.sqrt(rnd()) * r * 0.85; p.spawn(cloud, x + Math.cos(a) * d, y + 0.3 + rnd() * 0.5, z + Math.sin(a) * d, -Math.sin(a) * 0.7, 0.1, Math.cos(a) * 0.7, (0.8 + rnd() * 0.4) * (0.6 + 0.4 * low)); }
       return;

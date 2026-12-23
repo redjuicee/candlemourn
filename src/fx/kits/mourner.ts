@@ -81,9 +81,9 @@ export const mourner: KitFx = {
     const s0 = fx.spot, x = s0[0]!, y = s0[1]!, z = s0[2]!, age = s0[3]!, left = s0[4]!;
     const p = fx.parts, r = Zone.radius[e]!, id = (e * 0.137) % 1, k = smooth(0, 0.14, age) * smooth(0, 0.4, left);
     if (Zone.len[e]! > 0) {
-      const len = Zone.len[e]!, dx = Zone.dx[e]!, dz = Zone.dz[e]!, half = len * 0.5, n = Math.min(14, Math.ceil(len / 0.5));
+      const len = Zone.len[e]!, dx = Zone.dx[e]!, dz = Zone.dz[e]!, half = len * 0.5, n = Math.min(14, Math.ceil(len / 0.5)), f = fx.f;
       fx.decals.push(D.FireLine, x + dx * half, y, z + dz * half, r, dx, dz, half, BLUE, 1.2 * k, 0.5, 1 - k, id);
-      for (let s = 0; s < n; s++) { const u = (s * 0.618 + id) % 1, d = ((s + 0.5) / n) * len, o = (u - 0.5) * r; fx.flame(x + dx * d + dz * o, y, z + dz * d - dx * o, 0.13, (0.3 + 0.4 * u) * k, 0.85 * k, u, 0.1 * dx, 0.1 * dz, BLUE); }
+      for (let s = 0; s < n; s++) { const u = (s * 0.618 + id) % 1, d = ((s + 0.5) / n) * len, o = (u - 0.5) * r; f[0] = x + dx * d + dz * o; f[1] = y; f[2] = z + dz * d - dx * o; f[3] = 0.13; f[4] = (0.3 + 0.4 * u) * k; f[5] = 0.85 * k; f[6] = u; f[7] = 0.1 * dx; f[8] = 0.1 * dz; fx.burn(P.Flame, BLUE, 0, 0.25); }
       fx.lights.hold(e + 3001, x + dx * half, y + 0.6, z + dz * half, BLUE, 1.4 * k, 5, LightFlag.Flicker);
       return;
     }

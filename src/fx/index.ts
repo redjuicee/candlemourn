@@ -612,14 +612,9 @@ export class Fx implements Presenter {
     this.parts.put(kind, color);
   }
   flame(x: number, y: number, z: number, w: number, h: number, gain: number, id: number, leanX = 0, leanZ = 0, color: Rgb = FLAME) {
-    const q = this.print;
-    q[0] = x; q[1] = y; q[2] = z; q[3] = w; q[4] = h; q[5] = gain; q[6] = id; q[7] = leanX; q[8] = leanZ;
-    this.burning(color);
-  }
-  private burning(color: Rgb) {
-    const q = this.print, w = q[3]!, h = q[4]!, id = q[6]!;
-    const f = 1 + 0.07 * Math.sin(this.time * 11.3 + id * 40) + 0.05 * Math.sin(this.time * 19.7 + id * 71);
-    this.parts.show(P.Flame, color, q[5]! * f, q[0]!, q[1]!, q[2]!, q[7]!, 1, q[8]!, w, h * f, id, Math.min(0.3, w), 0.25);
+    const f = this.f;
+    f[0] = x; f[1] = y; f[2] = z; f[3] = w; f[4] = h; f[5] = gain; f[6] = id; f[7] = leanX; f[8] = leanZ;
+    this.burn(P.Flame, color, 0, 0.25);
   }
 
   private showWicks(v: View, g: Game) {
