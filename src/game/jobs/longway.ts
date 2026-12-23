@@ -130,6 +130,7 @@ function follow(g: Game, dt: number) {
     W.px[i] = W.x[i]!; W.pz[i] = W.z[i]!;
     if (W.who[i]! < 0 || !W.lit[i] || W.home[i]) continue;
     const n = line++;
+    if (W.ducks[i] === 0 && g.time > W.down[i]! + L.again) W.ducks[i] = 1;
     if (W.down[i]! > g.time) { W.pace[i] = 0; continue; }
     let tx: number, tz: number;
     if (road.stage === Stage.Hill && S.doors > i) { const q = g.dungeon.road!.hill.homes[i % 5]!; tx = q.x; tz = q.z; }
@@ -249,10 +250,10 @@ function fight(g: Game, dt: number) {
   if (kind === Room.Narrow) { narrow(g); return; }
   if (kind === Room.Last && road.ending === Ending.Wind) { wind(g, dt); return; }
   if (kind === Room.Last && road.ending === Ending.Dog) { dog(g); return; }
-  const crowds = kind === Room.Last, waves = crowds ? R.crowdEnd.waves : kind === Room.Fight ? F.waves : 1, many = Math.round(manyNow() * (crowds ? R.crowdEnd.many : kind === Room.Walker ? R.few : kind === Room.Named ? R.named.company : 1) / (crowds ? 1.6 : waves));
+  const crowds = kind === Room.Last, waves = crowds ? R.crowdEnd.waves : kind === Room.Fight ? F.waves : 2, many = Math.round(manyNow() * (crowds ? R.crowdEnd.many : kind === Room.Walker ? R.few : kind === Room.Named ? R.named.company : 1) / waves);
   if (S.wave < waves && (S.wave === 0 || people.up <= Math.floor(many * F.second) || (crowds && road.since > R.crowdEnd.gap * S.wave))) {
     crowd(g, Math.max(2, many), kind === Room.Fight ? S.wave === 1 && road.stretch >= F.bigFrom && g.rng.chance(0.5) : crowds && S.wave === waves - 1);
-    if (kind === Room.Named) remembered(g);
+    if (kind === Room.Named && S.wave === 1) remembered(g);
     S.wave++; S.count += many; return;
   }
   road.part = Math.min(1, (S.wave - people.up / Math.max(1, many)) / waves);
@@ -290,12 +291,12 @@ function wind(g: Game, dt: number) {
   const B = R.windEnd, p = g.player, G = road.gust, x = Transform.x[p]!, z = Transform.z[p]!;
   G.walked += Math.sqrt(Motion.vx[p]! ** 2 + Motion.vz[p]! ** 2) * dt;
   road.part = Math.min(1, road.since / B.seconds);
-  if (S.wave === 0 || (S.wave < 4 && road.since > S.wave * B.seconds / 4)) { S.wave++; crowd(g, Math.max(2, Math.round(manyNow() * B.crowd / 2)), false); }
+  if (S.wave === 0 || (S.wave < 4 && road.since > S.wave * B.seconds / 4)) { S.wave++; crowd(g, Math.max(2, Math.round(manyNow() * B.crowd / 2.5)), false); }
   if (G.at === 0 && road.since > 3 && road.since < B.seconds - B.warns && g.time >= S.blowsAt) { G.at = g.time + B.warns; G.angle = g.rng.range(0, 6.283); G.walked = 0; emit(g, RoadNews.Gust, 0, x, z, G.angle, B.warns); }
   else if (G.at > 0 && g.time >= G.at) {
     G.at = 0; S.blowsAt = g.time + B.every - B.warns; emit(g, RoadNews.Gust, 1, x, z, G.angle);
     // Whoever stands still gives it something to hold on to: the last in line.
-    if (G.walked < B.walks) for (let i = BEHIND - 1; i >= 0; i--) if (W.who[i]! >= 0 && W.lit[i]) { W.down[i] = 0; goesOut(g, i); break; }
+    if (G.walked < B.walks) for (let i = BEHIND - 1; i >= 0; i--) if (W.who[i]! >= 0 && W.lit[i]) { touch(g, i); break; }
   }
   if (road.since > B.seconds && people.up === 0) over(g);
 }
@@ -320,7 +321,11 @@ function over(g: Game) {
   if (kind === Room.Fight || kind === Room.Walker) pays(g, K.fight * (kind === Room.Walker ? 0.5 : 1) + K.each * road.stretch, r.x, r.z);
   else if (kind === Room.Named) { pays(g, K.named + K.each * road.stretch, r.x, r.z); const p = g.player; if (g.nav.nearestFree(Transform.x[p]!, Transform.z[p]!, 0.5, spot)) dropLoot(g, spot[0]!, spot[1]!, levelOf(g), g.rng.chance(0.18 * (1 + road.gifts[Walker.Carrier]!)) ? Rarity.Cherished : Rarity.Kept); }
   if (kind === Room.Walker && road.waits >= 0) join(g, road.waits, road.waitsX, road.waitsZ);
-  if (kind === Room.Last) { hill(g); return; }
+  if (kind === Room.Last) {
+    // They only ever wanted to be asked.
+    if (road.ending === Ending.Crowd) { const w = wants(g); if (w >= 0 && lights() < BEHIND) join(g, w, Transform.x[g.player]!, Transform.z[g.player]!); }
+    hill(g); return;
+  }
   post(g, kind === Room.Bench || kind === Room.Cart || road.scene >= 0 ? Stage.Rest : Stage.Choose);
 }
 /** The post at the end of a stretch: the gates open, and it is written down. */
