@@ -57,6 +57,9 @@ const thin = (g: Game) => (under(g, 'thinSkin') ? C.thinSkin.both : 1);
 /** The dead: times the health and the damage they have on the first night. */
 export const deadHealth = (g: Game, model: number) => (1 + NIGHT.hp * growth(strengthOf(g))) * deep(g, SITTING.each.hp) * long(g, NIGHT.long.hp) * (1 + HEAVY.hp[g.run.heavy]!) * (under(g, 'bigFamily') ? C.bigFamily.hp : under(g, 'outing') && isBig(model) ? C.outing.hp : 1);
 export const deadPower = (g: Game) => (1 + NIGHT.damage * growth(strengthOf(g))) * (1 + NIGHT.later.damage * pastEasy(strengthOf(g))) * deep(g, SITTING.each.damage) * long(g, NIGHT.long.damage) * thin(g) * (1 + HEAVY.damage[g.run.heavy]!) * (under(g, 'bigFamily') ? C.bigFamily.damage : 1);
+/** The Bidder's guests (player/kits/guests.ts): they stand where the scale is felt first, so with things on it they last longer and hit a little harder. Without any it is 1. */
+export const companyHealth = (g: Game) => 1 + HEAVY.company.health * HEAVY.damage[g.run.heavy]!;
+export const companyPower = (g: Game) => 1 + HEAVY.company.power * HEAVY.hp[g.run.heavy]!;
 /** Whoever keeps the candle. */
 export const bossHealth = (g: Game) => (1 + NIGHT.osmerHp * growth(strengthOf(g))) * deep(g, SITTING.each.boss) * long(g, NIGHT.long.boss) * (1 + HEAVY.boss[g.run.heavy]!);
 export const bossPower = (g: Game) => (1 + NIGHT.osmerDamage * growth(strengthOf(g))) * (1 + NIGHT.later.keeper * pastEasy(strengthOf(g))) * deep(g, SITTING.each.damage) * long(g, NIGHT.long.damage) * (1 + HEAVY.keeper[g.run.heavy]!) * thin(g);

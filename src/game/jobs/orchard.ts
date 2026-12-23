@@ -56,7 +56,7 @@ const tell = (g: Game, c: number, a: number, b: number, x: number, z: number, y 
 function lie(g: Game) {
   const d = g.dungeon.job!;
   O.round = g.run.round - 1; O.x = d.x; O.z = d.z; O.r = d.r; O.cartX = d.marks[0]!.x; O.cartZ = d.marks[0]!.z;
-  O.left = K.night; O.cart = O.carried = 0; O.over = 0; O.at = 0; O.cold = 0; O.ring = d.r + K.ring.from;
+  O.left = K.night[O.round]!; O.cart = O.carried = 0; O.over = 0; O.at = 0; O.cold = 0; O.ring = d.r + K.ring.from;
   O.is.fill(0); O.by.fill(0); O.kindled.fill(0); O.snuffed.fill(0); O.warm.fill(1); O.lit.fill(1); O.nLit = L;
   for (let i = 0; i < L; i++) { O.tx[i] = d.marks[i + 1]!.x; O.tz[i] = d.marks[i + 1]!.z; ripe[i] = K.apples.first + ((i * 5) % L) * (K.apples.every[O.round]! / L); if (g.level.arenaLamps[i]) g.level.arenaLamps[i]!.lit = true; }
 }
@@ -237,7 +237,7 @@ function sending(g: Game, px: number, pz: number) {
 
 /** They come out of the hedge, a few at a time, from another side each time. */
 function coming(g: Game) {
-  const C = K.crowd, r = O.round, gone = K.night - O.left;
+  const C = K.crowd, r = O.round, gone = K.night[O.round]! - O.left;
   if (mowers < K.mowers[r]!.length && gone > K.mowers[r]![mowers]!) { mowers++; from(g, ModelId.Mower, side + 2, 0); }
   if (g.time < comes) return;
   comes = g.time + C.every;
@@ -275,7 +275,7 @@ export const orchard: Job = {
   init(g) { gather(g); news = g.events.reader(); lie(g); },
   enter(g) { lie(g); while (news.next()) { /* what was before is over */ } comes = g.time + 1.2; sends = g.time + 9; bites = 0; tips = 0; mowers = 0; said = 0; side = g.rng.next() * 6; },
   step,
-  goal(g) { const j = g.level.job!; j.goal = 0; j.n = O.cart; j.of = K.goal; j.bar = Math.min(1, O.cart / K.goal); j.danger = O.over === 1 ? 0 : 1 - O.left / K.night; },
+  goal(g) { const j = g.level.job!; j.goal = 0; j.n = O.cart; j.of = K.goal; j.bar = Math.min(1, O.cart / K.goal); j.danger = O.over === 1 ? 0 : 1 - O.left / K.night[O.round]!; },
   done: (g) => (O.over === 1 && g.time - O.at > K.ends ? 1 : O.over === 2 && g.time - O.at > 1 ? -1 : 0),
   /** By the time to spare. */
   score: () => K.score.done + O.left * K.score.second,

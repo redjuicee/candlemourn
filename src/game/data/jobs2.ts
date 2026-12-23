@@ -1,7 +1,7 @@
 /** Numbers of two of the small jobs: the Top Orchard and the Sea Gate. By round where there are three of them: I, II, III. Times are seconds, distances metres. */
 export const ORCHARD = {
-  /** Lanterns in the trees, apples to be brought in, how long until the frost has it all. */
-  lanterns: 12, goal: 30, night: 180,
+  /** Lanterns in the trees, apples to be brought in, how long until the frost has it all, by round: in the third they take apples as fast as anybody carries them. */
+  lanterns: 12, goal: 30, night: [180, 180, 215],
   /** The score: for bringing them in at all, and for each second to spare (JOBS.well, JOBS.very). `ends`: seconds of light before the page. */
   score: { done: 35, second: 0.72 }, ends: 3.2,
   /** Lighting: how near, how long, how fast half of it is forgotten. */
