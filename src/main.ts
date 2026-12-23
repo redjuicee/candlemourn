@@ -230,7 +230,7 @@ async function boot() {
   if (benching) clock.every = 1;
   input.blocked = quick;
   input.onWheel = (d) => rig.zoom(d * 1.2);
-  shell.photo = () => { if (!shell.page && !shell.paused && !g.ps.dead) photo.enter(rig); };
+  shell.photo = () => { if (!shell.page && !shell.paused && !g.ps.dead) { photo.enter(rig); shell.paused = true; } };
   input.onAct = (what) => shell.act?.(what) ?? false;
   input.onKey = (code) => { if (code === 'F3') overlay.toggle(); };
   if (url.has('debug') || settings.frameGraph) overlay.toggle(true);
