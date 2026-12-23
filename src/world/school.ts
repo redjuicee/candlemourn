@@ -38,7 +38,7 @@ const MASONRY: Masonry = {
   low: (style) => (style === 'far' || style === 'shed' ? 'quay_rail' : 'low_wall'),
   // Out on the boards there is no wall, and the yard is open towards the river.
   tall: (style, alongX) => style !== 'far' && (style !== 'open' || alongX),
-  pier: 'corner_post', stub: 'stub_post', arch: 'doorway', rows: /^(board|stage)/,
+  pier: 'corner_post', stub: 'stub_post', arch: 'doorway', light: true, rows: /^(board|stage)/,
 };
 
 export class School extends Generator {
