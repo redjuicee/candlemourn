@@ -21,7 +21,7 @@ try {
         if (n.stage === 7) { const e = g.dungeon.notice.out.end, x = T.x[g.player], z = T.z[g.player], d = far(e.x - x, e.z - z) || 1; put(x + (e.x - x) / d * Math.min(d, 1.2), z + (e.z - z) / d * Math.min(d, 1.2)); }
         if (n.stage === 3 && n.since > 10) finish(); for (let i = 0; i < 30; i++) await cm.tick(false, false); t += 0.5; // nothing is drawn on the way: in software that is seconds each time
       }
-      if (after) await cm.advance(after); return { t, stage: n.stage, room: n.room, lost: n.lost, seconds: Math.round(n.seconds), kept: Math.round(n.kept), root: document.getElementById('ui').className };
+      await cm.advance(after || 0.6); /* 0 would draw nothing: the picture would be the last one */ return { t, stage: n.stage, room: n.room, lost: n.lost, seconds: Math.round(n.seconds), kept: Math.round(n.kept), root: document.getElementById('ui').className };
     }, [when, after]);
     console.log(name, JSON.stringify(s), `${((Date.now() - t0) / 1000).toFixed(0)} s`);
     if (!only.length || only.includes(name)) { await page.waitForTimeout(700); await page.screenshot({ path: `${out}/${name}.png`, timeout: 120000 }); }
