@@ -298,6 +298,7 @@ i, em { font-style: normal; }
 .notice.opening, .notice.aside { top: 24%; }
 .notice.opening p, .notice.aside p { font-size: 2.7rem; font-style: normal; color: var(--bone); }
 .notice.learned h2, .notice.treasure h2 { font-size: 3.6rem; letter-spacing: .04em; }
+.notice.found { top: 20%; } .notice.found h2 { font-size: 3.2rem; letter-spacing: .04em; } .notice.found p { font-style: normal; font-size: 2rem; }
 .notice.treasure h2 { color: #ffc77c; }
 .notice.learned p, .notice.treasure p { font-style: normal; font-size: 2rem; }
 

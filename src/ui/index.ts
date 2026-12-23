@@ -38,7 +38,7 @@ import { moments } from '../engine/moments.ts';
 import { changeSetting, onSetting, settings, silentPage } from './settings.ts';
 import { shell } from './shell.ts';
 import { Who } from './who.ts';
-import { NOT_KEPT, NOT_KEPT_MARK, PAD_LOST, SOUND_NONE, SOUND_OFF, SOUND_ON } from './say.ts';
+import { NOT_KEPT, NOT_KEPT_MARK, ON_ALREADY, PAD_LOST, SOUND_NONE, SOUND_OFF, SOUND_ON } from './say.ts';
 import { Hints, Learning, NameFeed, Notices, Rank, Speech, memoryNotice, opening, placeNotice } from './words.ts';
 import { WorldLayer } from './world.ts';
 import { CONDITION_IDS, KINDNESS_IDS } from '../game/data/nights.ts';
@@ -281,7 +281,7 @@ class Interface implements Presenter {
       case Ev.Death: if (a !== g.player && Fighter.side[a] === Side.Dead) this.hints.want('flame'); break;
       case Ev.Alert: this.busy = 2.5; this.notices.endOpening(); this.hints.want('reap'); if (a >= 0 && Model.id[a] === ModelId.Wickhound) this.hints.want('hounds'); if (a >= 0 && g.world.has(a, Elite)) this.hints.want('remembered'); break;
       case Ev.LootDrop: this.hints.want('keepsake'); break;
-      case Ev.LootPickup: this.hints.done('keepsake'); this.hints.want('panel'); if (g.ps.bag.length > 0) this.hints.want('loose'); if (c >= Rarity.Cherished) this.cherished(g); break;
+      case Ev.LootPickup: this.hints.done('keepsake'); if (g.ps.bag.length > 0) { this.hints.want('panel'); this.hints.want('loose'); } if (c >= Rarity.Cherished) this.cherished(g); this.wentOn(g); break;
       case Ev.BrazierLit: {
         // 0 to 2 are the vigil lamps; the arena's come after them.
         const l = g.level.bossPhase > 0 ? undefined : g.level.lamps[c];
@@ -342,6 +342,13 @@ class Interface implements Presenter {
     for (let i = 0; i < equipped.length; i++) this.announce(equipped[i]);
     for (let i = 0; i < bag.length; i++) this.announce(bag[i]);
   }
+  /** The first things found go straight on, because nothing is worn there yet. Twice it is said what they are and what they give: nobody would know otherwise. */
+  private wentOn(g: Game) {
+    const { equipped, bag } = g.ps, first = g.home.night === 1 && this.ons < 2;
+    for (let i = 0; i < equipped.length; i++) { const it = equipped[i]; if (!it || this.told.has(it)) continue; this.told.add(it); if (first) { this.ons++; this.notices.say(it.name, ON_ALREADY.replace('~', it.affixes[0]?.text ?? it.line), 'found'); } } // alloc-ok: twice in all
+    for (let i = 0; i < bag.length; i++) if (bag[i]!.rarity < Rarity.Cherished) this.told.add(bag[i]!);
+  }
+  private ons = 0;
   /** What she had before the page was opened is no news. */
   private already(g: Game) {
     const { equipped, bag, stash } = g.ps, { soldBack, bundle } = g.home;

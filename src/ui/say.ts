@@ -113,6 +113,9 @@ export const LEFT = {
   where: ['in the abbey', 'at the Weir', 'in the Long Field', 'at the Ferry School', 'on the Round'],
 } as const;
 
+/** Under the name of the first things found, which went straight on. ~: what it gives. */
+export const ON_ALREADY = '~. You have put it on already.';
+
 export const DEED_LINES = 'Lines from the register';
 export const DEED_LINES_NOTE = 'Said once it is quiet. B opens it.';
 export const LOOT_NAMES = 'Names on the floor';

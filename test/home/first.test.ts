@@ -21,7 +21,7 @@ test('each of the six has a picture of how they fight, whole at every moment', (
   for (let c = 0; c < CLASS_COUNT; c++) { assert.ok(TELLS[c]! > 0 && TELLS[c]! < ROUND); const before = called; for (let t = 0; t < ROUND; t += 0.04) p.draw(c, t); assert.ok(called - before > 5000, `${c}`); }
   assert.deepEqual([...new Set(wrong)], []);
 });
-test('what each plays like is said in one breath', () => { for (const c of CLASSES) assert.ok(c.about[0].length <= 112, `${c.name}: ${c.about[0].length}`); });
+test('what each plays like is said in one breath', () => { for (const c of CLASSES) for (const [i, l] of c.about.entries()) assert.ok(l.length <= (i ? 100 : 112), `${c.name}: ${l.length}`); });
 test('whoever comes back reads where they were', () => {
   assert.equal(LEFT.where.length, AREA_COUNT);
   const d = flatDungeon(40), g = newGame(d, flatNav(d), 1, { ...newSave(1), night: 3 });
