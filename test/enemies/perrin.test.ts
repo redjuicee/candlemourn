@@ -171,7 +171,7 @@ test('standing still loses, and he starts again when somebody comes back', () =>
 test('at the end he goes up to the gate and stays there; then the lamp goes down, the windows go out one after another, and it stops snowing', () => {
   const { a, b } = meet(2), { g } = a; part(a, b, 3); damage(g, b, a.p, 1e5, 0, 0, 1, 0); run(a, 0.1); assert.equal(g.level.state, 'naming');
   run(a, 12); assert.equal(g.level.state, 'naming'); assert.equal(lane.snowing, 1); assert.equal(lane.lamp, 1); assert.equal(lane.letter, 2); assert.equal(g.world.query(Brain).count, 0);
-  assert.ok(Math.hypot(Transform.x[b]! - lane.windowX, Transform.z[b]! - lane.windowZ) < 2.5, 'on the step');
+  assert.ok(Math.hypot(Transform.x[b]! - lane.stepX, Transform.z[b]! - lane.stepZ) < 2.5, 'on the step');
   g.commands.finishCandle(); run(a, 1.5); assert.equal(g.level.state, 'ended'); assert.equal(Anim.clip[b], Clip.sit); assert.ok(lane.lamp < 1 && lane.snowing === 1 && lane.dark === 0);
   let was = 0; run(a, 9, () => { assert.ok(lane.dark === was || lane.dark === was + 1); was = lane.dark; });
   assert.equal(lane.dark, LAST.count); assert.equal(lane.lamp, 0); assert.equal(lane.snowing, 0); assert.equal(Anim.clip[b], Clip.death); assert.equal(Model.flame[b], 0);

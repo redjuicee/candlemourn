@@ -9,7 +9,7 @@ export const lane = {
   /** 1 it snows as it has all night, 0 it has stopped. */ snowing: 1,
   /** 0..1: how white it is. At 1 nobody sees three metres. */ white: 0,
   /** Which way the wind goes, as Transform.rot. */ wind: 0,
-  /** The lamp in the window of the last house, 1 to 0, and where the window is. */ lamp: 1, windowX: 0, windowZ: 0,
+  /** The lamp in the window of the last house, 1 to 0, and where it stands; the gate before the house, which does not open. */ lamp: 1, windowX: 0, windowZ: 0, stepX: 0, stepZ: 0,
   /** How many windows down the lane have gone dark, 0 to LAST.count. */ dark: 0,
   /** The six gates, x and z by turns, and which of them light up (bits) until `till`; `from`: since when. `safe`: the one that stays dark, or -1. */
   gates: new Float32Array(ROUNDS.gates * 2), called: 0, from: 0, till: 0, safe: -1,

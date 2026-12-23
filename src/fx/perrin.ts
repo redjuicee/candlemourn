@@ -164,22 +164,19 @@ export class PerrinFx {
 
   /** The lamp in the last window; and, behind it, whoever else is still up. */
   private window() {
-    const fx = this.fx, p = fx.parts, mx = this.midX(), mz = this.midZ(), ox = lane.windowX - mx, oz = lane.windowZ - mz, d = Math.max(1, Math.sqrt(ox * ox + oz * oz)), ux = ox / d, uz = oz / d, k = lane.lamp * (1 + 0.03 * Math.sin(fx.time * 6.3));
+    const fx = this.fx, p = fx.parts, ox = lane.windowX - lane.stepX, oz = lane.windowZ - lane.stepZ, d = Math.max(1, Math.sqrt(ox * ox + oz * oz)), ux = ox / d, uz = oz / d, k = lane.lamp * (1 + 0.03 * Math.sin(fx.time * 6.3));
     if (k > 0.01) {
-      const x = lane.windowX + ux * 2, z = lane.windowZ + uz * 2;
-      p.show(P.Glow, WINDOW, 0.4 * k, x, 1.9, z, 0, 1, 0, 0.8, 0.8, 0.3, 0.05); p.show(P.Glow, WINDOW, 0.07 * k, x, 1.9, z, 0, 1, 0, 3.2, 3.2, 0.7, 0.2);
-      fx.decals.push(D.Window, lane.windowX - ux * 2.6, 0, lane.windowZ - uz * 2.6, 0.9, -ux, -uz, 2.6, LAMP, 0.4 * k, 0, 0.4, 0.2);
-      fx.lights.hold(KEY + 7, lane.windowX - ux * 0.6, 1.9, lane.windowZ - uz * 0.6, WINDOW, 1.3 * k, 8, LightFlag.NoShadow);
+      // Out of the window, over the gate and on to the snow, as far as he ever gets.
+      p.show(P.Glow, WINDOW, 0.3 * k, lane.windowX, 1.75, lane.windowZ, 0, 1, 0, 0.7, 0.7, 0.3, 0.05); p.show(P.Glow, WINDOW, 0.05 * k, lane.windowX, 1.75, lane.windowZ, 0, 1, 0, 3, 3, 0.7, 0.2);
+      fx.decals.push(D.Window, lane.stepX - ux * 3, 0, lane.stepZ - uz * 3, 1, -ux, -uz, 2.4, LAMP, 0.3 * k, 0, 0.4, 0.2);
     }
     for (let i = 0; i < LAST.count; i++) {
       // To the left and the right by turns, further and further off, and out from the far end.
       const to = lane.dark > LAST.count - 1 - i ? 0 : 1, was = this.lit[i]!, now = (this.lit[i] = was + (to - was) * Math.min(1, fx.dt * 3)); if (now < 0.02) continue;
-      const side = i % 2 ? 1 : -1, off = side * (5.5 + (i >> 1) * 4.2), out = 4 + ((i * 7) % 5) * 0.9, x = lane.windowX + ux * out + uz * off, z = lane.windowZ + uz * out - ux * off, y = 1.2 + ((i * 3) % 4) * 0.35;
+      const side = i % 2 ? 1 : -1, off = side * (7 + (i >> 1) * 4.2), out = 5 + ((i * 7) % 5) * 0.9, x = lane.stepX + ux * out + uz * off, z = lane.stepZ + uz * out - ux * off, y = 1.2 + ((i * 3) % 4) * 0.35;
       p.show(P.Glow, WINDOW, 0.24 * now, x, y, z, 0, 1, 0, 0.42, 0.42, 0.1 + i * 0.12, 0.05); p.show(P.Glow, WINDOW, 0.045 * now, x, y, z, 0, 1, 0, 1.7, 1.7, 0.5, 0.1);
     }
   }
-  private midX() { let x = 0; for (let i = 0; i < N; i++) x += lane.gates[i * 2]!; return x / N; }
-  private midZ() { let z = 0; for (let i = 0; i < N; i++) z += lane.gates[i * 2 + 1]!; return z / N; }
 }
 /** Only where he is. */
 export const forPerrin = (fx: Fx, v: View, area: number): PerrinFx | null => (area === AreaId.Snow ? new PerrinFx(fx, v) : null);

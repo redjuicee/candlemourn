@@ -32,7 +32,7 @@ const B = {
   e: -1, mode: 0, phase: 0, until: 0, act: 0, at: 0, beat: 0, turnAt: 0, open: 0,
   /** Middle of the floor, and where he stood at first. */
   cx: 0, cz: 0, homeX: 0, homeZ: 0, homeRot: 0,
-  /** Which gate he was at last, which way round he goes, which one has the window behind it. */
+  /** Which gate he was at last, which way round he goes, and where the house lies, from the middle. */
   gate: 0, way: 1, house: 0,
   toX: 0, toZ: 0, there: false, since: 0, dash: 0, stride: 0, aim: 0,
   /** How many deliveries there have been in this part, and whether this one comes twice. */
@@ -61,16 +61,22 @@ export function spawnPerrin(g: Game, x: number, z: number): number {
   if (from.length) { cx /= from.length; cz /= from.length; } else { cx = x; cz = z; }
   const e = spawnFighter(g, ModelId.Perrin, Side.Dead, x, z, 0, ST.hp * bossHealth(g), ST.radius, ST.mass);
   if (e < 0) return -1;
-  B.e = e; B.cx = cx; B.cz = cz; B.homeX = x; B.homeZ = z; B.house = 0;
+  B.e = e; B.cx = cx; B.cz = cz; B.homeX = x; B.homeZ = z;
   // Without gates of the place's own there are six, evenly round the floor, one of them right at the back.
   let far = Infinity;
   for (let i = 0; i < N; i++) {
     const own = from === gates ? gates[i]! : null, a = -0.75 * Math.PI + (i / N) * TAU, gx = own ? own.x : cx + Math.sin(a) * ROUNDS.gate, gz = own ? own.z : cz + Math.cos(a) * ROUNDS.gate;
     lane.gates[i * 2] = gx; lane.gates[i * 2 + 1] = gz; at[i] = Math.atan2(gx - cx, gz - cz);
-    // The house stands behind the one that is furthest from the camera.
-    if (gx + gz < far - 0.01) { far = gx + gz; B.house = i; }
+    // Where there is no house, it would stand behind the one that is furthest from the camera.
+    if (gx + gz < far - 0.01) { far = gx + gz; B.house = at[i]!; lane.windowX = gx + Math.sin(at[i]!) * 2; lane.windowZ = gz + Math.cos(at[i]!) * 2; }
   }
-  lane.windowX = lane.gates[B.house * 2]!; lane.windowZ = lane.gates[B.house * 2 + 1]!;
+  // The house has a gate of its own, between two of the others, and a lamp in its window.
+  const { pieces, pieceNames } = g.dungeon, house = pieceNames.indexOf('last_house'), lamp = pieceNames.indexOf('last_lamp');
+  for (let i = 0; i < pieces.count; i++) {
+    if (house >= 0 && pieces.piece[i] === house) B.house = Math.atan2(pieces.x[i]! - cx, pieces.z[i]! - cz);
+    if (lamp >= 0 && pieces.piece[i] === lamp) { lane.windowX = pieces.x[i]!; lane.windowZ = pieces.z[i]!; }
+  }
+  lane.stepX = cx + Math.sin(B.house) * ROUNDS.gate; lane.stepZ = cz + Math.cos(B.house) * ROUNDS.gate;
   // He is looking at the light.
   B.homeRot = Math.atan2(lane.windowX - x, lane.windowZ - z); Transform.rot[e] = Transform.prot[e] = B.homeRot;
   Model.scale[e] = ST.scale;
@@ -83,7 +89,7 @@ export function spawnPerrin(g: Game, x: number, z: number): number {
 
 function settle(g: Game) {
   const e = B.e;
-  B.mode = M.Wait; B.phase = 0; B.beat = 0; B.act = A.None; B.speakAt = 0; B.lostSince = 0; B.saidEnd = false; B.letters = 0; B.twice = false; B.white = false; B.come = 0; B.home = false; B.namesAt = Infinity; B.lastNames = B.lastStick = -99; B.gate = B.house; B.way = 1;
+  B.mode = M.Wait; B.phase = 0; B.beat = 0; B.act = A.None; B.speakAt = 0; B.lostSince = 0; B.saidEnd = false; B.letters = 0; B.twice = false; B.white = false; B.come = 0; B.home = false; B.namesAt = Infinity; B.lastNames = B.lastStick = -99; B.way = 1;
   Motion.ghost[e] = 0;
   Health.hp[e] = Health.max[e]!; Health.armor[e] = ST.armor; Health.invuln[e] = 0;
   Status.burnUntil[e] = Status.slowUntil[e] = Status.stunUntil[e] = 0;
@@ -244,7 +250,7 @@ function start(g: Game, e: number, move: number) {
       lane.prints.fill(-99); lane.next = 0;
       play(e, Clip.summon, 1, 0.2, false, true); say(g, Moment.LampsOut, true);
       return;
-    case A.Window: before(B.house); B.gate = B.house; B.until = now + MV.window.patience; B.swung = false; B.swing = 0; return;
+    case A.Window: toStep(); B.until = now + MV.window.patience; B.swung = false; B.swing = 0; return;
     case A.Sit: play(e, Clip.sit, 1, 0.3, true, true); rest(g, MV.sit.seconds, ST.sitArmor); if (g.rng.chance(0.6)) say(g, Moment.Ask, false); return;
     default: // Names
       B.namesAt = now + soon(g, AGAIN.perrin.again); B.lastNames = now; B.called = 0; B.callAt = now + 0.7; B.until = Infinity; B.turnAt = Infinity;
@@ -309,6 +315,8 @@ function before(i: number) {
   const ox = lane.gates[i * 2]! - B.cx, oz = lane.gates[i * 2 + 1]! - B.cz, d = Math.max(1, Math.sqrt(ox * ox + oz * oz)), r = Math.min(d - ROUNDS.before, ROUNDS.out);
   B.toX = B.cx + (ox / d) * r; B.toZ = B.cz + (oz / d) * r;
 }
+/** Up to the gate that has the lit window behind it. */
+function toStep() { B.toX = B.cx + Math.sin(B.house) * ROUNDS.out; B.toZ = B.cz + Math.cos(B.house) * ROUNDS.out; }
 /** Goes to where he is going; true once he is there or has given it up. */
 function arrived(e: number, now: number, speed: number, dt: number) {
   const ox = B.toX - Transform.x[e]!, oz = B.toZ - Transform.z[e]!, d2 = ox * ox + oz * oz;
@@ -455,7 +463,7 @@ function toWindow(g: Game, e: number, dt: number) {
     if (B.swing > 0) {
       stride(e, now, dt);
       if (now < B.swing) return;
-      B.swing = 0; Anim.rate[e] = 1; before(B.house); B.until = Math.max(B.until, now + 2.5);
+      B.swing = 0; Anim.rate[e] = 1; toStep(); B.until = Math.max(B.until, now + 2.5);
     }
     const dx = Transform.x[p]! - Transform.x[e]!, dz = Transform.z[p]! - Transform.z[e]!;
     if (!B.swung && dx * dx + dz * dz < 3.4 * 3.4 && Math.abs(angleDelta(Transform.rot[e]!, Math.atan2(dx, dz))) < 0.8) {
@@ -469,16 +477,16 @@ function toWindow(g: Game, e: number, dt: number) {
     if (!near) { breathe(g); return; }
     // He has his hand on it.
     B.there = true; B.since = now; B.until = B.turnAt = now + m.warn;
-    const a = at[B.house]! + Math.PI;
+    const a = B.house + Math.PI;
     play(e, Clip.reach, MV.knock.at / m.warn, 0.15, false, true);
-    strike(g, e, SkillId.PerrinLast, TelegraphShape.Cone, lane.windowX, lane.windowZ, Math.sin(a), Math.cos(a), m.reach, m.half, m.warn, m.damage, m.push, true);
+    strike(g, e, SkillId.PerrinLast, TelegraphShape.Cone, lane.stepX, lane.stepZ, Math.sin(a), Math.cos(a), m.reach, m.half, m.warn, m.damage, m.push, true);
     return;
   }
   const t = now - B.since;
-  turnTo(e, lane.windowX, lane.windowZ, dt, 1.5);
+  turnTo(e, lane.stepX, lane.stepZ, dt, 1.5);
   if (t < m.warn) { hold(e, dt); return; }
   if (t < m.warn + m.slide) {
-    const a = at[B.house]! + Math.PI, v = (m.back / m.slide) * 1.7 * (1 - (t - m.warn) / m.slide) + 0.3;
+    const a = B.house + Math.PI, v = (m.back / m.slide) * 1.7 * (1 - (t - m.warn) / m.slide) + 0.3;
     if (crossed(t - dt, t, m.warn)) { Anim.rate[e] = 1; thump(g, e, 0.4); play(e, Clip.hit, 0.7, 0.1, false, true); }
     Motion.vx[e] = Math.sin(a) * v; Motion.vz[e] = Math.cos(a) * v;
     return;
@@ -591,7 +599,7 @@ function startNaming(g: Game, e: number) {
   Motion.kx[e] = Motion.kz[e] = 0;
   if (g.player >= 0) Health.invuln[g.player] = Infinity;
   // Up to the gate once more, and this time nobody puts him back.
-  before(B.house); B.there = false; B.until = g.time + 7;
+  toStep(); B.there = false; B.until = g.time + 7;
   play(e, Clip.speak, 1, 0.4, true, true);
   emit(g, Ev.BossDead, e, 0);
   say(g, Moment.Named, true);
@@ -604,7 +612,7 @@ function naming(g: Game, e: number, dt: number) {
   if (B.mode === M.Over) {
     hold(e, dt);
     const t1 = now - B.at, t0 = t1 - dt;
-    Transform.rot[e] = turn(Transform.rot[e]!, at[B.house]! + Math.PI, 2.5 * dt);
+    Transform.rot[e] = turn(Transform.rot[e]!, B.house + Math.PI, 2.5 * dt);
     if (crossed(t0, t1, LAST.sign)) play(e, Clip.sit, 1, 0.35, true, true);
     if (crossed(t0, t1, LAST.cap)) { play(e, Clip.death, 1, 0.3, false, true); lane.letter = 0; }
     if (t1 > LAST.lamp) { lane.lamp = Math.max(0, lane.lamp - dt / LAST.fades); Model.flame[e] = Math.max(0, Model.flame[e]! - dt * 0.4); }
@@ -613,7 +621,7 @@ function naming(g: Game, e: number, dt: number) {
     return;
   }
   if (!B.there) { if (arrived(e, now, ST.walk, dt)) { B.there = true; play(e, Clip.snuffout, 1, 0.3, false, true); } }
-  else { hold(e, dt); Transform.rot[e] = turn(Transform.rot[e]!, at[B.house]! + Math.PI, 2.5 * dt); }
+  else { hold(e, dt); Transform.rot[e] = turn(Transform.rot[e]!, B.house + Math.PI, 2.5 * dt); }
   if (!B.saidEnd && now > B.endAt) { B.saidEnd = true; lane.letter = 2; say(g, Moment.End, true); }
   if (!finishAsked) return;
   finishAsked = false;
