@@ -112,3 +112,14 @@ test('a step with eighty bodies is cheap and allocates nothing', () => {
   console.log(`movement: ${ms.toFixed(3)} ms a step, ${grown.toFixed(0)} bytes`);
   assert.ok(ms < 0.8); assert.ok(grown < 1000, `${grown}`);
 });
+
+test('a Monitor pushed into a gap between two coat racks, just a metre wide, comes out on her side', () => {
+  const d = generate(206, 3), s = start(d), { nav } = s.g, e = body(s, 40.5439, 102.696, 0.7, 8), way = new Float32Array(2);
+  nav.setGoal(33, 94.3);
+  let left = nav.flow(Transform.x[e]!, Transform.z[e]!, way);
+  for (let i = 0; i < 900 && left > 3; i++) {
+    left = nav.flow(Transform.x[e]!, Transform.z[e]!, way);
+    Motion.vx[e] = Motion.vx[e]! * 0.85 + way[0]! * 0.234; Motion.vz[e] = Motion.vz[e]! * 0.85 + way[1]! * 0.234; s.step(STEP);
+  }
+  assert.ok(left <= 3, `still ${left} m to go, at ${Transform.x[e]}, ${Transform.z[e]}`);
+});

@@ -15,8 +15,11 @@ const QUEUE = 0.25, CALM = 0.95;
 const PART = 3.2;
 /** Longest stretch moved before looking at the walls again, metres. */
 const HOP = 0.24;
-/** The way field is worked out for bodies about this wide. A broader one that wedges itself between two benches pulls in its elbows, at this many metres a second, until it is through. */
-const FIT = 0.5, SQUEEZE = 0.6;
+/**
+ * A body broader than BROAD that wedges itself between two benches pulls in its elbows, at SQUEEZE metres a second, until it is through. Down to
+ * FIT: the way field is worked out for bodies that wide (world/navcore.ts), and a gap of just a metre used to hold a Monitor for good.
+ */
+const BROAD = 0.5, FIT = 0.42, SQUEEZE = 0.6;
 
 const shiftX = new Float32Array(MAX_ENTITIES), shiftZ = new Float32Array(MAX_ENTITIES), touching = new Uint16Array(MAX_ENTITIES);
 /** Velocity wanted this step after slows, stuns and queueing, and the one really made in the last step. */
@@ -142,7 +145,7 @@ function walk(g: Game, dt: number) {
       const along = (mx * vx + mz * vz) * dt / own;
       if (along < own * 0.3) {
         Motion.blocked[e] = 1;
-        if (r > FIT && !world.has(e, Corpse)) narrow[e] = Math.min(r - FIT, narrow[e]! + SQUEEZE * dt);
+        if (r > BROAD && !world.has(e, Corpse)) narrow[e] = Math.min(r - FIT, narrow[e]! + SQUEEZE * dt);
       }
       // Straight again only once there is a little more room than `free` forgives, or it would never get narrow at all.
       else if (narrow[e]! > 0 && nav.free(x, z, r + 0.04)) narrow[e] = 0;
