@@ -85,9 +85,9 @@ export class LongwayFx implements JobFx {
     q[0] = x; q[1] = y; q[2] = z; q[3] = duck; q[4] = who; q[5] = turned; q[6] = phase; q[7] = wide; q[8] = lit * flicker; q[9] = sits; folk.put();
     if (lit < 0.03) return;
     const s = Math.sin(turned), k = Math.cos(turned), lx = x + LANTERN[0] * k + LANTERN[2] * s, lz = z - LANTERN[0] * s + LANTERN[2] * k, ly = y + (LANTERN[1] * TALL[who]! - sits * 0.62) * (1 - duck * 0.34);
-    fx.parts.show(P.Glow, c, 0.34 * lit * flicker, lx, ly, lz, 0, 1, 0, 0.62, 0.62, 0.1 + i * 0.07, 0.2);
+    fx.parts.show(P.Glow, c, 0.5 * lit * flicker, lx, ly, lz, 0, 1, 0, 0.62, 0.62, 0.1 + i * 0.07, 0.2);
     const o = fx.decals.q; o[0] = lx; o[2] = lz; o[3] = 2.1; o[7] = 0.13 * lit * flicker; if (y === 0) fx.decals.pool(D.Glow, c); else { o[1] = y; o[4] = o[6] = o[8] = o[9] = o[10] = 0; o[5] = o[11] = 1; fx.decals.lay(D.Glow, c); }
-    if (this.near++ < REAL) { const l = fx.lights.q; l[0] = lx; l[1] = ly + 0.25; l[2] = lz; l[3] = 2.6 * lit * flicker; l[4] = 4.6; fx.lights.keep(KEY + i, c, LightFlag.NoShadow); }
+    if (this.near++ < REAL) { const l = fx.lights.q; l[0] = lx; l[1] = ly + 0.25; l[2] = lz; l[3] = 2.1 * lit * flicker; l[4] = 4.6; fx.lights.keep(KEY + i, c, LightFlag.NoShadow); }
   }
   /** The narrow place. Each lane is marked before anything comes along it, and stays so until it is over. */
   private over(g: Game, t: number, dt: number, warm: boolean) {
