@@ -14,7 +14,7 @@
 .goes .one { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 0 0 .6rem; border: 0; background: none; color: var(--dim); font: inherit; cursor: pointer; text-shadow: var(--over); transition: color var(--calm); }
 .goes .one:focus { outline: none; }
 .goes .one b { max-width: 100%; margin-top: .9rem; font-size: min(2.4rem, 3.4vh); line-height: 1.15; font-weight: 700; color: var(--tallow); }
-.goes .one em { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-s); line-height: 1.3; }
+.goes .one em { max-width: 100%; overflow: hidden; text-overflow: ellipsis; text-wrap: balance; text-align: center; font-size: var(--t-s); line-height: 1.2; min-height: 2.4em; }
 .goes .nth { font-size: var(--t-xs); font-style: normal; color: var(--gold); font-variant-numeric: lining-nums; }
 .goes .nth.never { color: var(--faint); } .goes .nth.first { color: var(--ember); }
 .goes .one.now .nth::before { content: ""; display: inline-block; width: .8rem; height: .8rem; margin-right: .6rem; border-radius: 50%; background: radial-gradient(#fff0c4, #ff9a3c 60%, #b4561a); box-shadow: 0 0 .8rem #ff9a3c; }
@@ -73,7 +73,7 @@
 .goes .ways .main { min-width: 22rem; }
 
 /* Narrow or tall windows: the skills go under the words. */
-@media (max-aspect-ratio: 3/2) { .goes .five { --p: min(38rem, 30vh, 36vw); gap: 1rem; } .goes .chosen { grid-template-columns: 1fr; gap: 1.4rem; } .goes .one em { white-space: normal; text-align: center; } }
+@media (max-aspect-ratio: 3/2) { .goes .five { --p: min(38rem, 30vh, 36vw); gap: 1rem; } .goes .chosen { grid-template-columns: 1fr; gap: 1.4rem; } }
 /* Low ones: the pictures give way first, then the names of the skills, which the slips say as well. */
 @media (max-height: 760px) { .goes .chosen { grid-template-columns: 1fr 62rem; gap: 2.6rem; } .goes .five { --p: 34vh; } }
 @media (max-height: 640px) { .goes .five { --p: 27vh; } .goes .lk-page { padding-top: 2.6rem; padding-bottom: 1.6rem; } .goes .deed .under, .goes .does .lk-head { display: none; } .goes .skills { margin-top: .4rem; } .goes .chosen { grid-template-columns: 1fr 44rem; min-height: 0; } .goes .words p { font-size: var(--t-s); line-height: 1.25; margin-top: .3rem; } .goes .ways .lk-btn { min-height: 3.8rem; } }

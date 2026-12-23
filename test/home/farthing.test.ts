@@ -93,6 +93,9 @@ test('petted, he leans on her: three health the first time in a hall, nothing af
   // With the mouse: a click on him, held for a moment as hands do, and she stays where she is.
   g.input.held = 0; run(sim, 30, () => farthing.still > 2 && farthing.doing === Do.Sit && mayPet(g)); const e = bodyOf(g); g.input.aimX = Transform.x[e]!; g.input.aimZ = Transform.z[e]!; g.input.pressed = g.input.held = Button.Move;
   const px = Transform.x[p]!, pz = Transform.z[p]!; run(sim, 0.15); g.input.held = 0; run(sim, 1.6); assert.equal(farthing.doing, Do.Pet); assert.ok(farthing.lean > 0.5 && Math.hypot(Transform.x[p]! - px, Transform.z[p]! - pz) < 0.05);
+  // The button goes down on him, stays down and is drawn away: she goes there. She used to stand until it was let go.
+  g.input.pressed = g.input.held = 0; run(sim, 6); run(sim, 30, () => farthing.still > 2 && farthing.doing === Do.Sit && mayPet(g)); g.input.aimX = Transform.x[e]!; g.input.aimZ = Transform.z[e]!; g.input.pressed = g.input.held = Button.Move; sim.step(1 / 60); g.input.pressed = 0; run(sim, 1);
+  const qx = Transform.x[p]!, qz = Transform.z[p]!; assert.equal(farthing.doing, Do.Pet); let a = 0; while (a < 6.2 && !g.nav.lineClear(qx, qz, qx + Math.sin(a) * 4, qz + Math.cos(a) * 4, 0.5)) a += 0.2; g.input.aimX = qx + Math.sin(a) * 4; g.input.aimZ = qz + Math.cos(a) * 4; run(sim, 1); assert.ok(Math.hypot(Transform.x[p]! - qx, Transform.z[p]! - qz) > 1.5);
 });
 test('in a fight he barks at one, who looks at him for two seconds; nobody can hurt him, and he hurts nobody', () => {
   for (const learned of [0, 2]) {
