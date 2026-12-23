@@ -244,8 +244,8 @@ def cot_wall_c():
     p = Piece('cot_wall_c', tile='wall')
     p.add(cobface(r, -1, 0.30, 1, EAVE))
     eaves(p, r)
-    logs(p, r, -0.82, 0.85, 5, 0.14, l=0.30)
-    return p.add(cap(r, 1.72, 0.3, 0.09, 6, 3), m=xf((0, 0.75, 0.14)))
+    logs(p, r, -0.82, 0.85, 4, 0.14, l=0.30, rad=0.095)
+    return p.add(cap(r, 1.72, 0.3, 0.09, 6, 3), m=xf((0, 0.72, 0.14)))
 
 
 def hedge(p, r, w, h, d, leaves, ends):
@@ -939,6 +939,8 @@ def snowfield():
 SNOW = [snowbed_a, snowbed_b, lane_a, lane_b, yard_a, yard_b, ice_a, brook_a, brook_step, brook_swept, cot_wall_a, cot_wall_b, cot_wall_c, holly_hedge, snow_wall, snow_corner, snow_stub, lane_arch, snow_gate,
         cot_door_a, cot_door_b, cot_door_c, cot_door_d, cot_door_e, cot_door_f, stile, finger_post, post_box, snow_seat, snowman, forge, anvil, cart_blocks, horseshoes, wash_row_a, wash_row_b, cabbages, privy, dog_stone,
         garden_wall, garden_gate, log_pile, sledge, snow_heap, snow_lip, holly, broom, snow_lantern, eave_lamp, snow_tree, far_cottage, snowfield, last_house, last_lamp]
-SNOW_LIMIT = {f.__name__: 900 for f in SNOW}
-SNOW_LIMIT.update(snowbed_a=130, snowbed_b=130, lane_a=80, lane_b=300, yard_a=200, yard_b=200, ice_a=4, brook_a=120, brook_step=300, brook_swept=300, cot_wall_a=420, cot_wall_b=520, cot_wall_c=900, holly_hedge=420, snow_wall=520, snow_lip=60, snow_heap=300,
-                  snow_corner=420, snow_stub=300, lane_arch=1100, snowman=900, forge=1200, cart_blocks=1200, horseshoes=1000, snow_tree=900, far_cottage=1000, last_house=1600, snowfield=210, holly=700, last_lamp=260)
+SNOW_LIMIT = dict(snowbed_a=140, snowbed_b=140, lane_a=80, lane_b=260, yard_a=160, yard_b=140, ice_a=20, brook_a=340, brook_step=380, brook_swept=460, cot_wall_a=300, cot_wall_b=420, cot_wall_c=1060,
+                  holly_hedge=360, snow_wall=280, snow_corner=300, snow_stub=140, lane_arch=940, snow_gate=740, cot_door_a=600, cot_door_b=580, cot_door_c=440, cot_door_d=500, cot_door_e=440,
+                  cot_door_f=400, stile=540, finger_post=340, post_box=240, snow_seat=320, snowman=1680, forge=1080, anvil=260, cart_blocks=960, horseshoes=1380, wash_row_a=740, wash_row_b=760,
+                  cabbages=840, privy=480, dog_stone=320, garden_wall=280, garden_gate=580, log_pile=1020, sledge=240, snow_heap=220, snow_lip=60, holly=500, broom=100, snow_lantern=340, eave_lamp=300,
+                  snow_tree=1000, far_cottage=920, snowfield=220, last_house=1560, last_lamp=220)
