@@ -18,12 +18,12 @@ export const ARMS = {
 } as const satisfies Record<string, ArmText>;
 export type ArmId = keyof typeof ARMS;
 
-/** The three trades of whoever is walked; two of one, and three of one, do more. */
-export const WORKS = {
-  hearth: { name: 'Hearth', of: 'from the hearth', two: 'Two from the hearth: it all goes further.', three: 'Three from the hearth: further still.' },
-  field: { name: 'Field', of: 'from the field', two: 'Two from the field: it all goes further.', three: 'Three from the field: further still.' },
-  water: { name: 'Water', of: 'from the water', two: 'Two from the water: it all goes further.', three: 'Three from the water: further still.' },
-} as const;
+/** The three trades of whoever is walked, by Kin (data/longway.ts); two of one, and three of one, do more (KIN_STRENGTH, KIN_GIFT). */
+export const WORKS = [
+  { name: 'From the hearth', two: 'Two from the hearth: each gives half as much again.', three: 'Three from the hearth: and a little of your life back at every post.' },
+  { name: 'From the field', two: 'Two from the field: each gives half as much again.', three: 'Three from the field: and your hand is heavier.' },
+  { name: 'From the water', two: 'Two from the water: each gives half as much again.', three: 'Three from the water: and all of them duck once more.' },
+] as const;
 
 export interface WalkerText {
   readonly name: string; /** Under the name. */ readonly line: string; /** What is had of them while their light burns, in one sentence and no number. */ readonly gift: string;
@@ -136,12 +136,12 @@ export const NARROWS = [
   { name: 'The wet planks', line: 'It comes and it goes. Go while it goes.', over: 'All over. Wring your hem out, nobody is looking.' },
 ] as const;
 
-/** What may be on a stretch that is not on the map, when it is not one of the others. */
+/** What is on a stretch that is not on the map, when it is not one of the others: by Scene (data/longway.ts), the table, the hat, the door, the lights. `well`, `ill`: how it went. */
 export const SCENES = [
-  { name: 'A table in the road', line: 'It is laid, and there is steam. Nobody is hiding.', does: 'Eat something. It is for whoever comes.' },
-  { name: "Somebody's hat", line: 'It is on a post, and looks as if it is waiting.', does: 'Put it on, or leave it.' },
-  { name: 'A door, and no house', line: 'It is on the latch. There is a mat.', does: 'Knock, or go round.' },
-  { name: 'All the lights at once', line: 'Twenty of them, in the grass, and nobody holding any.', does: 'Walk through. Mind where you put your feet.' },
+  { name: 'A table in the road', line: 'It is laid, and there is steam. Nobody is hiding.', does: 'Go up to it, and eat something.', well: 'That was for whoever came. You came.', ill: 'That was for whoever came. You came.' },
+  { name: "Somebody's hat", line: 'It is on a post, and looks as if it is waiting.', does: 'Go up to it, or leave it.', well: 'There was somebody under it after all.', ill: 'It was his. They would like it put back.' },
+  { name: 'A door, and no house', line: 'It is on the latch. There is a mat.', does: 'Go up and knock, or go round.', well: 'It opened. They had been wondering whether to.', ill: 'It opened. There are rather a lot of them in there.' },
+  { name: 'All the lights at once', line: 'A lot of them, in the grass, and nobody holding any.', does: 'Go in among them. Mind your feet.', well: 'One of them came along. The others nodded.', ill: 'One of them came along. The others nodded.' },
 ] as const;
 
 /** The last gate: whoever is worst that night. */
@@ -163,6 +163,14 @@ export const ENDS = [
 /** She went out on the road, or turned round. */
 export const NOT_THERE = 'You did not get there tonight. They have turned round with you. It is only the one road, and it is still there.';
 
+/** On Tobit's cart, by Ware (data/longway.ts): what he has with him this evening. */
+export const WARES_TEXT = [
+  { name: 'A swallow', line: 'One more drink for the road.' },
+  { name: 'Half a pie', line: 'Gives you back a good part of your life. The other half has gone.' },
+  { name: 'A whetstone', line: 'Your hand is heavier, for the rest of the road.' },
+  { name: 'A drop of oil', line: 'Puts one light right again.' },
+] as const;
+
 /** What Ida says, giving her her lantern at the back door: the first time, later on, and once she has got all twelve of them home. */
 export const IDA_ROAD = {
   first: 'Walk them up, would you. It is only the one road. It is only that it is long.',
@@ -174,7 +182,7 @@ export const LONGWAY_UI = {
   stretch: 'Stretch # of %', behind: 'Behind you', nobody: 'Nobody yet', lit: 'Their light is burning', out: 'Sitting by the road. Fetched tomorrow.', choose: 'Which way?', change: 'Something else at every post. Now:',
   joined: '# walks with you', wentOut: "#'s light has gone out", again: "#'s light is burning again", gotUp: '# got you up again', full: 'Five is as many as you can hear behind you.',
   bench: 'Sit a minute', benchLine: 'One or the other. There is not time for both.', rest: 'Rest', restLine: 'You get back a third of your life.', mend: 'Put a light right', mendLine: 'Choose whose. They come and sit down by you.', noneOut: 'All of them are burning.', on: 'Go on',
-  cart: 'Tobit, with the cart', cartLine: 'I am not open. I am only going the same way.', cartPoor: 'I would let you have it. I would, only then I should have to know you.', cartSold: 'Sold', cartLight: 'A drop of oil', cartLightLine: 'Puts one light right again.', pennies: '#', purse: "Tonight's pennies: #",
+  cart: 'Tobit, with the cart', cartLine: 'I am not open. I am only going the same way.', cartPoor: 'I would let you have it. I would, only then I should have to know you.', cartSold: 'Sold', pennies: '#', purse: "Tonight's pennies: #",
   home: 'Got home', homeOf: '# of %', none: 'Nobody', walkedFirst: '# got home for the first time.', further: 'The road, # time', furthest: 'The furthest: # stretches',
   page: 'Walked home', pageUnder: 'Twelve who did not like to go by themselves.', unknown: 'Somebody at the back door', unknownLine: 'With a hat in their hands.', times: 'Home # times', once: 'Home once', met: 'Has walked with you. Not home yet.', whole: 'All twelve of them have been walked up.', gifts: 'While their light burns',
   keys: '1, 2, 3', exit: 'The road will wait at the last post.',
