@@ -1,4 +1,4 @@
-"""How the Ringer, the Sexton, the Teller and the Bidder move. What everybody does alike (stand, walk, run, step, drink, stagger, fall)
+"""How the Ringer, the Sexton, the Teller, the Bidder and the Sin-Eater move. What everybody does alike (stand, walk, run, step, drink, stagger, fall)
 is the Mourner's own clip bent to their build; what a skill does is their own, and lasts as long as the game says (TIMES)."""
 import copy, math, os, sys
 import numpy as np
@@ -272,13 +272,84 @@ def bidder():
     C.append(bent(m['dash'], dict(hips=(0, .10, 0), hipsR=(-20, 0, 0), spine=(-10, 0, 0), chest=(-9, 0, 0), neck=(10, 0, 0), head=(20, 0, 0)), dict(C=H((-.38, -.18, .06), (-.14, .95, -.28), F, .10), gR=.10, aL=(.10, .50, .16), ebL=(.95, .1, .1), eL=(-20, 0, 0)), 0.))
     C.append(bent(m['drink'], prim, dict(W=st(), gR=.10), W * .5)); C[-1].keys[0][1].update({k: idle[k] for k in ('W', 'gR', 'LW', 'ebL', 'fL', 'fR') if k in idle}); C.append(bent(m['hit'], prim, dict(W=H((-.36, 1.16, .20), (-.1, .98, .10), F, .10), gR=.10, lw=0, aL=(.30, -.20, .20)), W * .5)); C.append(bent(m['death'], {k: V(*v) * .5 for k, v in prim.items()}, None, W * .5)); return C
 
+# ------------------------------------------------------------------------------------------------ the Sin-Eater: heavy, unhurried, and never spills
+
+def eater():
+    m = hers(); C = []; W = .035; S = (-.9, 0, .4); tired = dict(hips=(.03, -.035, 0), spine=(4, 0, 0), chest=(5, 0, 0), neck=(1, 0, 0), head=(-9, 0, 0)); bowl = (.255, 1.03, .27); el = dict(ebL=(.85, -.45, -.25), ebR=(-.8, -.5, -.2), eL=(0, 0, 0))
+    lean = lambda y=1.03, x=-.47, z=.22, d=(-.05, 1, .03): H((x, y, z), d, S, .66)   # the hand on the head of the stick, the point of it on the floor
+    C.append(bent(m['idle'], tired, dict(W=lean(), gR=.66, aL=(.255, -.26, .29), ebL=el['ebL'], ebR=el['ebR'], eL=(0, 0, 0)), W, scale=dict(hipsR=V(1, .5, .5), head=V(1, .5, .5)))); idle = {**C[0].keys[0][1], 'bw': (0, 0, 0)}
+    def cane(t, P):   # the stick walks too: down with the left foot, and carried over with the right
+        p = (t / (28 / 30)) % 1.; a = lerp(-13, 15, p / .6) if p < .6 else lerp(15, -13, smooth(.6, 1., p)); P['wq'] = rg.mat_quat(rg.rx(a) @ rg.quat_mat(P['wq'])); P['wp'] = P['wp'] + V(0, .06 * sin(pi * (p - .6) / .4) if p > .6 else 0, .05 * sin(2 * pi * p)); P['aL'] = V(.245, -.27, .29) + V(0, .008 * cos(4 * pi * p), 0); return P
+    C.append(bent(m['walk'], tired, dict(C=H((-.43, -.25, .20), (-.06, 1, .0), S, .66), gR=.66, ebL=el['ebL'], ebR=el['ebR']), W, func=cane))
+    def hug(t, P): P['aL'] = V(.215, -.20, .255) + V(0, .012 * cos(4 * pi * t / .6), 0); P['bw'] = V(-6, 0, 0); return P
+    C.append(bent(m['run'], dict(hips=(0, .0, 0), hipsR=(-2, 0, 0), spine=(1, 0, 0), chest=(1, 0, 0), head=(2, 0, 0)), dict(C=H((-.40, -.33, .04), (-.30, .34, -.89), (-.8, -.3, .3), .06), gR=.06, ebL=(.9, -.45, -.1)), W * .6, func=hug))
+    st = dict(fL=(.17, 0, .22, 0, 14), fR=(-.19, 0, -.18, 0, -30), lw=0, gR=0., knL=.15, knR=.15, bw=(0, 0, 0), **el); near = (.235, 1.05, .26)
+    # Say Grace: across, back, and down
+    C.append(Clip('reap1', .50, [
+        (0, {**st, **B((-.03, -.06, -.02), (4, -20, -2), (5, -11, 2), (5, -14, 2), (0, 14, 0), (-2, 18, 0)), 'W': arc(-80, 40, (-.46, 1.16, .02), 1, 0), 'LW': near}),
+        (.10, dict(**B((-.06, -.08, -.08), (2, -36, -4), (3, -17, 3), (1, -22, 5), (0, 22, 0), (0, 30, 0)), fL=(.17, .05, .26, 8, 12), W=arc(-140, 48, (-.48, 1.34, -.16), 1, 0), LW=(.16, 1.08, .34))),
+        (.20, dict(**B((.03, -.11, .10), (11, 12, 2), (9, 7, -2), (7, 9, -2), (-4, -9, 0), (-7, -10, 0)), fL=(.18, 0, .40, 0, 12), fR=(-.19, 0, -.18, 28, -22), W=arc(4, -4, (-.08, 1.14, .58), 1, 0, 10), LW=(.30, 1.02, .14))),
+        (.27, dict(**B((.05, -.11, .12), (11, 24, 3), (8, 14, -3), (6, 18, -4), (-3, -16, 0), (-5, -22, 0)), fR=(-.18, 0, -.18, 38, -16), W=arc(66, 0, (.10, 1.12, .46), 1, 0), LW=(.34, 1.02, .06))),
+        (.50, dict(**B((.02, -.07, .06), (7, 14, 1), (6, 8, -1), (5, 10, -1), (0, -10, 0), (-2, -14, 0)), W=arc(84, 34, (.04, 1.16, .36), 1, 0), LW=(.33, 1.03, .10), fR=(-.18, 0, -.16, 14, -26)))], contact=.20))
+    C.append(Clip('reap2', .50, [
+        (0, {**st, **B((.02, -.07, .06), (7, 14, 1), (6, 8, -1), (5, 10, -1), (0, -10, 0), (-2, -14, 0)), 'fL': (.18, 0, .40, 0, 12), 'W': arc(84, 34, (.04, 1.16, .36), -1, 0), 'LW': (.33, 1.03, .10)}),
+        (.10, dict(**B((.04, -.09, .03), (6, 30, 3), (5, 17, -3), (3, 22, -4), (0, -20, 0), (0, -30, 0)), W=arc(128, 44, (.10, 1.28, .22), -1, 0), LW=(.37, 1.02, .0))),
+        (.20, dict(**B((-.03, -.12, .12), (11, -12, -2), (9, -6, 2), (7, -9, 2), (-4, 8, 0), (-6, 10, 0)), fR=(-.19, 0, -.18, 26, -22), W=arc(-4, -4, (-.20, 1.13, .58), -1, 0, 8), LW=(.22, 1.05, .30))),
+        (.27, dict(**B((-.05, -.11, .12), (9, -26, -3), (7, -14, 3), (5, -18, 4), (-2, 16, 0), (-3, 22, 0)), W=arc(-64, 4, (-.44, 1.12, .34), -1, 0), LW=(.16, 1.07, .34))),
+        (.50, dict(**B((-.03, -.07, .05), (6, -18, -1), (5, -9, 1), (4, -12, 1), (0, 12, 0), (-1, 16, 0)), W=arc(-72, 38, (-.46, 1.15, .12), -1, 0), LW=near, fR=(-.19, 0, -.16, 10, -28)))], contact=.20))
+    # the third: the stick comes down and the bowl goes under
+    C.append(Clip('reap3', .75, [
+        (0, {**st, **B((-.03, -.07, .05), (6, -18, -1), (5, -9, 1), (4, -12, 1), (0, 12, 0), (-1, 16, 0)), 'fL': (.18, 0, .36, 0, 12), 'W': arc(-72, 38, (-.46, 1.15, .12), 1, 0), 'LW': near}),
+        (.17, dict(**B((-.03, .02, -.04), (-8, -14, 0), (-8, -7, 1), (-13, -8, 3), (3, 8, 0), (6, 10, 0)), fL=(.18, .14, .38, 8, 10), W=H((-.32, 1.78, -.06), (-.22, .74, -.64), (0, .64, .76), 0), LW=(.24, 1.14, .24))),
+        (.25, dict(**B((0, -.06, .12), (6, -4, 0), (3, -2, 0), (0, -2, 0), (0, 2, 0), (0, 2, 0)), fL=(.18, .05, .56, -8, 8), W=H((-.22, 1.62, .46), (-.02, .80, .60), (0, -.60, .80), 0), LW=(.25, .98, .30))),
+        (.32, dict(**B((.02, -.27, .24), (30, 6, 0), (16, 3, 0), (12, 4, 0), (-10, -4, 0), (-20, -4, 0)), fL=(.18, 0, .60, 0, 8), fR=(-.19, 0, -.14, 52, -16), W=H((-.12, .86, .78), (.05, -.30, .95), (0, -.95, -.30), 0), LW=(.21, .62, .62), bw=(16, 0, 0))),
+        (.38, dict(hips=(.02, -.29, .25), W=H((-.12, .88, .78), (.05, -.22, .97), (0, -.97, -.22), 0), LW=(.19, .62, .66), bw=(8, 0, 0))),
+        (.54, dict(**B((.01, -.14, .14), (12, 2, 0), (8, 1, 0), (6, 1, 0), (0, 0, 0), (0, 0, 0)), fR=(-.19, 0, -.14, 30, -20), W=H((-.32, 1.02, .46), (-.20, .40, .88), (0, -.9, .4), 0), LW=(.19, 1.12, .36), bw=(-14, 0, 0))),
+        (.75, dict(**B((-.02, -.07, .06), (5, -12, 0), (5, -6, 0), (5, -8, 0), (0, 8, 0), (-3, 12, 0)), fL=(.17, 0, .30, 0, 12), fR=(-.19, 0, -.12, 10, -26), W=arc(-66, 40, (-.46, 1.14, .12), 1, 0), LW=near, bw=(0, 0, 0)))], contact=.32))
+    back = arc(-150, 24, (-.48, 1.04, -.04), 1, 0); side = arc(-80, 46, (-.47, 1.08, .10), 1, 0); stand = lambda y=0.: B((-.01, -.06 + y, .02), (4, -4, 0), (5, -2, 0), (5, -3, 0), (0, 3, 0), (-3, 4, 0))
+    # Crust: out of the bowl, underhand, as one throws to birds
+    C.append(Clip('lance', .55, [
+        (0, {**st, **stand(), 'W': side, 'LW': near}), (.10, dict(**B((.03, -.13, -.06), (10, 24, 0), (8, 12, 0), (7, 15, 0), (-3, -15, 0), (-6, -22, 0)), LW=(.44, .84, -.10), bw=(-24, 0, 0), W=back, ebL=(.8, .0, -.7))),
+        (.22, dict(**B((-.01, -.08, .15), (9, -14, 0), (4, -8, 0), (0, -12, 0), (-4, 10, 0), (-6, 14, 0)), fL=(.17, 0, .46, 0, 8), fR=(-.19, 0, -.14, 34, -20), LW=(.16, 1.30, .56), bw=(48, 0, 0), ebL=(.8, -.6, .1))), (.30, dict(hips=(-.01, -.07, .15), LW=(.12, 1.40, .52), bw=(30, 0, 0))),
+        (.55, dict(**stand(), fL=(.17, 0, .26, 0, 12), fR=(-.19, 0, -.16, 6, -28), W=side, LW=near, bw=(0, 0, 0), ebL=el['ebL']))], contact=.22))
+    # Second Helping: the bowl held out, and everybody comes
+    C.append(Clip('censer', 1.05, [
+        (0, {**st, **stand(), 'W': side, 'LW': near}), (.09, dict(**B((0, -.09, -.05), (6, 8, 0), (6, 4, 0), (6, 6, 0), (0, -6, 0), (-2, -8, 0)), LW=(.21, 1.05, .22))),
+        (.20, dict(**B((0, -.12, .15), (12, -8, 0), (8, -4, 0), (6, -6, 0), (-6, 6, 0), (-10, 8, 0)), fL=(.18, 0, .50, 0, 8), fR=(-.20, 0, -.18, 30, -22), LW=(.12, 1.16, .64), ebL=(.8, -.6, .1), W=arc(-150, 30, (-.54, 1.18, -.10), 1, 0), bw=(12, 0, 0))),
+        (.50, dict(**B((0, -.17, .08), (4, -8, 0), (2, -4, 0), (0, -6, 0), (-4, 6, 0), (-6, 8, 0)), LW=(.12, 1.19, .62), bw=(4, 0, 5))), (.78, dict(**B((0, -.21, .02), (-2, -8, 0), (-2, -4, 0), (-4, -6, 0), (-2, 6, 0), (-3, 8, 0)), LW=(.12, 1.21, .60), bw=(0, 0, -5), W=arc(-156, 38, (-.55, 1.22, -.12), 1, 0))),
+        (.89, dict(**B((0, -.12, -.10), (4, 10, 0), (9, 6, 0), (13, 8, 0), (6, -4, 0), (10, -6, 0)), fL=(.18, .02, .40, -10, 10), LW=(.17, 1.12, .24), bw=(-10, 0, 0))), (1.05, dict(**stand(), fL=(.17, 0, .26, 0, 12), fR=(-.19, 0, -.16, 6, -28), W=side, LW=near, bw=(0, 0, 0), ebL=el['ebL']))], contact=.20, world=True))
+    # Let It Lie: down on one knee, tipped out on the ground, and left there
+    C.append(Clip('snuff', .65, [
+        (0, {**st, **stand(), 'W': lean(), 'gR': .66, 'LW': near}), (.14, dict(**B((0, -.26, .08), (18, 4, 0), (12, 2, 0), (12, 3, 0), (0, -2, 0), (0, -3, 0)), fL=(.18, 0, .36, 0, 10), fR=(-.19, 0, -.24, 40, -18), LW=(.18, .74, .48), ebL=(.85, -.2, -.4), W=lean(1.0, -.46, .34))),
+        (.28, dict(**B((.01, -.44, .16), (32, 4, 0), (18, 3, 0), (15, 4, 0), (-6, -3, 0), (-14, -4, 0)), fL=(.18, 0, .42, 0, 10), fR=(-.19, 0, -.28, 62, -14), LW=(.10, .36, .66), bw=(62, 0, 0), W=lean(.98, -.44, .40))), (.38, dict(hips=(.01, -.43, .15), LW=(.12, .42, .64), bw=(50, 0, 0))),
+        (.65, dict(**stand(), fL=(.17, 0, .26, 0, 12), fR=(-.19, 0, -.16, 6, -28), W=lean(), LW=near, bw=(0, 0, 0), ebL=el['ebL']))], contact=.28, world=True))
+    # On My Head: and that is where the bowl goes
+    C.append(Clip('vigil', .65, [
+        (0, {**st, **stand(), 'W': lean(), 'gR': .66, 'LW': near}), (.10, dict(**B((0, -.15, .02), (12, 0, 0), (9, 0, 0), (9, 0, 0), (3, 0, 0), (4, 0, 0)), fL=(.22, 0, .18, 0, 18), fR=(-.22, 0, -.12, 0, -24), LW=(.24, 1.06, .32), bw=(-8, 0, 0))),
+        (.25, dict(**B((0, -.12, .02), (4, 0, 0), (4, 0, 0), (4, 0, 0), (9, 0, 0), (20, 0, 0)), LW=(.16, 1.80, .06), bw=(0, 0, 0), ebL=(.95, .15, -.1), eL=(-20, 0, 0), W=lean(1.03, -.50, .30))), (.44, dict(hips=(0, -.13, .02), LW=(.16, 1.77, .06))),
+        (.65, dict(**stand(), fL=(.17, 0, .22, 0, 14), fR=(-.19, 0, -.16, 0, -28), W=lean(), LW=near, ebL=el['ebL'], eL=(0, 0, 0)))], contact=.25, world=True))
+    # The Whole Table: one sweep of the arm, as a cloth is thrown over the boards, and: sit down, all of you
+    C.append(Clip('dawnfall', 1.2, [
+        (0, {**st, **stand(), 'W': side, 'LW': near}), (.22, dict(**B((-.04, .0, -.06), (-6, -34, -2), (-6, -16, 2), (-10, -20, 5), (2, 22, 0), (4, 32, 0)), fL=(.18, .06, .26, 10, 12), W=arc(-150, 62, (-.42, 1.66, -.18), 1, 0), LW=(.20, 1.12, .30))),
+        (.38, dict(**B((0, .02, .08), (-2, -8, 0), (-3, -4, 0), (-6, -4, 2), (0, 6, 0), (0, 8, 0)), fL=(.18, .04, .44, -6, 8), W=arc(-30, 66, (-.24, 1.80, .30), 1, 0))),
+        (.52, dict(**B((.02, -.22, .20), (22, 8, 0), (13, 5, 0), (10, 6, 0), (-8, -6, 0), (-14, -8, 0)), fL=(.18, 0, .56, 0, 8), fR=(-.19, 0, -.14, 46, -18), W=arc(2, -6, (-.10, 1.02, .72), 1, 0), LW=(.40, 1.06, .02), ebL=(.8, -.2, -.6))),
+        (.70, dict(**B((.02, -.14, .14), (10, 4, 0), (6, 2, 0), (3, 3, 0), (-3, -3, 0), (-6, -4, 0)), W=arc(-52, 6, (-.50, 1.12, .44), -1, 0), LW=(.56, 1.18, .30), bw=(6, 0, 0), ebL=(.8, -.5, -.2))), (.92, dict(hips=(.02, -.13, .13), W=arc(-58, 10, (-.52, 1.13, .40), -1, 0), LW=(.56, 1.20, .30))),
+        (1.2, dict(**stand(), fL=(.17, 0, .28, 0, 12), fR=(-.19, 0, -.14, 8, -28), W=side, LW=near, bw=(0, 0, 0), ebL=el['ebL']))], contact=.52)); C[-1].burst = .52
+    def level(t, P): P['aL'] = V(.235, -.17, .26); return P
+    C.append(bent(m['dash'], dict(hips=(0, .02, 0), hipsR=(-4, 0, 0)), dict(C=H((-.46, -.18, -.06), (-.45, .20, -.87), (-.8, -.35, .3), 0), gR=0., ebL=(.9, -.4, -.1)), W, func=level))
+    # everybody else has a flask
+    C.append(Clip('drink', .60, [
+        (0, {**idle}), (.17, dict(**B((.01, -.03, -.01), (0, 0, 0), (-3, 0, 0), (-5, 0, 0), (-4, 0, 0), (-10, 0, 0)), LW=(.115, 1.47, .29), ebL=(.95, -.1, .1), bw=(-30, 0, 0))), (.36, dict(chest=(-8, 0, 0), neck=(-6, 0, 0), head=(-16, 0, 0), LW=(.115, 1.52, .28), bw=(-52, 0, 0))), (.60, {**idle, 'LW': bowl})], world=True))
+    C.append(bent(m['hit'], {k: V(*v) * .6 for k, v in tired.items()}, dict(W=arc(-60, 50, (-.34, 1.10, .24), 1, 0), gR=0., lw=0, aL=(.27, -.18, .28), ebL=el['ebL']), W)); C.append(bent(m['death'], {k: V(*v) * .5 for k, v in tired.items() if k != 'hips'}, None, W * .5)); return C
+
 # Seconds and contact of every skill as the game plays them (src/game/data/<class>.ts), so that nothing needs stretching.
 TIMES = dict(ringer=dict(reap1=(.60, .24), reap2=(.60, .24), reap3=(.85, .34), lance=(.70, .28), censer=(.62, .25)),
              sexton=dict(reap1=(.50, .20), reap2=(.50, .20), reap3=(.74, .34), lance=(.50, .20), censer=(.55, .30), snuff=(.70, .36), vigil=(.62, .35), dawnfall=(1.2, .34)),
              teller=dict(reap1=(.42, .15), reap2=(.42, .15), reap3=(.62, .24), lance=(.45, .20), censer=(.55, .30), snuff=(.55, .26), vigil=(.55, .28), dawnfall=(1.1, .55)),
-             bidder=dict(reap1=(.46, .18), reap2=(.46, .18), reap3=(.68, .30), lance=(.55, .30), censer=(.50, .20), snuff=(.45, .20), vigil=(.65, .30), dawnfall=(1.1, .60)))
+             bidder=dict(reap1=(.46, .18), reap2=(.46, .18), reap3=(.68, .30), lance=(.55, .30), censer=(.50, .20), snuff=(.45, .20), vigil=(.65, .30), dawnfall=(1.1, .60)),
+             eater=dict(reap1=(.46, .18), reap2=(.46, .18), reap3=(.70, .32), lance=(.45, .20), censer=(.80, .18), snuff=(.55, .26), vigil=(.42, .18), dawnfall=(1.1, .50)))
 # As fast as the feet push at rate 1, and as fast as the game takes them (player.ts: walking at 1.6 m/s, running at the hero's own speed).
-STRIDE = dict(walk=1.39, run=5.); PACE = dict(ringer=5.05, sexton=5.2, teller=5.4, bidder=5.4); SIZE = dict(teller=.97, bidder=1.08)   # and how much larger the whole body is made afterwards (heroes.py)
+STRIDE = dict(walk=1.39, run=5.); PACE = dict(ringer=5.05, sexton=5.2, teller=5.4, bidder=5.4, eater=5.4); SIZE = dict(teller=.97, bidder=1.08, eater=1.02)   # and how much larger the whole body is made afterwards (heroes.py)
 def timed(who, c):
     if c.name in STRIDE:   # quicker steps and not longer ones, so that a foot on the floor stays where it is
         k = (1.6 if c.name == 'walk' else PACE[who]) / STRIDE[c.name] / SIZE.get(who, 1.); f0 = c.func; c.func = lambda t, P: f0(t * k, P) or P; c.keys = [(t / k, p) for t, p in c.keys]; c.length /= k; return c
@@ -288,7 +359,10 @@ def timed(who, c):
     if hasattr(c, 'burst'): c.burst = k
     return c
 
-MOVES = dict(ringer=ringer, sexton=sexton, teller=teller, bidder=bidder)
+MOVES = dict(ringer=ringer, sexton=sexton, teller=teller, bidder=bidder, eater=eater)
+
+def biped(b):
+    bp = rg.Biped(b.rig, extra=getattr(b, 'extra', None), foot_ball=.168); bp.default['bw'] = V(0, 0, 0); return bp   # bw: how the Sin-Eater's bowl is tipped
 
 # ------------------------------------------------------------------------------------------------ baking
 
@@ -319,7 +393,7 @@ def clear(who, c, b, parts, bp, ts):
 
 def bake_all(who, b, chains, only=None, parts=None):
     for s in chains: s.SUB = 4   # nothing on these four is as stiff as her chain
-    bp = rg.Biped(b.rig, foot_ball=.168); bp.slides = True; out = []
+    bp = biped(b); bp.slides = True; out = []
     for c in (timed(who, q) for q in MOVES[who]()):
         if only and c.name not in only: continue
         burst = getattr(c, 'burst', None); gust = None; need = getattr(c, 'needs', None)

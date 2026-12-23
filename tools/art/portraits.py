@@ -1,5 +1,5 @@
-"""The five pictures of the page where somebody is chosen: public/assets/icons/who_<class>.webp, 480x640, no background.
-Usage: python3.13 tools/art/portraits.py [mourner ringer sexton teller bidder] [--out DIR] [--samples 48]"""
+"""The six pictures of the page where somebody is chosen: public/assets/icons/who_<class>.webp, 480x640, no background.
+Usage: python3.13 tools/art/portraits.py [mourner ringer sexton teller bidder eater] [--out DIR] [--samples 48]"""
 import math, os, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -10,14 +10,14 @@ from lib import rig as rg, preview
 
 W, H = 480, 640
 # yaw of the body, what the camera looks at, metres from top to bottom of the picture, and how high it looks from
-FRAME = dict(mourner=(24, (-.20, 1.22, 0), 2.15, 4), ringer=(20, (-.10, 1.30, 0), 2.05, 4), sexton=(26, (0, 1.12, .10), 1.85, 0), teller=(-38, (-.10, 1.14, 0), 2.15, 24), bidder=(20, (-.10, 1.36, 0), 2.10, 2))
+FRAME = dict(mourner=(24, (-.20, 1.22, 0), 2.15, 4), ringer=(20, (-.10, 1.30, 0), 2.05, 4), sexton=(26, (0, 1.12, .10), 1.85, 0), teller=(-38, (-.10, 1.14, 0), 2.15, 24), bidder=(20, (-.10, 1.36, 0), 2.10, 2), eater=(16, (-.04, 1.14, 0), 2.05, 6))
 
-LOOK = dict(mourner=-14, ringer=-20, sexton=-24, teller=-6, bidder=-10)   # degrees the head comes up
+LOOK = dict(mourner=-14, ringer=-20, sexton=-24, teller=-6, bidder=-10, eater=-20)   # degrees the head comes up
 
 def standing(who):
     """The body as it stands at the start of `idle`, only with the head up: here somebody is looking."""
     if who == 'mourner': model, clip, bp, sets = M.build(), MA.clips()[0], rg.Biped(M.RIG, extra=MA.extra, foot_ball=.168), MA.chain_sets(M.RIG)
-    else: b, parts, sets, _ = HM.HEROES[who](); model, clip, bp = rg.Model(parts, b.rig), HA.MOVES[who]()[0], rg.Biped(b.rig, foot_ball=.168)
+    else: b, parts, sets, _ = HM.HEROES[who](); model, clip, bp = rg.Model(parts, b.rig), HA.MOVES[who]()[0], HA.biped(b)
     p = clip.keys[0][1]; up = LOOK[who]; p['neck'] = np.asarray(p.get('neck', (0, 0, 0)), float) + (up * .4, 0, 0); p['head'] = np.asarray(p.get('head', (0, 0, 0)), float) + (up * .6, 0, 0); p['chest'] = np.asarray(p.get('chest', (0, 0, 0)), float) + (up * .25, 0, 0)
     clip.compile(bp); ts = clip.times()[:8]; fr = rg.solve_all(clip, bp, ts)
     for s in sets: s.run(fr, np.diff(ts), clip.wind, False)
