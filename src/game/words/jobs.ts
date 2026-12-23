@@ -11,6 +11,8 @@ export interface JobWords {
   goals: readonly string[]; says: readonly string[];
   /** Over the second bar, which stands large at the top of the picture. */
   danger: string;
+  /** How the bar at the top reads: 1 the less of it the worse (left out), -1 the more of it the worse, 0 somebody's life, which is hers to bring down. */
+  reads?: 1 | -1 | 0;
   /** Those whose bar it is one after another (JobState.who): name, and what is remembered of them. */
   bigs?: readonly { readonly name: string; readonly line: string }[];
   /** On the last page, by stubs: gone out or lost, done, well, very well. */
@@ -38,7 +40,12 @@ export const JOB_WORDS: readonly JobWords[] = [
   {
     name: 'The Quarry', task: 'Three to carry out', what: 'Three big ones went in for stone and were never carried out. They are remembered very well. One at a time, and mind what falls.', asks: 'The abbey took the stone and left the hole. And the men.',
     begin: 'Three to carry out', rule: 'One after another. The stones crack if they are hit hard enough.',
-    goals: ['Carry them out: # of %'], says: [], danger: '',
+    goals: ['Carried out: # of %'], says: [], danger: '', reads: 0,
+    bigs: [
+      { name: 'Barnabas Rudd', line: 'who carried the altar step up by himself, and would not be thanked' },
+      { name: 'Hulda Crane', line: 'who split the great stone with one wedge, and told everybody twice' },
+      { name: 'Rafe Ockley', line: 'who was late up every evening, going back for the other hammer' },
+    ],
     after: ['They are still down there. So was somebody, nearly.', 'All three are out. It took what it took.', 'All three are out, and nobody dropped anybody.', 'All three are out. You are hardly dusty.'], best: 'Never under # in the hundred',
   },
   {
@@ -46,7 +53,7 @@ export const JOB_WORDS: readonly JobWords[] = [
     begin: 'Bring them in', rule: 'Thirty apples in the cart. They only fall where a lantern burns.',
     goals: ['In the cart: # of %'],
     says: ['That lantern is out. Stand under it.', 'Somebody has one under her apron.', 'Your arms are full. To the cart.', 'Ten in. It is over the hedge now.', 'Twenty in. You can see your breath.', 'It is coming in from all sides.', 'Somebody is at the cart.', 'It has the trees now. Quickly.', 'That is all of them. Listen to the leaves.'],
-    danger: 'The frost',
+    danger: 'The frost', reads: -1,
     after: ['The frost had them. It had the blossom, too.', 'They are in. Some of them will want eating first.', 'They are in, and hardly a bruise.', 'They are in, every one, and somebody has come down off the ladder.'], best: '# in the hundred',
   },
   {
@@ -54,7 +61,7 @@ export const JOB_WORDS: readonly JobWords[] = [
     begin: 'Let the tide out', rule: 'Turn all three wheels. Mind the water.',
     goals: ['Wheels turned: # of %', 'Up on the high stone'],
     says: ['That bell is the tide. It comes to the waist.', 'They are turning it back. It is all they know.', 'That is one. Something moved out there.', 'Two. It remembers how.', 'That is all three. Get up on the high stone.', 'Back in with you.', 'The wheels turn best when it is dry.', 'Here it comes.'],
-    danger: 'The tide',
+    danger: 'The tide', reads: -1,
     after: ['It is still shut. The tide will try the handle again.', 'It is open. Eleven years went out of it in one go.', 'It is open, and the river has not looked back.', 'It is open. You stood and watched it go, and your feet are dry.'], best: '# in the hundred',
   },
 ];

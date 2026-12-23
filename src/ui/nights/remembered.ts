@@ -6,6 +6,8 @@ import { S } from '../../game/enemies/mind.ts';
 import type { Game } from '../../game/game.ts';
 import { ModelId } from '../../game/ids.ts';
 import { FINISHED } from '../../game/text.ts';
+import { JobId } from '../../game/data/jobs.ts';
+import { JOB_WORDS } from '../../game/words/jobs.ts';
 import { TRAITS } from '../../game/words/nights.ts';
 import { Flag, h, Mover, Scale, screen, svg, Txt } from '../dom.ts';
 import type { Projector } from '../world.ts';
@@ -28,7 +30,7 @@ class Plate {
   meet(e: number, handle: number) {
     this.e = e; this.handle = handle; this.lag = 1;
     const a = TRAIT_IDS[Elite.trait[e]!] ?? 'none', b = TRAIT_IDS[Elite.trait2[e]!] ?? 'none', two = b !== 'none';
-    this.name.set(FINISHED[Elite.name[e]!]?.name ?? ''); this.under.set(two ? `${TRAITS[a].under}, and ${TRAITS[b].under}` : TRAITS[a].under); // alloc-ok: once for each of them
+    const n = Elite.name[e]!; this.name.set(n < -1 ? JOB_WORDS[JobId.Quarry]!.bigs![-2 - n]!.name : FINISHED[n]?.name ?? ''); this.under.set(two ? `${TRAITS[a].under}, and ${TRAITS[b].under}` : TRAITS[a].under); // alloc-ok: once for each of them
     this.what.set(two ? `${TRAITS[a].line} ${TRAITS[b].line}` : TRAITS[a].line); // alloc-ok: once for each of them
     this.marks.replaceChildren(svg(TRAIT_MARK[a])); if (two) this.marks.append(svg(TRAIT_MARK[b])); // alloc-ok: once for each of them
   }

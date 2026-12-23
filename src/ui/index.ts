@@ -90,7 +90,7 @@ class Interface implements Presenter {
     this.ending = new Ending(root, get, () => this.death.times, this.slip, another, () => this.register.show(this.g)); this.morning = new SittingOver(root, get, this.slip, () => { if (this.g.home.board.length) another(); else this.g.commands.nextNight(); }); this.board = new Board(root);
     this.register = new Register(root, this.slip); this.register.onLeave = () => { this.ending.again(); };
     this.board.onLeave = () => { this.ending.again(); this.morning.again(); };
-    this.corner = new JobCorner(); this.map.el.append(this.corner.el); this.jobs = new JobPage(root); this.jobOver = new JobOver(root, get, this.slip);
+    this.corner = new JobCorner(); this.map.el.append(this.corner.el); root.append(this.corner.big); this.jobs = new JobPage(root); this.jobOver = new JobOver(root, get, this.slip);
     this.board.onJobs = () => this.jobs.show(this.g); this.jobs.onLeave = () => { if (this.board.open) this.board.again(); };
     this.register.onJob = (id) => this.jobs.show(this.g, id);
     root.append(this.slip.el);
@@ -189,7 +189,7 @@ class Interface implements Presenter {
         this.deeds.frame(dt, this.busy > 0 || this.notices.rank !== Rank.None || this.speech.up, this.notices);
       }
       this.world.hint = this.hints.up; this.world.title = this.notices.rank !== Rank.None; this.world.hush = this.speech.up || this.notices.rank !== Rank.None || this.hints.up || this.busy > 0;
-      this.world.busy = this.busy > 0; this.world.covered = this.map.open || shell.reading || this.menu.open; this.world.frame(v, g, dt); this.hud.frame(g, dt); if (moments.told !== this.crowds) { this.crowds = moments.told; if (!this.speech.up && !this.hints.up) this.hud.many(moments.total, moments.told); } this.map.frame(g, dt); this.tonight.frame(g); this.corner.frame(g);
+      this.world.busy = this.busy > 0; this.world.covered = this.map.open || shell.reading || this.menu.open; this.world.frame(v, g, dt); this.hud.frame(g, dt); if (moments.told !== this.crowds) { this.crowds = moments.told; if (!this.speech.up && !this.hints.up) this.hud.many(moments.total, moments.told); } this.map.frame(g, dt); this.tonight.frame(g); this.corner.frame(g, dt);
       if ((this.lampClock -= dt) <= 0) { this.lampClock = 0.5; this.nearLamp(g); this.atHome(g); if (this.world.byRope) this.hints.want('rope'); }
       const why = g.home.saveFailed; this.unkept.set(why !== 0 && this.began); if (why !== this.kept && this.began && g.time > 12 && this.notices.rank === Rank.None) { this.kept = why; this.notices.say('', NOT_KEPT[why]!, 'aside'); }
       this.names.frame(g, dt); this.learning.frame(g, this.notices); this.panel.frame(g);
@@ -255,7 +255,7 @@ class Interface implements Presenter {
       case Ev.Telegraph: if (e.b[i] === SkillId.InkThrow) this.hints.want('ink'); break;
       case Ev.Rope: if (e.v[i]! > 0) { this.hints.done('rope'); this.notices.say('', ROPE_UI.sat[c ? 1 : 0], 'aside'); } else this.notices.say('', ROPE_UI.nobody, 'aside'); break;
       case Ev.Job: {
-        const w = JOB_WORDS[g.run.job]!; if (c === JobNews.Begins) this.notices.say(w.begin, w.rule, 'agreed'); else if (c === JobNews.Says) this.notices.say('', w.says[e.b[i]!] ?? '', 'aside'); else if (c === JobNews.Done) this.notices.say(JOBS_UI.overDone[e.b[i]!]!, '', 'agreed'); else if (c === JobNews.Lost) this.notices.say(JOBS_UI.overLost, '', 'agreed');
+        const w = JOB_WORDS[g.run.job]!; if (c === JobNews.Begins) this.notices.say(w.begin, w.rule, 'agreed'); else if (c === JobNews.Says) this.notices.say('', w.says[e.b[i]!] ?? '', 'aside'); else if (c === JobNews.Done) this.notices.say(JOBS_UI.overDone[e.b[i]!]!, '', 'agreed'); else if (c === JobNews.Who) { const b = w.bigs?.[e.b[i]!]; if (b) this.notices.say(b.name, b.line, 'agreed'); } else if (c === JobNews.Lost) this.notices.say(JOBS_UI.overLost, '', 'agreed');
         break;
       }
       case Ev.Stub: if (c > 0) this.notices.say('', stubsLeft(g), 'aside'); break;

@@ -23,29 +23,34 @@ const PART = 256;
 const stubs = (n: number, of = 3) => Array.from({ length: of }, (_, i) => svg(STUB_MARK, i < n ? 'on' : ''));
 const LINES = Object.values(PARISH_UNSEEN);
 
-/** "Hold the gate: 71 of 100", and up to two bars. Under the small map, in the place of what the lamps want. */
+/** "Wave 2 of 6" and how far that is, under the small map in the place of what the lamps want; and `big`, for the top of the picture: what must not go down, or who has to. */
 export class JobCorner {
-  readonly el: HTMLElement; private readonly on: Flag; private readonly low: Flag; private readonly line: Txt; private readonly bar: Scale; private readonly second: Scale; private readonly name: Txt; private readonly two: Flag; private readonly beat: Animation;
+  readonly el: HTMLElement; readonly big: HTMLElement; private readonly soft = h('i', 'soft'); private readonly lag: Scale; private late = 1; private who = -1;
+  private readonly on: Flag; private readonly low: Flag; private readonly line: Txt; private readonly bar: Scale; private readonly second: Scale; private readonly name: Txt; private readonly two: Flag; private readonly beat: Animation;
   private n = -1; private of = -1; private goal = -1; private stage = -1; private picks = -1; private job = 0; private danger = 1; private text = '';
   constructor() {
     const line = h('p'), fill = h('i'), fill2 = h('i'), name = h('span', 'what');
-    this.el = h('div', 'jobline', line, h('div', 'jobbar', fill), h('div', 'jobbar two', name, h('div', 'track', fill2)));
-    this.on = new Flag(this.el, 'on'); this.low = new Flag(this.el, 'low'); this.two = new Flag(this.el, 'both'); this.line = new Txt(line); this.name = new Txt(name); this.bar = new Scale(fill, 'x'); this.second = new Scale(fill2, 'x');
+    this.el = h('div', 'jobline', line, h('div', 'jobbar', fill));
+    this.big = h('div', 'jobbig', name, h('div', 'track', this.soft, fill2)); this.big.setAttribute('aria-hidden', 'true');
+    this.on = new Flag(this.el, 'on'); this.low = new Flag(this.big, 'low'); this.two = new Flag(this.big, 'on'); this.lag = new Scale(this.soft, 'x'); this.line = new Txt(line); this.name = new Txt(name); this.bar = new Scale(fill, 'x'); this.second = new Scale(fill2, 'x');
     this.beat = ready(line, [{ transform: 'scale(1.18)', color: '#ffd796' }, { transform: 'none' }], { duration: 420, easing: 'ease-out' });
   }
-  frame(g: Game) {
+  frame(g: Game, dt: number) {
     const j = g.level.job, on = j !== null && j.stage < 2;
-    this.on.set(on); if (!on) return;
+    this.on.set(on); if (!on) { this.two.set(false); return; }
     const w = JOB_WORDS[g.run.job]!;
     if (this.job !== g.run.job) { this.job = g.run.job; this.name.set(w.danger); this.n = -1; }
+    if (w.bigs && j.who !== this.who) { this.who = j.who; this.name.set(w.bigs[j.who]?.name ?? w.danger); }
     if (j.stage === 0) { if (this.stage !== 0 || j.picks !== this.picks) { this.picks = j.picks; this.line.set(j.picks > 1 ? W.choose.replace('#', num(j.picks)) : W.chooseLast); } } // alloc-ok: three times, before it begins
     else if (this.stage !== 1 || j.n !== this.n || j.of !== this.of || j.goal !== this.goal) { // alloc-ok: when a number on it changes, which is a few times a second at the most
       if (this.stage === 1 && j.n > this.n && j.of < 60) replay(this.beat);
       this.n = j.n; this.of = j.of; this.goal = j.goal; if (this.text !== w.goals[j.goal]) this.text = w.goals[j.goal]!;
       this.line.set(this.text.replace('#', num(j.n)).replace('%', num(j.of)));
     }
-    this.stage = j.stage; this.bar.set(j.stage === 0 ? 1 - j.picks / JOBS.picks : j.bar); this.two.set(j.stage === 1 && j.danger >= 0);
-    if (j.danger !== this.danger) { this.danger = j.danger; this.second.set(j.danger); this.low.set(j.danger >= 0 && j.danger < 0.3); }
+    this.stage = j.stage; this.bar.set(j.stage === 0 ? 1 - j.picks / JOBS.picks : j.bar); const reads = w.reads ?? 1; this.two.set(j.stage === 1 && j.danger >= 0 && (reads >= 0 || j.goal === 0));
+    if (j.danger !== this.danger) { this.danger = j.danger; this.second.set(j.danger); this.low.set(reads > 0 ? j.danger >= 0 && j.danger < 0.35 : reads < 0 && j.danger > 0.7); }
+    // What has just gone stays a moment, paler.
+    this.late = this.late < this.danger ? this.danger : Math.max(this.danger, this.late - dt * (0.05 + (this.late - this.danger) * 1.6)); this.lag.set(this.late);
   }
 }
 

@@ -93,6 +93,9 @@ test('from the Ferry School: everybody sits down, something comes back, and a wa
   { const { g, x, z, run } = room(null); dress(g, 'tallis', 2); assert.equal(worth(g.ps, Find.ofTallis), 0); dress(g, 'tallis', 3); assert.equal(worth(g.ps, Find.ofTallis), 1); dress(g, 'tallis', 6); assert.equal(worth(g.ps, Find.ofTallis), 1.5); const e = post(g, x - 2, z, 1e6); tap(g, Button.Step, x + 9, z); run(0.1); assert.ok(Health.hp[e]! < 1e6 && Status.slowUntil[e]! > g.time + 1); }
   // And what a small job gives: an apple for every eighth of them, and a tide that goes out.
   { const { g, p, x, z, run } = room('windfall'); Health.hp[p] = 40; for (let i = 0; i < FIND.windfall.every; i++) { assert.equal(Health.hp[p], 40); blow(g, post(g, x + 3, z, 5)); run(0.1); } assert.ok(Math.abs(Health.hp[p]! - 40 - Health.max[p]! * FIND.windfall.mends) < 0.01); }
+  // From the Toll House, one spot that is hers; from the Quarry, a stone on the third blow.
+  { const { g, x, z, run } = room('holdsFast'), e = post(g, x + 2, z, 1e6), first = blow(g, e); run(4); const later = blow(g, e); assert.ok(Math.abs(later / first - 1 - 4 * FIND.holdsFast.each) < 0.03, `${first} ${later}`); run(12); assert.ok(Math.abs(blow(g, e) / first - 1 - FIND.holdsFast.most) < 0.03); }
+  { const { g, x, z, run } = room('wedge'), e = post(g, x + 1.6, z, 1e6), by = post(g, x + 1.6, z + 2.1, 1e6); press(g, Button.Move, x + 1.6, z, e); run(2.2); release(g, Button.Move); assert.ok(Health.hp[by]! < 1e6); }
   { const { g, x, z, run } = room('letOut'), e = post(g, x + 5.6, z, 1e6), far = post(g, x + 13, z, 1e6); tap(g, Button.R, x - 3, z); run(0.35); assert.ok(Health.hp[e]! < 1e6); assert.equal(Health.hp[far], 1e6); }
   for (const f of CAME_LATER) assert.ok(said.has(Find[f]), f);
 });

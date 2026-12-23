@@ -26,8 +26,8 @@ export interface Job {
   score(g: Game): number;
 }
 
-/** Ev.Job, by `c`: 0 it begins (b: JobId), 1 a line to say (b: index into JOB_WORDS[id].says), 2 done (b: stubs), 3 lost, and from 10 on whatever a job has to show or sound of its own (a, x, y, z, v, w as that job says). */
-export const JobNews = { Begins: 0, Says: 1, Done: 2, Lost: 3, Own: 10 } as const;
+/** Ev.Job, by `c`: 0 it begins (b: JobId), 1 a line to say (b: index into JOB_WORDS[id].says), 2 done (b: stubs), 3 lost, 4 here comes one of the job's `bigs` (a: who, b: which), and from 10 on whatever a job has to show or sound of its own (a, x, y, z, v, w as that job says). */
+export const JobNews = { Begins: 0, Says: 1, Done: 2, Lost: 3, Who: 4, Own: 10 } as const;
 export const say = (g: Game, line: number) => { g.events.emit(Ev.Job, -1, line, JobNews.Says); };
 
 const spot = new Float32Array(2);

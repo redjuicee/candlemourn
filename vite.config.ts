@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 import { filesFor } from './src/engine/files.ts';
+import { JOB_AREA, JOB_KEYS } from './src/game/data/jobs.ts';
 import { AREA_KEYS } from './src/game/ids.ts';
 import { SAVE_KEY } from './src/game/save.ts';
 
@@ -17,7 +18,7 @@ function early(): Plugin {
       const code = Object.values(bundle ?? {}).filter((c) => c.type === 'chunk' && !c.isEntry && /^(main|three)$/.test(c.name)).map((c) => `./${c.fileName}`);
       const there = (f: string) => fs.existsSync(`public/assets/${f}`), all = AREA_KEYS.map((_, a) => filesFor(a).filter(there)), everywhere = all[0]!.filter((f) => all.every((l) => l.includes(f)));
       const own = all.map((l) => l.filter((f) => !everywhere.includes(f))), art = [...everywhere, ...['icons/atlas.json', 'icons/atlas.webp'].filter(there)];
-      const look = `(()=>{let a=0;try{const k=${JSON.stringify(AREA_KEYS)}.indexOf(new URLSearchParams(location.search).get('area')),s=JSON.parse(localStorage.getItem(${JSON.stringify(SAVE_KEY)}));a=k>=0?k:!s?0:s.run?.over||s.nightsDone>=s.night&&!s.repeat?-1:s.run?.area??0}catch{}for(const f of ${JSON.stringify(own)}[a]||[]){const l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='';l.fetchPriority='low';l.href='./assets/'+f;document.head.append(l)}})()`;
+      const look = `(()=>{let a=0;try{const q=new URLSearchParams(location.search),j=${JSON.stringify(JOB_AREA)},w=${JSON.stringify(JOB_KEYS)}.indexOf(q.get('job')),k=w>0?j[w]:${JSON.stringify(AREA_KEYS)}.indexOf(q.get('area')),s=JSON.parse(localStorage.getItem(${JSON.stringify(SAVE_KEY)}));a=k>=0?k:!s?0:s.job?j[s.job.id]??0:s.run?.over||s.nightsDone>=s.night&&!s.repeat?-1:s.run?.area??0}catch{}for(const f of ${JSON.stringify(own)}[a]||[]){const l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='';l.fetchPriority='low';l.href='./assets/'+f;document.head.append(l)}})()`;
       // Straight after the character set, which has to stand in the first kilobyte, and before the style sheet, which would hold it up.
       return { html: html.replace('<meta charset="utf-8">', (m) => `${m}\n<script>${look}</script>`), tags: [
         ...code.map((href) => ({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href }, injectTo: 'head' as const })),
