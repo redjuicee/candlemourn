@@ -82,6 +82,8 @@ Plain, dry, tender, a little brisk: somebody with thirty buttons to do up who is
 - **The beam** goes round in fifteen seconds and stops for nothing but the crank (and the register). It is announced piece by piece like every other blow. A Slate gets up behind it every 5 s, six at most. When she goes to look herself, they are told to go home and sit down.
 - **The lamp in her hand**: three swings, one after the other, the light held on you three times, and three seconds at the rail.
 - **From the second time on** she calls the register: ten squares, three calls, the last one always for the tenth. Whoever has strayed gets longer to walk it.
+- **From the third time on** (`data/more.ts`): she counts nine. Three rows of three about where you stand, struck in the order one reads in, and then she sees that there is somebody else, and that is you. Whoever has been counted may go: step into a square that is done. In parts one and three.
+- **On a heavy night**: grandmother's footsteps, in part three. A round one under you: go. A ring round you: stand still. Five times, one after the other, never two at once.
 - `level.lamp` is what everybody else may know: whether it burns, whether she has it, where the beam points and which way it goes, which square is called, how many windows have come on. At the end she hangs it up, sits down and rules the line; the windows come on by `data/windows.ts`, and the dark of the last page waits for the tenth.
 
 ## What came of it: the dead

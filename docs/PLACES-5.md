@@ -54,6 +54,8 @@ Model 39. A long coat, a bag across him, a flat cap with snow on it, a lantern o
 - *Two, the snow.* It comes down so that nobody sees three metres (never the floor signs). His lantern is a glow going round, his tracks are plain on the ground, and they lead to him: follow them, for he comes out of the white where they point. Drifts roll across in long low banks (announced, a gap in each). When he has lost the lane he stands and turns round: that is the time.
 - *Three, the last one.* The bag is empty but for one. He walks at the lit window, straight, and is put back every time by the gate that will not open; swings the stick at whoever is in his way; and between tries sits down in the snow with the letter on his knee and a pencil. Hit him then. No Neighbours any more.
 - *From the second time on* (again.ts): he remembers the names on the doors: six gates light up one after another, and whoever stands at the one he reads out gets a letter through her.
+- *From the third time on* (`data/more.ts`): the neighbours write to each other, and he takes it over himself: strips from gate to gate across the floor, first the six that go to the next but one (a star), then the three straight across, then the star again. The same every time, so the dry places can be learned. In parts one and three.
+- *On a heavy night*: he goes by your tracks. A letter on each of the last eight, the oldest first, and one more for where you are; then again from there. Not back the way you came. In parts two and three.
 
 At the end: the letter, the step, the pencil. The lamp in the window goes down, windows down the lane go out one after another as people go to bed, and it stops snowing.
 
