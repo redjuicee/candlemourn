@@ -268,10 +268,10 @@ def elwes_cap():  # She always said that she had eaten already.
     # her share, in its crumbs, cut for somebody else
     b, i = mat('crust', (0.5, 0.24, 0.07), 0.7, vary=0.5, bump=0.8, bump_scale=9), mat('crumb', (0.85, 0.68, 0.42), 0.9, vary=0.2, bump=1.0, bump_scale=22, emit=(1, 0.5, 0.15), emit_k=0.15)
     ball(0.46, b, xf=T(-0.3, -0.5, -0.66), sx=1.25, sz=0.72, sy=0.8, seg=40, bumps=0.05)
-    for k, x_ in enumerate((0.38, 0.6)):
+    for k, x_ in enumerate((0.52,)):
         q = T(x_, -0.62, -0.74 - 0.05 * k) @ R(16 + 12 * k)
         plate([(-0.3, -0.22), (0.3, -0.22), (0.34, 0.08), (0.2, 0.3), (-0.2, 0.3), (-0.34, 0.08)], 0.1, b, xf=q, bevel=0.03, smooth_n=30)
-        plate([(-0.26, -0.18), (0.26, -0.18), (0.29, 0.07), (0.17, 0.25), (-0.17, 0.25), (-0.29, 0.07)], 0.12, i, xf=q @ T(0, -0.005, 0), bevel=0.02, smooth_n=30)
+        plate([(-0.26, -0.18), (0.26, -0.18), (0.29, 0.07), (0.17, 0.25), (-0.17, 0.25), (-0.29, 0.07)], 0.05, i, xf=q @ T(0, -0.05, 0), bevel=0.02, smooth_n=30)
     for a, z in ((-0.86, -0.98), (0.1, -1.0), (0.98, -0.98)):
         ball(0.035, ember(5), xf=T(a, -0.8, z), seg=10)
     return dict(pitch=14)

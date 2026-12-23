@@ -2,13 +2,13 @@
  * What the things that turn a skill into another do to a night (data/finds.ts, TURNS and the three belongings that ask for a way of playing), against a good
  * ordinary set of the same worth: node test/bot/turned.ts [--class n] [--seeds 2] [--who average,good] [--night 4]
  */
-import { FIND_IDS, TURNS, type FindId } from '../../src/game/data/finds.ts';
+import { TURNS, type FindId } from '../../src/game/data/finds.ts';
 import { type Game } from '../../src/game/game.ts';
 import { Bar, CLASS_KEYS, Rarity, SLOT_COUNT } from '../../src/game/ids.ts';
 import { BELONGINGS, buildItem, slotOf } from '../../src/game/keepsakes.ts';
 import { refreshStats } from '../../src/game/player/state.ts';
 import { cherishedWith } from '../../src/game/systems/loot.ts';
-import { findItem, ITEMS, type AffixId } from '../../src/game/text.ts';
+import { CHERISHED, findItem, ITEMS, type AffixId } from '../../src/game/text.ts';
 import { AFFIX_VALUE, SLOT_AFFIXES, SLOT_IDS, SLOT_SHARE, SLOT_STAT } from '../../src/game/data/items.ts';
 import { HABITS } from './kits.ts';
 import { playRun, TRY } from './play.ts';
@@ -25,7 +25,7 @@ const plain = (slot: number, base = ITEMS.find((i) => slotOf(i) === slot && !i.f
 const dear = (g: Game, f: FindId) => { const it = cherishedWith(g, f, LEVEL, Rarity.Cherished), stats = [SLOT_STAT[it.slot]!, SLOT_AFFIXES[it.slot]!.filter((s) => s !== SLOT_STAT[it.slot])[0]!]; return buildItem(findItem(it.base)!, LEVEL, stats, stats.map((s) => value(s, it.slot))); };
 function dress(g: Game, wear: readonly string[]) {
   for (let s = 0; s < SLOT_COUNT; s++) g.ps.equipped[s] = ITEMS.some((i) => slotOf(i) === s && !i.for) ? plain(s) : plain(s, ITEMS.find((i) => i.slot === SLOT_IDS[s] && i.for === CLASS_KEYS[g.ps.cls])!.id);
-  for (const w of wear) if ((FIND_IDS as readonly string[]).includes(w)) { const it = dear(g, w as FindId); g.ps.equipped[it.slot] = it; } else { let n = 0; for (const b of BELONGINGS.filter((q) => q.of === w)) if (n++ < 4) g.ps.equipped[slotOf(b)] = plain(slotOf(b), b.id); }
+  for (const w of wear) if (CHERISHED.some((c) => c.effect === w)) { const it = dear(g, w as FindId); g.ps.equipped[it.slot] = it; } else { let n = 0; for (const b of BELONGINGS.filter((q) => q.of === w)) if (n++ < 4) g.ps.equipped[slotOf(b)] = plain(slotOf(b), b.id); }
   refreshStats(g); g.ps.flame = g.ps.flameMax;
 }
 /** For somebody who has read the line: Peal and the bowl are held. */

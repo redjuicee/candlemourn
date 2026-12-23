@@ -16,6 +16,7 @@ import { P, refreshStats } from '../../src/game/player/state.ts';
 import { isOut } from '../../src/game/player/turned.ts';
 import { findSystem } from '../../src/game/systems/finds.ts';
 import { cherishedWith } from '../../src/game/systems/loot.ts';
+import { sums } from '../../src/ui/pages/sums.ts';
 import { arena, post, press, release, tap } from './arena.ts';
 
 const said = new Set<number>();
@@ -87,4 +88,8 @@ test('to stand still, never to stand still, and nearly nothing', () => {
 test('each says so when it does something, and each class can find its two', () => {
   assert.deepEqual([...TURNS, 'ofLisle', 'ofRook'].filter((f) => !said.has(Find[f as FindId])), []);
   TURNS.forEach((f, i) => { for (let c = 0; c < 6; c++) assert.equal(treasuresOf(c).some((t) => t.effect === f), c === i >> 1, `${f} ${c}`); });
+});
+test('the page reckons with what is worn together: the two lines of a pair come and go with the thing', () => {
+  const { g } = room(null); dress(g, 'lisle', 2); const spare = g.ps.equipped[2]!, one = rollItem(g.rng, BELONGINGS.find((b) => b.id === 'voss_lantern')!, Rarity.Kept, 1); assert.equal(spare.of, 'lisle');
+  const own = (i: typeof one) => i.affixes.find((a) => a.stat === 'armour')?.value ?? 0; assert.ok(Math.abs(sums(g, 2, one)('armour').by + 6 + own(spare) - own(one)) < 0.01); dress(g, 'lisle', 1); assert.ok(Math.abs(sums(g, 1, rollItem(g.rng, BELONGINGS.find((b) => b.id === 'lisle_coat')!, Rarity.Kept, 1))('armour').by) >= 6);
 });

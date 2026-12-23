@@ -75,7 +75,7 @@ Built: numbers in `data/finds.ts`, words in `words/finds.ts`, what they do in `s
 | Nell Harbin's Throwing Glove | the Lance comes home, and hits twice | one at a time |
 | Agnes Pruett's Pincushion, Tabitha Elwes's Bread Cap | Snuff, Crust: health instead of Flame; whoever is finished soon after gives it back | never with the last eighth of it |
 | Olive Merrin's Choir Ring | Peal is held | let go at once it is weak |
-| Perpetua Gill's Doorbell | whoever goes out humming rings by themselves | his own Peal is a third weaker |
+| Perpetua Gill's Doorbell | whoever goes out humming rings by themselves | his own Peal is a fifth weaker |
 | Simeon Tott's Pit Lamp | every fifth leaves an open grave | his own shut sooner |
 | Rhoda Flint's Quarry Cap | the Headstone asked for twice goes off | left alone it does little |
 | Clover Mabb's Round Gloves | one bee goes round four of them | never three at once |
