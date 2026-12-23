@@ -16,6 +16,7 @@ export const deadAt = (area: number): readonly number[] => {
   const here = modelsFor(area);
   if (here.includes(ModelId.Drowned)) return [ModelId.Drowned, ModelId.Drowned, ModelId.Wickhound, ModelId.Eelwife, ModelId.Lockman];
   if (here.includes(ModelId.Gleaner)) return [ModelId.Gleaner, ModelId.Gleaner, ModelId.Wickhound, ModelId.Crowman, ModelId.Mower];
+  if (here.includes(ModelId.Neighbour)) return [ModelId.Neighbour, ModelId.Neighbour, ModelId.Goose, ModelId.Lamplighter, ModelId.Coalman];
   if (here.includes(ModelId.Slate)) return [ModelId.Slate, ModelId.Slate, ModelId.Wickhound, ModelId.FerryDog, ModelId.Monitor];
   return [ModelId.TallowedA, ModelId.TallowedB, ModelId.Wickhound, ModelId.Chandler, ModelId.Tollman];
 };

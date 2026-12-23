@@ -16,6 +16,7 @@ import { DEAD_NAMES_FIELD, FINISHED_FIELD } from './words/fielddead.ts';
 import { DEAD_NAMES_WEIR, FINISHED_WEIR } from './words/weir.ts';
 import { FINISHED_MORE } from './words/names.ts';
 import { DEAD_NAMES_SCHOOL, FINISHED_SCHOOL } from './words/school_dead.ts';
+import { DEAD_NAMES_SNOW, FINISHED_SNOW } from './words/snow_dead.ts';
 import { FIELD_INSCRIPTIONS, FIELD_PLACES, type FieldPlace } from './words/field.ts';
 import { SNOW_INSCRIPTIONS, SNOW_PLACES, type SnowPlace } from './words/snow.ts';
 import { SCHOOL_INSCRIPTIONS, SCHOOL_PLACES, type SchoolPlace } from './words/school.ts';
@@ -36,7 +37,7 @@ import { SCHOOL_INSCRIPTIONS, SCHOOL_PLACES, type SchoolPlace } from './words/sc
 
 export type PlaceId = 'stair' | 'well' | 'pouring' | 'belfry' | 'names' | 'ninth' | 'keeping' | 'house'
   | 'landing' | 'towpath' | 'nets' | 'lane' | 'eels' | 'race' | 'wheelhouse' | FieldPlace | SchoolPlace | SnowPlace;
-export type FinishedKind = 'tallowed' | 'hound' | 'chandler' | 'tollman' | 'drowned' | 'eelwife' | 'lockman' | 'gleaner' | 'crowman' | 'mower' | 'monitor' | 'slate' | 'ferry_dog';
+export type FinishedKind = 'tallowed' | 'hound' | 'chandler' | 'tollman' | 'drowned' | 'eelwife' | 'lockman' | 'gleaner' | 'crowman' | 'mower' | 'monitor' | 'slate' | 'ferry_dog' | 'neighbour' | 'lamplighter' | 'coalman' | 'goose';
 export type SlotId = 'snuffer' | 'shroud' | 'lantern' | 'ring' | 'hood' | 'gloves' | 'boots' | 'brooch';
 export type RarityId = 'plain' | 'kept' | 'cherished';
 export type SkillId = 'reap' | 'lance' | 'censer' | 'vigil' | 'snuff' | 'dawnfall' | 'wickstep' | 'chrism';
@@ -199,6 +200,7 @@ export const FINISHED: readonly Finished[] = [
   ...FINISHED_FIELD,
   ...FINISHED_MORE,
   ...FINISHED_SCHOOL,
+  ...FINISHED_SNOW,
 ];
 
 /** What is shown at the edge of the screen. FINISHED_SHOWN[i] belongs to FINISHED[i]. */
@@ -210,7 +212,7 @@ export function related(a: number, b: number): boolean {
   return p !== undefined && q !== undefined && ((p.tie !== undefined && p.tie === q.tie) || FAMILY[a] === FAMILY[b]);
 }
 /** The last word of a name, or nothing in common for dogs and brothers, who have no surname. */
-const FAMILY: readonly string[] = FINISHED.map((f) => (f.kind === 'hound' || f.kind === 'chandler' ? f.name : f.name.slice(f.name.lastIndexOf(' ') + 1)));
+const FAMILY: readonly string[] = FINISHED.map((f) => (f.kind === 'hound' || f.kind === 'chandler' || f.kind === 'goose' ? f.name : f.name.slice(f.name.lastIndexOf(' ') + 1)));
 
 /** The end screen reads them back without the last word. It has been said once already. */
 export const FINISHED_READ_BACK: readonly string[] = FINISHED.map((f) => `${f.name}, ${f.line}.`);
@@ -238,7 +240,7 @@ export function dealFinished(random: () => number): Record<FinishedKind, number[
     }
     return s + random() * 0.25;
   });
-  const decks: Record<FinishedKind, number[]> = { tallowed: [], hound: [], chandler: [], tollman: [], drowned: [], eelwife: [], lockman: [], gleaner: [], crowman: [], mower: [], monitor: [], slate: [], ferry_dog: [] };
+  const decks: Record<FinishedKind, number[]> = { tallowed: [], hound: [], chandler: [], tollman: [], drowned: [], eelwife: [], lockman: [], gleaner: [], crowman: [], mower: [], monitor: [], slate: [], ferry_dog: [], neighbour: [], lamplighter: [], coalman: [], goose: [] };
   FINISHED.forEach((f, i) => decks[f.kind].push(i));
   for (const deck of Object.values(decks)) deck.sort((a, b) => score[a]! - score[b]!);
   return decks;
@@ -394,6 +396,7 @@ export const DEAD_NAMES: Readonly<Record<FinishedKind, string>> = {
   ...DEAD_NAMES_WEIR,
   ...DEAD_NAMES_FIELD,
   ...DEAD_NAMES_SCHOOL,
+  ...DEAD_NAMES_SNOW,
 };
 
 // ---------------------------------------------------------------------------------------------

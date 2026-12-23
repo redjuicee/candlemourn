@@ -64,7 +64,7 @@ At the end: the letter, the step, the pencil. The lamp in the window goes down, 
 Plain, dry, tender, a little short of breath. Somebody who has talked to dogs over gates for twenty years and to one woman hardly at all.
 - Cut in the stile: *Mind the step. It is under there.* On the box: *Collected Thursdays.* On the smithy: *Shut for the weather. Knock anyway.*
 - Him: *Sorry. Sorry. Only me.* / *Is this the Lowes'? No. That would be me.* / *I had it by heart. I had the lane by heart.* / *There is a light. There is always a light. I will just get this done.*
-- Finished: *Hetty Marl, who saw them home and then went back for her glove.* *Amos Pike, who lit the lane and walked it in the dark.*
+- Finished: *Hetty Maddern, who saw them home and then went back for her glove.* *Amos Kettle, who lit the lane and walked it in the dark.*
 - Ida, once: *Snow over there, was it? He'd not have liked that. Whoever it was.*
 
 ## Who does what

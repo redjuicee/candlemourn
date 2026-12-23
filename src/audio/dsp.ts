@@ -252,12 +252,14 @@ const BLOWN = {
   harm: { h: [1, 0.62, 0.4, 0.34, 0.2, 0.17, 0.09, 0.08, 0.04], a: 0.14, r: 0.7, air: 0.07, vib: 0.0004, rate: 2.2, beat: 0.09 },
   /** Two of them, not quite together, for as long as there is air in the bag. */
   drone: { h: [0.8, 0.7, 0.75, 0.42, 0.4, 0.26, 0.2, 0.12, 0.1, 0.06, 0.05], a: 1.3, r: 2.2, air: 0.05, vib: 0.0008, rate: 1.1, beat: 0.12 },
+  /** Breath and one note, by a man with his mouth full of cold air. */
+  whistle: { h: [1, 0.05, 0.02], a: 0.05, r: 0.35, air: 0.16, vib: 0.0065, rate: 5.4, beat: 0.05 },
 } as const;
-/** Glass, reed, drone and harmonium: one round of the wave worked out once, then read out by two hands a hair apart. */
+/** Glass, reed, drone, harmonium and somebody whistling: one round of the wave worked out once, then read out by two hands a hair apart. */
 export function blown(sr: number, hz: number, seconds: number, seed: number, kind: keyof typeof BLOWN): Float32Array {
   const o = BLOWN[kind], n = Math.ceil(seconds * sr), out = new Float32Array(n), rng = new Rng(seed), T = 2048, table = new Float32Array(T + 1), f = new Svf(sr, 'bp'); f.set(Math.min(3200, hz * 3.2), 1.1);
   o.h.forEach((g, k) => { if ((k + 1) * hz < 5200) for (let i = 0; i <= T; i++) table[i] = table[i]! + g * Math.sin((TAU * (k + 1) * i) / T + k * 0.9); });
-  const apart = kind === 'glass' ? 1.0011 : kind === 'reed' ? 1.0004 : kind === 'harm' ? 1.0021 : 1.0032; let p1 = 0, p2 = rng.next(), d = 0, dt = 0; const br = 1.3 + rng.next() * 0.5;
+  const apart = kind === 'glass' ? 1.0011 : kind === 'reed' ? 1.0004 : kind === 'harm' ? 1.0021 : kind === 'whistle' ? 1.0002 : 1.0032; let p1 = 0, p2 = rng.next(), d = 0, dt = 0; const br = 1.3 + rng.next() * 0.5;
   for (let i = 0; i < n; i++) {
     const s = i / sr; if ((i & 1023) === 0) dt = (rng.next() - 0.5) * (kind === 'glass' ? 0.0012 : 0.003); d += (dt - d) * 0.0005;
     const e = Math.min(1, s / o.a), a = e * e * (3 - 2 * e) * Math.min(1, (seconds - s) / o.r) ** 1.4, v = 1 + d + o.vib * Math.min(1, s / 0.7) * Math.sin(TAU * o.rate * s) - (kind === 'reed' ? 0.014 * Math.exp(-s * 22) : 0);

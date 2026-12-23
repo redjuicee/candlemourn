@@ -168,8 +168,8 @@ export function readWorld(g: Game, dt: number, zones: Query, brains: Query) {
 /** The small ones that come in crowds: the Tallowed, at the Weir the Drowned, in the Long Field the Gleaners. They stand in rings round her, follow a planted candle and get up off the floor. */
 export const isTallowed = (kind: number) => kind === ModelId.TallowedA || kind === ModelId.TallowedB || kind === ModelId.Drowned || kind === ModelId.Gleaner;
 
-/** All the small ones, the Slates of the Ferry School too: they come in numbers and get up off the floor, but a Slate keeps no place in a ring and follows no candle. */
-export const isSmall = (kind: number) => isTallowed(kind) || kind === ModelId.Slate;
+/** All the small ones, the Slates of the Ferry School and the Neighbours of the Round too: they come in numbers and get up off the floor, but a Slate keeps no place in a ring and follows no candle. */
+export const isSmall = (kind: number) => isTallowed(kind) || kind === ModelId.Slate || kind === ModelId.Neighbour;
 
 /**
  * Whether the player can see it: what a 16:9 screen shows of the floor round her at the usual distance (engine/camera.ts: 52 degrees

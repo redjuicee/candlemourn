@@ -8,6 +8,6 @@ export const inHush = (x: number, z: number, now: number) => now < hush.until &&
 export function quieten(e: number, now: number) {
   if (now >= hush.until || !inHush(Transform.x[e]!, Transform.z[e]!, now)) return;
   const k = Brain.kind[e]!, till = now + 0.3;
-  if (k === ModelId.Chandler || k === ModelId.Eelwife || k === ModelId.Monitor || (k === ModelId.Slate)) Brain.cd0[e] = Math.max(Brain.cd0[e]!, till);
+  if (k === ModelId.Chandler || k === ModelId.Eelwife || k === ModelId.Monitor || k === ModelId.Lamplighter || (k === ModelId.Slate)) Brain.cd0[e] = Math.max(Brain.cd0[e]!, till);
   else if (k === ModelId.Gleaner || k === ModelId.Crowman) Brain.cd1[e] = Math.max(Brain.cd1[e]!, till);
 }

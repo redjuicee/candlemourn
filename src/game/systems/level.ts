@@ -53,7 +53,7 @@ export const LEVEL = {
 } as const;
 /** Bodies that may be waiting to get up once more. */
 const AGAIN = 160;
-const KIND: readonly (FinishedKind | null)[] = MODEL_FILES.map((_, id) => { switch (id) { case ModelId.TallowedA: case ModelId.TallowedB: return 'tallowed'; case ModelId.Wickhound: return 'hound'; case ModelId.Chandler: return 'chandler'; case ModelId.Tollman: return 'tollman'; case ModelId.Drowned: return 'drowned'; case ModelId.Eelwife: return 'eelwife'; case ModelId.Lockman: return 'lockman'; case ModelId.Gleaner: return 'gleaner'; case ModelId.Crowman: return 'crowman'; case ModelId.Mower: return 'mower'; case ModelId.Monitor: return 'monitor'; case ModelId.Slate: return 'slate'; case ModelId.FerryDog: return 'ferry_dog'; default: return null; } });
+const KIND: readonly (FinishedKind | null)[] = MODEL_FILES.map((_, id) => { switch (id) { case ModelId.TallowedA: case ModelId.TallowedB: return 'tallowed'; case ModelId.Wickhound: return 'hound'; case ModelId.Chandler: return 'chandler'; case ModelId.Tollman: return 'tollman'; case ModelId.Drowned: return 'drowned'; case ModelId.Eelwife: return 'eelwife'; case ModelId.Lockman: return 'lockman'; case ModelId.Gleaner: return 'gleaner'; case ModelId.Crowman: return 'crowman'; case ModelId.Mower: return 'mower'; case ModelId.Monitor: return 'monitor'; case ModelId.Slate: return 'slate'; case ModelId.FerryDog: return 'ferry_dog'; case ModelId.Neighbour: return 'neighbour'; case ModelId.Lamplighter: return 'lamplighter'; case ModelId.Coalman: return 'coalman'; case ModelId.Goose: return 'goose'; default: return null; } });
 /** Whose name is read out. Once Farthing has gone home with her, whoever fetches things at the School is some other dog, and nobody knows its name. */
 const kindOf = (g: Game, model: number): FinishedKind | null => (model === ModelId.FerryDog && isHers(g.home.candles) ? null : KIND[model] ?? null);
 
@@ -63,7 +63,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
   let cursor = new Int16Array(0), quota = new Int16Array(0);
   /** Lamp whose hush is running out per lamp, as the time to wake its room; 0 when there is none. */
   const wakeAt = new Float64Array(3);
-  const deck: Record<FinishedKind, number> = { tallowed: 0, hound: 0, chandler: 0, tollman: 0, drowned: 0, eelwife: 0, lockman: 0, gleaner: 0, crowman: 0, mower: 0, monitor: 0, slate: 0, ferry_dog: 0 };
+  const deck: Record<FinishedKind, number> = { tallowed: 0, hound: 0, chandler: 0, tollman: 0, drowned: 0, eelwife: 0, lockman: 0, gleaner: 0, crowman: 0, mower: 0, monitor: 0, slate: 0, ferry_dog: 0, neighbour: 0, lamplighter: 0, coalman: 0, goose: 0 };
   const forming = new Int32Array(96); let formed = 0;
   let placeIn: Place = 'stair', placeFor = 0, namedAt = 0, unnamed = 0, nextName = 0, wantRespawn = false, chrismTaken = false, sealed = false, lastLamp = -1, mended = 0;
   let peaceful = false;
@@ -97,6 +97,8 @@ export function createLevelSystem(hooks: LevelHooks): System {
       if (d.area === AreaId.Field) decks.gleaner.push(...decks.tallowed);
       // Half the village had sat in those rows.
       if (d.area === AreaId.School) decks.slate.push(...decks.tallowed);
+      // The lane went up from the village.
+      if (d.area === AreaId.Snow) decks.neighbour.push(...decks.tallowed);
       for (const k in deck) deck[k as FinishedKind] = 0;
       wakeAt.fill(0); formed = 0; placeIn = d.start.place; placeFor = 0; namedAt = -10; unnamed = 0; nextName = 0; wantRespawn = false; chrismTaken = false; sealed = false; lastLamp = -1; mended = 0;
       g.commands.respawn = () => { wantRespawn = true; };
@@ -182,7 +184,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
       if (k.minLamps > 0 && k.room === here && d2 < LEVEL.unseen * LEVEL.unseen) continue;
       cursor[i] = 0;
       quota[i] = k.fixed ? k.count : Math.ceil(k.count * Math.min(1, 0.62 + 0.19 * lit));
-      quota[i] = packSize(g, quota[i]!) + (onTop[i] ? 1 : 0);
+      quota[i] = byThrees(g, k, packSize(g, quota[i]!)) + (onTop[i] ? 1 : 0);
     }
   }
   /** One more in each of the halls, with whoever are most there already: a big one, or somebody who throws. */
@@ -231,10 +233,17 @@ export function createLevelSystem(hooks: LevelHooks): System {
       return;
     }
   }
+  /** Up the lane nobody goes home alone: when the first `n` of a pack would leave a row of Neighbours short, the others of it come too. */
+  function byThrees(g: Game, k: PackSpec, n: number): number {
+    if (g.dungeon.area !== AreaId.Snow || n >= k.count) return n;
+    let of = 0;
+    for (let i = 0; i < k.count; i++) { if (i >= n && of % 3 === 0) return i; if (g.dungeon.spawns[k.first + i]!.model === ModelId.Neighbour) of++; }
+    return k.count;
+  }
   /** Who comes tonight in the place of `model`: the notice may turn one into another, or into nobody (-1). */
   function tonight(g: Game, model: number, pack: number, at: number): number {
     const D = CONDITIONS_DO.dogs, small = isSmall(model), n = packs[pack]!.count;
-    if (small && n > 1 && under(g, 'dogs')) { const r = g.rng.next(); return r < D.turned ? ModelId.Wickhound : r < D.turned + D.gone ? -1 : model; }
+    if (small && n > 1 && under(g, 'dogs')) { const r = g.rng.next(); return r < D.turned ? (g.dungeon.area === AreaId.Snow ? ModelId.Goose : ModelId.Wickhound) : r < D.turned + D.gone ? -1 : model; }
     // The one in front of the pack, or the next when somebody else leads it.
     if (n >= CONDITIONS_DO.outing.from && hasBig[pack] === 0 && at === (leads[pack]! >= 0 && leaders[leads[pack]!]!.at === 0 ? 1 : 0) && under(g, 'outing')) return bigOne(g);
     return model;
@@ -301,7 +310,7 @@ export function createLevelSystem(hooks: LevelHooks): System {
     if (b) g.events.emit(Ev.BrazierLit, g.player, -1, 7 + level.lampsLit, b.x, 0, b.z);
     for (let k = 0; k < d.gates.length; k++) if (d.gates[k]!.lamps > 0 && level.lampsLit >= d.gates[k]!.lamps && !level.gatesOpen[k]) setGate(g, k, true);
     // The later the lamp, the more of them: about half, three quarters, all.
-    for (let k = 0; k < packs.length; k++) if (packs[k]!.wave === i && cursor[k]! < 0) { cursor[k] = 0; quota[k] = packSize(g, Math.ceil(packs[k]!.count * Math.min(1, 0.32 + 0.23 * level.lampsLit))); if (level.lampsLit === level.lamps.length) thirdHall(k); }
+    for (let k = 0; k < packs.length; k++) if (packs[k]!.wave === i && cursor[k]! < 0) { cursor[k] = 0; quota[k] = byThrees(g, packs[k]!, packSize(g, Math.ceil(packs[k]!.count * Math.min(1, 0.32 + 0.23 * level.lampsLit)))); if (level.lampsLit === level.lamps.length) thirdHall(k); }
     wakeAt[i] = g.time + LEVEL.hush;
   }
   /** The last of the halls: whoever is remembered best gets up with the others, one of the small ones near the front. */

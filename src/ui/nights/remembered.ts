@@ -18,7 +18,7 @@ import { FLAME_MARK, TRAIT_MARK } from './marks.ts';
 
 const PLATES = 3, FAR = 14;
 /** Head heights by ModelId, for those that are taller or lower than a man. */
-const HEAD = [2, 2.05, 2.05, 1.35, 2.3, 3.3, 3.6]; HEAD[ModelId.Drowned] = 1.85; HEAD[ModelId.Eelwife] = 2.15; HEAD[ModelId.Lockman] = 3.1; HEAD[ModelId.Gleaner] = 1.6; HEAD[ModelId.Crowman] = 2.6; HEAD[ModelId.Mower] = 2.9; HEAD[ModelId.Monitor] = 2.75; HEAD[ModelId.Slate] = 1.75; HEAD[ModelId.FerryDog] = 1.1;
+const HEAD = [2, 2.05, 2.05, 1.35, 2.3, 3.3, 3.6]; HEAD[ModelId.Drowned] = 1.85; HEAD[ModelId.Eelwife] = 2.15; HEAD[ModelId.Lockman] = 3.1; HEAD[ModelId.Gleaner] = 1.6; HEAD[ModelId.Crowman] = 2.6; HEAD[ModelId.Mower] = 2.9; HEAD[ModelId.Monitor] = 2.75; HEAD[ModelId.Slate] = 1.75; HEAD[ModelId.FerryDog] = 1.1; HEAD[ModelId.Neighbour] = 1.9; HEAD[ModelId.Lamplighter] = 2.7; HEAD[ModelId.Coalman] = 2.6; HEAD[ModelId.Goose] = 1.15;
 
 class Plate {
   private readonly on: Flag; private readonly over: Flag; private readonly bare: Flag; private readonly spot: Mover; private readonly name: Txt; private readonly under: Txt; private readonly what: Txt; private readonly bar: Scale; private readonly soft: Scale; private readonly marks = h('span', 'marks');

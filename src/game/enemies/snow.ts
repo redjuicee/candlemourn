@@ -210,7 +210,7 @@ function alone(g: Game, e: number) {
   }
   const a = nSpec.attack2, d = Mind.dist[e]!;
   if (Mind.direct[e] && d < a.reach - 0.25 && inView(e) && ctx.time > Brain.cd1[e]! && Math.abs(angleDelta(Transform.rot[e]!, Math.atan2(ctx.px - Transform.x[e]!, ctx.pz - Transform.z[e]!))) < 0.4 && takeToken(e)) {
-    beginAttack(e, Clip.attack2, a, SkillId.NeighbourHold);
+    beginAttack(e, Clip.reach, a, SkillId.NeighbourHold);
     strike(g, e, SkillId.NeighbourHold, TelegraphShape.Cone, Transform.x[e]!, Transform.z[e]!, Brain.aimX[e]!, Brain.aimZ[e]!, a.reach, a.spread, a.windup, a.damage, a.push, true);
     Brain.cd1[e] = rested(g, e, a) + a.windup + a.recover;
     return;
@@ -282,6 +282,8 @@ function lamplighter(g: Game, e: number) {
 
 // ------------------------------------------------------------------------------------ the Coalman
 
+/** The three swings of one sack: the first with both arms, the others quicker. */
+const SWINGS = COALMAN.windups.map((windup, i) => ({ ...cSpec.attack, windup, contact: i === 0 ? cSpec.attack.contact : 0.75 }));
 /** Coalman. cd0: next swing, combo: how many the sack has given already. */
 function coalman(g: Game, e: number) {
   const st = Brain.state[e]!, d = Mind.dist[e]!;
@@ -291,7 +293,7 @@ function coalman(g: Game, e: number) {
     if (Brain.timer[e]! > 0) return;
     // Snow does as well.
     Health.armor[e] = cSpec.armor; Brain.combo[e] = 0;
-    beginAttack(e, Clip.attack2, cSpec.attack2, SkillId.CoalEmber);
+    beginAttack(e, Clip.summon, cSpec.attack2, SkillId.CoalEmber);
     return;
   }
   if (st === S.Attack) return swinging(g, e);
@@ -300,9 +302,9 @@ function coalman(g: Game, e: number) {
   wish[0] = heading.x; wish[1] = heading.z; wish[2] = near ? 0 : Math.min(quick, open ? 0.3 + (heading.left - COALMAN.standOff) * 2 : quick); wish[3] = 6; wish[4] = 0.35; steer(g, e);
   if (d < 6 && open) facePlayer(e); else faceTravel(e);
   gait(e);
-  const a = cSpec.attack;
+  const a = SWINGS[Math.min(2, Brain.combo[e]!)]!;
   if (!open || ctx.playerDead || !inView(e) || ctx.time < Brain.cd0[e]! || d > COALMAN.ahead + a.reach - 0.5 || Math.abs(angleDelta(Transform.rot[e]!, Math.atan2(ctx.px - Transform.x[e]!, ctx.pz - Transform.z[e]!))) > 0.4 || !takeToken(e)) return;
-  beginAttack(e, Clip.attack, a, SkillId.CoalSack);
+  beginAttack(e, Brain.combo[e] === 0 ? Clip.attack : Clip.attack2, a, SkillId.CoalSack);
   strike(g, e, SkillId.CoalSack, TelegraphShape.Circle, sackX(e), sackZ(e), Brain.aimX[e]!, Brain.aimZ[e]!, a.reach, 0, a.windup, a.damage, a.push, true);
   Brain.cd0[e] = rested(g, e, a) + a.windup;
 }
@@ -387,12 +389,12 @@ function goose(g: Game, e: number) {
   if (phase === Wedge.Upset) {
     Mind.heading[e] = Mind.heading[e]! + Mind.side[e]! * (2.2 + Model.seed[e]! * 1.6) * ctx.dt;
     wish[0] = Math.sin(Mind.heading[e]!); wish[1] = Math.cos(Mind.heading[e]!); wish[2] = GEESE.circles; wish[3] = 24; wish[4] = 0.3; steer(g, e);
-    faceTravel(e, 1.4); gait(e);
+    faceTravel(e, 1.4); play(e, Clip.circle, 1, 0.1, true); Anim.rate[e] = 1;
     return;
   }
   if (phase === Wedge.Hiss) {
     halt(e, 14); turnTo(e, Math.atan2(W.ux[w]!, W.uz[w]!), 1.5);
-    if (Brain.state[e] === S.Attack && Anim.clip[e] !== Clip.attack) play(e, Clip.attack, gSpec.attack.contact / gSpec.attack.windup, 0.08, false, true);
+    if (Brain.state[e] === S.Attack && Anim.clip[e] !== Clip.alert) play(e, Clip.alert, gSpec.attack.contact / gSpec.attack.windup, 0.08, false, true);
     return;
   }
   if (phase === Wedge.Run) {
@@ -402,7 +404,7 @@ function goose(g: Game, e: number) {
     return;
   }
   if (Brain.state[e] === S.Attack) enter(e, S.Hunt);
-  const first = g.world.deref(W.who[w * FULL]!), n = W.n[w]!;
+  const first = g.world.deref(W.who[w * FULL]!);
   if (i === 0) {
     if (ready(g, e, w)) { runNow(g, e, w); return; }
     // In front of her, as far off as shows; less of the floor shows towards the camera.
@@ -416,7 +418,6 @@ function goose(g: Game, e: number) {
     const tx = ex - fx * back * 0.75 + fz * side * back * 0.6, tz = ez - fz * back * 0.75 - fx * side * back * 0.6, dx = tx - Transform.x[e]!, dz = tz - Transform.z[e]!, d = Math.max(0.01, Math.sqrt(dx * dx + dz * dz));
     if (d > 5 && !g.nav.lineClear(Transform.x[e]!, Transform.z[e]!, tx, tz, 0.3)) towards(g, e, 0); else { heading.x = dx / d; heading.z = dz / d; }
     wish[0] = heading.x; wish[1] = heading.z; wish[2] = d < 0.15 ? 0 : Math.min(gSpec.run, d * 4); wish[3] = 26; wish[4] = 0.05; steer(g, e);
-    if (n > 1 && d > 7) { /* too far off to be waited for */ }
   }
   if (Mind.direct[e] && Mind.dist[e]! < 10 && Mind.vx[e]! ** 2 + Mind.vz[e]! ** 2 < 9) facePlayer(e); else faceTravel(e);
   gait(e);
@@ -439,7 +440,7 @@ function runNow(g: Game, e: number, w: number) {
     const m = g.world.deref(W.who[w * FULL + i]!);
     if (Brain.state[m] !== S.Hunt) continue;
     enter(m, S.Attack); Mind.skill[m] = SkillId.GeeseRun; Mind.landed[m] = 0; Mind.hitAt[m] = ctx.time + a.windup + run; Mind.endAt[m] = Mind.hitAt[m]! + a.recover;
-    play(m, Clip.attack, a.contact / a.windup, 0.08, false, true);
+    play(m, Clip.alert, a.contact / a.windup, 0.08, false, true);
   }
   for (let k = 0; k < GEESE.pieces; k++) strike(g, e, SkillId.GeeseRun, TelegraphShape.Line, x + ux * one * k, z + uz * one * k, ux, uz, one, a.spread * (n > 3 ? 1 : n > 1 ? 0.75 : 0.45), a.windup + (k + 0.5) * one / GEESE.speed, a.damage, a.push, true);
 }

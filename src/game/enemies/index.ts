@@ -32,6 +32,8 @@ import { clearMind, ctx, enter, isSmall, isTallowed, Mind, readWorld, resetCtx, 
 import { facePlayer, faceTravel, gait, halt, heading, lurch, move, steer, turnTo, wish } from './move.ts';
 import { mower } from './mower.ts';
 import { resetSchool, school, stepSchool } from './school.ts';
+import { snow } from '../systems/snow.ts';
+import { SNOW } from '../data/snowdead.ts';
 import { resetSnow, snowDead, stepSnow } from './snow.ts';
 import { cancelStrikes, resetStrikes, stepStrikes, type EnemyHooks } from './strikes.ts';
 import { tallowed } from './tallowed.ts';
@@ -218,7 +220,7 @@ function think(g: Game, e: number, hooks: EnemyHooks) {
 
   // Lost you, or you are finished yourself: back to the chore.
   if (st !== S.Attack && st !== S.Stuck && st !== S.Hold && st !== S.MakeOff && st !== S.Sit) {
-    if (ctx.playerDead ? g.time - Mind.sensed[e]! > 1.5 + Model.seed[e]! * 2 : Mind.follows[e] === 0 && (g.time - Mind.sensed[e]! > PERCEPTION.forget || d > ctx.far)) {
+    if (ctx.playerDead ? g.time - Mind.sensed[e]! > 1.5 + Model.seed[e]! * 2 : Mind.follows[e] === 0 && (g.time - Mind.sensed[e]! > PERCEPTION.forget * (snow.on ? SNOW.tracks : 1) || d > ctx.far)) {
       ground(e);
       // Wherever a scarecrow stands is where it has always stood.
       if (Brain.kind[e] === ModelId.Crowman) { Brain.homeX[e] = Transform.x[e]!; Brain.homeZ[e] = Transform.z[e]!; settle(g, e, S.Idle); return; }
@@ -255,6 +257,17 @@ export function sitDown(g: Game, e: number, till: number) {
   const dx = ctx.px - Transform.x[e]!, dz = ctx.pz - Transform.z[e]!; Mind.dist[e] = Math.sqrt(dx * dx + dz * dz);
   enter(e, S.Seated);
   play(e, Clip.sit, 1.6 + Model.seed[e]! * 0.5, 0.12, false, true);
+}
+
+/**
+ * Somebody has opened a door of the Round, and the light of it falls on this one: it stops, takes its hat off, and hits nobody until `till`
+ * (systems/knock.ts). The same as sitting down, but on its feet, and the Neighbours keep hold of each other.
+ */
+export function hatOff(g: Game, e: number, till: number) {
+  if (Brain.state[e] !== S.Seated) {
+    sitDown(g, e, till);
+    if (Brain.kind[e] !== ModelId.Goose) play(e, Clip.sit, 1.4 + Model.seed[e]! * 0.4, 0.12, false, true);
+  } else if (Mind.sitTill[e]! < till) Mind.sitTill[e] = till;
 }
 
 /** Undoes what a move may have left on the body. */

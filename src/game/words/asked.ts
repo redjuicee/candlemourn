@@ -35,6 +35,16 @@ export const ASKED_TEXT: readonly AskedText[] = [
     after: 'He has the whistle. He blew it once, in the yard, and then he put it away very carefully.' },
 ];
 
+/** The three of the Round, in the order of ASKED_SNOW. */
+export const ASKED_SNOW_TEXT: readonly AskedText[] = [
+  { name: 'Eunice Hobb', line: 'who saw everybody to their door, and went home alone', by: 'ida', slip: 'Eleven people say that she walked them home that night. Not one of them can say who walked her.', does: 'She will see you home. Stay on her arm.',
+    after: 'I told the eleven. They all got up at once, and went and stood outside her house, and did not know what to do next.' },
+  { name: 'Jonas Tapley', line: 'who was always late with the lamp by the bench', by: 'tobit', slip: 'Two people did their courting on that bench, in the dark. They would like to know if he did it on purpose.', does: 'Lights every other one, and then the ones between.',
+    after: 'I told the two on the bench. They had thought so all along. They want the lamp left as it is, a bit late.' },
+  { name: 'Goliath Binns', line: 'who would not sit down in his coat, or take it off', by: 'maud', slip: 'A lady up the lane has kept a chair for him since her wedding. It has newspaper on it. She changes the newspaper.', does: 'He has his back to the fire. Go round.',
+    after: 'She has read the newspaper that was on the chair. It was a very old one. She says that there was nothing in it.' },
+];
+
 /** On the board, in the register and at the top of the page when it happens. `~` is a name or a place. */
 export const ASKED_UI = {
   title: 'Asked after', slip: 'Asked after', near: 'Somewhere in ~', under: 'Twelve people somebody would like to hear about.', unknown: 'Not found yet', again: 'Found # times', once: 'Found once', left: 'Left you ~',

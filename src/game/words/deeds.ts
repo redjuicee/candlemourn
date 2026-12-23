@@ -1,5 +1,6 @@
 /** The words of the register (docs/NIGHTS.md, 6), by the ids of game/data/deeds.ts. A line says what to do and never how often: the page has the number. */
 import type { ChapterId } from '../data/deeds.ts';
+import { ROUND_OPEN } from '../ids.ts';
 
 export const CHAPTERS: Readonly<Record<ChapterId, { readonly name: string; readonly under: string }>> = {
   abbey: { name: 'The abbey', under: 'Where it began. It keeps beginning.' },
@@ -11,6 +12,14 @@ export const CHAPTERS: Readonly<Record<ChapterId, { readonly name: string; reado
 };
 
 export interface DeedText { readonly name: string; readonly line: string }
+/** The Round's five. In the book from the day it is open (ROUND_OPEN), as its rows are in data/deeds.ts. */
+export const DEEDS_SNOW_TEXT: Readonly<Record<string, DeedText>> = {
+  round: { name: 'He Is In', line: 'Turn down the lamp in the last window.' },
+  neighbours: { name: 'I Can Manage From Here', line: 'Finish Neighbours, arm in arm or not.' },
+  coalmen: { name: 'Sit Down, It Is Only Dust', line: 'Finish Coalmen.' },
+  doors: { name: 'Knock Anyway', line: 'Knock at a door in the snow, and have it opened.' },
+  hats: { name: 'Hats Off', line: 'Have them take their hats off in the light of a door.' },
+};
 export const DEEDS_TEXT: Readonly<Record<string, DeedText>> = {
   abbey: { name: 'It Keeps Coming Back', line: 'Put out the abbey\'s candle.' },
   tallowed: { name: 'Sit Down, All of You', line: 'Finish the Tallowed.' },
@@ -106,4 +115,5 @@ export const DEEDS_TEXT: Readonly<Record<string, DeedText>> = {
   leaves: { name: 'The Same Dark as Everybody', line: 'Take the almanack\'s leaf, and put its candle out.' },
   leafBest: { name: 'To the Penny', line: 'Have one leaf of the almanack come to this many pennies.' },
   leafFive: { name: 'All Down the Column', line: 'Put out a leaf\'s candle with different ones of the five.' },
+  ...(ROUND_OPEN ? DEEDS_SNOW_TEXT : {}),
 };

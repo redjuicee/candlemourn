@@ -4,7 +4,7 @@
  */
 import { tonightsOne as ONE } from '../../src/game/systems/asked.ts';
 import { Rng } from '../../src/core/math.ts';
-import { Doorway, Health, Loot, Model, Motion, Transform } from '../../src/game/components.ts';
+import { Brain, Doorway, Health, Loot, Model, Motion, Transform } from '../../src/game/components.ts';
 import { Button, type Game } from '../../src/game/game.ts';
 import { isBoss, PLAYER } from '../../src/game/data/skills.ts';
 import { Bar, ModelId, roleOf } from '../../src/game/ids.ts';
@@ -13,6 +13,10 @@ import { things } from '../../src/game/systems/happenings.ts';
 import { DogAsk } from '../../src/game/data/farthing.ts';
 import { farthing, mayPet } from '../../src/game/systems/farthing.ts';
 import { ropes, ready, sits } from '../../src/game/systems/ropes.ts';
+import { doors, minds, willOpen } from '../../src/game/systems/knock.ts';
+import { isBig } from '../../src/game/foes.ts';
+import { rows } from '../../src/game/enemies/snow.ts';
+import { Mind } from '../../src/game/enemies/mind.ts';
 import { Eyes } from './eyes.ts';
 import { BUTTON_AT, HABITS, said, type Habits, type Moment, type Use } from './kits.ts';
 import type { Profile } from './profiles.ts';
@@ -196,7 +200,7 @@ export class Bot {
       const s = this.spot(x, z, x + (ax / l) * 4, z + (az / l) * 4);
       if (s) { this.doing = 'back off'; this.moveTo(s.x, s.z); this.evadeUntil = g.time + 0.35; return; }
     }
-    if (fighting && this.rope(n, x, z)) return;
+    if (fighting && (this.rope(n, x, z) || this.knock(n, x, z))) return;
     if (fighting) { this.fight(target, x, z, near3, near7, cx, cz, false); return; }
     this.holding = null;
 
@@ -234,6 +238,31 @@ export class Bot {
     return false;
   }
 
+  /** A door a few steps off, and four or more about who would take their hats off: goes there, lets them come after her, and knocks. */
+  private knock(n: number, x: number, z: number): boolean {
+    const { g } = this;
+    for (let i = 0; i < doors.count; i++) {
+      const rx = doors.x[i]!, rz = doors.z[i]!, d = Math.hypot(rx - x, rz - z), key = `door${i}.${g.level.lampsLit}`, since = this.ropeTried.get(key);
+      if (d > 11 || !willOpen(g, i) || (since !== undefined && g.time > since + 4) || !this.once(key, 0.3 + 0.7 * this.p.skills)) continue;
+      let many = 0, now = 0;
+      for (let k = 0; k < n; k++) { const e = this.eyes.seen[k]!; if (this.dist(e, x, z) < 9 && !isBig(Brain.kind[e]!)) { many++; if (minds(g, i, e)) now++; } }
+      if (many < 4) continue;
+      if (since === undefined) this.ropeTried.set(key, g.time);
+      this.doing = 'to the door';
+      if (d < 1.9) { if (now >= 3 || g.time > (since ?? g.time) + 2.5) { this.stop(); g.commands.knock(); return true; } return false; }
+      this.moveTo(rx + doors.ux[i]! * 0.8, rz + doors.uz[i]! * 0.8); this.evadeUntil = g.time + 0.3;
+      return true;
+    }
+    return false;
+  }
+  /** Of three arm in arm the middle one, when it is not much further than the one she had in mind. */
+  private middle(e: number, x: number, z: number): number {
+    const r = Mind.count[e]! - 1;
+    if (Brain.kind[e] !== ModelId.Neighbour || r < 0 || rows.n[r] !== 3 || !this.once(`middle${rows.who[r * 3]}`, 0.2 + 0.7 * this.p.skills)) return e;
+    const m = this.g.world.deref(rows.who[r * 3 + 1]!);
+    return m >= 0 && this.dist(m, x, z) < this.dist(e, x, z) + 1.5 ? m : e;
+  }
+
   /** Whether what is at this place on the bar can be used now. */
   private ready(at: number) { const { ps } = this.g, s = this.own.bar[at]!; return !!ps.unlocked[s] && ps.cooldown[s]! <= 0 && ps.flame >= ps.cost[s]!; }
   private dist(e: number, x: number, z: number) { return Math.hypot(Transform.x[e]! - x, Transform.z[e]! - z); }
@@ -255,6 +284,7 @@ export class Bot {
   }
 
   private fight(e: number, x: number, z: number, near3: number, near7: number, cx: number, cz: number, stand: boolean) {
+    e = this.middle(e, x, z);
     const { g, p } = this, { ps } = g, ref = g.world.ref(e), d = this.dist(e, x, z), boss = isBoss(Model.id[e]!);
     this.doing = boss ? 'fight Osmer' : 'fight'; this.walkAt = g.time;
     if (ref !== this.target || Health.hp[e]! < this.targetHp - 0.01) { this.targetSince = g.time; this.targetHp = Health.hp[e]!; }
