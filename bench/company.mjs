@@ -21,13 +21,23 @@ await me.run(async () => {
   await part('at home, to the long table', async () => {
     await page.goto(`${url().split('?')[0]}favicon.none`, { timeout: 60000 }); await page.evaluate(([k, s]) => { localStorage.clear(); localStorage.setItem(k, s); localStorage.setItem('candlemourn.asked', '1'); }, [KEY, JSON.stringify(save)]);
     await page.goto(url('seed=3'), { timeout: 60000 }); await enter(); was = await look(); need(was.inside, 'not at home'); need((await theirs()).with === -1, 'somebody is along already');
+    // How long the page's own thread stands still at most, from now on, and how long it draws.
+    await page.evaluate(() => { window.__gap = window.__draws = 0; const P = window.candlemourn.view.pipeline, was = P.render; P.render = function (...x) { const t = performance.now(); was.apply(this, x); window.__draws += performance.now() - t; }; let at = performance.now(); const f = () => { const n = performance.now(); window.__gap = Math.max(window.__gap, n - at); at = n; setTimeout(f, 0); }; f(); });
     const at = await doorway(9); need(at, 'no long table'); await click(at.x, 1, at.z); await until('the page', () => page.locator('.attable.on').count(), 25); await wait(700); await shot('1-page');
     await page.keyboard.press('Escape'); await until('the page away', async () => !(await page.locator('.attable.on').count()), 10); await wait(300); await click(at.x, 1, at.z); await until('the page again', () => page.locator('.attable.on').count(), 25); await wait(400);
+  });
+  await part('the five come by themselves while she stands about', async () => {
+    await page.keyboard.press('Escape'); await until('the page away', async () => !(await page.locator('.attable.on').count()), 10); await wait(500);
+    const t = Date.now(), here = () => page.evaluate((c) => [0, 1, 2, 3, 4, 5].filter((k) => k !== c && window.__cm.crowd.has(k)).length, cls); await page.evaluate(() => { window.__gap = window.__draws = 0; });
+    const usual = await (async () => { await wait(1500); const n = await page.evaluate(() => Math.round(window.__gap)); await page.evaluate(() => { window.__gap = 0; }); return n; })();
+    await until('all five', async () => (await here()) === 5, 90); const gap = await page.evaluate(() => Math.round(window.__gap));
+    const at = await doorway(9); await click(at.x, 1, at.z); await until('the page once more', () => page.locator('.attable.on').count(), 25); await wait(700);
+    return `${Date.now() - t} ms, stood still ${gap} ms at most (${usual} before)`;
   });
   await part('asked, and paid once', async () => {
     await press(`.attable .one.${KEYS[who]}`); await wait(300); await shot('2-one');
     // The longest that the page's own thread stood still while the body came, and how long it drew.
-    await page.evaluate(() => { window.__gap = window.__draws = 0; const P = window.candlemourn.view.pipeline, was = P.render; P.render = function (...x) { const t = performance.now(); was.apply(this, x); window.__draws += performance.now() - t; }; let at = performance.now(); const f = () => { const n = performance.now(); window.__gap = Math.max(window.__gap, n - at); at = n; setTimeout(f, 0); }; f(); });
+    await page.evaluate(() => { window.__gap = window.__draws = 0; });
     const t = Date.now(); await press('.attable .press .main'); await until('somebody along', async () => (await theirs()).e >= 0, 40); const took = Date.now() - t;
     const h = await theirs(), s = await look(); need(h.with === who, `${h.with} is along`); need(s.pennies === was.pennies - [18, 15, 20, 18, 24, 12][who], `pennies ${was.pennies} to ${s.pennies}`); need(!(await page.locator('.attable.on').count()), 'the page still stands');
     await wait(900); await shot('3-table'); return `${took} ms, stood still ${Math.round(await page.evaluate(() => window.__gap))} ms at most, the pictures ${Math.round(await page.evaluate(() => window.__draws))}`;

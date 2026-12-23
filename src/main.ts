@@ -53,7 +53,7 @@ import { HEAVY } from './game/data/nights.ts';
 import { deadAt, fightIn, heavyFight, oddNight } from './game/systems/heavy.ts';
 import { draught } from './game/draught.ts';
 import { farthing, isHers } from './game/systems/farthing.ts';
-import { along } from './game/along.ts';
+import { along, offersCompany } from './game/along.ts';
 import { damage } from './game/damage.ts';
 import { things } from './game/systems/happenings.ts';
 import { give, offer } from './game/systems/kindness.ts';
@@ -64,7 +64,7 @@ import { fxOptions, fxPresenter, setBoneSource, setSceneDistance, setWicks } fro
 import { askWho, onSetting, openTitle, paintRest, settings, shell, uiPresenter } from './ui/index.ts';
 import { Ev, type EventReader } from './core/events.ts';
 
-const { Fighter, Health, Model, Transform } = components;
+const { Fighter, Health, Model, Motion, Transform } = components;
 
 const url = new URLSearchParams(location.search);
 const canvas = document.getElementById('view') as HTMLCanvasElement;
@@ -367,9 +367,18 @@ async function boot() {
   (window as unknown as { candlemourn: object }).candlemourn = { g, view, components, stats, drs };
   if (benching) window.dispatchEvent(new Event('pointerdown'));
   /** The other five come only while somebody is being picked. Each is drawn once, out of sight, so that nothing is made later: the frame after it is the one that is seen. */
-  const bring = async (cls: number) => { if (crowd.has(cls)) return; await crowd.hero(view, cls); present(0); showAll(); pipeline.render(scene, fxScene, camera); present(0); draw(); await gpuIdle(renderer); };
+  const bring = async (cls: number) => { if (crowd.has(cls)) return; await crowd.hero(view, cls); present(0); crowd.showOf(cls); pipeline.render(scene, fxScene, camera); present(0); draw(); await gpuIdle(renderer); };
   // Somebody at the long table says yes: their body comes while the page is up, and is drawn once behind it.
   shell.fetches = async (cls) => { crowd.along = cls; await bring(cls); };
+  // And before that, while she stands about at home and somebody might be asked: one body after another, each in a moment in which nothing goes on.
+  let coming = false;
+  const quietly = setInterval(() => {
+    if (still || benching || g.run.with >= 0) { clearInterval(quietly); return; }
+    if (coming || !g.home.inside || g.home.passing > 0 || document.hidden || !offersCompany(g) || Motion.vx[g.player]! ** 2 + Motion.vz[g.player]! ** 2 > 0.1) return;
+    const cls = CLASS_KEYS.findIndex((_, c) => c !== g.ps.cls && !crowd.has(c));
+    if (cls < 0) { clearInterval(quietly); return; }
+    coming = true; crowd.guests = true; bring(cls).catch(() => { /* asked for once more when they are wanted */ }).finally(() => { coming = false; crowd.guests = false; });
+  }, 700);
   // The door stands open behind the title: one ordinary frame of the first stair.
   if (quick) title.close(); else {
     present(0); draw();

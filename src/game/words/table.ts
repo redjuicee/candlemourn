@@ -35,7 +35,7 @@ const OWN: readonly Own[] = [
     third: 'If you go out, I will ring. You will get up. They do, once.',
     fear: ['It is not the noise. I like the noise.', 'It is when I stop and it goes on, and I am the only one who hears.', 'Say that again, on this side. No. I heard. Thank you.'],
     ask: ['They ask me to ring for things. Nobody asks what I would ring for.', 'What would you ring for?', 'Dinner. Every day. And whoever was late could be late.', 'Have these. They have been up and down every rope there is.'] },
-  { left: ['I left a hole. Only a small one, for a plum tree.', 'It was years ago. I keep finding that it has been weeded.', 'I shall bring the tree next time. I say that every time.'],
+  { left: ['I left a hole. Not a deep one. It was for a plum tree.', 'It was years ago. I keep finding that it has been weeded.', 'I shall bring the tree next time. I say that every time.'],
     pair: [
       ['You have kept me in the rain till four. Did you know that?', 'They were not done. Did you not have a hat?'],
       ['When you do the big one, my sides fall in.', 'Sorry. I did not know there was anybody under it.'],
