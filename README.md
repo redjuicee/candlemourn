@@ -11,13 +11,15 @@ An isometric action RPG for the browser. In the valley of Sallow three candles d
 | | |
 | --- | --- |
 | ![The abbey](docs/pictures/abbey.jpg) | ![The Weir, with company](docs/pictures/weir.jpg) |
-| ![The Round, where it snows](docs/pictures/snow.jpg) | ![The Late House](docs/pictures/house.jpg) |
+| ![The Ferry School](docs/pictures/school.jpg) | ![The Round, where it snows](docs/pictures/snow.jpg) |
 
 - Five places, each with its own dead and somebody who keeps a light in it: an abbey, a weir, a field at harvest, a school with a lamp, and a lane where it has not stopped snowing.
 - Six trades: the Mourner, the Ringer, the Sexton, the Teller, the Bidder and the Sin-Eater, with two ways of doing nearly everything they do. Whoever isn't out can come along.
 - 72 kindnesses left at the lamps, notices on a board, fifteen of the dead whom somebody asks after, and a stair that always goes on down.
 - An almanack with the same night for everybody, six small jobs, the longest of them a road with somebody walking behind you, and a scale for those who want it harder.
 - A house that is open late and wants mending, with four people in it, a cupboard, a shop, a dipping pot and a register. Later on, a dog. Later still, a notice on the inside of the door.
+
+![The Late House](docs/pictures/house.jpg)
 
 ## Keys
 
