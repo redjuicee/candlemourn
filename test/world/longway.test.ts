@@ -4,9 +4,9 @@ import { test } from 'node:test';
 import { Rng } from '../../src/core/math.ts';
 import { jobArea, JobId } from '../../src/game/data/jobs.ts';
 import { generate } from '../../src/world/gen.ts';
-import { dealRoad, NET, ROAD_KINDS } from '../../src/world/longway.ts';
+import { dealRoad, NET } from '../../src/world/longway.ts';
 import { createLocalNav } from '../../src/world/localnav.ts';
-import { ROAD_EDGE } from '../../src/world/roadnet.ts';
+import { ROAD_EDGE, ROAD_KINDS } from '../../src/world/roadnet.ts';
 import { Tile, type DungeonData } from '../../src/world/types.ts';
 
 const road = (seed: number, area = seed % 5) => generate(seed, area, JobId.Home);

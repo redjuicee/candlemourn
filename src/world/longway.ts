@@ -14,51 +14,12 @@ import { ALL_PIECES, FIELD_ALL, PIECES, SCHOOL_ALL, SNOW_ALL, type Piece } from 
 import { Generator, HALF } from './plan.ts';
 import { MASONRY as SCHOOL } from './school.ts';
 import { MASONRY as SNOW } from './snow.ts';
-import { DOOR, ROAD_EDGE } from './roadnet.ts';
-import type { DungeonData, PointSpec } from './types.ts';
+import { DOOR, ROAD_EDGE, type Narrow, type RoadKind, type RoadLine, type RoadRoom, type RoadSpec } from './roadnet.ts';
+import type { DungeonData } from './types.ts';
 import { MASONRY as WEIR } from './weir.ts';
 
 /** How many stand side by side, stretch by stretch. */
 export const NET: readonly number[] = [1, 2, 2, 3, 2, 2, 3, 2, 1];
-export const ROAD_KINDS = ['fight', 'named', 'walker', 'bench', 'cart', 'narrow', 'unknown', 'last'] as const;
-export type RoadKind = (typeof ROAD_KINDS)[number];
-/** What goes across a narrow place, by the place: barrels rolling down, a flock, a tide over planks. */
-export const NARROWS = ['barrels', 'flock', 'tide'] as const;
-export type Narrow = (typeof NARROWS)[number];
-
-/** Something goes from the first point to the second, `w` wide. */
-export interface RoadLine { x0: number; z0: number; x1: number; z1: number; w: number }
-export interface RoadRoom {
-  /** Stretch, 0 to 8, and which of those side by side. */
-  row: number; col: number; kind: RoadKind;
-  /** The middle, the size along x and z, and how far from the middle nothing is in the way. */
-  x: number; z: number; w: number; d: number; r: number;
-  /** Index into `DungeonData.rooms`, so `roomOf` is this + 1. */
-  room: number;
-  /** Which rooms (index into `RoadSpec.rooms`) one may go on to, as the arms of the post say it, from the left of the picture to the right; and the gate of each (index into `DungeonData.gates`), in the same order. */
-  arms: number[]; gates: number[];
-  /** The gate she came in by, -1 at the start, and the one she goes out by when it is done: into the lane with the post, or after the last stretch to the hill. */
-  in: number; out: number;
-  /** Which lane is behind `out`; -1 after the last. */
-  lane: number;
-  /** Where she comes in, looking in. */
-  enter: PointSpec;
-  /** Where somebody waits by the wall, where the bench is, where the cart is, or whatever it is nobody knows. Looks into the room. */
-  wait: PointSpec;
-  /** Four spots at the edge out of which the dead come. */
-  from: PointSpec[];
-  /** By a narrow place: what, the lines on which it goes across, and the spots between them where nothing does. */
-  narrow?: { what: Narrow; lines: RoadLine[]; safe: PointSpec[] };
-}
-export interface RoadLane { room: number; x: number; z: number; w: number; d: number; /** The finger post, turned as its arms are read. */ post: PointSpec; /** The rooms its arms point to, and the middle of the gate each points at. */ arms: number[]; to: PointSpec[] }
-export interface RoadSpec {
-  rooms: RoadRoom[]; lanes: RoadLane[];
-  /** After the last gate: the way up, the gate at the top (index into `gates`; it is at the end of everything and only opens to look at), and the doors they go home to, one after another. */
-  hill: { room: number; x: number; z: number; w: number; d: number; gate: number;
-    /** Where somebody stands before each door, looking away from it. The house (fx/places/roadart.ts) has its middle DOOR to the left hand of whoever looks at the door, and its window beyond that: `arenaLamps[i]`, lit once somebody has gone in. */
-    homes: PointSpec[] };
-}
-
 /** Whose dead and whose sounds; what it is built of; the road, what lies beside it, and what edges it. */
 interface Look { style: Masonry; names: readonly Piece[]; gate: Piece; place: Place; road: FloorStyle; verge: FloorStyle; walls: WallStyle; lane: WallStyle; planks: FloorStyle;
   /** Its lantern on a post, and how high that burns; what grows or lies along the edge, and what is big enough to walk round. */
@@ -282,7 +243,7 @@ export class Road extends Generator {
     }
     for (const [i, l] of road.lanes.entries()) {
       const z = this.lanesAt[i]!, px = this.posts[i]!;
-      this.lantern(f, px + 0.9, z - LANE / 2 - 0.7, 1.25, 8);
+      this.lantern(f, px + 1.2, z - LANE / 2 - 1, 1.25, 8);
       for (const r of l.arms) { const x = this.entries[r]!; this.lantern(f, x - 2.9, z - LANE + 0.7, 0.8, 5.5); }
       const x0 = px - (f.t ? l.d : l.w) / 2, long = f.t ? l.d : l.w;
       for (let x = x0 + 6; x < x0 + long - 4; x += 13) this.hole(f, x + rng.range(-2, 2), z - 3, rng.range(8, 12), rng.range(5, 8), 4, rng.range(0.6, 0.9), rng.range(0, 3));
