@@ -4,7 +4,7 @@
  * ground, and things lie on it. Each wheel wants eight seconds of her standing by it, and the dead turn it back until it is round. When
  * all three are, the sea draws back, it goes quiet, and she had better be on the high stone: everything goes out in one wave.
  *
- * `seagate` is all of its state, for whoever shows it. Ev.JobDoes says what happens (GateDoes in c).
+ * `sea` is all of its state, for whoever shows it. Ev.Job says what happens (GateDoes in c).
  */
 import type { Query } from '../../core/ecs.ts';
 import { Ev } from '../../core/events.ts';
@@ -15,13 +15,15 @@ import { SEAGATE as K } from '../data/jobs2.ts';
 import { errand, giveUp, send } from '../enemies/errand.ts';
 import { enter, S } from '../enemies/mind.ts';
 import type { Game } from '../game.ts';
-import { ModelId } from '../ids.ts';
+import { AreaId, ModelId } from '../ids.ts';
+import { JobId } from '../data/jobs.ts';
+import type { Job } from './job.ts';
 import { shake } from '../systems/combat.ts';
 import { foundFree } from '../systems/finds.ts';
 import { arrive, busy, everybody, gather, keep, people, whom } from './people.ts';
 
-/** What Ev.JobDoes says of the gate, in c. b: which wheel or thing. */
-export const GateDoes = { Round: 32, TurnedBack: 33, Warn: 34, Comes: 35, Goes: 36, Fish: 37, Purse: 38, Draws: 39, Breaks: 40, Passes: 41, Swept: 42, Clicks: 43 } as const;
+/** What Ev.Job says of the gate, in c (from JobNews.Own on). b: which wheel or thing. */
+export const GateDoes = { Round: 10, TurnedBack: 11, Warn: 12, Comes: 13, Goes: 14, Fish: 15, Purse: 16, Draws: 17, Breaks: 18, Passes: 19, Swept: 20, Clicks: 21 } as const;
 export const TurnBack = 5;
 /** The tide. */
 export const Tide = { Dry: 0, Comes: 1, High: 2, Goes: 3 } as const;
@@ -29,8 +31,9 @@ export const Tide = { Dry: 0, Comes: 1, High: 2, Goes: 3 } as const;
 export const Lies = { None: 0, Fish: 1, Purse: 2 } as const;
 const W = 3, THINGS = 8;
 
-export const seagate = {
-  on: false, round: 0,
+export const sea = {
+  /** 0 to 2. */
+  round: 0,
   /** The middle of the floor, how wide it is, and the way out to sea. */
   x: 0, z: 0, r: 12, ux: 0, uz: -1,
   /** The high stone. */
@@ -48,27 +51,23 @@ export const seagate = {
   /** Whether it took her along, and how many it did. */
   swept: false, gone: 0,
 };
-const G_ = seagate, out = new Float32Array(2);
+const G_ = sea, out = new Float32Array(2);
 let bodies: Query;
 let comes = 0, sends = 0, warned = false, side = 0, lockmen = 0;
-const tell = (g: Game, c: number, a: number, b: number, x: number, z: number, y = 0, v = 0) => g.events.emit(Ev.JobDoes, a, b, c, x, y, z, v);
+const tell = (g: Game, c: number, a: number, b: number, x: number, z: number, y = 0, v = 0) => g.events.emit(Ev.Job, a, b, c, x, y, z, v);
 
-/** (ux, uz): the way out to sea. `wheels`: three of them; without them they are put to either side of the gate and before it. */
-export function enterSeagate(g: Game, round: number, x: number, z: number, r: number, ux: number, uz: number, wheels: readonly { x: number; z: number }[] | undefined, stone: { x: number; z: number } | undefined) {
-  gather(g); bodies = g.world.query(Corpse, Motion, Transform, Fighter);
-  G_.on = true; G_.round = round; G_.x = x; G_.z = z; G_.r = r; G_.ux = ux; G_.uz = uz; G_.stoneX = stone?.x ?? x; G_.stoneZ = stone?.z ?? z;
+/** As it is before she begins: at ebb. The ground says where (world/jobs.ts: marks 0 to 2 the wheels, 3 the high stone, 4 the great gate, turned the way the water goes out). */
+function lie(g: Game) {
+  const d = g.dungeon.job!, m = d.marks;
+  G_.round = g.run.round - 1; G_.x = d.x; G_.z = d.z; G_.r = d.r; G_.stoneX = m[3]!.x; G_.stoneZ = m[3]!.z; G_.ux = Math.round(Math.sin(m[4]!.rot)); G_.uz = Math.round(Math.cos(m[4]!.rot));
   G_.turned.fill(0); G_.done.fill(0); G_.hers.fill(0); G_.back.fill(0); G_.nDone = 0; G_.tide = Tide.Dry; G_.left = K.tide.dry; G_.high = 0; G_.floods = 0; G_.is.fill(0); G_.fish = G_.purses = 0;
   G_.took = 0; G_.end = 0; G_.at = 0; G_.front = -K.end.from; G_.swept = false; G_.gone = 0;
-  for (let i = 0; i < W; i++) {
-    const w = wheels?.[i], along = i === 1 ? 0.62 : 0.1, across = (i - 1) * 0.74;
-    G_.wx[i] = w?.x ?? x + (ux * along - uz * across) * r; G_.wz[i] = w?.z ?? z + (uz * along + ux * across) * r;
-  }
-  comes = g.time + 1.5; sends = g.time + 6; warned = false; side = g.rng.next() * 6; lockmen = 0;
-  lay(g);
+  for (let i = 0; i < W; i++) { G_.wx[i] = m[i]!.x; G_.wz[i] = m[i]!.z; }
+  g.level.water.fill(0);
 }
 
-export function stepSeagate(g: Game, dt: number) {
-  if (!G_.on || G_.end >= 4) return;
+function step(g: Game, dt: number) {
+  if (G_.end >= 4) return;
   keep(g, dt);
   const p = g.player, px = Transform.x[p]!, pz = Transform.z[p]!, awake = !g.ps.dead;
   if (G_.end > 0) { letGo(g, dt, px, pz); return; }
@@ -157,7 +156,7 @@ function up(g: Game, model: number, far: number, delay: number, under: boolean) 
     side += 2.4 + g.rng.next() * 0.5;
     const x = G_.x + Math.sin(side) * G_.r * far, z = G_.z + Math.cos(side) * G_.r * far;
     if ((x - Transform.x[p]!) ** 2 + (z - Transform.z[p]!) ** 2 < 12 || (x - G_.stoneX) ** 2 + (z - G_.stoneZ) ** 2 < 5) continue;
-    arrive(g, model, x, z, K.crowd.level[G_.round]!, delay, under ? 'lying' : 'idle');
+    arrive(g, model, x, z, delay, under ? 'lying' : 'idle');
     return;
   }
 }
@@ -259,5 +258,18 @@ function carry() {
   }
 }
 
-/** How well it went: 0 not done, 1 done, 2 well, 3 very well: in time, and dry. */
-export const seagateStubs = () => (G_.end < 2 ? 0 : G_.took <= K.very && !G_.swept ? 3 : G_.took <= K.well ? 2 : 1);
+export const gate: Job = {
+  id: JobId.Gate, area: AreaId.Weir,
+  init: lie,
+  enter(g) { lie(g); gather(g); bodies = g.world.query(Corpse, Motion, Transform, Fighter); comes = g.time + 1.5; sends = g.time + 6; warned = false; side = g.rng.next() * 6; lockmen = 0; lay(g); },
+  step(g, dt) { step(g, dt); g.level.water[0] = G_.high; },
+  goal(g) {
+    const j = g.level.job!;
+    j.goal = G_.end === 0 ? 0 : 1; j.n = G_.nDone; j.of = W; j.bar = (G_.turned[0]! + G_.turned[1]! + G_.turned[2]!) / W;
+    // The second bar is the water.
+    j.danger = G_.end === 1 ? Math.min(1, (g.time - G_.at) / K.end.quiet) : G_.high;
+  },
+  done: () => (G_.end >= 4 ? 1 : 0),
+  /** By the time it took, and whether she stood dry at the end. */
+  score: () => Math.min(G_.swept ? K.score.wet : 100, Math.max(1, K.score.at - (G_.took - K.score.from) * K.score.second)),
+};

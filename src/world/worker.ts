@@ -11,7 +11,7 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
   switch (m.t) {
     case 'generate':
       try {
-        const d = generate(m.seed, m.area);
+        const d = generate(m.seed, m.area, m.job);
         send({ t: 'dungeon', id: m.id, d }, buffersOf(d));
       } catch (err) { send({ t: 'error', id: m.id, message: String(err) }, []); }
       break;

@@ -119,8 +119,8 @@ export const Ev = {
   Rope: 55,
   /** The Slates (enemies/school.ts). a: who, c: 0 it was on its way and stands because she looks at it, 1 it goes, 2 she has turned round and at least three stand right behind her (a: the nearest), x/y/z, v: how far from her */
   Stare: 56,
-  /** The Top Orchard and the Sea Gate (game/jobs/orchard.ts, seagate.ts), for what is seen and heard. c: OrchardDoes, or GateDoes which begin at 32; a: who, or -1, b: which lantern, apple, wheel or thing, x/y/z, v */
-  JobDoes: 62,
+  /** A small job (game/jobs/job.ts, JobNews): c: what, b: which line, how many stubs or which job; from c 10 on each job's own */
+  Job: 60,
 } as const;
 export type Ev = (typeof Ev)[keyof typeof Ev];
 

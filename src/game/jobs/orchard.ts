@@ -4,7 +4,7 @@
  * comes in from the edge in a white ring, faster the more lanterns are out, and the dead put them out and make off with apples.
  * Thirty in the cart before the frost has it all.
  *
- * `orchard` is all of its state, for whoever shows it. Ev.JobDoes says what happens (OrchardDoes in c).
+ * `picking` is all of its state, for whoever shows it. Ev.Job says what happens (OrchardDoes in c).
  */
 import type { EventReader } from '../../core/events.ts';
 import { Ev, HitFlag } from '../../core/events.ts';
@@ -16,19 +16,22 @@ import { sitDown } from '../enemies/index.ts';
 import { S } from '../enemies/mind.ts';
 import { foundFree } from '../systems/finds.ts';
 import type { Game } from '../game.ts';
-import { ModelId } from '../ids.ts';
+import { AreaId, ModelId } from '../ids.ts';
+import { JobId } from '../data/jobs.ts';
+import type { Job } from './job.ts';
 import { arrive, busy, everybody, gather, keep, people, whom } from './people.ts';
 
-/** What Ev.JobDoes says of the orchard, in c. a: who, b: which lantern or apple, x/z. */
-export const OrchardDoes = { Lit: 0, Out: 1, Falls: 2, Picked: 3, InCart: 4, Knocked: 5, Stolen: 6, Lost: 7, Bites: 8, Won: 9, Frozen: 10 } as const;
+/** What Ev.Job says of the orchard, in c (from JobNews.Own on). a: who, b: which lantern or apple, x/z. */
+export const OrchardDoes = { Lit: 10, Out: 11, Falls: 12, Picked: 13, InCart: 14, Knocked: 15, Stolen: 16, Lost: 17, Bites: 18, Won: 19, Frozen: 20 } as const;
 /** Errands. */
 export const To = { Snuff: 1, Steal: 2, Off: 3, Cart: 4 } as const;
 /** An apple: on its way down, on the ground, in one of their aprons. */
 export const Apple = { None: 0, Falling: 1, Lies: 2, Taken: 3 } as const;
 const L = K.lanterns, MOST = 48;
 
-export const orchard = {
-  on: false, round: 0,
+export const picking = {
+  /** 0 to 2. */
+  round: 0,
   /** The middle of the ground and how wide it is, and where the cart stands. */
   x: 0, z: 0, r: 12, cartX: 0, cartZ: 0,
   /** Seconds left, how many are in the cart, how many she carries. */
@@ -44,28 +47,20 @@ export const orchard = {
   /** When she last stood in the frost (0: she does not). */
   cold: 0,
 };
-const O = orchard, ripe = new Float32Array(L), out = new Float32Array(2);
+const O = picking, ripe = new Float32Array(L), out = new Float32Array(2);
 let news: EventReader, comes = 0, sends = 0, bites = 0, tips = 0, mowers = 0, side = 0;
 
-const tell = (g: Game, c: number, a: number, b: number, x: number, z: number, y = 0, v = 0) => g.events.emit(Ev.JobDoes, a, b, c, x, y, z, v);
+const tell = (g: Game, c: number, a: number, b: number, x: number, z: number, y = 0, v = 0) => g.events.emit(Ev.Job, a, b, c, x, y, z, v);
 
-/** `trees`: where the lanterns hang, twelve of them; without them they are put where there is room. */
-export function enterOrchard(g: Game, round: number, x: number, z: number, r: number, trees: readonly { x: number; z: number }[] | undefined, cart: { x: number; z: number } | undefined) {
-  gather(g); news = g.events.reader();
-  O.on = true; O.round = round; O.x = x; O.z = z; O.r = r; O.cartX = cart?.x ?? x; O.cartZ = cart?.z ?? z;
-  O.left = K.night; O.cart = O.carried = 0; O.over = 0; O.at = 0; O.cold = 0; O.ring = r + K.ring.from;
+/** As it is before she begins: twelve lanterns that burn. The ground says where (world/jobs.ts: marks 0 the cart, 1 to 12 the trees). */
+function lie(g: Game) {
+  const d = g.dungeon.job!;
+  O.round = g.run.round - 1; O.x = d.x; O.z = d.z; O.r = d.r; O.cartX = d.marks[0]!.x; O.cartZ = d.marks[0]!.z;
+  O.left = K.night; O.cart = O.carried = 0; O.over = 0; O.at = 0; O.cold = 0; O.ring = d.r + K.ring.from;
   O.is.fill(0); O.by.fill(0); O.kindled.fill(0); O.snuffed.fill(0); O.warm.fill(1); O.lit.fill(1); O.nLit = L;
-  for (let i = 0; i < L; i++) {
-    const t = trees?.[i], a = i < 4 ? (i + 0.5) * Math.PI / 2 : ((i - 4) + 0.15) * Math.PI / 4, far = r * (i < 4 ? K.inner : K.outer);
-    let tx = t?.x ?? x + Math.sin(a) * far, tz = t?.z ?? z + Math.cos(a) * far;
-    if (!t && g.nav.nearestFree(tx, tz, 0.5, out)) { tx = out[0]!; tz = out[1]!; }
-    O.tx[i] = tx; O.tz[i] = tz; ripe[i] = K.apples.first + g.rng.next() * 3;
-  }
-  comes = g.time + 1.2; sends = g.time + 9; bites = 0; tips = 0; mowers = 0; side = g.rng.next() * 6;
+  for (let i = 0; i < L; i++) { O.tx[i] = d.marks[i + 1]!.x; O.tz[i] = d.marks[i + 1]!.z; ripe[i] = K.apples.first + (i % 4) * 0.8; if (g.level.arenaLamps[i]) g.level.arenaLamps[i]!.lit = true; }
 }
-
-export function stepOrchard(g: Game, dt: number) {
-  if (!O.on) return;
+function step(g: Game, dt: number) {
   keep(g, dt);
   const p = g.player, px = Transform.x[p]!, pz = Transform.z[p]!, awake = !g.ps.dead;
   listen(g, px, pz);
@@ -117,7 +112,10 @@ function lanterns(g: Game, dt: number, px: number, pz: number, awake: boolean) {
     } else O.kindled[i] = Math.max(0, O.kindled[i]! - dt * K.light.forgets);
   }
   O.nLit = n;
+  shine(g);
 }
+/** The lanterns themselves are the ground's: their light and their flame follow level.arenaLamps. */
+function shine(g: Game) { const a = g.level.arenaLamps; for (let i = 0; i < L && i < a.length; i++) { a[i]!.lit = O.lit[i] === 1; a[i]!.progress = O.kindled[i]!; } }
 function goesOut(g: Game, i: number) {
   O.lit[i] = 0; O.warm[i] = O.snuffed[i] = O.kindled[i] = 0;
   tell(g, OrchardDoes.Out, -1, i, O.tx[i]!, O.tz[i]!);
@@ -246,18 +244,27 @@ function coming(g: Game) {
   }
 }
 function from(g: Game, model: number, a: number, delay: number) {
-  const far = O.r - 1.1, e = arrive(g, model, O.x + Math.sin(a) * far, O.z + Math.cos(a) * far, K.crowd.level[O.round]!, 0.3 + delay);
+  const far = O.r - 1.1, e = arrive(g, model, O.x + Math.sin(a) * far, O.z + Math.cos(a) * far, 0.3 + delay);
   if (e >= 0) Model.flame[e] = 0.6;
 }
 
 /** What is left to do once it is decided: they stop, and look at the light, or at the snow. */
 function end(g: Game, dt: number) {
   const folk = everybody();
-  if (O.over === 2) { for (let i = 0; i < L; i++) O.warm[i] = 0; return; }
+  if (O.over === 2) { for (let i = 0; i < L; i++) O.warm[i] = 0; shine(g); return; }
   O.ring = Math.min(O.r + 6, O.ring + dt * 7);
   for (let i = 0; i < L; i++) if (!O.lit[i] && g.time - O.at > i * 0.11) { O.lit[i] = 1; O.nLit++; tell(g, OrchardDoes.Lit, -1, i, O.tx[i]!, O.tz[i]!); } else if (O.lit[i]) O.warm[i] = Math.min(1, O.warm[i]! + dt);
+  shine(g);
   for (let i = 0; i < folk.count; i++) { const e = folk.ids[i]!; if (Brain.state[e] !== S.Seated && Brain.state[e]! >= S.Alert && g.time - O.at > 0.3 + (e % 10) * 0.12) sitDown(g, e, Infinity); }
 }
 
-/** How well it went: 0 not done, 1 done, 2 well, 3 very well. */
-export const orchardStubs = () => (O.over !== 1 ? 0 : O.left >= K.very ? 3 : O.left >= K.well ? 2 : 1);
+export const orchard: Job = {
+  id: JobId.Orchard, area: AreaId.Field,
+  init: lie,
+  enter(g) { lie(g); gather(g); news = g.events.reader(); comes = g.time + 1.2; sends = g.time + 9; bites = 0; tips = 0; mowers = 0; side = g.rng.next() * 6; },
+  step,
+  goal(g) { const j = g.level.job!; j.goal = 0; j.n = O.cart; j.of = K.goal; j.bar = Math.min(1, O.cart / K.goal); j.danger = O.over === 1 ? 0 : 1 - O.left / K.night; },
+  done: (g) => (O.over === 1 && g.time - O.at > K.ends ? 1 : O.over === 2 && g.time - O.at > 1 ? -1 : 0),
+  /** By the time to spare. */
+  score: () => K.score.done + O.left * K.score.second,
+};

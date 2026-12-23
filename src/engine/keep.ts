@@ -49,8 +49,8 @@ function again(skip: boolean) {
   try { if (skip) sessionStorage.setItem(SKIP, '1'); } catch { /* the title it is, then */ }
   const u = new URL(location.href);
   // Neither may be asked for again: nobody is forgotten twice, and whoever was picked in the house stays.
-  const asked = u.searchParams.has('fresh') || u.searchParams.has('class');
-  u.searchParams.delete('fresh'); u.searchParams.delete('class');
+  const asked = u.searchParams.has('fresh') || u.searchParams.has('class') || u.searchParams.has('job');
+  u.searchParams.delete('fresh'); u.searchParams.delete('class'); u.searchParams.delete('job'); u.searchParams.delete('round');
   if (asked) location.replace(u); else location.reload();
 }
 /** Whether this visit goes straight in. True once. */
@@ -78,8 +78,10 @@ export class Keeper {
     addEventListener('pagehide', () => this.now());
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.now(); });
     // "The same night again": kept with the night itself, so that it stays this night however often the page is opened.
-    g.commands.restart = () => { if (leaving) return; if (g.run.over) { this.write(goingOn(toSave(g))); again(true); return; } if (g.home.nightsDone >= g.home.night) g.home.repeat = true; this.now(); again(false); };
+    g.commands.restart = () => { if (leaving) return; if (g.run.job) { g.commands.toJob(g.run.job, g.run.round); return; } if (g.run.over) { this.write(goingOn(toSave(g))); again(true); return; } if (g.home.nightsDone >= g.home.night) g.home.repeat = true; this.now(); again(false); };
     g.commands.nextNight = (i) => { if (leaving) return; const s = toSave(g); this.write(nextNight(s, i === undefined ? taken(s) : g.home.board[i] ?? null)); again(true); };
+    // Off to a small job, or home from one: the night stays as it was kept.
+    g.commands.toJob = (id, round = 1) => { if (leaving) return; const s = toSave(g); this.write({ ...s, job: id > 0 ? { id, round, seed: 0 } : null }); again(true); };
     g.commands.goDown = () => { if (leaving || g.run.over || g.home.nightsDone < g.home.night) return; this.write(deeper(toSave(g), nextArea(g), g.ps.level, g.ps.xp)); again(true); };
   }
   private inside = false;

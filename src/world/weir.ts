@@ -18,7 +18,7 @@ export const WEIR_CAST: Cast = { [ModelId.TallowedA]: ModelId.Drowned, [ModelId.
 /** A punt rides so high that no water shows in it. */
 const AFLOAT = RIVER + 0.14;
 
-const MASONRY: Masonry = {
+export const MASONRY: Masonry = {
   floor(style, _i, _j, _nx, _nz, _lx, _x0, _x1, rng) {
     if (style === 'cobble' || style === 'nave') return rng.chance(0.22) ? 'cobble_b' : 'cobble_a';
     if (style === 'shingle' || style === 'worn') return rng.chance(0.3) ? 'shingle_b' : 'shingle_a';

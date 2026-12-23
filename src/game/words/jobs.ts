@@ -1,0 +1,52 @@
+/**
+ * Everything the small jobs say. docs/LORE.md: plain, dry, tender, short. # and % in a goal are the two numbers the job fills in (JobState.n, of).
+ * By JobId; `says` are the lines a job calls for with say(g, i) in game/jobs/job.ts. No imports.
+ */
+export interface JobWords {
+  name: string; task: string;
+  /** On the page of the jobs: what it is, and who asks. */
+  what: string; asks: string;
+  /** Said when it begins, and what to do. */
+  begin: string; rule: string;
+  goals: readonly string[]; says: readonly string[];
+  /** Over the second bar. */
+  danger: string;
+  /** On the last page, by stubs: gone out or lost, done, well, very well. */
+  after: readonly [string, string, string, string];
+  /** What was done well is measured by; # is the score. */
+  best: string;
+}
+export const JOBS_UI = {
+  title: 'Small jobs', under: 'Paid on the day.', shut: 'Nobody has asked yet.', back: 'Not today', go: 'Go', round: 'Round', rounds: ['I', 'II', 'III'],
+  roundLines: ['As it comes.', 'More of them, and they mean it.', 'Bring a sandwich.'], roundShut: 'Once the round before it is done.',
+  pays: 'Pays', pennies: '# pennies', full: 'in full, once for every light you put out', part: 'a third, until another light is out', first: 'And something to keep, the first time.', had: 'You have what they gave you.',
+  best: 'Best', never: 'Not done yet.', done: 'Done # times', once: 'Done once', tonight: 'Tonight will wait. It begins again from the first stair.', open: 'Small jobs',
+  begins: 'Small job', choose: 'Three for the road. Choose # more.', chooseLast: 'And one more.', leaving: 'Going home', exit: 'The way home',
+  overDone: ['', 'Done', 'Done well', 'Done very well'], overLost: 'Not done', paid: 'Paid', years: 'Learned something', keep: 'And this is for you', opened: 'Round # is open.', isBest: 'That is the best it has been done.',
+  again: 'Again', home: 'Home', lostLine: 'Nothing is lost by it. They will ask again.',
+} as const;
+export const JOB_WORDS: readonly JobWords[] = [
+  { name: '', task: '', what: '', asks: '', begin: '', rule: '', goals: [''], says: [], danger: '', after: ['', '', '', ''], best: '#' },
+  {
+    name: 'The Toll House', task: 'Hold the gate', what: 'They come up three roads at once, and every one of them died owing a penny. The gate has to stand until morning is in sight.', asks: 'Nobody has kept the gate since the last man kept it too well.',
+    begin: 'Hold the gate', rule: 'Do not let them through. What they drop mends it.',
+    goals: ['Hold the gate: # of %'], says: ['They have the fare. They will not say so.', 'From the left as well.', 'All three roads.', 'The gate will not take much more.', 'The last of them.', 'Two fires want lighting. Nobody hurries past a fire.'], danger: 'The gate',
+    after: ['The gate is down. They went through, and nobody asked them for anything.', 'The gate stands. It leans, but it stands.', 'The gate stands, and the bar still lifts.', 'You would think nobody had been.'], best: 'The gate stood at # in the hundred',
+  },
+  {
+    name: 'The Quarry', task: 'Three to carry out', what: 'Three big ones went in for stone and were never carried out. They are remembered very well. One at a time, and mind what falls.', asks: 'The abbey took the stone and left the hole. And the men.',
+    begin: 'Three to carry out', rule: 'One after another. The stones crack if they are hit hard enough.',
+    goals: ['Carry them out: # of %'], says: [], danger: '',
+    after: ['They are still down there. So was somebody, nearly.', 'All three are out. It took what it took.', 'All three are out, and nobody dropped anybody.', 'All three are out. You are hardly dusty.'], best: 'Never under # in the hundred',
+  },
+  {
+    name: 'The Top Orchard', task: 'Bring them in', what: 'A frost is coming, and the trees are in blossom at the wrong time of the year. Somebody is still picking.', asks: 'They only want them in before the cold gets to them.',
+    begin: 'Bring them in', rule: 'Thirty apples in the cart, before the frost has it all.',
+    goals: ['In the cart: # of %'], says: [], danger: 'The frost', after: ['The frost had them.', 'They are in.', 'They are in, and hardly a bruise.', 'They are in, every one.'], best: '# in the hundred',
+  },
+  {
+    name: 'The Sea Gate', task: 'Let the tide out', what: 'Shut eleven years. The great sluice has three wheels, and the tide comes and goes on the wrong side of it.', asks: 'It only wants to go home, the same as anybody.',
+    begin: 'Let the tide out', rule: 'Turn all three wheels. Mind the water.',
+    goals: ['Wheels turned: # of %'], says: [], danger: '', after: ['It is still shut.', 'It is open.', 'It is open, and quickly.', 'It is open, and it hardly touched you.'], best: '# in the hundred',
+  },
+];
