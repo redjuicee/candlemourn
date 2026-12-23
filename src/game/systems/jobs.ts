@@ -6,7 +6,7 @@ import { Ev } from '../../core/events.ts';
 import { Fighter, Health } from '../components.ts';
 import type { Query } from '../../core/ecs.ts';
 import { PENNIES } from '../data/home.ts';
-import { JOB_KEYS, JOB_ROUNDS, JOBS } from '../data/jobs.ts';
+import { JOB_KEYS, JOB_ROUNDS, JobId, JOBS } from '../data/jobs.ts';
 import { C } from '../data/deeds.ts';
 import { WAKE } from '../data/jobs3.ts';
 import { die } from '../damage.ts';
@@ -15,6 +15,7 @@ import { Rarity, Side } from '../ids.ts';
 import { rollItem } from '../keepsakes.ts';
 import { JOB_LIST } from '../jobs/index.ts';
 import { JobNews } from '../jobs/job.ts';
+import { ROAD_COUNTS } from '../jobs/longway.ts';
 import { wake } from '../jobs/tally.ts';
 import { best, count, earn, foundCherished } from '../register.ts';
 import { findItem, type CherishedItem } from '../text.ts';
@@ -26,7 +27,8 @@ import { JOB_GIFTS } from '../data/jobgifts.ts';
 export const JOB_COUNTS = JOB_KEYS.map((k) => ({ done: `job.${k}.done`, best: `job.${k}.best`, stubs: `job.${k}.stubs`, round: [1, 2, 3].map((r) => `job.${k}.r${r}`), gift: `job.${k}.gift`, paid: `job.${k}.paid` }));
 /** Best stubs in one round of a job, 0 when nobody has done it. */
 export const stubsOf = (counts: Readonly<Record<string, number>>, job: number, round: number) => counts[JOB_COUNTS[job]!.round[round - 1]!] ?? 0;
-export const roundOpen = (counts: Readonly<Record<string, number>>, job: number, round: number) => round === 1 || stubsOf(counts, job, round - 1) > 0;
+/** The road has rounds beyond the third: each is open once the one before it was walked to the end with somebody still behind her. */
+export const roundOpen = (counts: Readonly<Record<string, number>>, job: number, round: number) => round === 1 || (job === JobId.Home && round > 1 ? (counts[ROAD_COUNTS.furthest] ?? 0) >= round - 1 : stubsOf(counts, job, round - 1) > 0);
 const outSoFar = (g: Game) => { let n = 0; for (const c of g.home.candles) n += c; return n; };
 /** Whether the next time pays in full. */
 export const paysFull = (g: Game, job: number) => (g.home.register.counts[JOB_COUNTS[job]!.paid] ?? 0) <= outSoFar(g);
@@ -39,6 +41,8 @@ export const sitPay = (stubs: number, full: boolean) => Math.round(WAKE.pennies[
 /** The Wake is over: she went out, or went home early, and either way it counts for as long as it was. */
 export function sitUp(g: Game) {
   const j = g.level.job, { run, home, ps } = g;
+  // Turned round on the road: what was picked up is half hers.
+  if (j && j.stage === 1 && JOB_LIST[run.job]!.settle) { ps.pennies = Math.min(PENNIES.most, ps.pennies + JOB_LIST[run.job]!.settle!(g, false)); return; }
   if (!j || j.stage !== 1 || !JOB_LIST[run.job]!.endless) return;
   const id = JOB_COUNTS[run.job]!, counts = home.register.counts, score = Math.floor(JOB_LIST[run.job]!.score(g));
   j.stage = 2; j.since = 0; j.asks = 0; j.score = score;
@@ -78,12 +82,13 @@ function choose(g: Game, j: JobState, dt: number) {
 function end(g: Game, j: JobState, won: boolean) {
   const { run, home, ps } = g, job = JOB_LIST[run.job]!, id = JOB_COUNTS[run.job]!, counts = home.register.counts;
   j.stage = won ? 2 : 3; j.since = 0;
+  if (!won && job.settle) { j.pennies = job.settle(g, false); ps.pennies = Math.min(PENNIES.most, ps.pennies + j.pennies); }
   if (won) {
     // Whoever is left goes with the others.
     for (let i = dead.count - 1; i >= 0; i--) { const e = dead.ids[i]!; if (Fighter.side[e] === Side.Dead && Health.hp[e]! > 0) die(g, e, g.player, 0, 1); }
     const k = run.round - 1, score = Math.max(0, Math.min(100, Math.round(job.score(g))));
     j.score = score; j.stubs = score >= JOBS.very[run.job]! ? 3 : score >= JOBS.well[run.job]! ? 2 : 1;
-    j.full = paysFull(g, run.job); j.pennies = payFor(j.stubs, run.round, j.full);
+    j.full = paysFull(g, run.job); j.pennies = payFor(j.stubs, run.round, j.full) + (job.settle?.(g, true) ?? 0);
     const share = j.full ? 1 : JOBS.again; j.years = Math.round(JOBS.years[j.stubs]! * share);
     ps.pennies = Math.min(PENNIES.most, ps.pennies + j.pennies); earn(g, j.years);
     if (j.full) counts[id.paid] = outSoFar(g) + 1;
@@ -120,7 +125,7 @@ export const jobSystem: System = {
     const j = g.level.job, { level, ps } = g;
     if (!j || g.player < 0) return;
     const job = JOB_LIST[g.run.job]!;
-    if (j.stage === 0) { choose(g, j, dt); job.goal(g); return; }
+    if (j.stage === 0) { if (job.plain) begin(g, j); else choose(g, j, dt); job.goal(g); return; }
     if (j.stage === 1) {
       j.seconds += dt; level.seconds += dt;
       if (ps.dead && job.endless) { sitUp(g); return; }
