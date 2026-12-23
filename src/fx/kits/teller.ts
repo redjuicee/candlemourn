@@ -159,7 +159,8 @@ export const teller: KitFx = {
     if (rnd() < fx.dt * (few ? 26 : 60) * p.share) p.spawn(mote, x - dx * rnd() * 0.5 + spread(0.08), w[1]! + spread(0.08), z - dz * rnd() * 0.5 + spread(0.08), dx * 1.5, 0, dz * 1.5);
   },
 
-  patch(fx, _g, e, x, y, z, age, left) {
+  patch(fx, _g, e) {
+    const s0 = fx.spot, x = s0[0]!, y = s0[1]!, z = s0[2]!, age = s0[3]!, left = s0[4]!;
     const p = fx.parts, r = Zone.radius[e]!, id = (e * 0.137) % 1, low = fx.warned(x, z) ? 0.5 : 1;
     if (Zone.skill[e] === SkillId.Smoke) {
       const k = smooth(0, 0.9, left);

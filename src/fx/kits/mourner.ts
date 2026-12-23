@@ -77,7 +77,8 @@ export const mourner: KitFx = {
     fx.lights.hold(e + 1025, x, y + 0.25, z, BLUE_HOT, 2.8, 7, LightFlag.Dynamic);
   },
 
-  patch(fx, _g, e, x, y, z, age, left) {
+  patch(fx, _g, e) {
+    const s0 = fx.spot, x = s0[0]!, y = s0[1]!, z = s0[2]!, age = s0[3]!, left = s0[4]!;
     const p = fx.parts, r = Zone.radius[e]!, id = (e * 0.137) % 1, k = smooth(0, 0.14, age) * smooth(0, 0.4, left);
     if (Zone.len[e]! > 0) {
       const len = Zone.len[e]!, dx = Zone.dx[e]!, dz = Zone.dz[e]!, half = len * 0.5, n = Math.min(14, Math.ceil(len / 0.5));

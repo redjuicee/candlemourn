@@ -57,27 +57,27 @@ export class NightSounds {
 
   /** True when the event was one of its own. */
   event(m: Mixer, g: Game, i: number): boolean {
-    const ev = g.events, a = ev.a[i]!, b = ev.b[i]!, c = ev.c[i]!, x = ev.x[i]!, z = ev.z[i]!, now = m.ctx.currentTime;
+    const ev = g.events, a = ev.a[i]!, b = ev.b[i]!, c = ev.c[i]!, x = ev.x[i]!, z = ev.z[i]!;
     switch (ev.type[i]) {
       case Ev.Offered: m.playAt(set, x, z); return true;
       case Ev.Kindness: m.playAt(taken, x, z); m.duck(0.4, 1.6); return true;
       case Ev.Kind:
         if (c === Kind.dog) { m.playAt(b === 1 ? bite : b === 2 ? down : b === 3 ? up : come, x, z); return true; }
         if (c === Kind.oneMoreLog) { m.play(log, 1); m.duck(0.12, 2.8); return true; }
-        if (c === Kind.fullCircles) { m.playAt(back, x, z, 1, 1, before(now, ev.w[i]!, BACK)); return true; }
+        if (c === Kind.fullCircles) { m.playAt(back, x, z, 1, 1, before(m.ctx.currentTime, ev.w[i]!, BACK)); return true; }
         m.playAt(DOES[c] ?? some, x, z);
         return true;
-      case Ev.Find: { const k = LIKE_KIND[c] ?? -1; if (k >= 0) { m.playAt(DOES[k] ?? some, x, z); m.playAt(does, x, z, 0.8); } else if (Math.abs(now - quietly) > 0.6) { quietly = now; m.playAt(does, x, z, 0.4); } return true; }
-      case Ev.Way: if (g.events.c[i] === 0) { m.play(year, 1, 1.12, 0, 18000, now + 0.2); m.duck(0.4, 2); } return true;
-      case Ev.Year: m.play(year, 1, 1, 0, 18000, now + 0.3); m.duck(0.35, 2.2); return true;
+      case Ev.Find: { const k = LIKE_KIND[c] ?? -1; if (k >= 0) { m.playAt(DOES[k] ?? some, x, z); m.playAt(does, x, z, 0.8); } else if (Math.abs(m.ctx.currentTime - quietly) > 0.6) { quietly = m.ctx.currentTime; m.playAt(does, x, z, 0.4); } return true; }
+      case Ev.Way: if (g.events.c[i] === 0) { m.play(year, 1, 1.12, 0, 18000, m.ctx.currentTime + 0.2); m.duck(0.4, 2); } return true;
+      case Ev.Year: m.play(year, 1, 1, 0, 18000, m.ctx.currentTime + 0.3); m.duck(0.35, 2.2); return true;
       case Ev.Fond: m.play(fonder, 1); m.duck(0.5, 1.6); return true;
       // It is written down once the fight has had its say.
-      case Ev.Deed: m.play(seal, 1, 1, 0, 18000, now + 0.5); m.duck(0.5, 1.8); return true;
+      case Ev.Deed: m.play(seal, 1, 1, 0, 18000, m.ctx.currentTime + 0.5); m.duck(0.5, 1.8); return true;
       case Ev.Happen: this.happens(m, b, c, x, z, ev.v[i]!, g.run.area); return true;
       case Ev.Remembered: m.playAt(there, x, z); m.duck(0.4, 1.8); return true;
-      case Ev.TraitDone: this.trait(m, a, c, x, z, ev.v[i]!, ev.w[i]!, now, g); return true;
-      case Ev.Stub: { const less = c < this.stubs; this.stubs = c; m.play(less ? stubOut : stubLit, 1, 1, 0, 18000, less ? now + 0.7 : 0); m.duck(0.15, 3); return true; }
-      case Ev.Death: if (a >= 0 && g.world.isAlive(a) && g.world.has(a, Elite)) { m.playAt(gone, x, z, 1, 1, now + 0.1); m.duck(0.35, 2.2); } return false;
+      case Ev.TraitDone: this.trait(m, a, c, x, z, ev.v[i]!, ev.w[i]!, m.ctx.currentTime, g); return true;
+      case Ev.Stub: { const less = c < this.stubs; this.stubs = c; m.play(less ? stubOut : stubLit, 1, 1, 0, 18000, less ? m.ctx.currentTime + 0.7 : 0); m.duck(0.15, 3); return true; }
+      case Ev.Death: if (a >= 0 && g.world.isAlive(a) && g.world.has(a, Elite)) { m.playAt(gone, x, z, 1, 1, m.ctx.currentTime + 0.1); m.duck(0.35, 2.2); } return false;
       default: return false;
     }
   }

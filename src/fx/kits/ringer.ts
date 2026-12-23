@@ -174,7 +174,7 @@ export const ringer: KitFx = {
     }
   },
   done(fx, g, i) { wayDone(fx, i, g); },
-  patch(fx, _g, e, x, y, z, age, left) { wayPatch(fx, e, x, y, z, age, left); },
+  patch(fx, _g, e) { wayPatch(fx, e); },
 
   frame(fx, g, alpha) {
     wayFrame(fx, g);

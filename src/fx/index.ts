@@ -282,13 +282,18 @@ export class Fx implements Presenter {
     p.burst(R.moltenDrop, 8 * k, x, mid, z, 0.2, 2.2, 2.6, dx * 2, dz * 2);
     p.burst(R.dust, 3 * k, x, y + 0.35, z, 0.25, 0.9, 0.3, dx, dz, k);
     p.burst(R.paleMote, 5 * k, x, mid, z, 0.3, 0.7, 0.8);
+    this.goesOut(e, i, g, k, y);
+    if (big) { this.stamp(D.Shock, x, y, z, 2.6, 0, 1, 0.3, DUST, 0.35, 0.35, 0.6); p.ring(R.dust, 14, x, y + 0.2, z, 0.5, 2.6, 0.4); }
+  }
+  /** The other half of it: what the flame does. Apart, so that the compiler has room to put everything both call into them. */
+  private goesOut(e: number, i: number, g: Game, k: number, y: number) {
+    const b = g.events, p = this.parts, x = b.x[i]!, z = b.z[i]!, dx = b.dx[i]!, dz = b.dz[i]!;
     anchor(e >= 0 ? e : 0, Bone.Flame, x, y, z, e >= 0 ? Transform.rot[e]! : 0);
     const ax = at[0]!, ay = at[1]!, az = at[2]!;
     p.spawn(R.paleFlare, ax, ay, az, 0, 0, 0, 0.7 + 0.2 * k);
     for (let s = 0; s < 5; s++) p.spawn(R.wisp, ax, ay, az, spread(0.06), 0.4, spread(0.06), 1, 0.08 + s * 0.09);
     this.leave(R.soul, ax, ay, az);
     this.stamp(D.Puddle, x + dx * 0.4, y, z + dz * 0.4, 0.55 * k, 0, 1, 0, MOLTEN, 0.2, 0.8, 5);
-    if (big) { this.stamp(D.Shock, x, y, z, 2.6, 0, 1, 0.3, DUST, 0.35, 0.35, 0.6); p.ring(R.dust, 14, x, y + 0.2, z, 0.5, 2.6, 0.4); }
   }
 
   private onCast(g: Game, i: number) {
@@ -524,7 +529,7 @@ export class Fx implements Presenter {
     const r = this.reader, b = g.events, p = this.parts;
     while (r.next()) {
       const i = r.i, x = b.x[i]!, z = b.z[i]!;
-      if (this.dog.event(g, i) || (this.job !== null && this.job.event(g, i)) || this.house.event(g, i, this.px, this.py, this.pz) || this.nights.event(g, i) || (this.weir !== null && this.weir.event(g, i)) || (this.field !== null && this.field.event(g, i)) || (this.school !== null && this.school.event(g, i))) continue;
+      if (this.dog.event(g, i) || (this.job !== null && this.job.event(g, i)) || this.house.event(g, i, this) || this.nights.event(g, i) || (this.weir !== null && this.weir.event(g, i)) || (this.field !== null && this.field.event(g, i)) || (this.school !== null && this.school.event(g, i))) continue;
       switch (b.type[i]) {
         case Ev.Hit: this.onHit(g, i); break;
         case Ev.Death: this.onDeath(g, i); break;
@@ -790,6 +795,8 @@ export class Fx implements Presenter {
     }
   }
 
+  /** Where the patch is that a kit draws now, how old it is and how long it has left (`Kit.patch`). */
+  readonly spot = new Float64Array(5);
   private puddle(e: number, each: number) {
     const p = this.parts, f = this.f, x = Transform.x[e]!, y = Transform.y[e]!, z = Transform.z[e]!, r = Zone.radius[e]!, max = Math.max(0.01, Zone.max[e]!), left = Zone.life[e]!, t = saturate(1 - left / max), age = max - left, id = (e * 0.137) % 1;
     // Wax on the floor: spreads, burns, skins over.
@@ -810,7 +817,7 @@ export class Fx implements Presenter {
       const e = q.ids[i]!, x = Transform.x[e]!, y = Transform.y[e]!, z = Transform.z[e]!, r = Zone.radius[e]!, max = Math.max(0.01, Zone.max[e]!), left = Zone.life[e]!, t = saturate(1 - left / max), age = max - left, id = (e * 0.137) % 1;
       const own = KITS[classOfSkill(Zone.skill[e]!)];
       if (this.school !== null && Zone.skill[e] === SkillId.InkBlot) { this.school.blot(x, y, z, r, age, left, id); continue; }
-      if (own?.patch) { own.patch(this, g, e, x, y, z, age, left); continue; }
+      if (own?.patch) { const s = this.spot; s[0] = x; s[1] = y; s[2] = z; s[3] = age; s[4] = left; own.patch(this, g, e); continue; }
       if (Zone.skill[e] === SkillId.Vigil) {
         const up = smooth(0, 0.18, age), k = up * smooth(0, 0.35, left), h = 0.6 * (1 - 0.4 * t);
         this.solids.show(S.Candle, WAX, 1.15, 0.12, x, y + h * up, z, 0.17, h * up, 0.17, 0, 1, 0, id * 6, id);

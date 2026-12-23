@@ -102,13 +102,13 @@ class Numbers {
     const q = this.q, amount = q[3]!;
     // The same body hit again at once: one number that grows.
     const window = kind === 2 ? 0.5 : 0.22;
-    for (let i = 0; i < POOL; i++) if (this.target[i] === target && this.kind[i] === kind && this.age[i]! < window) return this.grow(i, amount, kind === 2);
+    for (let i = 0; i < POOL; i++) if (this.target[i] === target && this.kind[i] === kind && this.age[i]! < window) return this.grow(i, kind === 2);
     p.at(q[0]!, q[1]!, q[2]!);
     if (!p.visible) return;
     const sx = p.x - this.ox, sy = p.y - this.oy;
     if (this.active > CROWD) {
       const near = 46 * screen.unit;
-      for (let i = 0; i < POOL; i++) if (this.kind[i] === kind && this.age[i]! < 0.3 && Math.abs(this.px[i]! - sx) < near && Math.abs(this.py[i]! - sy) < near * 0.6) return this.grow(i, amount, kind === 2);
+      for (let i = 0; i < POOL; i++) if (this.kind[i] === kind && this.age[i]! < 0.3 && Math.abs(this.px[i]! - sx) < near && Math.abs(this.py[i]! - sy) < near * 0.6) return this.grow(i, kind === 2);
     }
     let slot = -1, old = 0;
     for (let i = 0; i < POOL; i++) if (this.age[i]! > old) { old = this.age[i]!; slot = i; if (old >= LIFE) break; }
@@ -123,8 +123,8 @@ class Numbers {
     this.spot[slot]!.to(sx + side, sy);
     replay(this.rise[slot]!);
   }
-  private grow(i: number, amount: number, quiet: boolean) {
-    this.value[i] = this.value[i]! + amount;
+  private grow(i: number, quiet: boolean) {
+    this.value[i] = this.value[i]! + this.q[3]!;
     this.text[i]!.set(num(this.value[i]!));
     if (quiet) return;
     this.age[i] = 0.05; replay(this.rise[i]!, 50); replay(this.pop[i]!);

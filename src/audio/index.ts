@@ -300,26 +300,29 @@ export class Sound implements Presenter {
     if (to === 'naming') s.hush(0.3, 3);
   }
 
+  /** The two that come by the dozen have a function each, small enough for the compiler to put everything they call into. */
+  private hit(g: Game, m: Mixer, i: number) {
+    const ev = g.events, a = ev.a[i]!, c = ev.c[i]!, x = ev.x[i]!, z = ev.z[i]!, v = ev.v[i]!, here = this.here;
+    if (c & HitFlag.OnPlayer) { if (c & HitFlag.Burn) { m.play(N.burnTick, 1); return; } m.play(N.hurt, 0.7 + Math.min(0.5, v / 40)); m.duck(0.6, 0.2); this.heat = Math.min(1, this.heat + 0.15); return; }
+    if (c & HitFlag.Burn) { m.playAt(KITS[g.ps.cls]?.tick ?? N.burnTick, x, z, 0.8); return; }
+    const kind = a >= 0 ? Model.id[a]! : 0, heavy = (c & HitFlag.Heavy) !== 0;
+    m.playAt(own(here?.hit, kind, HIT), x, z, heavy ? 1.15 : 0.9, heavy ? 0.9 : 1);
+    if (c & HitFlag.Crit) m.playAt(N.crit, x, z);
+    this.heat = Math.min(1, this.heat + 0.035);
+  }
+  private finished(g: Game, m: Mixer, i: number) {
+    const ev = g.events, a = ev.a[i]!, c = ev.c[i]!, x = ev.x[i]!, z = ev.z[i]!, mine = a === g.player, here = this.here;
+    if (mine || isBoss(c)) return;
+    if (a >= 0 && Fighter.side[a] === Side.Mourner) { KITS[g.ps.cls]?.fell?.(m, x, z); return; }
+    m.playAt(own(here?.fall, c, FALL), x, z); m.playAt(N.finish, x, z, 0.75, 1, m.ctx.currentTime + 0.06); this.heat = Math.min(1, this.heat + 0.05);
+  }
   private event(g: Game, s: SoundStage, type: number, i: number) {
     const ev = g.events, m = s.mixer, a = ev.a[i]!, b = ev.b[i]!, c = ev.c[i]!, x = ev.x[i]!, z = ev.z[i]!, v = ev.v[i]!, mine = a === g.player;
     if (jobHeard(m, g, i) || dogHeard(m, g, i) || this.nights.event(m, g, i) || this.here?.event(m, g, i)) return;
     const here = this.here;
     switch (type) {
-      case Ev.Hit: {
-        if (c & HitFlag.OnPlayer) { if (c & HitFlag.Burn) { m.play(N.burnTick, 1); break; } m.play(N.hurt, 0.7 + Math.min(0.5, v / 40)); m.duck(0.6, 0.2); this.heat = Math.min(1, this.heat + 0.15); break; }
-        if (c & HitFlag.Burn) { m.playAt(KITS[g.ps.cls]?.tick ?? N.burnTick, x, z, 0.8); break; }
-        const kind = a >= 0 ? Model.id[a]! : 0, heavy = (c & HitFlag.Heavy) !== 0;
-        m.playAt(own(here?.hit, kind, HIT), x, z, heavy ? 1.15 : 0.9, heavy ? 0.9 : 1);
-        if (c & HitFlag.Crit) m.playAt(N.crit, x, z);
-        this.heat = Math.min(1, this.heat + 0.035);
-        break;
-      }
-      case Ev.Death: {
-        if (mine || isBoss(c)) break;
-        if (a >= 0 && Fighter.side[a] === Side.Mourner) { KITS[g.ps.cls]?.fell?.(m, x, z); break; }
-        m.playAt(own(here?.fall, c, FALL), x, z); m.playAt(N.finish, x, z, 0.75, 1, m.ctx.currentTime + 0.06); this.heat = Math.min(1, this.heat + 0.05);
-        break;
-      }
+      case Ev.Hit: this.hit(g, m, i); break;
+      case Ev.Death: this.finished(g, m, i); break;
       case Ev.Cast: this.cast(m, c, b, x, z, ev.w[i]!); break;
       case Ev.WayDone: s.impact(c, x, z, 100 + b); break;
       case Ev.Impact: if (!here?.impact(m, a, c, x, z, v)) s.impact(c, x, z, b); break;
