@@ -18,4 +18,10 @@ export const AGAIN = {
    * metres to either side of its middle and `near` to `far` metres from her. Behind it, `behind` seconds later, come those he whistles for: this is his call for that time.
    */
   harvey: { damage: 28, warn: 1.5, rows: 9, every: 0.36, gap: 1.9, near: 2, far: 4, edge: 7, clear: 2.6, push: 7, behind: 1, first: 1.5, again: 26 },
+  /**
+   * Miss Allbright calls the register: ten squares of the hopscotch light up in their order, and the count stops at the one she calls. Whoever stands on it has answered. Three
+   * times, the last time for the tenth; the first is shown `warn` seconds ahead, the others `next` seconds after the one before. The squares lie `aside` metres from the lamp, on your side
+   * of it. Nobody is asked to go further than `reach` metres to the first of them, and `near` to `far` to the next, at a walk of `pace`.
+   */
+  allbright: { damage: 26, warn: 2.6, next: 1.9, calls: 3, aside: 4, reach: 6.5, pace: 3.4, near: 2, far: 5.6, clear: 2.6, push: 5, count: 0.1, first: 5, again: 30, look: 2.8 },
 } as const;

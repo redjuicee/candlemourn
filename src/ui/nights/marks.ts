@@ -55,11 +55,12 @@ export const PAY_MARK: Readonly<Record<PayId, string>> = {
   strengthened: wrap(`<path ${ink} d="M6 24h36c0 12-6 18-18 18S6 36 6 24z"/><path d="M24 20V6M17 12l7-7 7 7" stroke-width="3.400"/>`),
 };
 
-/** By AreaId, where a notice sends one: the abbey on its rock, the wheel of the mill, a stook. */
+/** By AreaId, where a notice sends one: the abbey on its rock, the wheel of the mill, a stook, the hand bell of the school. */
 export const AREA_MARK: readonly string[] = [
   wrap(`<path ${ink} d="M5 43V27h9V17l5-9 5 9v10h19v16z"/><path ${cut} d="M19 21v5M29 43v-5c0-5 7-5 7 0v5M10 33v4M19 33v4"/><path d="M19 8V3M16.500 5h5"/>`),
   wrap(`<circle cx="24" cy="22" r="15" stroke-width="3.400"/><circle ${ink} cx="24" cy="22" r="4"/><path d="M24 4v36M6 22h36M11.300 9.300l25.400 25.400M36.700 9.300 11.300 34.700" stroke-width="2.200"/><path d="M3 43c5-4 8 3 13 0s8 3 13 0 9 3 16 0" stroke-width="3.200"/>`),
   wrap(`<path ${ink} d="M24 21C17 27 12 36 9 45h30c-3-9-8-18-15-24z"/><path d="M24 21C19 15 15 11 9 8M24 21c-2-7-4-12-7-17M24 21c2-7 4-12 7-17M24 21c5-6 9-10 15-13M24 21V4" stroke-width="3"/><path ${cut} d="M16 28c5 3 11 3 16 0M24 33v12M17 38l-3 7M31 38l3 7"/>`),
+  wrap(`<g transform="rotate(-24 24 24)"><path ${ink} d="M20.500 3h7v3c0 1.500-1 2-1 4v5h-5v-5c0-2-1-2.500-1-4z"/><path ${ink} d="M17.500 15h13c1.500 8 2.500 13 7.500 19H10c5-6 6-11 7.500-19z"/><path ${cut} d="M13.500 29.500h21"/><circle ${ink} cx="24" cy="38.500" r="3.800"/></g><path d="M41 14c2.500 3 3.500 6 3.200 10M7 32c-1.500 3-1.500 6-.5 9" stroke-width="2.800"/>`),
 ];
 
 /** How heavy a notice is, a candle for each. */

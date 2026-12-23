@@ -15,4 +15,9 @@ export const AGAIN_SAYS: readonly (readonly string[])[] = [
     'You were here when I stopped. Did I stop?',
     'Somebody told me it was all in. You have the same voice.',
   ],
+  [
+    'You have been here before. Were you good?',
+    'I had this closed once. Who opened it?',
+    'I know your step. You are not one of mine.',
+  ],
 ];

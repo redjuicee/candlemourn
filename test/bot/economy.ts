@@ -14,6 +14,8 @@ import { DEEDS } from '../../src/game/data/deeds.ts';
 import { CHANGE, DEATH, NIGHT, PENNIES, STRENGTHEN, TRADE } from '../../src/game/data/home.ts';
 import { HESTER_MOVES, HESTER_STATS } from '../../src/game/data/hester.ts';
 import { HARVEY_MOVES, HARVEY_STATS } from '../../src/game/data/harvey.ts';
+import { ALLBRIGHT_MOVES, ALLBRIGHT_STATS } from '../../src/game/data/allbright.ts';
+import * as schoolData from '../../src/game/data/schooldead.ts';
 import { DROPS } from '../../src/game/data/items.ts';
 import { STEP, Where, type Game, type Item } from '../../src/game/game.ts';
 import { AreaId, CLASS_KEYS, NpcId, SLOT_COUNT, type Place } from '../../src/game/ids.ts';
@@ -49,12 +51,12 @@ import { pct } from './summary.ts';
  * What --set can change: the game's own numbers, and what she does with the house.
  * home: 0 never, 1 once after each lamp, 2 also whenever she is under 85% health or out of Chrism and a lit lamp is within 30 m.
  * shop, pot: whether she buys, and strengthens. fetch: whether she goes back for her things. gifts: whether she takes a kindness at each lamp. knacks: whether she spends her years in the trade.
- * weir: every which night, from the second on, is at the Weir (0: none). round: 1 goes round all three in turn, the Weir on the second night. field: from which night on (0 is the first) every one is at the Long Field. board: whether she takes one of the three notices, at random, which also says where; 2: she takes it at the board in the house, when she is there. happens: 1, she does the happenings she comes across; 2, she begins them and walks off. deeds: share of the pennies that deeds pay. heavy: how many pennyweights she puts on the scale, as soon as there are so many to be had, from night heavyFrom on. climbs: 1, she puts one more on after a night in which she went out once at most, and takes one off after one with four or more. gives: after going out so often in one night she has had enough of it (0: never).
+ * weir: every which night, from the second on, is at the Weir (0: none). round: 1 goes round all three in turn, the Weir on the second night. field: from which night on (0 is the first) every one is at the Long Field; school: the same for the Ferry School. round: 4 takes the school in. board: whether she takes one of the three notices, at random, which also says where; 2: she takes it at the board in the house, when she is there. happens: 1, she does the happenings she comes across; 2, she begins them and walks off. deeds: share of the pennies that deeds pay. heavy: how many pennyweights she puts on the scale, as soon as there are so many to be had, from night heavyFrom on. climbs: 1, she puts one more on after a night in which she went out once at most, and takes one off after one with four or more. gives: after going out so often in one night she has had enough of it (0: never).
  */
-const PLAY = { home: 1, shop: 1, pot: 1, fetch: 1, gifts: 1, knacks: 1, weir: 0, round: 0, field: 0, board: 0, deeds: 1, happens: 0, heavy: 0, heavyFrom: 2, climbs: 0, gives: 10 };
+const PLAY = { home: 1, shop: 1, pot: 1, fetch: 1, gifts: 1, knacks: 1, weir: 0, round: 0, field: 0, school: 0, board: 0, deeds: 1, happens: 0, heavy: 0, heavyFrom: 2, climbs: 0, gives: 10 };
 /** What a kit copies out of its numbers when it is made, by class: KIT.bidder.hp, KIT.bidder.numbers.1.cost. */
 const kitsOf = Object.fromEntries(CLASS_KEYS.map((name, cls) => [name, kitFor(cls)]));
-const SETTINGS = { ...ringerData, ...sextonData, ...tellerData, ...bidderData, KIT: kitsOf, KINDNESS, SITTING, HEAVY, AGAIN, HESTER: HESTER_STATS, HESTER_MOVES, HARVEY: HARVEY_STATS, HARVEY_MOVES, ...fieldData, DEEDS: Object.fromEntries(DEEDS.map((d) => [d.id, d])), TRAITS_DO, CONDITIONS_DO, PLAY, NIGHT, TRADE, STRENGTHEN, CHANGE, PENNIES, DEATH, OSMER: OSMER_STATS, DROPS };
+const SETTINGS = { ...ringerData, ...sextonData, ...tellerData, ...bidderData, KIT: kitsOf, KINDNESS, SITTING, HEAVY, AGAIN, HESTER: HESTER_STATS, HESTER_MOVES, HARVEY: HARVEY_STATS, HARVEY_MOVES, ...fieldData, ALLBRIGHT: ALLBRIGHT_STATS, ALLBRIGHT_MOVES, ...schoolData, DEEDS: Object.fromEntries(DEEDS.map((d) => [d.id, d])), TRAITS_DO, CONDITIONS_DO, PLAY, NIGHT, TRADE, STRENGTHEN, CHANGE, PENNIES, DEATH, OSMER: OSMER_STATS, DROPS };
 
 export interface Night {
   /** AreaId of where it was, the notice she took (its condition, or ''), pennies from deeds (in `earned` too), points she has spent on knacks. */
@@ -190,7 +192,7 @@ export function campaign(who: string, seed: number, nights: number, cls = 0, sit
     // Through the text and back, as the page does it.
     const kept = readSave(JSON.stringify(toSave(g)))!;
     const three = kept.board, dice = new Rng(seed * 101 + n);
-    if (n + 1 < nights) { save = nextNight(kept, PLAY.board > 1 ? taken(kept) : PLAY.board && three.length ? three[dice.int(0, three.length)]! : null); if (save.run.notice) continue; if (PLAY.weir > 0 && (n + 1) % PLAY.weir === 0 && save.candles[0]! > 0) save.run.area = AreaId.Weir; const to = PLAY.field > 0 && n + 1 >= PLAY.field ? AreaId.Field : PLAY.round > 0 ? (n + 1) % 3 : -1; if (to === 0 || (to > 0 && save.candles[to - 1]! > 0)) save.run.area = to as AreaId; }
+    if (n + 1 < nights) { save = nextNight(kept, PLAY.board > 1 ? taken(kept) : PLAY.board && three.length ? three[dice.int(0, three.length)]! : null); if (save.run.notice) continue; if (PLAY.weir > 0 && (n + 1) % PLAY.weir === 0 && save.candles[0]! > 0) save.run.area = AreaId.Weir; const to = PLAY.school > 0 && n + 1 >= PLAY.school ? AreaId.School : PLAY.field > 0 && n + 1 >= PLAY.field ? AreaId.Field : PLAY.round > 0 ? (n + 1) % (PLAY.round > 1 ? PLAY.round : 3) : -1; if (to === 0 || (to > 0 && save.candles[to - 1]! > 0)) save.run.area = to as AreaId; }
     else save = deeper(kept, nextArea(g), g.ps.level, g.ps.xp);
   }
   return out;

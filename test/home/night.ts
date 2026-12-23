@@ -18,7 +18,7 @@ const { Transform: T, Health: H, Fighter, Corpse } = C;
 const laid = new Map<number, DungeonData>();
 export const notice = (condition: ConditionId, pay: PayId = 'pennies', slot = -1, pennies = 260): Notice => ({ area: 0, condition: CONDITION_IDS.indexOf(condition), pay: PAY_IDS.indexOf(pay), slot, pennies: pay === 'pennies' ? pennies : 0 });
 /** A save that is on night `n` with a notice, or without one. */
-export function savedNight(n: number, taken: Notice | null = null, cls = 0): Save { const s = newSave(cls); s.night = n; s.nightsDone = n - 1; s.candles = [n - 1, 0, 0]; s.run.notice = taken; return s; }
+export function savedNight(n: number, taken: Notice | null = null, cls = 0): Save { const s = newSave(cls); s.night = n; s.nightsDone = n - 1; s.candles = [n - 1, 0, 0, 0]; s.run.notice = taken; return s; }
 
 export function night(save: Save | null, seed = 5, area = 0) {
   for (const c of Object.values(C)) if (typeof c === 'object' && 'clear' in c) for (let e = 0; e < MAX_ENTITIES; e++) c.clear(e);

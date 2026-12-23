@@ -38,7 +38,7 @@ export function sheet(it: Item, o: SheetLook): HTMLElement {
   const set = setOf(it);
   if (set) {
     const n = o.on ? o.on.reduce((k, w) => k + (w?.of === set.id ? 1 : 0), 0) : 0;
-    el.append(h('div', 'theirs', h('p', '', h('b', '', set.name), h('em', '', FINDS_UI.worn.replace('#', String(n)))), h('p', 'line', `${set.under}.`), h('ul', '', ...set.lines.map((l) => h('li', n >= l.n ? 'on' : '', h('b', '', String(l.n)), l.text)))));
+    el.append(h('div', 'theirs', h('p', '', h('b', '', set.name), h('em', '', FINDS_UI.worn.replace('#', String(n)).replace('~', String(set.things.length)))), h('p', 'line', `${set.under}.`), h('ul', '', ...set.lines.map((l) => h('li', n >= l.n ? 'on' : '', h('b', '', String(l.n)), l.text)))));
   }
   el.append(h('p', 'line', it.line));
   const foot = h('footer');

@@ -18,7 +18,7 @@ def enamel(name, rgb, k=0.12):
 def token(who, pitch=12.0, x=0.72, z=-0.72, r=0.34):
     """Whose it was. It faces the viewer whatever the thing behind it does."""
     xf = R(-pitch, 'X') @ T(x, -1.5, z) @ S(r)
-    face = {'voss': (0.03, 0.075, 0.26), 'wroe': (0.78, 0.68, 0.48), 'slate': (0.05, 0.15, 0.035), 'thorpe': (0.5, 0.035, 0.02), 'tasker': (0.62, 0.2, 0.03), 'pellow': (0.82, 0.82, 0.8)}[who]
+    face = {'voss': (0.03, 0.075, 0.26), 'wroe': (0.78, 0.68, 0.48), 'slate': (0.05, 0.15, 0.035), 'thorpe': (0.5, 0.035, 0.02), 'tasker': (0.62, 0.2, 0.03), 'pellow': (0.82, 0.82, 0.8), 'tallis': (0.06, 0.2, 0.24)}[who]
     f, pale, dark = enamel(who, face), enamel('pale', (0.9, 0.8, 0.58), 0.35), ink()
     lathe([(0.001, -0.06), (0.98, -0.06), (0.98, 0.06), (0.001, 0.06)], f, xf=xf @ R(90, 'X'), sharp=30)
     ring(0.97, 0.115, brass(), xf=xf @ R(90, 'X'), n=60)
@@ -46,6 +46,12 @@ def token(who, pitch=12.0, x=0.72, z=-0.72, r=0.34):
         for i in range(5):
             tube([(0.48, 0, 0), (0.74, 0, 0)], [0.07, 0.03], sun, xf=q @ T(0, 0, -0.2) @ R(-18 - i * 36), n=4, seg=8)
         box(1.5, 0.06, 0.1, dark, xf=q @ T(0, 0, -0.27), bevel=0.01)
+    elif who == 'tallis':  # the boat, on the way over
+        plate([(-0.66, 0.02), (0.66, 0.02), (0.46, -0.28), (-0.46, -0.28)], 0.08, pale, xf=q, bevel=0.02)
+        tube([(0.1, 0, 0.0), (0.1, 0, 0.6)], 0.045, pale, xf=q, n=4, seg=8)
+        ball(0.13, enamel('sun', (1.0, 0.72, 0.2), 0.7), xf=q @ T(0.1, -0.02, 0.62), seg=14)
+        for z_ in (-0.44, -0.6):
+            tube([(-0.6, 0, z_), (-0.3, 0, z_ + 0.09), (0, 0, z_), (0.3, 0, z_ + 0.09), (0.6, 0, z_)], 0.045, pale, xf=q, n=30, seg=8)
     else:                  # a good plate
         blue = enamel('china', (0.05, 0.13, 0.42), 0.2)
         ring(0.68, 0.07, blue, xf=q @ R(90, 'X'), n=50, seg=10)
@@ -1245,6 +1251,212 @@ def pellow_brooch():  # She was going to wear it. She was waiting for a nice day
     return dict(pitch=6)
 
 
+def rope(pts, r=0.055, xf=None, name='hemp', rgb=(0.58, 0.44, 0.26)):
+    """Three strands round one another along a path."""
+    m = cloth(name, rgb, bump=0.8, bump_scale=30)
+    p = [Vector(v) for v in smooth_path(pts, 160)]
+    ln = sum((b - a).length for a, b in zip(p, p[1:]))
+    for s in range(3):
+        q, d = [], 0.0
+        for i, v in enumerate(p):
+            t = (p[min(i + 1, len(p) - 1)] - p[max(i - 1, 0)]).normalized()
+            if i:
+                d += (v - p[i - 1]).length
+            u = t.cross(Vector((0.13, 1, 0.21))).normalized()
+            w = t.cross(u)
+            a = 2 * PI * (s / 3 + d / (r * 9))
+            q.append(v + (u * math.cos(a) + w * math.sin(a)) * r * 0.55)
+        tube(q, r * 0.62, m, xf=xf, n=len(q), seg=8, smooth=False)
+
+
+@keepsake
+def allbright_bell():  # For the end of play. She never had to ring it twice.
+    g = gold()
+    x = T(0.04, 0, -0.08) @ R(14)
+    # a hand bell on a bar pin, no bigger than a thumb, and a red thread tied on by a class
+    big_bell(x @ T(0, 0, -0.62) @ S(0.98), bell_metal(), r=0.56, h=0.86, bands=g)
+    tube([(0, 0, 0.32), (0, 0, 0.44), (0, 0, 0.84)], [0.07, 0.1, 0.075], oak(), xf=x, n=14)
+    ball(0.1, g, xf=x @ T(0, 0, 0.88))
+    tube([(-0.72, 0.1, 0.56), (0.76, 0.1, 0.5)], 0.045, g, n=6, seg=12)
+    for a in (-0.74, 0.78):
+        ball(0.075, g, xf=T(a, 0.1, 0.56 if a < 0 else 0.5), seg=16)
+    bow(cloth('redthread', (0.62, 0.04, 0.03), bump=0.2, sheen=0.5), x @ T(0, -0.13, 0.42) @ R(-14), 0.95, 0.44)
+    e = ember(4.0, 'ringing', (1.0, 0.62, 0.2))
+    for s in (-1, 1):
+        for i, r in enumerate((0.82, 1.0)):
+            c = [(r * math.cos(a) * s, -0.1, r * math.sin(a) - 0.3) for a in np.linspace(math.radians(-24), math.radians(26), 16)]
+            tube(c, [0.012, 0.034 - 0.01 * i, 0.012], e, xf=T(0.12, 0, 0), n=16, seg=8)
+    point((0.1, -0.7, -0.4), 14)
+    return dict(pitch=8)
+
+
+@keepsake
+def farthing_ring():  # It says who to take him back to. He was always there already.
+    b, g = brass(), gold()
+    # the ring off a collar, a strap through it, and the tag
+    st = mat('strap', (0.2, 0.075, 0.035), 0.55, vary=0.3, bump=0.3)
+    ring(0.4, 0.075, b, xf=T(0, 0, 0.42) @ R(90, 'X') @ R(8, 'Y'), n=70)
+    for s in (-1, 1):
+        plate([(0.0, -0.13), (0.74, -0.17), (0.76, 0.11), (0.0, 0.13)], 0.07, st, xf=T(0.3 * s, 0.06, 0.62) @ (R(-16) if s > 0 else R(180 + 16)), bevel=0.02)
+        for t in (0.26, 0.5):
+            ball(0.04, b, xf=T(0.3 * s, 0.0, 0.62) @ R(-16 * s) @ T(t * s, 0, -0.02), sy=0.5, seg=12)
+    x = T(0.02, -0.12, -0.38) @ R(-7)
+    lathe([(0.001, -0.05), (0.56, -0.05), (0.6, 0.0), (0.56, 0.05), (0.001, 0.05)], g, xf=x @ R(90, 'X'), sharp=30, seg=90)
+    ring(0.5, 0.022, b, xf=x @ T(0, -0.05, 0) @ R(90, 'X'), n=80, seg=8)
+    ring(0.12, 0.035, b, xf=T(0.03, -0.06, 0.2), n=40, seg=10)
+    # one paw, and one ear that he had left
+    k = ink()
+    p = x @ T(-0.02, -0.07, -0.08)
+    ball(0.17, k, xf=p, sx=1.12, sy=0.22, sz=0.88, seg=22)
+    for a, z in ((-0.23, 0.12), (-0.09, 0.25), (0.09, 0.25), (0.23, 0.12)):
+        ball(0.072, k, xf=p @ T(a, 0, z), sy=0.3, sz=1.25, seg=14)
+    e = ember(3.4, 'home', (1.0, 0.55, 0.14))
+    for i, a in enumerate(np.linspace(-150, -30, 9)):
+        c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+        ball(0.02 + 0.012 * (i % 2), e, xf=x @ T(0.74 * c, 0.0, 0.74 * s), seg=8)
+    point((0, -0.8, -0.8), 12)
+    return dict(pitch=6)
+
+
+@of('tallis')
+def tallis_lamp():  # Hung low, so that he could see the step, and they could too.
+    m = iron()
+    # on its bracket off the bow, the ropework round it, the river under it
+    plate([(-1.0, 0.98), (-0.82, 0.98), (-0.7, 0.7), (-0.78, -1.0), (-1.0, -1.0)], 0.16, oak(), xf=T(0, 0.3, 0), bevel=0.03, smooth_n=30)
+    tube([(-0.78, 0.2, 0.72), (-0.4, 0.1, 0.94), (0.02, 0, 0.92), (0.06, 0, 0.72)], 0.045, m, n=24, seg=10)
+    x = T(0.06, 0, -0.18)
+    ring(0.13, 0.03, m, xf=x @ T(0, 0, 0.86) @ R(90, 'X'), n=36)
+    lathe([(0.001, 0.78), (0.14, 0.74), (0.18, 0.6), (0.46, 0.46), (0.48, 0.38), (0.36, 0.36)], brass(), xf=x, sharp=25)
+    lathe(curve_prof([(0.34, 0.36), (0.5, 0.1), (0.5, -0.16), (0.34, -0.42)], 24), pane_mat('bowglass', (1.0, 0.5, 0.14), 2.6, 0.06, -0.22, 0.6, clear=0.16, streak=0.12), xf=x)
+    lathe([(0.36, -0.42), (0.48, -0.44), (0.5, -0.56), (0.42, -0.66), (0.001, -0.66)], brass(), xf=x, sharp=25)
+    for a in range(0, 360, 60):
+        tube([(0.36, 0, 0.4), (0.535, 0, 0.1), (0.535, 0, -0.16), (0.36, 0, -0.46)], 0.022, m, xf=x @ R(a + 15, 'Z'), n=16, seg=8)
+    ring(0.545, 0.022, m, xf=x @ T(0, 0, -0.03), n=70, seg=8)
+    flame(0.44, x @ T(0, 0, -0.38), light=36)
+    rope([(-0.92, -0.02, 0.2), (-0.66, -0.08, 0.12), (-0.92, -0.02, 0.02), (-0.66, -0.08, -0.08), (-0.86, -0.1, -0.3), (-0.8, -0.1, -0.94)], 0.05)
+    w = mat('riverlit', (0.1, 0.24, 0.26), 0.06, vary=0.1, bump=0.2, bump_scale=5, emit=(0.9, 0.45, 0.12), emit_k=0.12)
+    lathe(curve_prof([(0.001, 0.03), (0.6, 0.03), (0.86, 0.0)], 12), w, xf=T(0.08, -0.05, -1.0) @ S(1, 0.6, 1), wob=0.05, freq=4)
+    return dict(pitch=9)
+
+
+@of('tallis')
+def tallis_jersey():  # Knitted by somebody who was quite sure he would get it wet.
+    c = cloth('gansey', (0.045, 0.09, 0.2), bump=1.4, bump_scale=34, vary=0.25, sheen=0.5)
+    d = cloth('ganseyrib', (0.07, 0.13, 0.27), bump=1.2, bump_scale=20)
+    f = lambda v: 0.0
+    rows = [(0.8, 0.26, 0.2, 0.0), (0.74, 0.42, 0.24, 0.0), (0.56, 0.58, 0.28, 0.0), (0.2, 0.58, 0.32, 0), (-0.3, 0.57, 0.33, 0), (-0.72, 0.6, 0.34, 0), (-0.86, 0.54, 0.32, 0)]
+    robe(rows, c, void(), pleats=3, amp=0.015, seed=4, solid=0.05)
+    for z in np.linspace(-0.86, -0.72, 4):
+        ring(0.575, 0.03, d, xf=T(0, 0, z) @ S(1, 0.58, 1), n=80, seg=8)
+    for i, z in enumerate((0.8, 0.87, 0.94)):
+        ring(0.27 - 0.012 * i, 0.045, d, xf=T(0, 0, z) @ S(1, 0.78, 1), n=60, seg=10)
+    for s in (-1, 1):
+        tube([(0.42 * s, 0, 0.58), (0.68 * s, -0.04, 0.34), (0.78 * s, -0.14, -0.06), (0.66 * s, -0.3, -0.38)], [0.2, 0.2, 0.17, 0.14], c, n=40, seg=24)
+        for k in range(3):
+            ring(0.145, 0.03, d, xf=T((0.665 + 0.012 * k) * s, -0.3 + 0.03 * k, -0.4 + 0.07 * k) @ R(-14 * s) @ R(24, 'X'), n=36, seg=8)
+    # cables and ladders down the front, a different one for each river he had not been on
+    for x in (-0.3, 0.0, 0.3):
+        y = lambda z, x=x: -0.345 * math.sqrt(max(0.05, 1 - (x / 0.62) ** 2)) - 0.012
+        for ph in (0, PI):
+            tube([(x + 0.045 * math.sin(q * 26 + ph), y(q) - 0.02 * math.cos(q * 26 + ph), q) for q in np.linspace(-0.62, 0.5, 90)], 0.024, d, n=90, seg=8, smooth=False)
+    for x in (-0.15, 0.15):
+        for z in np.linspace(-0.58, 0.46, 12):
+            tube([(x - 0.045, -0.35, z), (x + 0.045, -0.35, z)], 0.014, d, n=3, seg=6)
+    # and it is wet
+    w = mat('drops', (0.35, 0.5, 0.62), 0.05, vary=0, bump=0, emit=(0.3, 0.5, 0.8), emit_k=0.5)
+    for x, z in ((-0.42, -1.04), (0.06, -1.08), (0.4, -1.02), (-0.72, -0.68), (0.18, -0.96)):
+        lathe(curve_prof([(0.001, 0.12), (0.02, 0.07), (0.045, -0.02), (0.03, -0.055), (0.001, -0.07)], 12), w, xf=T(x, -0.3, z), seg=16)
+    return dict(pitch=8)
+
+
+@of('tallis')
+def tallis_cap():  # He took it off to nobody, and put it on them if it rained.
+    c = cloth('ferrycap', (0.05, 0.065, 0.1), bump=0.7, bump_scale=26, vary=0.2)
+    x = T(0, 0, -0.12) @ R(-5)
+    lathe(curve_prof([(0.001, 0.62), (0.5, 0.58), (0.88, 0.42), (0.92, 0.28), (0.74, 0.16), (0.68, 0.1)], 30), c, xf=x @ R(-9, 'X') @ S(1, 0.92, 1), wob=0.03, freq=5)
+    lathe([(0.66, 0.14), (0.68, 0.1), (0.68, -0.18), (0.66, -0.22)], mat('capband', (0.035, 0.035, 0.05), 0.5, bump=0.2), xf=x @ S(1, 0.92, 1), solid=0.02, lining=void())
+    pk = [(0.66 * math.cos(t), 0.6 * math.sin(t)) for t in np.linspace(PI * 1.08, PI * 1.92, 26)]
+    out = [(0.76 * math.cos(t), -0.16 + 0.86 * math.sin(t)) for t in np.linspace(PI * 1.9, PI * 1.1, 26)]
+    plate(pk + out, 0.05, mat('peak', (0.02, 0.02, 0.028), 0.16, coat=0.9, vary=0.2, bump=0.1), xf=x @ T(0, -0.02, -0.24) @ R(-68, 'X'), bevel=0.02)
+    rope([(-0.6, -0.36, -0.04), (-0.3, -0.6, -0.08), (0, -0.67, -0.09), (0.3, -0.6, -0.08), (0.6, -0.36, -0.04)], 0.036, xf=x, name='goldrope', rgb=(0.7, 0.45, 0.12))
+    for s in (-1, 1):
+        ball(0.055, brass(), xf=x @ T(0.61 * s, -0.36, -0.04), seg=16)
+    # a badge the class had made him: a boat, cut out of a tin lid
+    q = x @ T(0, -0.7, 0.22) @ R(-14, 'X')
+    t = pewter()
+    plate([(-0.24, 0.0), (0.24, 0.0), (0.16, -0.12), (-0.16, -0.12)], 0.03, t, xf=q, bevel=0.006)
+    plate([(-0.02, 0.03), (0.16, 0.03), (-0.02, 0.26)], 0.03, t, xf=q, bevel=0.006)
+    w = mat('drops', (0.35, 0.5, 0.62), 0.05, vary=0, bump=0, emit=(0.3, 0.5, 0.8), emit_k=0.5)
+    for a, b in ((-0.62, 0.42), (0.34, 0.5), (0.66, 0.36), (-0.2, 0.55), (-0.42, 0.24), (0.5, 0.2)):
+        ball(0.035, w, xf=x @ T(a, -0.5 - 0.12 * (b < 0.4), b), sz=1.2, seg=12)
+    return dict(pitch=16)
+
+
+@of('tallis')
+def tallis_gloves():  # Palms gone. He said that the rope knew him now.
+    l = mat('ropeglove', (0.34, 0.19, 0.09), 0.7, vary=0.45, bump=0.5, bump_scale=12)
+    p = mat('wornthrough', (0.62, 0.42, 0.24), 0.45, vary=0.3, bump=0.15)
+    x1, x2 = T(-0.42, 0.02, 0.14) @ R(-14) @ S(1.16), T(0.4, -0.12, 0.1) @ R(16) @ S(1.16)
+    for x, r in ((x1, True), (x2, False)):
+        glove(l, x, r, cuff=l, cuff_h=0.34, fat=1.12)
+        seams(cloth('waxthread', (0.75, 0.6, 0.35)), x, r)
+        ball(0.17, p, xf=x @ T(0, -0.09, 0.03), sx=1.15, sy=0.3, sz=1.1, seg=24, bumps=0.08)
+    # the rope, going through both of them
+    rope([(-1.05, -0.34, -0.42), (-0.6, -0.42, -0.1), (-0.3, -0.4, 0.16), (0.05, -0.44, 0.02), (0.36, -0.48, 0.12), (0.7, -0.42, 0.42), (1.05, -0.34, 0.62)], 0.085)
+    return dict(pitch=9)
+
+
+@of('tallis')
+def tallis_boots():  # Bought for the sea. He went over the river in them, and back.
+    m = mat('seaboot', (0.035, 0.05, 0.05), 0.2, vary=0.3, bump=0.15, bump_scale=6, coat=0.9)
+    tn = mat('turned', (0.5, 0.36, 0.2), 0.7, vary=0.3, bump=0.3)
+    for x, s in ((T(0.44, 0.38, 0.1) @ R(-8, 'Z'), 21), (T(0.0, -0.18, 0.06) @ R(8, 'Z'), 23)):
+        boot(m, x, top=0.78, r=0.33, foot=0.8, wide=0.35, sole=mat('seasole', (0.3, 0.2, 0.12), 0.7), wob=0.03, seed=s, flare=1.1, toe_h=0.42)
+        lathe(curve_prof([(0.385, 0.84), (0.42, 0.78), (0.425, 0.5), (0.4, 0.46)], 14), tn, xf=x, wob=0.03, freq=4)
+        for a in (-0.5, 0.5):
+            tube([(0.42 * math.sin(a), -0.42 * math.cos(a), 0.5), (0.41 * math.sin(a), -0.44 * math.cos(a), 0.72), (0.4 * math.sin(a), -0.4 * math.cos(a), 0.9)], 0.022, tn, xf=x, n=12, seg=6, flat=0.5)
+    # the river, up to where it always came
+    w = mat('water', (0.2, 0.36, 0.38), 0.05, vary=0, bump=0, emit=(0.2, 0.42, 0.5), emit_k=0.35)
+    lathe(curve_prof([(0.001, 0.05), (0.8, 0.04), (1.05, 0.02), (1.1, 0.0)], 12), w, xf=T(-0.05, 0.0, -1.02) @ S(1, 0.7, 1), wob=0.05, freq=3)
+    for r in (0.7, 0.92):
+        ring(r, 0.016, w, xf=T(-0.1, -0.1, -0.96) @ S(1, 0.62, 1), n=80, seg=6, wob=0.02)
+    # a chalk hand, about so high up
+    h = mat('chalkhand', (0.82, 0.82, 0.78), 0.9, vary=0.2, bump=0, emit=(0.8, 0.8, 0.75), emit_k=0.12)
+    q = T(0.0, -0.18, 0.06) @ R(8, 'Z') @ T(-0.02, -0.35, 0.02)
+    ball(0.07, h, xf=q, sy=0.2, sz=0.9, seg=14)
+    for a in (-34, -12, 10, 32):
+        ball(0.026, h, xf=q @ R(a) @ T(0, 0, 0.12), sy=0.35, sz=2.0, seg=10)
+    ball(0.026, h, xf=q @ R(74) @ T(0, 0, 0.09), sy=0.35, sz=1.6, seg=10)
+    return dict(pitch=15)
+
+
+@of('tallis')
+def tallis_whistle():  # One blast for the dog. Two, and he had seen you, sit still.
+    b, g = brass(), gold()
+    x = T(-0.02, 0, -0.04) @ R(38)
+    # a bosun's call: the ball, the pipe, the keel under it
+    ball(0.3, g, xf=x @ T(-0.52, 0, 0.0), seg=40)
+    ring(0.07, 0.03, ink(), xf=x @ T(-0.5, -0.02, 0.29), n=30, seg=8)
+    tube([(-0.4, 0, 0.27), (0.1, 0, 0.25), (0.62, 0, 0.13), (0.98, 0, 0.0)], [0.06, 0.07, 0.085, 0.1], g, xf=x, n=40, seg=20)
+    plate([(-0.34, 0.2), (0.62, 0.08), (0.56, -0.16), (0.2, -0.1), (-0.1, -0.2), (-0.36, -0.1)], 0.05, b, xf=x, bevel=0.012, smooth_n=50)
+    for t in (0.0, 0.36, 0.7):
+        ring(0.085, 0.024, b, xf=x @ T(t, 0, 0.255 - 0.18 * t * t) @ R(90 + 14 * t), n=30, seg=8)
+    ring(0.12, 0.028, b, xf=x @ T(0.24, 0, -0.24) @ R(90, 'X'), n=36, seg=8)
+    # its lanyard, with a knot for each of them: nine
+    pts = [(-0.02, -0.02, -0.36), (0.3, -0.1, -0.72), (0.02, -0.12, -0.92), (-0.5, -0.1, -0.84), (-0.86, -0.06, -0.46), (-0.92, 0.0, 0.1), (-0.74, 0.04, 0.6), (-0.3, 0.06, 0.88), (0.2, 0.08, 0.86)]
+    c = cloth('lanyard', (0.72, 0.66, 0.54), bump=0.7, bump_scale=30)
+    path = smooth_path(pts, 120)
+    tube(path, 0.03, c, n=120, seg=8, smooth=False)
+    for i in range(9):
+        v = path[8 + i * 12]
+        ball(0.062, c, xf=T(*v), seg=14, bumps=0.15)
+    e = ember(3.0, 'blown', (1.0, 0.6, 0.2))
+    for i, r in enumerate((0.14, 0.24, 0.34)):
+        tube([(r * math.cos(a), 0, 0.42 + r * math.sin(a)) for a in np.linspace(math.radians(40), math.radians(140), 14)], [0.008, 0.024 - 0.005 * i, 0.008], e, xf=x @ T(-0.5, 0, -0.06), n=14, seg=6)
+    return dict(pitch=8)
+
+
+SCHOOL = ['allbright_bell', 'farthing_ring', 'tallis_lamp', 'tallis_jersey', 'tallis_cap', 'tallis_gloves', 'tallis_boots', 'tallis_whistle']
 CHERISHED_24 = ['pym_apron', 'holloway_blanket', 'skerry_lamp', 'turley_lamp', 'quick_ring', 'grange_ring', 'dale_cap', 'cobb_hood', 'dray_gloves', 'thornley_mitts', 'duchess_boots', 'last_boots', 'candless_pin', 'hythe_pin',
                 'plum_hook', 'attley_lamp', 'ostrey_bell', 'sparrow_boots', 'barrow_spade', 'fipps_gloves', 'thrupp_key', 'edric_hood', 'dapper_staff', 'loom_pin']
 BELONGINGS_24 = [f'{w}_{t}' for w, ts in (('voss', 'lantern apron gloves ring'), ('wroe', 'lantern boots cap pin'), ('slate', 'lantern gloves clogs shawl'), ('thorpe', 'lamp gloves cap spoon'), ('tasker', 'lamp cardigan slippers ring'), ('pellow', 'lamp ring gloves brooch')) for t in ts.split()]

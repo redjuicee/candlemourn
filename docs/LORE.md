@@ -87,6 +87,14 @@ They are the living, so they may be quicker than the abbey: contractions, half s
 
 She goes on, one evening a night, for as many again (`IDA_LATER` in `src/game/words/house.ts`): eleven calendars behind the door; Wat Quill, who came up with the flour; Nan Tull, who came over for yeast; the wet night Hester and Harvey stopped on their way up to the abbey, and the morning they came back; and the lantern. She knew them both. She gave them soup and buttered them some bread, and has been over ever since what she ought to have said: *You keep a light in for whoever is coming home. The others you see to the door.* That is the whole difference between her fire and their three candles, and it is said once.
 
+### The last three evenings
+
+Then three more, and those are the last. A nail by the back door, low down, that she has never moved. Sim Tallis, who came over when the river was too high to work it, and never stopped long, because there was always somebody waiting to be told. And the one on which she goes up to bed first, and does not look back to see whether you are there.
+
+### The one with a shop
+
+Miss Allbright's nine got home, grew up and got old, and one of them has a shop. It is Tobit. He has a slate that he will not sell, with a wrong sum on it in his own hand, and somebody saw him up the lane once in a fog. He does not know what any of it is, and nobody tells him. No line ever says it straighter than that.
+
 ### The lantern
 
 Who lit it: Ida did. The flame came off her hearth on the night you went, and the hearth was lit years before that, on the night there was a bread basket on the step and no bread. Until then she had not kept a fire. So the flame in your lantern is older than any of the three candles, and is the only one that was lit for somebody to come in to. The third evening tells the first half and the twelfth the second. The page after all three candles (`THREE` in `words/harvey.ts`) says the same and no more.
@@ -97,7 +105,7 @@ The four know where you have been (`src/game/remarks.ts`): the other places, who
 
 ### Who looks in
 
-One evening in three somebody stands inside the door and does not sit (`src/game/words/visitors.ts`): *Back left corner*, who has carried one corner of other people for forty years; *Somebody in a good coat*, early for the burying of a brother who is very well; *Somebody listening*, who kept the abbey's bells in tune until a kind note came. They take turns, five times each, and say two or three lines apiece. They trade in nothing, and nobody asks them to stay.
+One evening in three somebody stands inside the door and does not sit (`src/game/words/visitors.ts`): *Back left corner*, who has carried one corner of other people for forty years; *Somebody in a good coat*, early for the burying of a brother who is very well; *Somebody listening*, who kept the abbey's bells in tune until a kind note came. They take turns, six times each, and say two or three lines apiece. They trade in nothing, and nobody asks them to stay.
 
 ### The letters
 

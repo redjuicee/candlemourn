@@ -55,7 +55,7 @@ test('three candles in one sitting, the page closed in the middle of the second:
   c.light(0); assert.equal(h.ps.pennies, pennies, 'and nobody pays twice'); c.candle(); assert.equal(h.level.state, 'ended'); assert.equal(h.home.longest, 2); assert.equal(counts(h)['sittings'], 1);
   // Closed without a word: the last page again, and she goes on down from there.
   c.close(); const q = await open(6); assert.deepEqual([q.g.level.state, q.g.home.night, q.g.run.depth, q.g.run.stubs, q.g.home.inside], ['ended', 4, 1, 2, true]); q.g.commands.goDown(); reloads--; const d = await open(7); assert.deepEqual([d.g.home.night, d.g.run.depth, d.g.run.stubs, d.g.run.gifts[Kind.bread]], [5, 2, 2, 2]); assert.ok(d.g.ps.level >= 8);
-  d.candle(); assert.equal(d.g.level.state, 'ended'); assert.equal(d.g.home.longest, 3); assert.equal(counts(d.g)['sittings'], 1, 'one sitting'); assert.deepEqual(['candles.abbey', 'candles.weir', 'candles.field'].map((k) => counts(d.g)[k]), [1, 1, 1], 'one in each place, in turn'); assert.deepEqual(d.g.home.candles, [2 + 1, 1, 1]); assert.equal(d.g.home.nightsDone, 5);
+  d.candle(); assert.equal(d.g.level.state, 'ended'); assert.equal(d.g.home.longest, 3); assert.equal(counts(d.g)['sittings'], 1, 'one sitting'); assert.deepEqual(['candles.abbey', 'candles.weir', 'candles.field'].map((k) => counts(d.g)[k]), [1, 1, 1], 'one in each place, in turn'); assert.deepEqual(d.g.home.candles, [2 + 1, 1, 1, 0]); assert.equal(d.g.home.nightsDone, 5);
   // That will do for tonight.
   d.g.commands.nextNight(); const e = await open(8); assert.deepEqual([e.g.home.night, e.g.run.depth, e.g.run.stubs, e.g.ps.level, e.g.run.order.length, e.g.home.longest], [6, 0, 3, 1, 0, 3]); assert.ok(e.g.home.inside);
 });

@@ -2,6 +2,7 @@ import type { FindId, SetId } from './data/finds.ts';
 import { BELONGINGS, FOUND } from './words/finds.ts';
 import type { ClassKey } from './ids.ts';
 import { BIDDER, BIDDER_SAYS } from './words/bidder.ts';
+import { ALLBRIGHT } from './words/allbright.ts';
 import { HARVEY } from './words/harvey.ts';
 import { HESTER } from './words/hester.ts';
 import { IDA_LATER } from './words/house.ts';
@@ -11,7 +12,9 @@ import { TELLER, TELLER_SAYS } from './words/teller.ts';
 import { DEAD_NAMES_FIELD, FINISHED_FIELD } from './words/fielddead.ts';
 import { DEAD_NAMES_WEIR, FINISHED_WEIR } from './words/weir.ts';
 import { FINISHED_MORE } from './words/names.ts';
+import { DEAD_NAMES_SCHOOL, FINISHED_SCHOOL } from './words/school_dead.ts';
 import { FIELD_INSCRIPTIONS, FIELD_PLACES, type FieldPlace } from './words/field.ts';
+import { SCHOOL_INSCRIPTIONS, SCHOOL_PLACES, type SchoolPlace } from './words/school.ts';
 
 /**
  * Every word the game shows. Plain data and a few pure helpers. What belongs to one of the four other classes alone is in words/.
@@ -28,8 +31,8 @@ import { FIELD_INSCRIPTIONS, FIELD_PLACES, type FieldPlace } from './words/field
 // ---------------------------------------------------------------------------------------------
 
 export type PlaceId = 'stair' | 'well' | 'pouring' | 'belfry' | 'names' | 'ninth' | 'keeping' | 'house'
-  | 'landing' | 'towpath' | 'nets' | 'lane' | 'eels' | 'race' | 'wheelhouse' | FieldPlace;
-export type FinishedKind = 'tallowed' | 'hound' | 'chandler' | 'tollman' | 'drowned' | 'eelwife' | 'lockman' | 'gleaner' | 'crowman' | 'mower';
+  | 'landing' | 'towpath' | 'nets' | 'lane' | 'eels' | 'race' | 'wheelhouse' | FieldPlace | SchoolPlace;
+export type FinishedKind = 'tallowed' | 'hound' | 'chandler' | 'tollman' | 'drowned' | 'eelwife' | 'lockman' | 'gleaner' | 'crowman' | 'mower' | 'monitor' | 'slate' | 'ferry_dog';
 export type SlotId = 'snuffer' | 'shroud' | 'lantern' | 'ring' | 'hood' | 'gloves' | 'boots' | 'brooch';
 export type RarityId = 'plain' | 'kept' | 'cherished';
 export type SkillId = 'reap' | 'lance' | 'censer' | 'vigil' | 'snuff' | 'dawnfall' | 'wickstep' | 'chrism';
@@ -191,6 +194,7 @@ export const FINISHED: readonly Finished[] = [
   ...FINISHED_WEIR,
   ...FINISHED_FIELD,
   ...FINISHED_MORE,
+  ...FINISHED_SCHOOL,
 ];
 
 /** What is shown at the edge of the screen. FINISHED_SHOWN[i] belongs to FINISHED[i]. */
@@ -230,7 +234,7 @@ export function dealFinished(random: () => number): Record<FinishedKind, number[
     }
     return s + random() * 0.25;
   });
-  const decks: Record<FinishedKind, number[]> = { tallowed: [], hound: [], chandler: [], tollman: [], drowned: [], eelwife: [], lockman: [], gleaner: [], crowman: [], mower: [] };
+  const decks: Record<FinishedKind, number[]> = { tallowed: [], hound: [], chandler: [], tollman: [], drowned: [], eelwife: [], lockman: [], gleaner: [], crowman: [], mower: [], monitor: [], slate: [], ferry_dog: [] };
   FINISHED.forEach((f, i) => decks[f.kind].push(i));
   for (const deck of Object.values(decks)) deck.sort((a, b) => score[a]! - score[b]!);
   return decks;
@@ -366,6 +370,7 @@ export const INSCRIPTIONS: Readonly<Record<PlaceId, readonly Inscription[]>> = {
     { id: 'wheel_height', hand: 'noticed', on: 'wall', lines: ['Notches on the door post, up to nine years old.', 'A tenth, cut every year since, by guess.'] },
   ],
   ...FIELD_INSCRIPTIONS,
+  ...SCHOOL_INSCRIPTIONS,
 };
 
 /**
@@ -383,6 +388,7 @@ export const DEAD_NAMES: Readonly<Record<FinishedKind, string>> = {
   tallowed: 'Tallowed', hound: 'Wickhound', chandler: 'Chandler', tollman: 'Tollman',
   ...DEAD_NAMES_WEIR,
   ...DEAD_NAMES_FIELD,
+  ...DEAD_NAMES_SCHOOL,
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -1164,6 +1170,7 @@ export const PLACES: Readonly<Record<PlaceId, PlaceText>> = {
   race: { title: 'The Race', under: 'after a hat' },
   wheelhouse: { title: 'The Wheelhouse', under: 'nothing goes past her' },
   ...FIELD_PLACES,
+  ...SCHOOL_PLACES,
 };
 
 /** Fades through over the first seconds, one line at a time. The player can already walk. */
@@ -1452,7 +1459,7 @@ export const KEEPERS: readonly KeeperWords[] = [
     tells: [{ word: PLAYER_SAYS.slice(0, -1), says: PLAYER_SAYS }], prompt: ENDING.prompt, dark: ENDING.dark.slice(1), last: LAST_NAMES, after: ENDING.after,
     ledger: 'He sent for you himself, and had forgotten it.',
   },
-  HESTER, HARVEY,
+  HESTER, HARVEY, ALLBRIGHT,
 ];
 /** A place without a keeper of its own borrows the abbey's. */
 export const keeperOf = (area: number): KeeperWords => KEEPERS[area] ?? KEEPERS[0]!;

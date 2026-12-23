@@ -4,14 +4,14 @@
  */
 import { Ev, type EventReader } from '../../core/events.ts';
 import { Rng } from '../../core/math.ts';
-import { areaOpen, happensIn, isNew } from '../areas.ts';
+import { allThree, areaOpen, happensIn, isNew } from '../areas.ts';
 import { Transform } from '../components.ts';
 import { growth, NIGHT, STRENGTHEN, YEARS } from '../data/home.ts';
 import { ITEM_LEVEL } from '../data/items.ts';
 import { CONDITION_IDS, CONDITION_WEIGHT, HEAVY_IDS, KINDNESS_IDS, NOTICES, PAY_FROM, PAY_IDS } from '../data/nights.ts';
 import { deeperFinds, openWeights, pays, under } from '../foes.ts';
 import type { Game, Item, Notice, System } from '../game.ts';
-import { AREA_COUNT, Rarity, SLOT_COUNT } from '../ids.ts';
+import { AREA_COUNT, AreaId, Rarity, SLOT_COUNT } from '../ids.ts';
 import { rollItem, slotOf, strengthenItem, treasuresOf } from '../keepsakes.ts';
 import { refreshStats } from '../player/state.ts';
 import { C, CONDITION_COUNTS } from '../data/deeds.ts';
@@ -86,12 +86,15 @@ function settleUp(g: Game, n: Notice) {
 const burnedDown = (g: Game) => { const c = g.home.candles; let n = 0; for (let i = 0; i < c.length; i++) n += c[i]!; return n; };
 /** Whether the candle that has just gone out was the last of the three, for the first time. True until the next one goes out. */
 export const threeNow = (g: Game) => g.home.register.counts['three'] === burnedDown(g);
+/** The same for the lamp of the Ferry School, the first time it has been turned down (words/lamp.ts). */
+export const lampNow = (g: Game) => g.home.register.counts['lampDown'] === burnedDown(g);
 /** Called by systems/trade.ts when a candle goes out, before the night is marked as finished. */
 export function candleOut(g: Game) {
   const { home, run } = g, was = home.candles.slice(), first = home.nightsDone < home.night;
   home.candles[run.area] = (home.candles[run.area] ?? 0) + 1;
   // All three, for the first time: one page more after the ending. The number says which ending it was (threeNow).
-  if (home.candles.every((n) => n > 0) && !was.every((n) => n > 0)) best(g, 'three', burnedDown(g));
+  if (allThree(home.candles) && !allThree(was)) best(g, 'three', burnedDown(g));
+  if (home.candles[AreaId.School] === 1) best(g, 'lampDown', burnedDown(g));
   if (run.heavy > 0) best(g, HEAVY_IDS[run.heavy]!, 1);
   count(g, CANDLE_IDS[run.area]!); earn(g, YEARS.candle + YEARS.deeper * run.depth);
   // Sitting the same night twice is no way to be paid twice.

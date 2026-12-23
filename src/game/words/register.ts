@@ -4,8 +4,8 @@
 export const REGISTER_UI = {
   title: 'The register', under: 'Somebody ought to write them down.', open: 'Read the register',
   near: 'Nearly there', nearUnder: 'What wants only a little more.', dead: 'The dead', deadUnder: 'Everybody you have seen off, by what they had become.', places: 'Places and candles', placesUnder: 'Where you have sat up, and who with.',
-  written: '# of ~ written down', blank: 'Nobody has written anything here yet.', closed: ['', 'The way there opens once the abbey\'s candle has been put out.', 'The way there opens once the Weir\'s candle has been put out.'],
-  night: 'Night #', seen: 'seen off', candle: 'Its candle put out', once: 'once', times: '# times', never: 'not yet',
+  written: '# of ~ written down', blank: 'Nobody has written anything here yet.', closed: ['', 'The way there opens once the abbey\'s candle has been put out.', 'The way there opens once the Weir\'s candle has been put out.', 'The way there opens once the Long Field\'s candle has been put out.'],
+  night: 'Night #', seen: 'seen off', candle: 'Its candle put out', lamp: 'Its lamp turned down', once: 'once', times: '# times', never: 'not yet',
   point: 'A point', pointLong: 'For the knacks of the trade.', thing: 'Something cherished', thingLong: 'It will be in the cupboard.', kindness: 'A kindness', kindnessLong: 'Somebody leaves it out for you from then on.',
   who: 'Who', candles: 'Candles', finished: 'Seen off', longest: 'Longest sitting', years: 'Years', turns: 'turns the page', scrolls: 'reads on', shuts: 'shuts it',
 } as const;
@@ -30,6 +30,10 @@ export const DEAD_TEXT = {
   crowman: { name: 'Crowmen', line: 'All he was ever asked to do was stand there.' },
   mower: { name: 'Mowers', line: 'One, two, and a wide one. Nobody has called them in.' },
   harvey: { name: 'Harvey Tull', line: 'He will come in when it is finished.' },
+  monitor: { name: 'Monitors', line: 'Trusted with the bell for one term. They still are.' },
+  slate: { name: 'Slates', line: 'They never moved. You can ask any of them.' },
+  ferry_dog: { name: 'Farthing', line: 'He was told to wait there, and he is very good.' },
+  allbright: { name: 'Miss Allbright', line: 'She does not go home before they do.' },
 } as const;
 
 export const TRADE_UI = {

@@ -101,7 +101,7 @@ async function boot() {
   const flames = new Flames(fxScene, time, (d, z) => pipeline.softDepth(d, z)), crowd = new Characters(sky);
   const view: View = { renderer, quality, camera, scene, fxScene, lights, time, shake: (s, t) => rig.shake(s, t), focusX: 0, focusZ: 0, pipeline, crowd, rig, flames };
 
-  await progress(0.15, area === AreaId.Weir ? 'Going down to the river' : area === AreaId.Field ? 'Going out to the Long Field' : 'Digging out the stairs');
+  await progress(0.15, ['Digging out the stairs', 'Going down to the river', 'Going out to the Long Field', 'Crossing by the ferry'][area]!);
   const { dungeon, nav } = await laying;
   if (hall) fightIn(dungeon, url.get('at'));
   // 76 alive keep 62 inside the picture on average: the contract speaks of 60 on the screen, not of 60 somewhere.
@@ -126,7 +126,7 @@ async function boot() {
   // Effects hide behind the world through the pipeline's depth, and sit on the real bones.
   setSceneDistance(() => pipeline.sceneDistance());
   const BONES = ['flame', 'lantern', 'weapon'];
-  setBoneSource((e, bone, out) => crowd.socket(e, BONES[bone]!, out));
+  setBoneSource((e, bone, out) => crowd.socket(e, BONES[bone]!, out) || (bone === 1 && crowd.socket(e, 'lamp', out)));
   setWicks(new Float32Array(5), 0);
   fxOptions.numbers = false; fxOptions.headLights = 0;
   shell.lootItem = (i) => g.ps.floorItems[i];

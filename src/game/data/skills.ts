@@ -58,7 +58,7 @@ export const UNLOCK: Readonly<Record<number, number>> = Object.fromEntries(Array
 export const FLAME = {
   start: 60, max: 100,
   /** Given back by finishing one of the dead, by ModelId. */
-  finish: [0, 2, 2, 3, 5, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 5, 18, 0, 2, 5, 18] as readonly number[],
+  finish: [0, 2, 2, 3, 5, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 5, 18, 0, 2, 5, 18, 0, 18, 2, 5] as readonly number[],
   /** How much of what the dead give goes in at once, how fast room for more comes back per second, and the share of the rest that is not spilled. */
   gulp: 18, neck: 7, spill: 0.2,
   /** The lantern never quite dies: below `emberTo` it creeps back at `ember` per second. */
@@ -163,7 +163,7 @@ export const CHRISM = {
 } as const;
 
 /** Whoever keeps a candle cannot be finished by Snuff, dragged or drawn. */
-export const isBoss = (model: number) => model === ModelId.Osmer || model === ModelId.Hester || model === ModelId.Harvey;
+export const isBoss = (model: number) => model === ModelId.Osmer || model === ModelId.Hester || model === ModelId.Harvey || model === ModelId.Allbright;
 
 export const POISE = {
   /** Heavy and critical hits count this many times against poise. */
@@ -205,6 +205,8 @@ export const SHOTS: readonly Shot[] = Array.from({ length: SKILL_COUNT }, (_, id
     case SkillId.WaxLob: return { ...shot, push: 1, gravity: 14, splash: 1.45, leaves: SkillId.WaxPuddle, leavesRadius: 1.35, leavesLife: 4.5, leavesDps: 9 };
     // Gravity as GLEANER.gravity in data/fielddead.ts.
     case SkillId.GleanerClod: return { ...shot, push: 1, gravity: 14 };
+    // Gravity as INKWELL.gravity in data/schooldead.ts.
+    case SkillId.InkThrow: return { ...shot, push: 1, gravity: 14 };
     default: return shot;
   }
 });
@@ -217,7 +219,7 @@ export interface Patch { readonly every: number; readonly slow: number; readonly
 /** By SkillId. */
 export const PATCHES: readonly Patch[] = Array.from({ length: SKILL_COUNT }, (_, id) => ({
   every: 0.25,
-  slow: id === SkillId.Vigil ? VIGIL.slow : id === SkillId.WaxPuddle ? 0.8 : 0,
+  slow: id === SkillId.Vigil ? VIGIL.slow : id === SkillId.WaxPuddle ? 0.8 : id === SkillId.InkBlot ? 0.62 : 0,
   fire: id === SkillId.Vigil || id === SkillId.Wickstep, lures: id === SkillId.Vigil,
   ...OTHER_PATCHES[id],
 }));

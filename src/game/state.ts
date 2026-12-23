@@ -28,6 +28,7 @@ export function newLevelState(d: DungeonData): LevelState {
     lamps: d.lamps.map(lamp), arenaLamps: d.arenaLamps.map((p) => ({ ...lamp(p), lit: true })),
     gatesOpen: new Uint8Array(d.gates.length), chestsOpen: new Uint8Array(d.chests.length), water: Float32Array.of(0, 1, 1, 1, 1, 1),
     corn: Float32Array.of(0, 1, 1, 0, 1), mown: new Uint8Array(d.corn ? d.corn.length : 0), felled: 0, cornTo: 0, rowDown: false, march: { from: 0, until: 0, x: 0, z: 0, ux: 0, uz: 1, start: 0, speed: 0, round: 0, gap: 0, wide: 0 }, evening: 0,
+    lamp: { lit: 1, held: false, x: 0, z: 0, beam: 0, angle: 0, way: 0, windows: 0, course: { x: 0, z: 0, ux: 0, uz: 1, called: 0, from: 0, till: 0, calls: 0 } },
     place: d.start.place, lampsLit: 0, boss: 0, bossPhase: 0, finished: [], kills: 0, seconds: 0, state: 'playing',
   };
 }
@@ -43,7 +44,7 @@ export const KNACKS = 16;
 export const newRun = (): RunState => ({ area: 0, notice: null, gifts: new Uint8Array(KINDNESS_COUNT), order: [], offers: [], takes: 0, offered: 0, owed: [0, 0, 0, 0], finds: 0, treasures: 0, version: 0, depth: 0, stubs: SITTING.stubs, level: 1, xp: 0, over: false, heavy: 0 });
 
 const nothing = () => {};
-const COMMANDS = ['equip', 'drop', 'respawn', 'finishCandle', 'restart', 'nextNight', 'goDown', 'pickNotice', 'weigh', 'takeKindness', 'takeOff', 'buy', 'buyBack', 'sell', 'sellPlain', 'strengthen', 'change', 'stashPut', 'stashTake', 'sort', 'learn', 'forgetAll', 'heard', 'said', 'leave'] as const satisfies readonly (keyof Commands)[];
+const COMMANDS = ['equip', 'drop', 'respawn', 'finishCandle', 'restart', 'nextNight', 'goDown', 'pickNotice', 'weigh', 'takeKindness', 'takeOff', 'buy', 'buyBack', 'sell', 'sellPlain', 'strengthen', 'change', 'stashPut', 'stashTake', 'sort', 'learn', 'forgetAll', 'heard', 'said', 'leave', 'pullRope'] as const satisfies readonly (keyof Commands)[];
 /** A game about to begin. With a save, the night, her things and her pennies are what they were. */
 export function newGame(dungeon: DungeonData, nav: Nav, seed: number, save: Save | null = null): Game {
   const g: Game = {

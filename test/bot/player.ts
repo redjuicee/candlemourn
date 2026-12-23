@@ -9,6 +9,7 @@ import { isBoss, PLAYER } from '../../src/game/data/skills.ts';
 import { Bar, ModelId, roleOf } from '../../src/game/ids.ts';
 import { Happen, HAPPEN_IDS, Is } from '../../src/game/data/happenings.ts';
 import { things } from '../../src/game/systems/happenings.ts';
+import { ropes, ready, sits } from '../../src/game/systems/ropes.ts';
 import { Eyes } from './eyes.ts';
 import { BUTTON_AT, HABITS, said, type Habits, type Moment, type Use } from './kits.ts';
 import type { Profile } from './profiles.ts';
@@ -176,6 +177,7 @@ export class Bot {
       const s = this.spot(x, z, x + (ax / l) * 4, z + (az / l) * 4);
       if (s) { this.doing = 'back off'; this.moveTo(s.x, s.z); this.evadeUntil = g.time + 0.35; return; }
     }
+    if (fighting && this.rope(n, x, z)) return;
     if (fighting) { this.fight(target, x, z, near3, near7, cx, cz, false); return; }
     this.holding = null;
 
@@ -189,6 +191,25 @@ export class Bot {
     this.homeward = -1;
     this.chooseGoal(x, z);
     if (this.homeward >= 0) this.door(this.homeward, x, z); else this.walk(x, z);
+  }
+
+  /** A bell rope a few steps off, and four or more who would sit down for it: goes and pulls it. Not for ever, when there is no getting through. */
+  private readonly ropeTried = new Map<string, number>();
+  private rope(n: number, x: number, z: number): boolean {
+    const { g } = this;
+    for (let i = 0; i < ropes.count; i++) {
+      const rx = ropes.x[i]!, rz = ropes.z[i]!, d = Math.hypot(rx - x, rz - z), key = `rope${i}.${g.level.lamps[i]!.lit}`, since = this.ropeTried.get(key);
+      if (d > 7 || !ready(g, i) || (since !== undefined && g.time > since + 3) || !this.once(key, 0.3 + 0.7 * this.p.skills)) continue;
+      let sit = 0;
+      for (let k = 0; k < n; k++) { const e = this.eyes.seen[k]!; if (this.dist(e, x, z) < 9 && sits(g, i, e)) sit++; }
+      if (sit < 4) continue;
+      if (since === undefined) this.ropeTried.set(key, g.time);
+      this.doing = 'to the bell rope';
+      if (d < 1.9) { this.stop(); g.commands.pullRope(); return true; }
+      this.moveTo(rx, rz); this.evadeUntil = g.time + 0.3;
+      return true;
+    }
+    return false;
   }
 
   /** Whether what is at this place on the bar can be used now. */
@@ -376,14 +397,15 @@ export class Bot {
 
   /** The nearest happening she has seen and not given up. What is asked of her by one that has begun comes first, however far off it is. */
   private aside(x: number, z: number): boolean {
-    let best = -1, least = 30, key = '';
+    // Once she has turned towards one she goes on, even where the way there leads off first.
+    let best = -1, least = this.goal?.key.startsWith('aside') ? 60 : 30, key = '';
     for (let i = 0; i < things.count; i++) {
       const of = things.of[i]!, is = things.is[i]!, part = things.part[i]!;
       if (!things.seen[i] || is === Is.Away || is === Is.Done) continue;
-      const begun = is === Is.Busy || (part === 1 && (of === Happen.boot || of === Happen.dog || of === Happen.eel)), k = `aside${of}.${part}.${is}`;
+      const begun = is === Is.Busy || (part === 1 && (of === Happen.boot || of === Happen.dog || of === Happen.eel || of === Happen.hopscotch)), k = `aside${of}.${part}.${is}${of === Happen.hopscotch && part === 1 ? `.${Math.round(things.held[i]! * 10)}` : ''}`;
       if (this.done.has(k) || (begun && this.leaves)) continue;
       // Carried, burning, or a matter of staying about.
-      if (is === Is.Busy && ((of === Happen.boot && (part === 1 || things.is[i + 1] !== Is.Busy)) || (of === Happen.eel && part === 0) || of === Happen.breath || of === Happen.dog || of === Happen.gong || of === Happen.draught)) continue;
+      if (is === Is.Busy && ((of === Happen.boot && (part === 1 || things.is[i + 1] !== Is.Busy)) || ((of === Happen.eel || of === Happen.hopscotch) && part === 0) || of === Happen.breath || of === Happen.dog || of === Happen.gong || of === Happen.draught)) continue;
       if (of === Happen.stones && things.asked && part !== things.asked.right) continue;
       const d = begun ? 0 : Math.hypot(things.x[i]! - x, things.z[i]! - z);
       if (d < least) { least = d; best = i; key = k; }
@@ -391,7 +413,7 @@ export class Bot {
     if (best < 0) return false;
     const of = things.of[best]!;
     this.doing = `aside: ${HAPPEN_IDS[of]}`;
-    this.setGoal({ key, x: things.x[best]!, z: things.z[best]!, near: of === Happen.dinner ? 1.6 : of === Happen.breath || of === Happen.letter || of === Happen.stones ? 0.6 : 1, stay: of === Happen.dinner ? 28 : of === Happen.situp ? 22 : 4 });
+    this.setGoal({ key, x: things.x[best]!, z: things.z[best]!, near: of === Happen.dinner ? 1.6 : of === Happen.hopscotch ? 0.3 : of === Happen.breath || of === Happen.letter || of === Happen.stones ? 0.6 : 1, stay: of === Happen.dinner ? 28 : of === Happen.situp ? 22 : 4 });
     return true;
   }
 

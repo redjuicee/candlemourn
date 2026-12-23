@@ -6,14 +6,14 @@ import { BIG, CONDITIONS_DO as C } from './data/enemies.ts';
 import { DEEPEST_FINDS, growth, longRoad, NIGHT } from './data/home.ts';
 import { CONDITION_IDS, HEAVY, HEAVY_IDS, PAY_IDS, SITTING, type ConditionId, type PayId } from './data/nights.ts';
 import type { Game } from './game.ts';
-import { AreaId, FIELD_DEAD, ModelId, WEIR_DEAD } from './ids.ts';
+import { AreaId, FIELD_DEAD, ModelId, roleOf, WEIR_DEAD } from './ids.ts';
 
 /** Whether tonight's notice has this condition; `pays` whether it pays that. */
 export const under = (g: Game, id: ConditionId) => g.run.notice !== null && CONDITION_IDS[g.run.notice.condition] === id;
 export const pays = (g: Game, id: PayId) => g.run.notice !== null && PAY_IDS[g.run.notice.pay] === id;
 /** One of the small ones, and one of the big ones, of the place where she is: for whatever calls somebody up. */
-export const smallOne = (g: Game): number => (g.dungeon.area === AreaId.Weir && WEIR_DEAD ? ModelId.Drowned : g.dungeon.area === AreaId.Field && FIELD_DEAD ? ModelId.Gleaner : ModelId.TallowedA);
-export const bigOne = (g: Game): number => (g.dungeon.area === AreaId.Weir && WEIR_DEAD ? ModelId.Lockman : g.dungeon.area === AreaId.Field && FIELD_DEAD ? ModelId.Mower : ModelId.Tollman);
+export const smallOne = (g: Game): number => (g.dungeon.area === AreaId.Weir && WEIR_DEAD ? ModelId.Drowned : g.dungeon.area === AreaId.Field && FIELD_DEAD ? ModelId.Gleaner : g.dungeon.area === AreaId.School ? ModelId.Slate : ModelId.TallowedA);
+export const bigOne = (g: Game): number => (g.dungeon.area === AreaId.Weir && WEIR_DEAD ? ModelId.Lockman : g.dungeon.area === AreaId.Field && FIELD_DEAD ? ModelId.Mower : g.dungeon.area === AreaId.School ? ModelId.Monitor : ModelId.Tollman);
 export const isBig = (model: number) => BIG.includes(model);
 
 /** Pennyweights: how many may be put on the scale. One when a candle has been put out at all, and one more than any that was put out with some on it. */
@@ -47,8 +47,17 @@ export const bossPower = (g: Game) => (1 + NIGHT.osmerDamage * growth(g.home.nig
 export const lateness = (g: Game) => (under(g, 'midnight') ? 1 + Math.min(C.midnight.most, C.midnight.more * Math.max(0, (g.level.seconds - C.midnight.from) / 60)) : 1);
 /** How fast they walk and how soon they are rested. Never how long a blow is announced. */
 export const deadSpeed = (g: Game) => (under(g, 'coffee') ? C.coffee.speed : 1) * (1 + HEAVY.quicker[g.run.heavy]!);
+/** The river fog of the Ferry School: it lies in a hall until the hall's lamp takes, and outside until the first one does. */
+export const FOG = 0.7;
+export function foggy(g: Game): boolean {
+  if (g.dungeon.area !== AreaId.School) return false;
+  const { lamps, place } = g.level;
+  for (let i = 0; i < lamps.length; i++) if (lamps[i]!.place === place) return !lamps[i]!.lit;
+  const r = roleOf(place);
+  return (r === 'start' || r === 'hub') && g.level.lampsLit === 0;
+}
 /** Share of the usual distance from which they notice her, and how far off they still know where she is. */
-export const deadSight = (g: Game) => (under(g, 'fog') ? C.fog.sight : under(g, 'quiet') ? C.quiet.sight : 1);
+export const deadSight = (g: Game) => (foggy(g) ? FOG : 1) * (under(g, 'fog') ? C.fog.sight : under(g, 'quiet') ? C.quiet.sight : 1);
 export const deadFar = (g: Game, usual: number) => (under(g, 'fog') ? Math.min(usual, C.fog.far) : usual);
 /** How far the news goes through a pack from the one she woke. */
 export const deadHear = (g: Game) => (under(g, 'quiet') ? C.quiet.hears : Infinity);

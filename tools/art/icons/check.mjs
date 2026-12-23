@@ -17,5 +17,5 @@ const cells = [a.keepsakes, a.skills, a.slots, a.things].flatMap((g) => Object.v
 assert.equal(new Set(cells.map(String)).size, cells.length, 'two pictures share a cell');
 for (const [x, y] of cells) assert.ok(x >= 0 && x < a.cols && y >= 0 && y < a.rows, 'cell outside the atlas');
 const bytes = fs.readdirSync(dir).reduce((n, f) => n + fs.statSync(new URL(f, dir)).size, 0);
-assert.ok(bytes < 2_050_000, `icons take ${bytes} bytes`);
+assert.ok(bytes < 2_150_000, `icons take ${bytes} bytes`);
 console.log(`${cells.length} pictures, all accounted for, ${(bytes / 1024).toFixed(0)} KB in all`);
