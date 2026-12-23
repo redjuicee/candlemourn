@@ -8,4 +8,4 @@ export const DRESSES: readonly { readonly name: string; readonly line: string }[
   { name: 'Inside Out', line: 'The good side was always the inside. You did not like to say.' },
 ];
 /** On the page of the six coats. */
-export const DRESS_WORDS = { wear: 'Wear the other one', back: 'Back to your own', opens: 'A second coat, once ten candles are out', so: '# of 10' } as const;
+export const DRESS_WORDS = { wear: 'Wear the other one', back: 'Back to your own', opens: 'A second coat, once ten candles are out', so: 'Second coat: # of 10 candles' } as const;
