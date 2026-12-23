@@ -100,23 +100,23 @@ const oneSitting = async () => {
   let was = null, r = null;
   await part('the title, and in for the first time', async () => { await lay(null); await page.evaluate(() => localStorage.clear()); await page.goto(url('seed=3'), { timeout: 60000 }); await goIn(cls); r = await run(); need(r.cls === CLS && r.night === 1 && !r.inside, JSON.stringify(r)); });
   // The seed belongs to the first night only.
-  for (let d = 0; d < 3; d++) {
+  for (let d = 0; d < 4; d++) {
     await part(`a lamp in place ${d}`, async () => { if (d > 0) { await until('the dishes at the stair', async () => (await run()).offers > 0, 20); await kindness(); } await lamp(0); });
     if (d === 1) await part('a death, and a stub gone', async () => { const n = (await run()).stubs; await dies(); await wait(1800); await shot('s-death'); await getsUp(); r = await run(); need(r.stubs === n - 1, `${r.stubs} stubs of ${n}`); });
     await part(`the keeper of place ${d}`, async () => { r = await run(); need(r.area === d, `it is place ${r.area}`); await keeper(`s-keeper-${d}`); const n = await name(); return `${n} said`; });
     await part(`the last page of place ${d}`, async () => {
-      await throughLedger(); const leaf = await page.locator('.ending .leaf.on').count(); need(!!leaf === (d === 2), leaf ? 'the page after the third candle came early' : 'the page after the third candle did not come');
-      if (leaf) { await wait(900); await shot('s-three'); await press('.ending .leaf button'); await button('.ending .onward button'); }
+      await throughLedger(); const leaf = await page.locator('.ending .leaf.on').count(); need(!!leaf === (d >= 2), leaf ? 'the page after the third candle came early' : 'the page after the third candle, or the lamp, did not come');
+      if (leaf) { await wait(900); await shot(d === 2 ? 's-three' : 's-lamp'); await press('.ending .leaf button'); await button('.ending .onward button'); }
       await wait(700); await shot(`s-ledger-${d}`); was = await run();
-      if (d === 2) { await page.reload({ timeout: 60000 }); await enter(); await until('the last page', (s) => s.state === 'ended', 20); await ways(); await wait(600); await shot('s-ledger-again'); r = await run(); deeperKept(was, r); need(r.depth === 2 && r.stubs === was.stubs, JSON.stringify(r)); }
+      if (d === 3) { await page.reload({ timeout: 60000 }); await enter(); await until('the last page', (s) => s.state === 'ended', 20); await ways(); await wait(600); await shot('s-ledger-again'); r = await run(); deeperKept(was, r); need(r.depth === 3 && r.stubs === was.stubs, JSON.stringify(r)); }
     });
-    await part(`on down from place ${d}`, async () => { was = await run(); await reloads(() => press('.ending .onward .onto.down')); await until('the next stair', (e) => e.t > 0.5, 60); r = await run(); need(r.depth === d + 1 && r.area === (d + 1) % 3 && !r.inside, JSON.stringify(r)); deeperKept(was, r); await wait(900); await shot(`s-stair-${d + 1}`); });
+    await part(`on down from place ${d}`, async () => { was = await run(); await reloads(() => press('.ending .onward .onto.down')); await until('the next stair', (e) => e.t > 0.5, 60); r = await run(); need(r.depth === d + 1 && r.area === (d + 1) % 4 && !r.inside, JSON.stringify(r)); deeperKept(was, r); await wait(900); await shot(`s-stair-${d + 1}`); });
   }
   await part('the page closed on a stair', async () => { was = await run(); await page.reload({ timeout: 60000 }); await enter(); await until('the night going on', (e) => e.t > 0.4, 30); r = await run(); need(r.depth === was.depth && r.stubs === was.stubs && r.area === was.area && !r.inside, JSON.stringify(r)); deeperKept(was, r); });
   await part('one stub after another, until morning', async () => {
     let n = (await run()).stubs; const had = n;
     for (; n > 1; n--) { await wait(2500); await dies(); await getsUp(); need((await run()).stubs === n - 1, 'no stub burned'); }
-    await wait(2500); await dies(); await page.locator('.morning.on').waitFor({ state: 'visible', timeout: 120000 }); await wait(2200); await shot('s-morning'); r = await run(); need(r.over && r.longest === 3, JSON.stringify(r)); return `${had} left for it`;
+    await wait(2500); await dies(); await page.locator('.morning.on').waitFor({ state: 'visible', timeout: 120000 }); await wait(2200); await shot('s-morning'); r = await run(); need(r.over && r.longest === 4, JSON.stringify(r)); return `${had} left for it`;
   });
   await part('and another night after it', async () => { was = await run(); await press('.morning .foot2 button'); await button('.board.on'); await wait(500); await shot('s-board'); await press('.board .slipp.n1'); await reloads(() => press('.board footer button.main')); await until('the next night', (e) => e.t > 0.5, 60); r = await run(); need(r.depth === 0 && !r.over && r.inside && r.gifts.length === 0, JSON.stringify(r)); await wait(1200); await shot('s-next'); });
   await part('begin again from nothing', async () => {
