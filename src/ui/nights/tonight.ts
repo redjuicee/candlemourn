@@ -6,7 +6,7 @@ import { slotName } from '../../game/text.ts';
 import { CHERISHED_PAIR, CONDITIONS, NIGHTS_UI, PAYS } from '../../game/words/nights.ts';
 import { Flag, h, ready, replay, svg, Txt } from '../dom.ts';
 import { pointerOver } from '../shell.ts';
-import { HEAVY_UI, weighs, weighsPay } from '../../game/words/heavy.ts';
+import { DOES, HEAVY_UI, weighsPay } from '../../game/words/heavy.ts';
 import { CONDITION_MARK, STUB_MARK, WEIGHT_MARK } from './marks.ts';
 import { points, stubPlaces, yearOf } from '../../game/trade.ts';
 import { TRADE_UI } from '../../game/words/register.ts';
@@ -42,7 +42,7 @@ export class Tonight {
     this.el.append(this.stubs, h('div', 'cond', this.said, clock), this.heavy, this.spend, this.row); this.sitting = new Flag(this.stubs, 'on');
     for (const e of [this.stubs, this.said, this.heavy, this.row, this.spend]) { e.addEventListener('pointerenter', () => pointerOver(PART, true)); e.addEventListener('pointerleave', () => { pointerOver(PART, false); slip.hide(); }); }
     this.said.addEventListener('pointerenter', () => { const n = this.g?.run.notice, c = n ? CONDITION_IDS[n.condition] : undefined; if (n && c) slip.say(this.said, CONDITIONS[c].name, CONDITIONS[c].line, `${NIGHTS_UI.pays}: ${payOf(n, this.g!.ps.cls)}`); });
-    this.heavy.hidden = true; this.heavy.addEventListener('pointerenter', () => { if (this.weight > 0) slip.say(this.heavy, HEAVY_UI.names[this.weight]!, weighs(this.weight), weighsPay(this.weight)); });
+    this.heavy.hidden = true; this.heavy.addEventListener('pointerenter', () => { if (this.weight > 0) slip.say(this.heavy, HEAVY_UI.names[this.weight]!, ...DOES.slice(1, this.weight + 1), weighsPay(this.weight)); });
     this.stubs.addEventListener('pointerenter', () => { const g = this.g; if (g) slip.say(this.stubs, nthCandle(g), stubsLeft(g), NIGHTS_UI.stubLine); });
   }
   /** Rare: another night, or something was given. */

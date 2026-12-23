@@ -1,4 +1,5 @@
 import type { Game } from '../game/game.ts';
+import { heaviestHere } from '../game/foes.ts';
 import { HEAVY_UI } from '../game/words/heavy.ts';
 import { PEAL } from '../game/data/windows.ts';
 import { AreaId, UiSound } from '../game/ids.ts';
@@ -184,6 +185,7 @@ export class Ending {
     else box.append(h('h3', '', UI.billTitle), row(UI.billTime, `${mins}:${String(secs).padStart(2, '0')}`), row(UI.billFinished, String(lv.kills)), row(UI.billNamed, String(names.length)),
       row(UI.billOut, String(this.deaths())), row(UI.billLamps, String(lv.lampsLit)), row(run.depth > 0 ? NIGHTS_UI.sitting : UI.billCandles, String(run.depth + 1)), row(UI.billOwed, UI.billOwedValue, 'owed'));
     if (run.heavy > 0) box.lastElementChild!.before(row(HEAVY_UI.title, HEAVY_UI.names[run.heavy]!));
+    const most = heaviestHere(this.game()); if (most > 0 && most !== run.heavy) box.lastElementChild!.before(row(HEAVY_UI.most, HEAVY_UI.names[most]!));
     // What was finished as the candle went out was said to nobody.
     const lines = writtenTonight(this.game()); this.inBook = lines > 0; if (lines > 0) box.append(row(DEED_SAID.tonight, String(lines)));
     if (run.order.length) box.append(h('h3', '', NIGHTS_UI.given), h('div', 'given', ...gifts(run, this.slip)));

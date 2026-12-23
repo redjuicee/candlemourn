@@ -44,6 +44,7 @@ import { ROPE_UI } from '../game/words/ropes.ts';
 import { Register } from './register/register.ts';
 import { points } from '../game/trade.ts';
 import { met } from '../game/enemies/again.ts';
+import { HEAVY_UI } from '../game/words/heavy.ts';
 
 export { settings, onSetting, changeSetting } from './settings.ts';
 export { shell } from './shell.ts';
@@ -238,6 +239,7 @@ class Interface implements Presenter {
       }
       case Ev.Happen: tell(g, this.notices, i); break;
       case Ev.Remembered: this.names.rich(g, a); break;
+      case Ev.Caller: this.notices.say('', c === 0 ? HEAVY_UI.notDone : HEAVY_UI.back, 'aside'); break;
       case Ev.Deed: this.deeds.put(c); this.hints.want('register'); break;
       case Ev.Year: this.notices.say('', c === 2 ? TRADE_UI.yearOne : TRADE_UI.yearMore.replace('#', String(c - 1)), 'aside'); this.hints.want('trade'); break; // alloc-ok: when a year begins
       case Ev.Fond: { const it = g.ps.equipped[e.b[i]!]; if (it) this.notices.say(it.name, FINDS_UI.remembers.replace('#', String(it.count)), 'kindly'); break; } // alloc-ok: once in a hundred of the dead
@@ -281,7 +283,7 @@ class Interface implements Presenter {
   private taught = 0;
   private announce(it: Item | null | undefined) {
     if (!it || it.rarity < Rarity.Cherished || this.told.has(it)) return;
-    this.told.add(it); this.notices.say(it.name, it.effectText, 'treasure');
+    this.told.add(it); this.notices.say(it.heavy ? `${it.name}, ${HEAVY_UI.heavy}` : it.name, it.effectText, 'treasure');
   }
   /** An unlit lamp close by calls for its hint. */
   private nearLamp(g: Game) {

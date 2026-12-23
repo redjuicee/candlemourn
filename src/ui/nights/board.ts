@@ -65,14 +65,14 @@ export class Board {
       uiSound(UiSound.Title); (g.commands as { pickNotice?(i: number): void }).pickNotice?.(i);
       this.mark(i); if (i < 0) this.leave(); return;
     }
-    this.busy = true; uiSound(UiSound.Title); this.el.classList.add('leaving'); g.commands.nextNight(i);
+    this.scales.read(); this.busy = true; uiSound(UiSound.Title); this.el.classList.add('leaving'); g.commands.nextNight(i);
   }
   leave() { if (!this.open || this.busy) return; uiSound(UiSound.Close); this.close(); }
   /** What to do when it has been put away without an answer. */
   onLeave: () => void = () => {};
   close() {
     if (!this.open) return;
-    this.open = false; this.busy = false; this.on.set(false); this.el.classList.remove('leaving'); this.el.inert = true; pointerOver(PART, false); (document.activeElement as HTMLElement | null)?.blur();
+    this.scales.read(); this.open = false; this.busy = false; this.on.set(false); this.el.classList.remove('leaving'); this.el.inert = true; pointerOver(PART, false); (document.activeElement as HTMLElement | null)?.blur();
     if (this.home) this.g?.commands.leave(); else this.onLeave();
   }
   key(e: KeyboardEvent): boolean {
