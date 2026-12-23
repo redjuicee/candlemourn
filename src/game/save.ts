@@ -257,13 +257,13 @@ function notice(v: unknown): Notice | null {
   return { area: whole(v.area, 0, AREA_COUNT - 1), condition: whole(v.condition, 0, CONDITION_IDS.length - 1), pay: whole(v.pay, 0, PAY_IDS.length - 1), slot: whole(v.slot, -1, SLOT_COUNT - 1), pennies: whole(v.pennies, 0, 5000), ...(typeof v.with === 'number' ? { with: whole(v.with, 0, CONDITION_IDS.length - 1) } : {}) };
 }
 function runOf(v: unknown, cls: number, weights: number): RunSave {
-  const r = loose(v) ? v : {}, had = new Uint8Array(KINDNESS_COUNT), gifts: string[] = [], leaf = leafOf(r.leaf, cls);
+  const r = loose(v) ? v : {}, had = new Uint8Array(KINDNESS_COUNT), gifts: string[] = [], leaf = leafOf(r.leaf, cls), goes = whole(r.with, -1, CLASS_COUNT - 1);
   for (const id of rows(r.gifts, 400)) {
     const k = KINDNESS_IDS.indexOf(id as KindnessId);
     if (k < 0 || had[k]! >= KINDNESS_MOST[k]! || (kindFor(k) >= 0 && kindFor(k) !== cls)) continue;
     had[k]!++; gifts.push(KINDNESS_IDS[k]!);
   }
-  return { area: whole(r.area, 0, AREA_COUNT - 1), notice: notice(r.notice), gifts, offered: whole(r.offered, 0, 15), owed: Array.from({ length: 4 }, (_, i) => whole(rows(r.owed, 4)[i], 0, 3)), finds: whole(r.finds, 0, 9), treasures: whole(r.treasures, 0, 9), depth: whole(r.depth, 0, NIGHTS), stubs: whole(r.stubs, 0, SITTING.stubs + KNACK.pocket.stubs + GIVES.table.stubs, SITTING.stubs), level: whole(r.level, 1, 99), xp: whole(r.xp, 0, 1e9), over: r.over === true, heavy: whole(r.heavy, 0, leaf ? LEAF_HEAVY.most : weights), with: leaf || r.with === cls ? -1 : whole(r.with, -1, CLASS_COUNT - 1), leaf };
+  return { area: whole(r.area, 0, AREA_COUNT - 1), notice: notice(r.notice), gifts, offered: whole(r.offered, 0, 15), owed: Array.from({ length: 4 }, (_, i) => whole(rows(r.owed, 4)[i], 0, 3)), finds: whole(r.finds, 0, 9), treasures: whole(r.treasures, 0, 9), depth: whole(r.depth, 0, NIGHTS), stubs: whole(r.stubs, 0, SITTING.stubs + KNACK.pocket.stubs + GIVES.table.stubs, SITTING.stubs), level: whole(r.level, 1, 99), xp: whole(r.xp, 0, 1e9), over: r.over === true, heavy: whole(r.heavy, 0, leaf ? LEAF_HEAVY.most : weights), with: leaf || goes === cls ? -1 : goes, leaf };
 }
 /** `points`: how many the register has given, to everybody. `weights`: how many pennyweights are to be had. */
 function own(raw: Loose, cls: number, points: number, weights: number): OwnSave {

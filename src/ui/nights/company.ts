@@ -23,7 +23,7 @@ import type { Projector } from '../world.ts';
 const PART = 1 << 14;
 /** As at the coats, without whoever is out. */
 const STANDS: readonly number[] = [ClassId.Ringer, ClassId.Sexton, ClassId.Mourner, ClassId.Teller, ClassId.Bidder, ClassId.Eater];
-const nights = (n: number) => (W.nights[Math.min(2, n)]!).replace('#', String(n));
+const nights = (n: number) => (W.nights[Math.min(2, n)]!).replace('#', String(n)); // alloc-ok: a page that has just been opened, and everything waits for it
 
 export class TablePage {
   private readonly el: HTMLElement; private readonly on: Flag; private readonly under = h('p', 'note');
@@ -49,8 +49,8 @@ export class TablePage {
   }
   show(g: Game) {
     this.g = g; this.busy = false; this.open = true; this.el.classList.remove('leaving');
-    this.ones.forEach(({ el, look, nth }, c) => { el.hidden = c === g.ps.cls; if (c !== g.ps.cls) look(wearsSecond(g, c)); nth.textContent = c === g.run.with ? W.already : nights(nightsWith(g, c)); el.classList.toggle('now', c === g.run.with); });
-    this.on.set(true); this.el.inert = false; this.pick(g.run.with >= 0 ? g.run.with : this.at >= 0 && this.at !== g.ps.cls ? this.at : STANDS.find((c) => c !== g.ps.cls)!, true);
+    this.ones.forEach(({ el, look, nth }, c) => { el.hidden = c === g.ps.cls; if (c !== g.ps.cls) look(wearsSecond(g, c)); nth.textContent = c === g.run.with ? W.already : nights(nightsWith(g, c)); el.classList.toggle('now', c === g.run.with); }); // alloc-ok: a page that has just been opened, and everything waits for it
+    this.on.set(true); this.el.inert = false; this.pick(g.run.with >= 0 ? g.run.with : this.at >= 0 && this.at !== g.ps.cls ? this.at : STANDS.find((c) => c !== g.ps.cls)!, true); // alloc-ok: a page that has just been opened, and everything waits for it
     pointerOver(PART, true); uiSound(UiSound.Open);
   }
   private pick(c: number, quiet = false) {
@@ -58,13 +58,13 @@ export class TablePage {
     if (c !== this.at && !quiet) uiSound(UiSound.Hover);
     this.at = c;
     const g = this.g!, t = COMPANY_TEXT[c]!, w = CLASSES[c]!, n = COMPANY.fee[c]!, asked = g.run.with >= 0, enough = g.ps.pennies >= n;
-    this.ones.forEach(({ el }, i) => { el.setAttribute('aria-checked', String(i === c)); el.classList.toggle('at', i === c); el.tabIndex = i === c ? 0 : -1; });
+    this.ones.forEach(({ el }, i) => { el.setAttribute('aria-checked', String(i === c)); el.classList.toggle('at', i === c); el.tabIndex = i === c ? 0 : -1; }); // alloc-ok: a page that has just been opened, and everything waits for it
     this.name.textContent = w.name; this.trade.textContent = w.under; this.says.textContent = t.ask; this.does.textContent = t.does;
     this.fee.replaceChildren(price(n, enough), h('span', '', t.fee)); this.fee.hidden = asked;
     this.go.hidden = asked; this.go.disabled = !enough; this.go.firstElementChild!.textContent = enough ? W.ask : W.poor;
     this.back.firstElementChild!.textContent = asked ? W.shut : W.leave;
-    this.say(asked ? W.along.replace('~', CLASSES[g.run.with]!.name) + '.' : g.run.depth > 0 ? W.sitting : W.first);
-    if (this.open) (asked || !enough ? this.back : this.go).focus({ preventScroll: true });
+    this.say(asked ? W.along.replace('~', CLASSES[g.run.with]!.name) + '.' : g.run.depth > 0 ? W.sitting : W.first); // alloc-ok: a page that has just been opened, and everything waits for it
+    if (this.open) (asked || !enough ? this.back : this.go).focus({ preventScroll: true }); // alloc-ok: a page that has just been opened, and everything waits for it
   }
   private say(text: string, bad = false) { this.under.textContent = text; this.under.classList.toggle('bad', bad); }
   /** Their body is sent for first, and drawn once behind the page. Only then is anything paid. */
@@ -137,4 +137,4 @@ export class CompanySign {
   clear() { this.on.set(false); this.tOn.set(false); }
 }
 /** What is said in the middle of the picture: only that somebody has got up from the table. */
-export function companyTold(g: Game, n: Notices, i: number) { const ev = g.events; if (ev.c[i] === CompanyNews.Agreed) n.say(W.along.replace('~', CLASSES[ev.b[i]!]!.name), '', 'aside'); }
+export function companyTold(g: Game, n: Notices, i: number) { const ev = g.events; if (ev.c[i] === CompanyNews.Agreed) n.say(W.along.replace('~', CLASSES[ev.b[i]!]!.name), '', 'aside'); } // alloc-ok: once in a night

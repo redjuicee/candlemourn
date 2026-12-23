@@ -42,6 +42,7 @@ export const COMPANY = {
   hp: 0.95, armor: 0.3, radius: 0.36, mass: 2, poise: 0.5,
   /** What they do more for every night along, and for how many nights at the most. */
   each: 0.03, nights: 10,
+  /** Share of a blow that whoever keeps a candle feels: that one is hers. */ keeper: 0.65,
   /** Share of a blow that counts against somebody's balance: two of them must not hold anybody fast. */ jolt: 0.35,
   /** Metres a second: beside her, running, left behind, out of a sign; and the speeds the clips are drawn at. */
   run: 5.6, hurry: 7.6, dodge: 5.8, walkClip: 1.5, runClip: 5.2,

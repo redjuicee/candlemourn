@@ -187,7 +187,7 @@ function begin(g: Game, e: number, which: number) {
 function hurt(g: Game, e: number, o: number, d: Does, amount: number) {
   let dx = Transform.x[o]! - Transform.x[e]!, dz = Transform.z[o]! - Transform.z[e]!;
   const l = Math.sqrt(dx * dx + dz * dz) || 1; dx /= l; dz /= l;
-  const dealt = strike(g, e, o, amount, 0, dx, dz, isBoss(Model.id[o]!) ? 0 : d.push);
+  const dealt = strike(g, e, o, isBoss(Model.id[o]!) ? amount * N.keeper : amount, 0, dx, dz, isBoss(Model.id[o]!) ? 0 : d.push);
   if (dealt <= 0 || g.world.has(o, Corpse)) return;
   Fighter.poiseLeft[o] = Math.min(Fighter.poise[o]!, Fighter.poiseLeft[o]! + dealt * (1 - N.jolt));
   if (d.slowFor > 0 && !isBoss(Model.id[o]!)) slow(g, o, d.slow, d.slowFor);
