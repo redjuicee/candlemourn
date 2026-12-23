@@ -38,20 +38,19 @@ function fight(j: Job, save: Save, night: number, area: number, heavy: number, m
   put();
   let t = 0, since = 0, low = 1, begun = 0, was = -1, deaths = 0, down = false, lastPhase = 0;
   const r: Row = { ...j, area, night, heavy, more, won: false, ended: false, seconds: 0, low: 1, begun: 0, from: 0, deaths: 0 };
-  // Whoever goes out gets up beside the floor and tries again, three times.
-  while (t < 900 && deaths < 3) {
+  // Until one of the two has had enough.
+  while (t < 900 && deaths === 0) {
     bot.step(); sim.step(STEP); t += STEP;
     if (g.level.bossPhase > 0 && lastPhase === 0) { since = t; low = 1; }
     lastPhase = g.level.bossPhase;
     const share = Health.hp[p]! / Health.max[p]!; if (!g.ps.dead) low = Math.min(low, share);
     if (moreMind.kind >= 0 && was < 0) begun++; was = moreMind.kind;
     if (g.ps.dead && !down) deaths++;
-    if (!g.ps.dead && down) put();
     down = g.ps.dead;
-    if (g.level.state !== 'playing') { r.won = true; break; }
+    if (g.level.state === 'naming' || g.level.state === 'ended') { r.won = true; break; }
   }
   g.world.reset();
-  r.ended = r.won || deaths >= 3; r.seconds = t - since; r.low = low; r.begun = begun; r.deaths = deaths;
+  r.ended = r.won || deaths > 0; r.seconds = t - since; r.low = low; r.begun = begun; r.deaths = deaths;
   return r;
 }
 
