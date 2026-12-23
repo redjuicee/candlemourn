@@ -8,7 +8,7 @@ import type { Presenter, View } from '../engine/view.ts';
 import { Anim, Corpse, Fighter, Health, Loot, Model, Motion, Projectile, Status, Transform, Zone } from '../game/components.ts';
 import type { Game } from '../game/game.ts';
 import { isBoss } from '../game/data/skills.ts';
-import { snowAt } from '../game/systems/snow.ts';
+import { iceAt, snowAt } from '../game/systems/snow.ts';
 import { ARC_DEPTH, AreaId, classOfSkill, Clip, ModelId, Rarity, Side, SkillId, TelegraphShape } from '../game/ids.ts';
 import { isBig } from '../game/foes.ts';
 import { clipLength } from '../game/anim.ts';
@@ -489,14 +489,14 @@ export class Fx implements Presenter {
     if (shape === TelegraphShape.Line) { rad = second; len = r * 0.5; this.wX[k] = b.x[i]! + dx * len; this.wZ[k] = b.z[i]! + dz * len; }
     else if (shape === TelegraphShape.Cone || shape === TelegraphShape.Arc) len = second;
     else if (shape === TelegraphShape.Ring) len = second / Math.max(0.1, r);
-    this.wDx[k] = dx; this.wDz[k] = dz; this.wR[k] = rad; this.wLen[k] = len; this.wFrom[k] = g.time; this.wFor[k] = Math.max(0.1, b.w[i]!); this.wGone[k] = 0; this.wSkill[k] = b.b[i]!; this.wPale[k] = this.paleAt(k);
+    this.wDx[k] = dx; this.wDz[k] = dz; this.wR[k] = rad; this.wLen[k] = len; this.wFrom[k] = g.time; this.wFor[k] = Math.max(0.1, b.w[i]!); this.wGone[k] = 0; this.wSkill[k] = b.b[i]!; this.wPale[k] = this.paleAt(g, k);
   }
-  /** How much of the floor under a warning is snow, 0..1: looked at in nine places when it is announced. */
-  private paleAt(k: number): number {
+  /** How much of the floor under a warning is snow, or ice with the moon on it, 0..1: looked at in nine places when it is announced. */
+  private paleAt(g: Game, k: number): number {
     if (this.round === null) return 0;
     const line = this.wShape[k] === TelegraphShape.Line, dx = this.wDx[k]!, dz = this.wDz[k]!, along = line ? this.wLen[k]! * 0.7 : this.wR[k]! * 0.7, aside = this.wR[k]! * 0.7;
     let sum = 0;
-    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) sum += snowAt(this.wX[k]! + dx * along * a + dz * aside * b, this.wZ[k]! + dz * along * a - dx * aside * b);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const x = this.wX[k]! + dx * along * a + dz * aside * b, z = this.wZ[k]! + dz * along * a - dx * aside * b; sum += iceAt(g.dungeon, x, z) ? 110 : snowAt(x, z); }
     return Math.min(1, sum / (9 * 150));
   }
 

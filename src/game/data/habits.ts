@@ -30,5 +30,5 @@ export const HABITS = {
    * The Round: a full row of Neighbours remembers its manners. The middle one makes way, and the two others sweep their own side: wider and further than any sweep of theirs, and nothing at all in the middle, where it is worst at
    * other times. `gap` is half as wide as what stays free, `wide` half as wide as the whole of it. It takes the place of `share` of the sweeps, and they are longer about getting up again.
    */
-  after: { share: 0.5, gap: 0.62, wide: 2.5, reach: 3.3, warn: 1.25, recover: 1.1, damage: 20, push: 6 },
+  after: { share: 0.5, gap: 0.72, wide: 2.55, reach: 3.3, warn: 1.25, recover: 1.1, damage: 20, push: 6 },
 };

@@ -23,7 +23,7 @@ import { FOAM, splash, spray } from './places/weir.ts';
 const LAMP: Rgb = [2.3, 1.35, 0.5], LAMP_HOT: Rgb = [3.2, 2.1, 0.95], CHALK: Rgb = [0.95, 1.0, 0.98], STRAW: Rgb = [1.3, 1.0, 0.5], WAX_RUNS: Rgb = [1.5, 0.95, 0.4];
 const powder: Spec = { ...dust, color: [1.45, 1.45, 1.38], life: 0.95, size: 0.12, end: 0.5, cover: 0.3, drag: 2.8 };
 const envelope: Spec = { kind: P.Straw, color: [1.25, 1.18, 1], life: 1.5, size: 0.17, end: 0.16, gravity: 2.2, drag: 2, spin: 6, cover: 0.95, vary: 0.35, wobble: 0.8, soft: 0.05 };
-const CLOD: Rgb = [0.16, 0.1, 0.055], HEMP: Rgb = [0.55, 0.43, 0.27];
+const CLOD: Rgb = [0.16, 0.1, 0.055], HEMP: Rgb = [0.78, 0.62, 0.40];
 /** Two buckets on their chains, once right round. */
 const buckets: Swing = { kind: Arc.Wax, color: WAX_RUNS, gain: 0.35, cover: 0.45, from: 3.3, to: -3.1, r0: 0.62, h0: 1.0, r1: 0.98, h1: 0.8, sweep: 0.3, linger: 0.25, tail: 0.7 };
 /** Key of the light over the spot that is left out. */
@@ -111,7 +111,7 @@ export class MoreFx {
       const s = Math.sqrt(piece * piece + (y1 - y0) * (y1 - y0)), t = Math.acos(Math.min(1, piece / s)) * (y1 > y0 ? -1 : 1);
       // First tipped, then turned: as one turn about one axis.
       const yaw = Math.atan2(ux, uz), cy = Math.cos(yaw / 2), sy = Math.sin(yaw / 2), ct = Math.cos(t / 2), st = Math.sin(t / 2), w = cy * ct, qx = cy * st, qy = sy * ct, qz = -sy * st, h = Math.sqrt(Math.max(1e-9, 1 - w * w));
-      this.fx.solids.show(S.Plank, HEMP, 1, 0, ax + ux * m, (y0 + y1) / 2, az + uz * m, 0.028, 0.028, s / 2 + 0.02, qx / h, qy / h, qz / h, 2 * Math.acos(Math.max(-1, Math.min(1, w))), i * 0.17);
+      this.fx.solids.show(S.Plank, HEMP, 1, 0, ax + ux * m, (y0 + y1) / 2, az + uz * m, 0.04, 0.04, s / 2 + 0.02, qx / h, qy / h, qz / h, 2 * Math.acos(Math.max(-1, Math.min(1, w))), i * 0.17);
     }
   }
 

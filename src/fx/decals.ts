@@ -166,7 +166,7 @@ export class Decals {
         const sdf: N = min(edge, flank).toVar(), inside: N = ramp(0, 0.03, sdf).toVar(), urgent: N = t.mul(t).toVar();
         // The far edge says how far it reaches and is drawn whole. The flanks fade towards whoever strikes,
         // so that four blows at once are four arcs and not a tangle of crossing lines.
-        const pale: N = v3.w, wide: N = mix(0.04, 0.075, urgent).mul(pale.mul(0.45).add(1)), far: N = ramp(wide.mul(2), wide, edge), beside: N = ramp(wide.mul(1.6), wide.mul(0.7), flank).mul(ramp(0.35, 1, fill)).mul(0.6);
+        const pale: N = v3.w, wide: N = mix(0.04, 0.075, urgent).mul(pale.mul(0.45).add(1)), far: N = ramp(wide.mul(2), wide, edge), beside: N = ramp(wide.mul(1.6), wide.mul(0.7), flank).mul(max(ramp(0.35, 1, fill), pale.mul(0.6))).mul(pale.mul(0.35).add(0.6));
         const rim: N = inside.mul(max(far, beside)).toVar();
         const inward: N = ramp(0.6, 0, edge).mul(inside);
         // Heat runs outwards and reaches the rim exactly when the blow lands.
@@ -175,10 +175,10 @@ export class Decals {
         const grain: N = n.z.mul(0.55).add(n.x.mul(0.6)).toVar();
         rgb.assign(base.mul(rim.mul(mix(0.45, 1.15, urgent)).add(inward.mul(mix(0.05, 0.11, urgent)).add(front.mul(grain).mul(mix(0.03, 0.1, urgent))).add(lip.mul(mix(0.12, 0.32, urgent))).mul(v3.z))));
         // Outside its line a dark hem, so that the line stands out on gold stubble as it does on black water.
-        const hem: N = ramp(mix(-0.13, -0.17, pale), mix(-0.03, -0.06, pale), sdf).mul(ramp(0.02, -0.01, sdf)).mul(select(edge.lessThan(flank), float(1), ramp(0.35, 1, fill).mul(mix(0.7, 0.9, pale))));
+        const hem: N = ramp(mix(-0.13, -0.17, pale), mix(-0.03, -0.06, pale), sdf).mul(ramp(0.02, -0.01, sdf)).mul(select(edge.lessThan(flank), float(1), max(ramp(0.35, 1, fill), pale.mul(0.8)).mul(mix(0.7, 0.95, pale))));
         // On snow a glow comes to nothing: there the line has a bed of its own, as dark as stone, and so has the hem.
         const bed: N = max(max(far, beside).mul(inside), hem).mul(pale).mul(0.96);
-        a.assign(max(max(inside.mul(mix(0.6, 0.85, front)), hem.mul(0.8)).mul(cover), bed.mul(ramp(0, 0.5, cover))));
+        a.assign(max(max(inside.mul(mix(mix(0.6, 0.85, front), float(0.9), pale)), hem.mul(0.8)).mul(cover), bed.mul(ramp(0, 0.5, cover))));
       }).ElseIf(kind.lessThan(5.5), () => { // Scorch
         const e: N = ramp(1, 0.35, rn.add(n.x.sub(0.5).mul(0.75))).toVar();
         const live: N = saturate(t.mul(2.6).oneMinus()).toVar();
