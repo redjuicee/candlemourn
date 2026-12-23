@@ -254,7 +254,7 @@ function act(t: number) {
     if (state === 'death') { ps.dead = true; Health.hp[g.player] = 0; }
     if (state.startsWith('naming')) { lv.state = 'naming'; }
     if (['ending', 'ledger', 'bill', 'board', 'three'].includes(state)) lv.state = 'ended';
-    if (state === 'three') { home.candles = [1, 1, 1]; home.register.counts['three'] = 3; if (q.has('lamp')) { home.candles = [1, 1, 1, 1]; home.register.counts['lampDown'] = 4; run.area = 3; } }
+    if (state === 'three') { home.candles = [1, 1, 1]; home.register.counts['three'] = 3; if (q.has('lamp')) { home.candles = [1, 1, 1, 1]; home.register.counts['lampDown'] = 4; run.area = 3; } if (q.has('window')) { home.candles = [1, 1, 1, 1, 1]; home.register.counts['windowDown'] = 5; run.area = 4; } }
     if (state === 'denied') events.emit(Ev.Denied, g.player, -1, SkillId.Dawnfall);
     if (state === 'memory') { uiParts.notices.clear(); events.emit(Ev.BrazierLit, -1, -1, 0); }
     if (state === 'learned') { uiParts.notices.clear(); ps.unlocked[SkillId.Dawnfall] = 1; events.emit(Ev.LevelUp, g.player); }

@@ -85,7 +85,7 @@ async function boot() {
   const wanted = url.get('class') ?? '', named = (CLASS_KEYS as readonly string[]).indexOf(wanted), asClass = named >= 0 ? named : Number(wanted) || 0;
   const kept = keeps && url.has('class') ? withClass(had ?? newSave(0), asClass) : had, seed = Number(url.get('seed') ?? 0) || (benching ? 1 : kept?.seed || Math.floor(Math.random() * 1e6) + 1);
   // Tonight's place is in the save. ?area=weir or ?area=field asks for one, to look at or to play.
-  // Somebody who was asked after, by number, 0 to 11, in the place where they are: ?asked=3.
+  // Somebody who was asked after, by number, 0 to 14, in the place where they are: ?asked=3.
   if (/^\d+$/.test(url.get('asked') ?? '')) forced.who = clamp(Number(url.get('asked')), 0, ASKED.length - 1);
   const place = forced.who >= 0 ? placeOf(forced.who) : (PLACE_KEYS as readonly string[]).indexOf(url.get('area') ?? '');
   // A small job is in the save too; ?job=toll goes straight there, and &round=3 to a heavier one.
@@ -127,7 +127,7 @@ async function boot() {
   const flames = new Flames(fxScene, time, (d, z) => pipeline.softDepth(d, z)), crowd = new Characters(sky);
   const view: View = { renderer, quality, camera, scene, fxScene, lights, time, shake: (s, t) => rig.shake(s, t), focusX: 0, focusZ: 0, pipeline, crowd, rig, flames };
 
-  await progress(0.15, job ? 'Going out to earn a penny' : ['Digging out the stairs', 'Going down to the river', 'Going out to the Long Field', 'Crossing by the ferry'][area]!);
+  await progress(0.15, job ? 'Going out to earn a penny' : ['Digging out the stairs', 'Going down to the river', 'Going out to the Long Field', 'Crossing by the ferry', 'Going up the lane, in the snow'][area]!);
   const { dungeon, nav } = await laying;
   if (hall) fightIn(dungeon, url.get('at'));
   // 76 alive keep 62 inside the picture on average: the contract speaks of 60 on the screen, not of 60 somewhere.
