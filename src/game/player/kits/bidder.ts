@@ -4,7 +4,7 @@ import { Ev, EventReader, HitFlag } from '../../../core/events.ts';
 import { play, playFor } from '../../anim.ts';
 import { Anim, Fighter, Health, Model, Transform } from '../../components.ts';
 import { stun } from '../../damage.ts';
-import { ASK, BIDDER, EXCUSE, GUEST, HORSE, KNOCK, LIFT, RANKS, VILLAGE } from '../../data/bidder.ts';
+import { ASK, BIDDER, CARRIED, EXCUSE, GREAT, GUEST, HORSE, KNOCK, LIFT, ONEBYONE, RANKS, ROW, SADDLE, VILLAGE } from '../../data/bidder.ts';
 import { FIND, Find, worth } from '../../data/finds.ts';
 import { AFFIX_IDS, EFFECT } from '../../data/items.ts';
 import { KNACK, Knack, knack, lasts } from '../../data/trade.ts';
@@ -18,18 +18,23 @@ import { mul } from '../boons.ts';
 import type { Kit } from '../kit.ts';
 import { aimAt, burnAll, cool, lateGuest, nearestFirst, spend, warmHands } from '../skills.ts';
 import { P, fireMul, gainFlame } from '../state.ts';
-import { besideHer, company, guestDeath, guestNear, invite, lift, mayKeep, name, resetGuests, sendHome, stayOn, stepGuests, takeFor, trade, warmAll } from './guests.ts';
+import { way } from '../way.ts';
+import { askGreat, dismount, dress, end2, inLine, lifted, litter, mount, nextOne, oneByOne, ride, riding, step2, upYouGet } from './bidder2.ts';
+import { besideHer, company, guestDeath, guestNear, invite, lift, mayKeep, name, resetGuests, row, sendHome, stayOn, stepGuests, takeFor, trade, warmAll } from './guests.ts';
 
 const RAPS = [Clip.reap1, Clip.reap2, Clip.reap3] as const, ARMOUR = AFFIX_IDS.indexOf('armour');
 const has = (g: Game, k: number) => g.run.gifts[k]! > 0;
 
 export const bidder: Kit = {
   cls: ClassId.Bidder, model: ModelId.Bidder, bar: [SkillId.Knock, SkillId.Ask, SkillId.Lift, SkillId.CloseRanks, SkillId.BlackHorse, SkillId.WholeVillage, SkillId.ExcuseMe, SkillId.Chrism],
-  hp: BIDDER.hp, hpPerLevel: BIDDER.hpPerLevel, speed: BIDDER.speed, step: EXCUSE, start: KNOCK.start, memory: KNOCK.memory, chain: 3,
+  hp: BIDDER.hp, hpPerLevel: BIDDER.hpPerLevel, step: EXCUSE, start: KNOCK.start, memory: KNOCK.memory, chain: 3,
+  /** On their shoulders he is a little faster than on his feet. */
+  get speed() { return litter.until > 0 ? BIDDER.speed * CARRIED.speed : BIDDER.speed; },
   numbers: [
     { cost: 0, cooldown: 0 }, { cost: ASK.cost, cooldown: ASK.total }, { cost: LIFT.cost, cooldown: LIFT.cooldown }, { cost: RANKS.cost, cooldown: RANKS.cooldown },
     { cost: HORSE.cost, cooldown: HORSE.cooldown }, { cost: VILLAGE.least, cooldown: VILLAGE.cooldown }, { cost: 0, cooldown: EXCUSE.recharge }, { cost: 0, cooldown: CHRISM.cooldown },
   ],
+  ways: [null, { cost: GREAT.cost, cooldown: GREAT.total }, { cost: CARRIED.cost, cooldown: CARRIED.cooldown }, { cost: ROW.cost, cooldown: ROW.cooldown }, { cost: SADDLE.cost, cooldown: SADDLE.cooldown }, { cost: ONEBYONE.least, cooldown: ONEBYONE.cooldown }, null, null],
   contact(skill) {
     switch (skill) { case SkillId.Knock: return KNOCK.contact[P.swing]!; case SkillId.Ask: return ASK.contact; case SkillId.Lift: return LIFT.contact; case SkillId.CloseRanks: return RANKS.contact; case SkillId.BlackHorse: return HORSE.contact; default: return VILLAGE.contact; }
   },
@@ -69,20 +74,27 @@ export const bidder: Kit = {
     trade(g, t, x, z, seconds);
   },
   into(_g, skill) { return skill === SkillId.Knock ? KNOCK.step[P.swing]! : 0; },
-  follows: (skill) => skill === SkillId.Lift || skill === SkillId.BlackHorse,
-  before(g, dt) { takeHers(g); stepGuests(g, dt); stepHorses(g, dt); stepSecondRap(g); if (has(g, Kind.shoulders) && g.time < company.ranksUntil && company.all > 0) mend(g, dt); },
+  runs: (skill) => skill === SkillId.BlackHorse && riding(),
+  run: (g, _skill, _held, dt) => ride(g, dt),
+  /** Only the step gets him down before it is over. */
+  shortest: () => Infinity,
+  ended(g, skill) { if (skill === SkillId.BlackHorse) dismount(g); },
+  follows: (skill) => skill === SkillId.Lift || skill === SkillId.BlackHorse || (skill === SkillId.CloseRanks && way[Bar.W] === 1) || (skill === SkillId.Ask && way[Bar.Second] === 1),
+  before(g, dt) { step2(g, dt); takeHers(g); stepGuests(g, dt); stepHorses(g, dt); stepSecondRap(g); if (has(g, Kind.shoulders) && g.time < Math.max(company.ranksUntil, row.until) && company.all > 0) mend(g, dt); },
   /** Said Twice: they stand round her for longer, and the village stays on. */
   again(g, skill) {
-    if (skill === SkillId.CloseRanks) company.ranksUntil = Math.max(company.ranksUntil, g.time) + RANKS.life * P.free;
+    if (skill === SkillId.BlackHorse) letOut(g, Transform.x[g.player]!, Transform.z[g.player]!, 0);
+    else if (way[bidder.bar.indexOf(skill)]) land(g, skill);
+    else if (skill === SkillId.CloseRanks) company.ranksUntil = Math.max(company.ranksUntil, g.time) + RANKS.life * P.free;
     else if (skill === SkillId.WholeVillage) { company.quickUntil += VILLAGE.life * P.free; stayOn(VILLAGE.life * P.free); }
     else land(g, skill);
   },
-  down(g, dt) { if (!B.gone) { B.gone = true; sendHome(g); } open(g); stepGuests(g, dt); stepHorses(g, dt); },
+  down(g, dt) { if (!B.gone) { B.gone = true; end2(g); sendHome(g); } open(g); stepGuests(g, dt); stepHorses(g, dt); },
   death(g, e, by) { guestDeath(g, e, by); },
   reset(g) {
-    open(g);
+    end2(g); open(g);
     if (B.world && (!g || B.world === g.world)) for (let i = 0; i < HORSES; i++) { const h = B.world.deref(horses.ref[i]!); if (h >= 0) B.world.kill(h); }
-    horses.ref.fill(0); B.swap = B.againAt = 0; B.gone = false; B.world = g ? g.world : null;
+    horses.ref.fill(0); B.swap = B.againAt = 0; B.gone = B.shut = false; B.world = g ? g.world : null;
     news = g ? new EventReader(g.events) : null; // alloc-ok: only on a new game, on getting up again and at a door
     resetGuests(g);
   },
@@ -96,8 +108,8 @@ const B = {
   swap: 0,
   /** Late Guest: when the second rap comes, where from and which. */
   againAt: 0, ax: 0, az: 0, adx: 0, adz: 0, swing: 0,
-  /** They are standing round her now. Whether they have been sent home since she fell. */
-  closed: false, gone: false,
+  /** They are standing round her now; what reaches her is less than it would be. Whether they have been sent home since she fell. */
+  shut: false, closed: false, gone: false,
 };
 let news: EventReader | null = null;
 /** Horses that are out: how far each has run and how far it may, which way, and what it does. A pair, and another pair when it was Said Twice. */
@@ -108,6 +120,9 @@ const trampled = new Uint8Array(MAX_ENTITIES);
 function land(g: Game, act: number) {
   const e = g.player, { ps, events } = g, x = Transform.x[e]!, z = Transform.z[e]!;
   let ex = x, ez = z, size = 0;
+  if (act !== SkillId.Knock && way[bidder.bar.indexOf(act)]) {
+    switch (act) { case SkillId.Ask: askGreat(g); return; case SkillId.Lift: if (!upYouGet(g)) { spend(g, ps.cost[act]!); cool(g, act); alone(g, x, z); } return; case SkillId.CloseRanks: inLine(g); return; case SkillId.BlackHorse: mount(g); return; default: oneByOne(g); return; }
+  }
   switch (act) {
     case SkillId.Knock: {
       const s = P.swing, struck = rap(g, x, z, P.dirX, P.dirZ, s);
@@ -116,6 +131,7 @@ function land(g: Game, act: number) {
         gainFlame(g, KNOCK.flame + (struck - 1) * KNOCK.flameRest);
         hitStop(g, s === 2 ? HITSTOP.heavy : HITSTOP.light);
         if (s === 2) { shake(g, 0.12, 0.12); warmHands(g, struck); }
+        nextOne(g);
       }
       if (P.twice) { B.againAt = g.time + EFFECT.lateGuest.after; B.ax = x; B.az = z; B.adx = P.dirX; B.adz = P.dirZ; B.swing = s; }
       break;
@@ -202,13 +218,14 @@ function alone(g: Game, x: number, z: number) {
 
 /** While they stand round her most of what is meant for her never arrives. What did not arrive is taken by them. */
 function takeHers(g: Game) {
-  const r = news, ev = g.events, on = g.time < company.ranksUntil && company.all > 0, own = g.ps.stats[ARMOUR]! / 100;
+  const r = news, ev = g.events, on = g.time < company.ranksUntil && company.all > 0;
   while (r && r.next()) {
-    if (!B.closed || ev.type[r.i] !== Ev.Hit || ev.a[r.i] !== g.player) continue;
+    if (!B.shut || ev.type[r.i] !== Ev.Hit || ev.a[r.i] !== g.player) continue;
     // Her part has arrived; theirs is so many times as much, as it was before any armour.
-    takeFor(g, ev.b[r.i]!, (ev.v[r.i]! / Math.max(0.05, 1 - own)) * (RANKS.share / (1 - RANKS.share)));
+    takeFor(g, ev.b[r.i]!, (ev.v[r.i]! / Math.max(0.05, 1 - g.ps.stats[ARMOUR]! / 100)) * (RANKS.share / (1 - RANKS.share)));
   }
-  if (on) { Health.armor[g.player] = 1 - (1 - own) * (1 - RANKS.share); B.closed = true; } else open(g);
+  B.shut = on;
+  if (on || lifted(g)) { dress(g, on ? RANKS.share : 0); B.closed = true; } else open(g);
 }
 /** Shoulder to Shoulder. */
 function mend(g: Game, dt: number) { const e = g.player; Health.hp[e] = Math.min(Health.max[e]!, Health.hp[e]! + Health.max[e]! * KINDNESS.shoulders.mends * dt); }
