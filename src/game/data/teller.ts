@@ -139,7 +139,7 @@ export const COURT = {
   least: 40, cooldown: 28, contact: 0.55, total: 1.1, gutter: 2.5,
   life: 10, every: 0.4, first: 0.35, reach: 11, slack: 2.6,
   /** For each Flame that is burnt, by one sting; the last one is this many. */
-  damagePerFlame: 0.07, last: 4,
-  /** Those this near to him get this share. */
-  near: 1.7, share: 0.5, push: 1.5,
+  damagePerFlame: 0.085, last: 4,
+  /** From him she goes straight on to so many more, each this near to the last one, with this share of it. */
+  on: 5, near: 3.6, share: 0.8, push: 1.5,
 } as const;

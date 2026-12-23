@@ -109,12 +109,12 @@ export const GREAT = {
 
 /** Lift Together: it is him they lift. */
 export const CARRIED = {
-  cost: 16, cooldown: 9, contact: 0.2, total: 0.4,
+  cost: 16, cooldown: 8, contact: 0.2, total: 0.4,
   life: 4.5, high: 1.3, speed: 1.22,
   /** Up there only this share of a blow gets to him. Four carry. */
   less: 0.6, bearers: 4,
   /** What the feet of the others do underneath: every so often, to whoever is this near, and more for each of them. */
-  every: 0.4, radius: 1.75, damage: 3.2, each: 0.9, push: 4,
+  every: 0.4, radius: 1.85, damage: 5, each: 1.3, push: 4,
   /** Set down again, they heave after all, with this share of the first way's. */
   down: 0.75,
 } as const;

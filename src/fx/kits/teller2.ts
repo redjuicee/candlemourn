@@ -79,8 +79,12 @@ export function impact2(fx: Fx, g: Game, i: number) {
         her.x = x; her.y = y + 1.25; her.z = z;
         p.spawn(R.paleFlare, x, y + 1.25, z, 0, 0, 0, 0.9 * k); p.burst(dart, 9 * k, x, y + 1.2, z, 0.1, 3 * Math.sqrt(k), 0.8, -dx * 0.3, -dz * 0.3, k > 1 ? 1.3 : 1); p.burst(stray, 3 * k, x, y + 1.2, z, 0.2, 1.4, 0.4);
         const far = Math.sqrt(dx * dx + dz * dz); if (far > 1) for (let s = 0; s < 7 * p.share; s++) { const q = rnd() * 0.8; p.spawn(mote, x + dx * q, y + 1.4 + spread(0.1), z + dz * q, -dx * 0.6, 0, -dz * 0.6, 1.2); }
-        fx.stamp(D.Shock, x, y, z, COURT.near * k, 0, 1, 0.3, GOLD, 0.3 * k, 0.06, 0.3);
+        fx.stamp(D.Shock, x, y, z, 1.6 * k, 0, 1, 0.3, GOLD, 0.3 * k, 0.06, 0.3);
         if (big) { p.ring(dart, 36, x, y + 0.8, z, 0.4, 7, 2, 1.5); p.burst(stray, 30, x, y + 1, z, 0.6, 4, 2.2, 0, 0, 1.2); p.ring(R.dust, 10, x, y + 0.15, z, 0.5, 4, 0.4); fx.lights.flash(x, y + 1.6, z, GOLD, 4, 7, 0.45); } else fx.lights.flash(x, y + 1.4, z, GOLD, 1.1, 3, 0.16);
+      } else if (what === 4) {
+        // A thread of light from one to the next.
+        for (let s = 0; s < 6; s++) { const k = s / 5; p.spawn(mote, x - dx * (1 - k), y + 1.2 + Math.sin(k * 3.14) * 0.25, z - dz * (1 - k), dx * 0.7, 0, dz * 0.7, 1.4, r * 0.03 + k * 0.03); }
+        p.burst(dart, 4, x, y + 1.15, z, 0.1, 2.2, 0.5);
       } else { p.burst(stray, 24, her.x, her.y, her.z, 0.4, 1.6, 3); p.burst(dart, 12, her.x, her.y, her.z, 0.3, 1.5, 3); }
       break;
   }
@@ -182,6 +186,6 @@ function queenAtHerSide(fx: Fx, g: Game, sx: number, sy: number, sz: number) {
   for (let i = -1; i <= 1; i += 2) p.show(P.Spark, PALE, 0.8 + 0.8 * beat, x + c * 0.12 * i, y + 0.1, z - s * 0.12 * i, c * i, 0.6, -s * i, 0.11, 0.26, 0.3 + i * 0.1);
   p.show(P.Glow, GOLD, 0.45 * her.out, x, y, z, 0, 1, 0, 0.85, 0.85, 0.3, 0.5); p.show(P.Flare, PALE, 0.4 + 0.2 * Math.sin(fx.time * 9), x, y + 0.08, z, 0, 1, 0, 0.5, 0.5, 0.3, 0.3);
   w[0] = x; w[1] = y; w[2] = z; w[3] = 0.4; w[4] = 0.28; w[5] = 18; w[6] = 0.83; w[7] = 7.5; w[8] = s; w[9] = c; w[10] = busy ? 0.5 : 0; swarm(fx); shed(fx, busy ? 60 : 16);
-  if (busy) fx.decals.push(D.Vigil, Transform.x[t]!, Transform.y[t]!, Transform.z[t]!, COURT.near, 0, 1, 0, GOLD, 0.4, 0.05, 0.8 * end, 0.2);
+  if (busy) fx.decals.push(D.Vigil, Transform.x[t]!, Transform.y[t]!, Transform.z[t]!, 1.5, 0, 1, 0, GOLD, 0.4, 0.05, 0.8 * end, 0.2);
   fx.lights.hold(3905, x, y + 0.3, z, GOLD, (1 + 0.5 * (1 - end)) * her.out, 5, LightFlag.NoShadow);
 }

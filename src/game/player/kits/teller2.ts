@@ -5,7 +5,7 @@
  * Ev.Impact by `c`: SmokeWay (b 0 it closes round her, 1 one of her bees has told on her, 2 it has thinned out by itself; 3 the smoke that a bee has carried along),
  * SkepWay (b 0 it is on her back, 1 bees leave it, 2 it is set down for good), HoneyWay (b 0 it is on her, 1 somebody sticks: a is who, 2 it has run off),
  * CrapeWay (b 0 it is tied: from x/z along dx/dz to the other, 1 the free end is tied to the next, 2 one has felt it: a is who, v how much, 3 it is undone),
- * QueenWay (b 0 she comes, 1 she has stung: from dx/dz to x/z, 2 the last one, 3 she has gone).
+ * QueenWay (b 0 she comes, 1 she has stung: from dx/dz to x/z, 2 the last one, 3 she has gone, 4 on to the next: a is who, the v-th, from dx/dz).
  */
 import { MAX_ENTITIES } from '../../../core/ecs.ts';
 import { Ev, EventReader, HitFlag } from '../../../core/events.ts';
@@ -258,17 +258,27 @@ function stepCourt(g: Game) {
   court.target = g.world.ref(t);
   court.next = g.time + COURT.every; court.n = over ? -1 : court.n + 1;
   const tx = Transform.x[t]!, tz = Transform.z[t]!, amount = court.each * (over ? COURT.last : 1) * luck(g), dx = tx - x, dz = tz - z, d = Math.sqrt(dx * dx + dz * dz) || 1;
-  const n = collectCircle(g, Side.Mourner, tx, tz, COURT.near * (over ? 1.6 : 1));
-  for (let i = 0; i < n; i++) {
-    const o = hits[i]!;
-    if (o === t) { if (strike2(g, o, amount * keener(g, o), over, dx / d, dz / d)) sting(g, o); }
-    else damage(g, o, p, amount * COURT.share * keener(g, o), HitFlag.Burn, 0, 0, 0);
+  if (strike2(g, t, amount * keener(g, t), over, dx / d, dz / d)) sting(g, t);
+  // And has a word with the next, and the one after that.
+  let fx = tx, fz = tz; been[0] = t;
+  const more = Math.round(COURT.on * (over ? 1.6 : 1));
+  for (let k = 1; k <= more; k++) {
+    const n = collectCircle(g, Side.Mourner, fx, fz, COURT.near);
+    let o = -1, least = Infinity;
+    for (let i = 0; i < n; i++) { const e = hits[i]!, q = (Transform.x[e]! - fx) ** 2 + (Transform.z[e]! - fz) ** 2; let had = false; for (let m = 0; m < k; m++) if (been[m] === e) had = true; if (!had && q < least) { least = q; o = e; } }
+    if (o < 0) break;
+    been[k] = o;
+    const ox = Transform.x[o]!, oz = Transform.z[o]!;
+    say(g, SkillId.QueenWay, 4, o, ox, oz, k, ox - fx, oz - fz);
+    if (damage(g, o, p, amount * COURT.share * keener(g, o), over ? HitFlag.Heavy : HitFlag.Burn, 0, 0, 0) > 0) sting(g, o);
+    fx = ox; fz = oz;
   }
   say(g, SkillId.QueenWay, over ? 2 : 1, t, tx, tz, Motion.radius[t]!, court.stungAt > g.time - 1 ? court.x - tx : x - tx, court.stungAt > g.time - 1 ? court.z - tz : z - tz);
   court.stungAt = g.time; court.x = tx; court.z = tz;
   if (over) { hitStop(g, 0.09); shake(g, 0.4, 0.3); }
   show(g);
 }
+const been = new Int32Array(16);
 const strike2 = (g: Game, t: number, amount: number, last: boolean, dx: number, dz: number) => damage(g, t, g.player, amount, last ? HitFlag.Heavy : 0, dx, dz, last ? COURT.push * 4 : COURT.push) > 0;
 /** Whom the hives send theirs to while she is out, or -1. */
 export function courtTarget(g: Game): number { const t = court.until > g.time ? g.world.deref(court.target) : -1; return foe(g, t) ? t : -1; }

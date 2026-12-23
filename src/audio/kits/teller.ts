@@ -48,7 +48,7 @@ export const teller: KitSounds = {
       case SkillId.SkepWay: if (kind === 0) m.playAt(N.skep, x, z, 1, 1.12); else if (kind === 2) m.playAt(N.gone, x, z); break;
       case SkillId.HoneyWay: if (kind === 0) m.playAt(N.honey, x, z, 0.9, 0.78); else if (kind === 1) m.playAt(N.honey, x, z, 0.7, 1.5); break;
       case SkillId.CrapeWay: if (kind === 0) m.playAt(N.ribbon, x, z, 1, 1.1); else if (kind === 1) m.playAt(N.ribbon, x, z, 0.7, 1.35); else if (kind === 2) m.playAt(N.prick, x, z); break;
-      case SkillId.QueenWay: if (kind === 0) m.playAt(N.ribbon, x, z, 1, 0.7); else if (kind === 1) m.playAt(N.ribbonOn, x, z, 0.6, 1.5); else if (kind === 2) { m.playAt(N.last, x, z, 1.2, 0.7); m.playAt(N.ribbon, x, z, 1, 0.6); } else m.playAt(N.drift, x, z, 0.7); break;
+      case SkillId.QueenWay: if (kind === 0) m.playAt(N.ribbon, x, z, 1, 0.7); else if (kind === 1) m.playAt(N.ribbonOn, x, z, 0.6, 1.5); else if (kind === 2) { m.playAt(N.last, x, z, 1.2, 0.7); m.playAt(N.ribbon, x, z, 1, 0.6); } else if (kind === 4) m.playAt(N.prick, x, z); else m.playAt(N.drift, x, z, 0.7); break;
       default:
     }
   },

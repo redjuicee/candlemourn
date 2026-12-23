@@ -1,11 +1,11 @@
 /** What the Bidder's other ways look like (player/kits/bidder2.ts says what the events mean): ivory where the first ways are cold, like a lamp in a hall. */
 import { saturate } from '../../core/math.ts';
 import { Corpse, Model, Transform } from '../../game/components.ts';
-import { CARRIED, ONEBYONE, ROW } from '../../game/data/bidder.ts';
+import { CARRIED, ONEBYONE } from '../../game/data/bidder.ts';
 import type { Game } from '../../game/game.ts';
 import { SkillId } from '../../game/ids.ts';
 import { litter, saddle, village } from '../../game/player/kits/bidder2.ts';
-import { company, guestAt, GUESTS, isGreat, row } from '../../game/player/kits/guests.ts';
+import { guestAt, GUESTS, isGreat, row } from '../../game/player/kits/guests.ts';
 import { A, type Swing } from '../arcs.ts';
 import { D } from '../decals.ts';
 import type { Fx } from '../index.ts';
@@ -27,12 +27,12 @@ export function impact2(fx: Fx, g: Game, i: number) {
   const b = g.events, p = fx.parts, e = b.a[i]!, x = b.x[i]!, z = b.z[i]!, r = b.v[i]!, what = b.b[i]!, dx = b.dx[i]!, dz = b.dz[i]!, y = e >= 0 && g.world.isAlive(e) && e !== g.player ? Transform.y[e]! : 0;
   switch (b.c[i]) {
     case SkillId.AskWay:
-      if (r === 0) { p.spawn(beam, x, y, z, 0, 0, 0, 1.7); fx.stamp(D.Shock, x, y, z, 2.2, 0, 1, 0.16, LAMP, 1, 0.05, 0.6); p.ring(dust, 9, x, y + 0.1, z, 0.5, 1.8, 0.3); p.burst(spark, 14, x, y + 1.4, z, 0.5, 0.7, 0.6); fx.lights.flash(x, y + 2, z, LAMP, 1.8, 5, 0.5); }
+      if (r === 0) { p.spawn(beam, x, y, z, 0, 0, 0, 1.7); fx.stamp(D.Shock, x, y, z, 2.2, 0, 1, 0.16, LAMP, 1, 0.05, 0.6); p.ring(dust, 9, x, y + 0.1, z, 0.5, 1.8, 0.3); p.burst(spark, 14, x, y + 1.4, z, 0.5, 0.7, 0.6); fx.lights.flash(x, y + 2, z, LAMP, 0.9, 5, 0.5); }
       else if (r === 1) { p.spawn(flare, x, y + 1.1, z, 0, 0, 0, 1.3); p.ring(dust, 6, x, y + 0.2, z, 0.3, 2, 0.4); p.burst(spark, 5, x, y + 1.1, z, 0.2, 2.4, 0.6); fx.stamp(D.Shock, x, y, z, 1.7, 0, 1, 0.2, FAINT, 0.7, 0.05, 0.3); fx.arcs.play(haymaker, Transform.x[e]!, Transform.y[e]!, Transform.z[e]!, Transform.rot[e]!, 2.1); }
       else {
         // Both fists.
         fx.arcs.play(wall, x, y, z, 0, r * 0.95); fx.stamp(D.Shock, x, y, z, r * 1.25, 0, 1, 0.26, IVORY, 1.2, 0.12, 0.5); fx.stamp(D.Cracks, x, y, z, r * 0.85, 0, 1, 0, BLACK, 0, 0.75, 4.5);
-        p.ring(dust, 15, x, y + 0.15, z, 0.5, 4, 0.6); p.burst(spark, 12, x, y + 0.5, z, 0.3, 2.2, 2.2); p.spawn(flare, x, y + 0.5, z, 0, 0, 0, 2); fx.solids.chips(DUST, 0, 12, x, y + 0.2, z, y, 0, 0, 3, 4.6, 0.09); fx.lights.flash(x, y + 1.4, z, LAMP, 2.4, 6, 0.28);
+        p.ring(dust, 15, x, y + 0.15, z, 0.5, 4, 0.6); p.burst(spark, 12, x, y + 0.5, z, 0.3, 2.2, 2.2); p.spawn(flare, x, y + 0.5, z, 0, 0, 0, 2); fx.solids.chips(DUST, 0, 12, x, y + 0.2, z, y, 0, 0, 3, 4.6, 0.09); fx.lights.flash(x, y + 1.4, z, LAMP, 1.2, 6, 0.28);
       }
       break;
     case SkillId.LiftWay:
@@ -41,21 +41,21 @@ export function impact2(fx: Fx, g: Game, i: number) {
       break;
     case SkillId.CloseRanksWay: {
       const s = dz, c = -dx;
-      if (what === 0) for (let k = -4; k <= 4; k++) { const o = (k / 4) * r; p.spawn(beam, x + s * o, y, z + c * o, 0, 0, 0, 0.7, Math.abs(k) * 0.03); p.burst(dust, 2, x + s * o, y + 0.15, z + c * o, 0.2, 0.7, 0.3, dx, dz); fx.stamp(D.Shock, x + s * o, y, z + c * o, 0.8, 0, 1, 0.12, LAMP, 0.7, 0, 0.4, Math.abs(k) * 0.03); }
-      else if (what === 1) { const n = Math.max(2, company.all); for (let k = 0; k < n; k++) { const o = (k - (n - 1) / 2) * ROW.apart; if (rnd() < 0.7) p.burst(R.dust, 1, x + s * o, y + 0.4, z + c * o, 0.15, 0.8, 0.4, dx * 2.2, dz * 2.2, 0.8); if (rnd() < 0.4) p.spawn(flare, x + s * o, y + 1, z + c * o, 0, 0, 0, 0.6); } }
+      if (what === 0) for (let k = -4; k <= 4; k++) { const o = (k / 4) * r; if (!g.nav.free(x + s * o, z + c * o, 0.1)) continue; p.spawn(beam, x + s * o, y, z + c * o, 0, 0, 0, 0.7, Math.abs(k) * 0.03); p.burst(dust, 2, x + s * o, y + 0.15, z + c * o, 0.2, 0.7, 0.3, dx, dz); fx.stamp(D.Shock, x + s * o, y, z + c * o, 0.8, 0, 1, 0.12, LAMP, 0.7, 0, 0.4, Math.abs(k) * 0.03); }
+      else if (what === 1) for (let k = 0; k < GUESTS; k++) { const w = guestAt(g, k); if (w < 0 || rnd() < 0.4) continue; const wx = Transform.x[w]! + dx * 0.8, wz = Transform.z[w]! + dz * 0.8; p.burst(R.dust, 1, wx, 0.4, wz, 0.15, 0.8, 0.4, dx * 2.2, dz * 2.2, 0.8); if (rnd() < 0.5) p.spawn(flare, wx, 1, wz, 0, 0, 0, 0.6); }
       break;
     }
     case SkillId.BlackHorseWay:
-      if (what === 0) { fx.stamp(D.Dark, x, y, z, 2.4, 0, 1, 0, BLACK, 0, 0.8, 0.8); p.burst(dark, 16, x, y + 0.9, z, 0.6, 0.9, 0.4, dx, dz, 1.3); p.ring(dust, 12, x, y + 0.12, z, 0.5, 2.6, 0.4); fx.stamp(D.Shock, x, y, z, 2.6, 0, 1, 0.16, LAMP, 1.2, 0, 0.5); fx.lights.flash(x, y + 2, z, LAMP, 1.6, 5, 0.4); }
-      else if (what === 1) { p.spawn(flare, x, y + 0.9, z, 0, 0, 0, 1.2); p.burst(dust, 4, x, y + 0.4, z, 0.3, 1.6, 0.8, dx * 3, dz * 3); p.burst(spark, 8, x, y + 0.9, z, 0.2, 2.6, 1.2, dx * 4, dz * 4); fx.lights.flash(x, y + 1.2, z, LAMP, 1.4, 4, 0.18); }
+      if (what === 0) { fx.stamp(D.Dark, x, y, z, 2.4, 0, 1, 0, BLACK, 0, 0.8, 0.8); p.burst(dark, 16, x, y + 0.9, z, 0.6, 0.9, 0.4, dx, dz, 1.3); p.ring(dust, 12, x, y + 0.12, z, 0.5, 2.6, 0.4); fx.stamp(D.Shock, x, y, z, 2.6, 0, 1, 0.16, LAMP, 1.2, 0, 0.5); fx.lights.flash(x, y + 2, z, LAMP, 0.8, 5, 0.4); }
+      else if (what === 1) { p.spawn(flare, x, y + 0.9, z, 0, 0, 0, 1.2); p.burst(dust, 4, x, y + 0.4, z, 0.3, 1.6, 0.8, dx * 3, dz * 3); p.burst(spark, 8, x, y + 0.9, z, 0.2, 2.6, 1.2, dx * 4, dz * 4); fx.lights.flash(x, y + 1.2, z, LAMP, 0.7, 4, 0.18); }
       else { p.ring(R.dust, 8, x, y + 0.12, z, 0.3, 1.6, 0.3); }
       break;
     case SkillId.WholeVillageWay:
-      if (what === 0) { for (let k = 0; k < 2; k++) fx.stamp(D.Shock, x, y, z, r * (1.2 + k * 0.9), 0, 1, 0.2, k ? FAINT : LAMP, 1.2, 0.06, 0.7 + k * 0.25); p.ring(R.dust, 16, x, y + 0.2, z, 0.8, 2.4, 0.3); p.burst(spark, 24, x, y + 1.2, z, 1.4, 0.8, 0.9); fx.lights.flash(x, y + 2, z, LAMP, 3, 9, 0.7); }
+      if (what === 0) { for (let k = 0; k < 2; k++) fx.stamp(D.Shock, x, y, z, r * (1.2 + k * 0.9), 0, 1, 0.2, k ? FAINT : LAMP, 1.2, 0.06, 0.7 + k * 0.25); p.ring(R.dust, 16, x, y + 0.2, z, 0.8, 2.4, 0.3); p.burst(spark, 24, x, y + 1.2, z, 1.4, 0.8, 0.9); fx.lights.flash(x, y + 2, z, LAMP, 1.5, 9, 0.7); }
       else if (what === 1) {
         // A door opens beside whoever was knocked at, and somebody comes out with his fist first.
         const d = Math.sqrt(dx * dx + dz * dz) || 1, tx = x + dx, tz = z + dz;
-        p.spawn(beam, x, y, z, 0, 0, 0, 1.1); p.spawn(flare, tx, y + 1.15, tz, 0, 0, 0, 1.1); p.burst(spark, 8, tx, y + 1.1, tz, 0.15, 2.4, 0.6, dx / d * 3, dz / d * 3); fx.stamp(D.Shock, tx, y, tz, r, 0, 1, 0.18, LAMP, 0.7, 0.05, 0.3); fx.lights.flash(x, y + 1.3, z, LAMP, 1.5, 3.6, 0.22);
+        p.spawn(beam, x, y, z, 0, 0, 0, 1.1); p.spawn(flare, tx, y + 1.15, tz, 0, 0, 0, 1.1); p.burst(spark, 8, tx, y + 1.1, tz, 0.15, 2.4, 0.6, dx / d * 3, dz / d * 3); fx.stamp(D.Shock, tx, y, tz, r, 0, 1, 0.18, LAMP, 0.7, 0.05, 0.3); fx.lights.flash(x, y + 1.3, z, LAMP, 0.75, 3.6, 0.22);
       }
       break;
   }
@@ -78,11 +78,17 @@ export function frame2(fx: Fx, g: Game, alpha: number) {
     if (rnd() < dt * 9 * p.share) p.spawn(spark, x + spread(0.6), 0.6 + rnd(), z + spread(0.6), 0, 0.8, 0);
   }
   if (row.until > g.time) {
-    const n = Math.max(2, company.all) * ROW.apart / 2, left = saturate((row.until - g.time) * 2), s = row.dz, c = -row.dx;
-    // The floor in front of them, a low bar of light that walks.
-    fx.decals.push(D.Glow, row.x + row.dx * 0.9, 0, row.z + row.dz * 0.9, 1, s, c, n, LAMP, 0.22 * left, 0, 0, 0.3);
-    for (let q = -1; q <= 1; q += 2) fx.arcs.show(A.Blade, IVORY, 0.55 * left, 0.1, row.x + row.dx * 0.75 + s * n * 0.5 * q, 0, row.z + row.dz * 0.75 + c * n * 0.5 * q, Math.atan2(row.dx, row.dz), -0.5, 1, n, 0.06, n + 0.14, 0.1, 0, 0, 1.02, 60, left, 0.3 + q * 0.2);
-    owed[0] = Math.min(4, owed[0]! + dt * 26 * p.share); while (owed[0]! >= 1) { owed[0] = owed[0]! - 1; const o = spread(n); p.spawn(R.dust, row.x + s * o + row.dx * 0.5, 0.15, row.z + c * o + row.dz * 0.5, row.dx * 1.8, 0.4, row.dz * 1.8, 0.8); }
+    // The floor in front of each of them, a low bar of light that walks.
+    const left = saturate((row.until - g.time) * 2), s = row.dz, c = -row.dx;
+    owed[0] = Math.min(4, owed[0]! + dt * 26 * p.share);
+    for (let i = 0; i < GUESTS; i++) {
+      const e = guestAt(g, i);
+      if (e < 0 || g.world.has(e, Corpse)) continue;
+      const ex = Transform.x[e]! + row.dx * 0.75, ez = Transform.z[e]! + row.dz * 0.75;
+      fx.decals.push(D.Glow, ex, 0, ez, 0.55, s, c, 0.5, LAMP, 0.26 * left, 0, 0, 0.3);
+      fx.arcs.show(A.Blade, IVORY, 0.5 * left, 0.1, Transform.x[e]!, 0, Transform.z[e]!, Math.atan2(row.dx, row.dz), -0.7, 1.4, 0.72, 0.06, 0.84, 0.1, 0, 0, 1.02, 60, left, (i * 0.19) % 1);
+      if (owed[0]! >= 1 && rnd() < 0.5) { owed[0] = owed[0]! - 1; p.spawn(R.dust, ex + s * spread(0.5), 0.15, ez + c * spread(0.5), row.dx * 1.8, 0.4, row.dz * 1.8, 0.8); }
+    }
   }
   if (saddle.on) {
     const s = Math.sin(saddle.yaw), c = Math.cos(saddle.yaw);

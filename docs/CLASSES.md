@@ -61,6 +61,14 @@ Hum: a mark on a body, 0 to 3, that fades 5 s after the last. Kept in the kit's 
 - **Drift** (Space). 5 m as a cloud. The ones she passes are stung, and three bees stay and go for the nearest.
 - `moreBees`: Tell sends one more each time. `newHive`: whoever is finished under a Black Ribbon leaves a small hive for 4 s. `winterHoney`: she heals 3% a second in her own honey.
 
+The other ways (`kits/teller2.ts`, numbers beside the first ones in `data/teller.ts`; green where the first are gold):
+
+- **Round Yourself** (right, 14). Smoke drawn round herself, 4 s: the dead go on to where they last saw her and raise no hand (`player/unseen.ts`, read by `enemies/mind.ts`). The first of her bees to arrive hits 70% harder, tells on her, and carries the smoke along: everybody within 2.4 m of him smells of it.
+- **On Your Shoulders** (Q). The hive on her back, 9 s: two bees every 0.55 s to the nearest within 6 m, and whoever comes within 2 m has them in his face, slower and pushed off.
+- **All Over** (W). Honey on herself, 6 s: 45% of every blow stays in it; whoever strikes her by hand sticks for 1.6 s and is stung. Her ring, the Sticky Hood and Comb and All work on it.
+- **A Bow Between Two** (E). Tied to him and the nearest, 6 s: 55% of every blow one of them takes from her side the other takes too, once; it is 3.6 m long and pulls. When one is finished the free end goes to the next, up to six times. With nobody to tie him to he feels 30% of it again.
+- **Lady at Your Side** (R). The Queen flies with her for 10 s and stings whoever the pointer means every 0.4 s, then up to five more from one to the next; the last time four times as hard. The hives send there.
+
 ## The Bidder
 
 The company is the class. **Guests** are Fighters on her side (`ModelId.Guest`), with health, a walk and a blow of their own.
@@ -73,6 +81,14 @@ The company is the class. **Guests** are Fighters on her side (`ModelId.Guest`),
 - **The Whole Village** (R). Eight more guests for 10 s, all of them quicker.
 - **Excuse Me** (Space). 4.5 m; if a guest stands about where she points, they change places.
 - `oneMore`: five. `warmWelcome`: each blow of a guest gives a little Flame. `longFarewell`: a guest who falls bursts and stuns the nearest.
+
+The other ways (`kits/bidder2.ts`, `guests.ts`; ivory where the first are cold):
+
+- **The Big Cousin** (right, 24). One great guest instead of four: 3.2 times the health, slow wide blows. Asked again he comes down with both fists where the Bidder points and has a quarter of his health back. Fallen, the next is 6 s on the way. `oneMore` and And Your Sister bring a second.
+- **Up You Get** (Q). They carry him for 4.5 s: faster, through everybody, 60% of every blow doesn't reach him, and their feet do the rest. A second press, or the end, sets him down with a heave.
+- **Side by Side** (W). A row, never fewer than five (neighbours step in at half a guest), walks 10 m ahead for 4.5 s and pushes along whoever is small enough.
+- **In the Saddle** (E). He rides for 3 s where he looks, 10.5 m a second, over everybody once every 1.1 s. Only the step gets him down sooner.
+- **One by One** (R). For 20 s every knock that lands brings one more out of the dark beside the one who got it, blow first, for 4.5 s.
 
 **Guests and the dead.** At most 13 on her side at once, however it is reached. They count towards 60 on the screen in the speed test. No flame on them, ever; linen shirts, black coats, a white band on the arm, a cold pale ring under each. They have no outline when pointed at and never take a click. They leave a gap for her to walk through and never block a door: she passes through her own.
 
@@ -92,6 +108,14 @@ They. Bread and beer are handed over the body, sixpence with it, and what the de
 - **The Whole Table** (R). Eleven metres of table are laid through them. All along it they sit down for 1.6 s, the big ones too, the keepers not; then all is eaten at once, by Flame and by sins, which are then none. 3% health for each who sat, eight at most.
 - **Leave the Table** (Space). 4 m. A chair on its side stays 2 s, and the dead go for it.
 - Their five cherished effects are finds (`FIND_IDS`), because the 32 bits of the old list are taken: `sixpence`, `owesToo`, `fullBowl`, `thirdHelping`, `noWaste`.
+
+The other ways (`kits/eater2.ts`; the green of old copper where the first are plum):
+
+- **Crumbs** (right, 11). Broken over the ground, 2.2 m wide, 4 s, three at most: whoever comes to it sits down to eat for a second, once, and owes.
+- **Your Round** (Q). The bowl poured out over everybody within 4.6 m: harder by every sin it held, and then it is empty. They all owe for it, so it comes back from those who are finished.
+- **Have Some of Mine** (W). Half of what they carry goes into the one they point to. He goes in among the others, and after 2.6 s, or when he is finished, he goes off. With nobody there it costs nothing.
+- **On Theirs, Then** (E). 4.5 s: 60% less, and each blow falls on the heads of the five nearest the lantern lights, with 40% of what was meant. The fuller the lantern, the farther.
+- **Table for One** (R). A small round table stands 12 s. Whoever dies within 4.4 m is eaten: a sin, 3% health, and it goes round the table by Flame and by sins.
 
 `ModelId.Table` is the table, the chair and the loaf in one file; `data/eater.ts` says which clip is which.
 
