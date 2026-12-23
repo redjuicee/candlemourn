@@ -36,6 +36,12 @@ test('whoever is finished leaves wax, and it comes to her when she is near; by a
   drips.x[at] = Transform.x[g.player]! + 2.5; drips.z[at] = Transform.z[g.player]!; run(sim, 1.2);
   assert.equal(drips.n[at], 0); assert.equal(wake.wax, 2);
 });
+test('without wax the candle burns down and the time stands still; whoever only walks round and round sits up for less than a minute', () => {
+  const sim = begin(), { g } = sim, j = g.level.job!; g.ps.godMode = true; const from = j.seconds; run(sim, WAKE.burns.holds + 20, () => { for (let i = 0; i < DRIPS; i++) drips.n[i] = 0; });
+  assert.ok(Math.abs(j.seconds - from - WAKE.burns.holds) < 0.1, `${j.seconds}`); assert.equal(wake.light, 0);
+  const x = Transform.x[g.player]!, z = Transform.z[g.player]!; drips.n[0] = 2; drips.x[0] = x + 1; drips.z[0] = z; drips.from[0] = g.time - 1; drips.goes[0] = 0; run(sim, 1);
+  assert.ok(wake.light > 4 && wake.light <= 2 * WAKE.burns.each); assert.ok(j.seconds > from + WAKE.burns.holds + 0.5);
+});
 test('a full ring asks, everything stands still, nothing counts in the first half second, and she has what she took', () => {
   const sim = begin(), { g } = sim, j = g.level.job!; g.ps.godMode = true; run(sim, 5);
   wake.wax = wake.need; sim.step(1 / 60); assert.ok(j.asks > 0); assert.equal(wake.rings, 1); assert.equal(wake.offered, 3); assert.equal(new Set(wake.kinds).size, 3);
