@@ -3,7 +3,7 @@
  * its doors open, is in hallnet.ts. It is laid out of the abbey's own kit; whatever is not broken in it is made in code (fx/places/hallart.ts).
  */
 import { ABBEY, wx, wz, type Masonry } from './build.ts';
-import { COPING, DOWN, HALL_ROOMS, HallRoom as R, NICHE, SHELF, STRIDE, type NoticeRoom, type NoticeSpec } from './hallnet.ts';
+import { COPING, CROWN, DOWN, HUNG, HALL_ROOMS, HallRoom as R, NICHE, SHELF, STRIDE, type NoticeRoom, type NoticeSpec } from './hallnet.ts';
 import { Generator, HALF } from './plan.ts';
 import { Rng } from '../core/math.ts';
 import type { DungeonData, PointSpec } from './types.ts';
@@ -31,7 +31,7 @@ const ROAD = { from: 25, to: 57, half: 7 } as const;
 export class Notice extends Generator {
   protected override readonly homeless = true;
   private readonly asked: number;
-  private readonly spec: NoticeSpec = { rooms: [], spots: { five: [], sit: [], rise: [], monks: [], nun: null!, osmer: [], walk: [] }, niches: [], shelves: [], bells: [], taken: -1, banners: [], candles: new Float32Array(0), out: null! };
+  private readonly spec: NoticeSpec = { rooms: [], spots: { five: [], sit: [], rise: [], monks: [], nun: null!, osmer: [], walk: [] }, niches: [], shelves: [], bells: [], crowns: [], taken: -1, banners: [], candles: new Float32Array(0), out: null! };
   private readonly flames: number[] = [];
   /** Everything of ours that has a place, to be moved along when the sheet is cut to size. */
   private readonly ours: { x: number; z: number }[] = [];
@@ -112,6 +112,10 @@ export class Notice extends Generator {
     SHELF.boards.forEach((y, k) => { const n = 13; for (let q = 0; q < n; q++) { if (gap && k === 1 && q === 8) continue; if (this.spec.taken < 0 && k === 1 && q === 7) this.spec.taken = this.flames.length / STRIDE; const u = (q + 0.5) / n; this.flame(i, x + 0.22 + rng.range(-0.02, 0.02), y + 0.025, z - turn * (u - 0.5) * (L - 0.24), 0.10 + u * (k === 2 ? 0.52 : 0.36)); } });
   }
   private banner(i: number, x: number, z: number, rot: number) { const q = { ...this.at(i, x, z, rot), dye: this.spec.banners.length % 3 }; this.ours[this.ours.length - 1] = q; this.spec.banners.push(q); this.b.claim(this.root, x - 0.5, z - 0.5, x + 0.5, z + 0.5); }
+  private crown(i: number, x: number, z: number, strength = 1, radius = 8.5) {
+    this.spec.crowns.push(this.at(i, x, z, 0)); this.b.light(this.root, x, HUNG - 0.5, z, 'flame', 'torch', radius, strength, 5);
+    for (let k = 0; k < CROWN.n; k++) { const a = k / CROWN.n * Math.PI * 2; this.flame(i, x + Math.sin(a) * CROWN.r, HUNG, z + Math.cos(a) * CROWN.r, this.rng.range(0.16, 0.28)); }
+  }
   private rises(i: number, z: number) {
     const [w, d] = SIZE[i]!, out: { p: PointSpec; far: number }[] = [], { b, root: f, rng } = this;
     if (i !== R.Porch) for (let u = 2.6; u < d - 2; u += 1.55) for (let x = -w / 2 + 1.4; x < w / 2 - 1; x += 1.55) {
@@ -159,6 +163,7 @@ export class Notice extends Generator {
     for (const s of [-1, 1]) this.branch(i, s * 2.9, far + 1, 0.9);
     this.along(i, -h + 0.4, far + 0.45, h - 0.4, far + 0.45, 0.4);
     for (const s of [-8, 8]) this.banner(i, s, far + 0.7, 0);
+    for (const [x, u] of [[-3, 8], [3, 8], [-3, 19.5], [3, 19.5]] as const) this.crown(i, x, z - u, 0.95);
     S.nun = this.at(i, -h + 1.7, z - 14.3, -HALF);
     S.osmer.push(this.at(i, -h + 1.5, z - 20.6, -HALF));
     S.walk.push(this.at(i, -h + 1.6, z - 17.6, Math.PI), this.at(i, -h + 1.6, z - 20.6, -HALF), this.at(i, -5.4, far + 4.1, Math.PI));
@@ -177,6 +182,7 @@ export class Notice extends Generator {
     for (const u of [7, 14.5, 22, 29.5]) { b.add(f, 'bench', h - 2, z - u, -HALF); b.claim(f, h - 2.4, z - u - 1, h - 1.6, z - u + 1); this.branch(i, h - 1.4, z - u - 2.6, 0.85, 6.5); }
     this.along(i, -h + 0.4, far + 0.45, h - 0.4, far + 0.45, 0.42);
     for (const s of [-1, 1]) { this.banner(i, s * 4.6, far + 0.8, 0); this.branch(i, s * 3, far + 0.9, 0.9, 6.5); }
+    for (const u of [6, 18, 30]) this.crown(i, 1.6, z - u, 0.9, 8);
     this.people(i, [[-1.7, z - 4, 2.8], [1.7, z - 4, -2.8], [-3, z - 6, 2.4], [2.8, z - 6, -2.8], [0.2, z - 7, Math.PI]], [33.2, 31.9, 30.6, 29.3, 28].map((u) => [-h + 1.05, z - u, HALF] as const));
     void rng; this.spec.spots.osmer.push(this.at(i, 0, far + 2.4, 0));
   }
@@ -191,7 +197,7 @@ export class Notice extends Generator {
     }
     for (const s of [-1, 1]) { this.column(i, s * 6, far + 3.4); this.branch(i, s * 3.2, far + 0.9); this.torch(f, s * 7.5, far, 0, 0.8); this.column(i, 7, z - 11 + s * 5.2); }
     this.along(i, -8.6, far + 0.45, 8.6, far + 0.45, 0.42); this.along(i, h - 0.4, z - 3, h - 0.4, far + 3, 0.5);
-    b.light(f, 8.6, 2, z - 11, 'flame', 'torch', 7, 0.9, 5); this.ring(i, 0, z - 11, 3.4, 36, [0.08, 0.2]);
+    b.light(f, 8.6, 2, z - 11, 'flame', 'torch', 7, 0.9, 5); this.ring(i, 0, z - 11, 3.4, 36, [0.08, 0.2]); this.crown(i, 0, z - 11, 1.15, 9.5);
     this.people(i, [[-1.8, z - 4, 2.8], [1.8, z - 4, -2.8], [-3.6, z - 6, 2.4], [3.6, z - 6, -2.4], [0, z - 6.4, Math.PI]], [[-7.6, z - 8.2, HALF], [-7.6, z - 14, HALF], [-4.4, far + 1.3, 0], [4.8, far + 1.3, 0], [8.4, far + 1.4, 0]]);
     this.spec.spots.osmer.push(this.at(i, 0, far + 2.6, 0));
   }

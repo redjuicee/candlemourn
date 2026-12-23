@@ -50,6 +50,8 @@ export interface NoticeSpec {
   shelves: PointSpec[];
   /** Three bells, the right way up, in their frame: the middle under each, how large (1 is a metre and a half across), looking into the room. */
   bells: (PointSpec & { size: number })[];
+  /** Rings of candles that hang from the vault: the middle of each, at HUNG. */
+  crowns: PointSpec[];
   /** Which of `candles` he takes from the row (`hall.taken`). */
   taken: number;
   /** Banners on their poles, and which of the abbey's three colours each has. */
@@ -60,6 +62,8 @@ export interface NoticeSpec {
   out: { top: PointSpec; foot: PointSpec; end: PointSpec; house: PointSpec };
 }
 export const STRIDE = 6;
+/** How high the rings hang, how wide they are, and how many candles each has. */
+export const HUNG = 3.35, CROWN = { r: 0.92, n: 9 } as const;
 /** How high the low walls are, with the stone laid along the top of them. */
 export const COPING = 0.98;
 /** The shelf: how long, how deep, and how high its boards are. */

@@ -9,7 +9,7 @@ import { clamp, damp, smooth } from '../../core/math.ts';
 import type { View } from '../../engine/view.ts';
 import type { Game } from '../../game/game.ts';
 import { hall } from '../../game/notice/hall.ts';
-import { DOWN, HallRoom, NICHE, STRIDE, type NoticeSpec } from '../../world/hallnet.ts';
+import { DOWN, HallRoom, HUNG, NICHE, STRIDE, type NoticeSpec } from '../../world/hallnet.ts';
 import { Instances } from '../buffer.ts';
 import type { Fx } from '../index.ts';
 import type { JobFx } from '../jobs.ts';
@@ -18,7 +18,7 @@ import type { Rgb } from '../palette.ts';
 import { rnd, spread } from '../particles.ts';
 import { smoke, wisp } from '../recipes.ts';
 import { makeNoise } from '../textures.ts';
-import { bannerGeometry, bellGeometry, capGeometry, copingGeometry, frameGeometry, HANGS, morningGeometry, nicheGeometry, NAME_COLUMNS, NAME_ROWS, namesTexture, runnerGeometry, shelfGeometry, windowGeometry } from './hallart.ts';
+import { bannerGeometry, bellGeometry, capGeometry, copingGeometry, crownGeometry, frameGeometry, HANGS, morningGeometry, nicheGeometry, NAME_COLUMNS, NAME_ROWS, namesTexture, runnerGeometry, shelfGeometry, windowGeometry } from './hallart.ts';
 import { beyondGeometry, houseGeometry } from './roadart.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -74,7 +74,7 @@ function plain(g: BufferGeometry, name: string, n: number): InstancedMesh {
 }
 export class HallFx implements JobFx {
   private readonly fx: Fx; private readonly spec: NoticeSpec | null;
-  private readonly props: Props[] = []; private readonly shelf: Props; private readonly niche: Props; private readonly frame_: Props; private readonly banner: Props; private readonly coping: Props; private readonly cap: Props; private readonly window: Props; private readonly runner: Props; private readonly morning: Props; private readonly house: Props; private readonly beyond: Props;
+  private readonly props: Props[] = []; private readonly shelf: Props; private readonly niche: Props; private readonly frame_: Props; private readonly banner: Props; private readonly coping: Props; private readonly cap: Props; private readonly window: Props; private readonly crown: Props; private readonly runner: Props; private readonly morning: Props; private readonly house: Props; private readonly beyond: Props;
   private wax: Wax | null = null; private names: Names | null = null; private bells: InstancedMesh | null = null;
   /** Where stone is laid along the low walls: x, z, turn, and 1 for a corner. */
   private stones = new Float32Array(0); private readonly name = new Float32Array(80).fill(1);
@@ -86,7 +86,7 @@ export class HallFx implements JobFx {
   constructor(fx: Fx, v: View, g: Game) {
     this.fx = fx; const n = makeNoise(), S = (this.spec = g.dungeon.notice ?? null), make = (name: string, geometry: BufferGeometry, cap: number, shadow: boolean) => { const p = new Props(`fx hall ${name}`, geometry, cap, n, shadow); p.add(v.scene); this.props.push(p); return p; };
     this.shelf = make('shelf', shelfGeometry(), 8, false); this.niche = make('niche', nicheGeometry(), 80, false); this.frame_ = make('frame', frameGeometry(), 3, false); this.banner = make('banner', bannerGeometry(), 24, true); this.coping = make('coping', copingGeometry(), 90, false); this.cap = make('cap', capGeometry(), 40, false);
-    this.window = make('window', windowGeometry(), 6, false); this.runner = make('runner', runnerGeometry(), 40, false); this.morning = make('morning', morningGeometry(), 1, false); this.house = make('house', houseGeometry(), 1, false); this.beyond = make('heath', beyondGeometry(), 16, false);
+    this.crown = make('crown', crownGeometry(), 12, false); this.window = make('window', windowGeometry(), 6, false); this.runner = make('runner', runnerGeometry(), 40, false); this.morning = make('morning', morningGeometry(), 1, false); this.house = make('house', houseGeometry(), 1, false); this.beyond = make('heath', beyondGeometry(), 16, false);
     if (!S) return;
     this.wax = new Wax(S.candles); this.names = new Names(S); this.bells = plain(bellGeometry(), 'fx hall bells', Math.max(1, S.bells.length)); v.scene.add(this.wax.mesh, this.names.mesh, this.bells);
     const d = g.dungeon, P = d.pieces, low = d.pieceNames.indexOf('wall_low'), stub = d.pieceNames.indexOf('corner_low'), list: number[] = [];
@@ -110,6 +110,7 @@ export class HallFx implements JobFx {
     for (let i = 0; i < S.shelves.length; i++) { const q = S.shelves[i]!; if (this.near(q.x, q.z, 2, warm)) this.put(this.shelf, q.x, 0, q.z, q.rot, WHITE); }
     for (let i = 0; i < S.banners.length; i++) { const q = S.banners[i]!; if (this.near(q.x, q.z, 1, warm)) this.put(this.banner, q.x, 0, q.z, q.rot, DYES[q.dye]!); }
     for (let i = 0; i < this.stones.length; i += 4) { const x = this.stones[i]!, z = this.stones[i + 1]!; if (this.near(x, z, 0, warm)) this.put(this.stones[i + 3] ? this.cap : this.coping, x, 0, z, this.stones[i + 2]!, WHITE); }
+    for (let i = 0; i < S.crowns.length; i++) { const q = S.crowns[i]!; if (this.near(q.x, q.z, 2, warm)) this.put(this.crown, q.x, HUNG, q.z, q.rot, WHITE); }
     this.dying(S, dt);
     for (let i = 0; i < S.niches.length; i++) {
       const q = S.niches[i]!, k = this.name[i]! * hall.now[HallRoom.Names]!; if (!this.near(q.x, q.z, 0, warm)) continue;
