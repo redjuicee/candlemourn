@@ -23,6 +23,7 @@ import { candlesOut } from '../game/coats.ts';
 import { stubPlaces } from '../game/trade.ts';
 import { NIGHTS_UI } from '../game/words/nights.ts';
 import { DEED_SAID, REGISTER_UI } from '../game/words/register.ts';
+import { saidAfter } from './nights/company.ts';
 import { writtenTonight } from '../game/systems/deeds.ts';
 import { AREA_MARK, WAY_BOARD, WAY_DOWN } from './nights/marks.ts';
 import { gifts, type Slip } from './nights/pictures.ts';
@@ -207,7 +208,7 @@ export class Ending {
     this.t += dt; this.next -= dt; if (this.part === 3) this.stage.frame(dt);
     if (this.t >= darkAt(this.game())) this.on.set(true);
     if (this.part === 0 && this.next <= 0) {
-      const g = this.game(), dark = darkFor(g.ps.cls, g.run.area); // alloc-ok: once every few seconds, over the dark
+      const g = this.game(), dark = [...darkFor(g.ps.cls, g.run.area), ...saidAfter(g)]; // alloc-ok: once every few seconds, over the dark
       if (this.i < dark.length) { this.dark.set(dark[this.i++]!); replay(this.darkIn); this.next = 4.6; }
       else { this.part = 1; this.i = 0; this.bookOn.set(true); this.next = 1.4; }
     } else if (this.part === 1) {

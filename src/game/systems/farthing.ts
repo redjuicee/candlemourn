@@ -529,7 +529,8 @@ export const farthingSystem: System = {
     if (H.lean > 0 && H.doing !== Do.Pet && H.doing !== Do.Roll) H.lean = Math.max(0, H.lean - dt * 5);
     if (home.passing > 0) { halt(e, dt); if (home.inside || H.doing === Do.Heel) gait(e); return; }
     // Pressed anew, or drawn well away from him, the button is an order to go again.
-    if (F.held) P.led = F.held = (g.input.held & Button.Move) !== 0 && !(g.input.pressed & Button.Move) && !dragged(g, PLAYER.dragged);
+    // Petted or not, once it is over a hand that still holds the button wants to walk on.
+    if (F.held) P.led = F.held = (H.doing === Do.Pet || H.doing === Do.Roll) && (g.input.held & Button.Move) !== 0 && !(g.input.pressed & Button.Move) && !dragged(g, PLAYER.dragged);
     clicked(g, e, stood);
     if (F.held) P.led = true;
     if (F.toBowl) { const b = H.bowl === 0 ? -1 : g.world.deref(H.bowl); if (b < 0 || !home.inside) F.toBowl = false; else if ((Transform.x[b]! - Transform.x[p]!) ** 2 + (Transform.z[b]! - Transform.z[p]!) ** 2 < 2.9) { F.toBowl = false; P.going = false; answer(g, DogAsk.Bowl); } }

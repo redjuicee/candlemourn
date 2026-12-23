@@ -8,7 +8,7 @@ From the second different candle on, whoever is not out tonight sits at the long
 | --- | --- | --- |
 | Mourner | a cut with the scythe | a lance: a line 8 m long |
 | Ringer | a swing | the bell: a ring of 3.4 m that slows |
-| Sexton | the spade | a headstone, which the dead go for, 5 s |
+| Sexton | the spade | a headstone, which the dead go for, 4 s |
 | Teller | bees, from 6 m | smoke that slows |
 | Bidder | a knock with the staff | throws a stone out of a pocket, from 7 m, and somebody is pushed |
 | Sin-Eater | the blackthorn | eats one's hurt: gives the player a little health back |
@@ -26,4 +26,8 @@ From the second different candle on, whoever is not out tonight sits at the long
 
 **Pictures and tests.** `?with=ringer` with `?still` or `?bench`; `--with ringer` with the test player.
 
-**Weighed** (`node test/bot/run.ts --seeds 12 --who careless --levels 0 --brief`, the Mourner in the abbey, first night, few seeds, so give or take a third): alone 7:28 and out 1.4 times; with the Ringer 6:55 and 0.9 times, with the Teller 6:52 and 1.3 times. Halls 3 to 6% shorter, whoever keeps the candle 1 to 14 seconds. An average player goes out no more often than before (0 of 8). Everything was tried at `much` 1 first: deaths fell by half. `COMPANY.much` is the one number to turn. Not weighed: late nights, pennyweights, long sittings.
+**Weighed** (`node test/bot/run.ts --seeds 8 --who careless --levels 0 --brief`, the Mourner, first night; eight seeds, so give or take a third). In the abbey alone 7:29 and out 1.0 times. With the Ringer 6:57 and 1.1, the Teller 6:37 and 0.9, the Bidder 7:08 and 0.9, the Sin-Eater 7:06 and 0.75; the Sexton had 6:36 and 0.4 and was given a lighter spade and a slower stone after that. In the Field alone 7:08 and 0.75 times, with the Ringer 6:25 and 0.4, the Teller 6:20 and 0.6. An average player does not go out in the abbey anyway. `COMPANY.much` is the one number to turn. Not weighed: late nights, pennyweights, long sittings, the Weir and the School.
+
+**Walked** 28 nights in the four places with the average player, with Farthing and with somebody asked after: never in a wall, and 10 s was the longest more than 8 m away. When the last door falls shut they come in with her. The door only looks at where she is.
+
+**In the page** `node bench/company.mjs` does all of it with a real mouse (`--quick` for the short way). A computer that draws in software waits long while a body comes: nearly all of it is the one picture that is drawn behind the page.

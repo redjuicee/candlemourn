@@ -17,7 +17,8 @@ test('each broken promise is named', () => {
   assert.deepEqual(missed({ ms: fill(1800, (i) => (i % 10 === 0 ? 25 : 16.7)) }), ['frames in time for 60 fps']);
   assert.deepEqual(missed({ cpu: fill(1800, 18) }), ['work of a frame (CPU or GPU)']);
   assert.deepEqual(missed({ enemies: fill(1800, 59) }), ['living enemies']); assert.equal(summarise(raw({ enemies: fill(1800, 30) })).verdict, 'fail');
-  assert.deepEqual(missed({ seen: fill(1800, 44) }), ['enemies in the picture']);
+  assert.deepEqual(missed({ seen: fill(1800, 44) }), ['enemies in the picture']); assert.equal(summarise(raw({ seen: fill(1800, 44) })).verdict, 'fail');
+  const few = summarise(raw({ seen: fill(1800, 52) })); assert.equal(few.verdict, 'pass'); assert.match(report(few), /FEWER THAN 60 IN VIEW \(52 on average\)/);
   assert.deepEqual(missed({ calls: 300, triangles: 1.6e6, memory: 1.2e9 }), ['draw calls', 'triangles', 'GPU memory (estimate)']);
   assert.match(report(summarise(raw({ calls: 340 }))), /FAILED[\s\S]*Missed: draw calls, 340 \(limit under 300\)/);
 });
@@ -67,7 +68,7 @@ test('a fast screen is judged by the contract, not by its own refreshes', () => 
 });
 test('both numbers of the contract stand in every form of the result', () => {
   const ms = fill(1800, (i) => (i === 900 ? 40 : i % 50 === 0 ? 25 : 8)), s = summarise(raw({ ms, hz: 120 }));
-  assert.match(report(s), /the contract +98\.0% of frames within 16\.7 ms \(at least 95%\), 1 of 1799 over 33 ms \(none\)/);
+  assert.match(report(s), /the contract +98\.0% of frames in time for 60 fps, 16\.7 ms \(at least 95%\), 1 of 1799 over 33 ms \(none\)/);
   const g = grid([s, summarise(raw({ who: 'teller' }))]); assert.match(g, /in 16\.7 +over 33/); assert.match(g, /abbey +mourner +98\.0% +1 /); assert.match(g, /Kept 60 frames a second, by both numbers: 1 of 2\. Kept every limit: 1 of 2\./);
   assert.match(table([s]), /in time for 60 +98\.0%/);
 });

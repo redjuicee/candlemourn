@@ -53,6 +53,8 @@ import { HEAVY } from './game/data/nights.ts';
 import { deadAt, fightIn, heavyFight, oddNight } from './game/systems/heavy.ts';
 import { draught } from './game/draught.ts';
 import { farthing, isHers } from './game/systems/farthing.ts';
+import { along } from './game/along.ts';
+import { damage } from './game/damage.ts';
 import { things } from './game/systems/happenings.ts';
 import { give, offer } from './game/systems/kindness.ts';
 import { dropLoot } from './game/systems/loot.ts';
@@ -338,7 +340,7 @@ async function boot() {
   const about = (adapter: string, hz: number) => ({ place: PLACE_KEYS[area]!, who: CLASS_KEYS[g.ps.cls]!, sound: sounding(), probe, tier, adapter, backend: info.backend, software: info.software, width: canvas.width, height: canvas.height, inW, inH, hz });
   const api = {
     about, info, tier, probe, stats, drs, g, view, pipeline, sky, rig, lights, bench, crowd, T: Transform, H: Health,
-    ready: !still, inPicture, dead: deadAt(area), keeper: () => boss(g), spawnEnemy, presenters, spawnOsmer, spawnHester, dropLoot, wake, crown, give, offer, aside: things, moments, farthing, candle, chooseAtWake,
+    ready: !still, inPicture, dead: deadAt(area), keeper: () => boss(g), spawnEnemy, presenters, spawnOsmer, spawnHester, dropLoot, wake, crown, give, offer, aside: things, moments, farthing, along, damage, candle, chooseAtWake,
     /** One step by hand, with the script of the speed test playing if asked, and a frame drawn if asked. */
     async tick(scripted: boolean, drawn: boolean) {
       if (scripted) bench.drive(g);

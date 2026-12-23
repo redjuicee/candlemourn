@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { Ev } from '../../src/core/events.ts';
 import { along, alongAt, mayCome, offersCompany } from '../../src/game/along.ts';
 import { Fighter, Health, Transform } from '../../src/game/components.ts';
-import { COMPANY, CompanyNews, WITH_IDS } from '../../src/game/data/company.ts';
+import { COMPANY, CompanyNews, Say, WITH_IDS } from '../../src/game/data/company.ts';
 import { STEP, type Game } from '../../src/game/game.ts';
 import { BODY_OF, CLASS_COUNT } from '../../src/game/ids.ts';
 import type { Simulation } from '../../src/game/run.ts';
@@ -84,7 +84,7 @@ test('the save keeps who goes along for the night and down every stair, and an o
 test('what they say is short, plain, and about nobody small', () => {
   assert.equal(COMPANY_TEXT.length, CLASS_COUNT); assert.equal(BODY_OF.length, CLASS_COUNT);
   for (const t of COMPANY_TEXT) for (const l of [t.ask, t.fee, t.does, ...t.says.flat()]) { assert.ok(l.length <= 70, `${l.length}: ${l}`); assert.doesNotMatch(l, /[\u2013\u2014]|small one|little one|\bchild|Linnet|\bIda\b/i); }
-  for (const t of COMPANY_TEXT) assert.ok(t.says.length === 7 && t.says.every((s) => s.length === 2));
+  for (const t of COMPANY_TEXT) assert.ok(t.says.length === 8 && t.says.every((s, i) => s.length === (i === Say.Place ? 3 : 2)));
 });
 
 /** One night with each of them, in turn round the four places, and an average player. */

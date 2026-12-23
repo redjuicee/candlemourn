@@ -72,7 +72,7 @@
 .dish .lk-key { position: absolute; right: -.6rem; top: -1.2rem; z-index: 2; opacity: 0; transition: opacity .15s; } .dish.cap .lk-key { opacity: 1; }
 .clock { font-size: 2rem; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; color: var(--bone); }
 .clock:empty { display: none; } .clock.late { color: var(--worse); }
-.stubs { display: none; align-items: center; justify-content: center; gap: .9rem; font-size: var(--t-xs); color: var(--tallow); white-space: nowrap; }
+.stubs { display: none; align-items: center; justify-content: center; gap: .9rem; font-size: var(--t-xs); color: var(--bone); white-space: nowrap; padding: .2rem 1.6rem; background: linear-gradient(90deg, transparent, rgba(5,4,3,.74) 14%, rgba(5,4,3,.74) 86%, transparent); }
 .stubs.on { display: flex; pointer-events: auto; }
 .three { display: inline-flex; gap: .3rem; }
 .stubmark { width: 1.9rem; height: 2.7rem; overflow: visible; }

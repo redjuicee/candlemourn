@@ -44,7 +44,7 @@ await page.addInitScript((KEEP) => {
     way(x, z) { const { g } = this.c, s = this.state(), P = this.path; if (P.x !== x || P.z !== z || g.time - P.at > 1) { P.x = x; P.z = z; P.at = g.time; g.nav.requestPath(7, s.x, s.z, x, z, 0.45); } const q = g.nav.path(7); for (let k = 0; k < q.count; k++) { const X = q.points[2 * k], Z = q.points[2 * k + 1]; if (Math.hypot(X - s.x, Z - s.z) > 1.2) return [X, Z]; } return [x, z]; },
   };
 }, KEEPERS);
-const look = () => page.evaluate(() => window.J.state()), wait = (ms) => page.waitForTimeout(ms), shot = async (n) => { await page.evaluate(() => new Promise((r) => { if (window.J) window.J.show = true; requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 3000); })); await page.screenshot({ path: `${shots}/${n}.png`, timeout: 60000 }); };
+const look = () => page.evaluate(() => window.J.state()), wait = (ms) => page.waitForTimeout(ms), shot = async (n) => { await page.evaluate(() => new Promise((r) => { if (window.J) window.J.show = true; requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 3000); })); await page.screenshot({ path: `${shots}/${n}.png`, timeout: 240000 }); };
 /** Waits until something holds; says what it was waiting for when it never does. */
 /** Patience runs in seconds of the game, because a busy computer can be far slower than the clock on the wall. That has its say only after six times as long. */
 const patience = (seconds) => { const wall = Date.now() + (seconds * 6 + 20) * 1000; let from = -1; return (s) => { if (from < 0 || s.t < from) from = s.t; return s.t - from > seconds || Date.now() > wall; }; };
@@ -104,7 +104,7 @@ const finishKeeper = async (upTo = 9) => {
 /** Says what there is to say, one word after another, and puts the candle out. */
 const name = async (pictures) => {
   await until('the question', (s) => s.state === 'naming', 20); let said = 0;
-  for (; !(await page.locator('.naming.ready').count()); ) { need(said < 5, 'no end of things to say'); await page.locator('.naming.offered, .naming.ready').first().waitFor({ state: 'attached', timeout: 240000 }); if (await page.locator('.naming.ready').count()) break; await wait(700); if (pictures) await shot(`${pictures}-${said + 1}`); await press('.naming .word'); said++; await page.waitForFunction(() => !document.querySelector('.naming.offered'), null, { timeout: 60000 }); await page.locator('.naming.offered, .naming.ready').first().waitFor({ state: 'attached', timeout: 240000 }); }
+  for (; !(await page.locator('.naming.ready').count()); ) { need(said < 5, 'no end of things to say'); await page.locator('.naming.offered, .naming.ready').first().waitFor({ state: 'attached', timeout: 240000 }); if (await page.locator('.naming.ready').count()) break; await wait(700); if (pictures) await shot(`${pictures}-${said + 1}`); /* The word takes no click in its first half second, which can last long on a busy computer: again, as a player would. */ for (let k = 0; k < 40 && (await page.locator('.naming.offered').count()); k++) { await press('.naming .word').catch(() => {}); await wait(500); } need(!(await page.locator('.naming.offered').count()), 'the word is not taken'); said++; await page.locator('.naming.offered, .naming.ready').first().waitFor({ state: 'attached', timeout: 240000 }); }
   await wait(300); await press('.naming .putout'); await until('the end', (s) => s.state === 'ended', 20); return said;
 };
 /** Clicks the ledger along until the ways on stand beside it, or the page after it. */

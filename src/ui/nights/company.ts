@@ -5,14 +5,14 @@
 import './company.css';
 import { along, alongAt, offersCompany } from '../../game/along.ts';
 import { Health, Transform } from '../../game/components.ts';
-import { COMPANY, CompanyNews } from '../../game/data/company.ts';
+import { COMPANY, CompanyNews, Say } from '../../game/data/company.ts';
 import type { Game } from '../../game/game.ts';
 import { ClassId, CLASS_COUNT, CLASS_KEYS, UiSound } from '../../game/ids.ts';
 import { nightsWith } from '../../game/systems/company.ts';
 import { wearsSecond } from '../../game/coats.ts';
 import { CLASSES } from '../../game/text.ts';
 import { COMPANY_TEXT, COMPANY_UI as W } from '../../game/words/company.ts';
-import { Flag, h, Mover, Scale, svg, Txt } from '../dom.ts';
+import { Flag, h, Mover, Scale, screen, svg, Txt } from '../dom.ts';
 import { button, price } from '../look/look.ts';
 import { CROSS } from '../pages/drawings.ts';
 import { pointerOver, shell, uiSound } from '../shell.ts';
@@ -114,7 +114,7 @@ export class CompanySign {
     const n = h('b'), w = h('span'), el = h('div', 'sign his theirs', h('div', '', n, h('kbd', 'lk-key', 'F'), w)), t = h('div', 'sign', h('div', '', h('b', '', W.sign), h('span', '', W.signUnder))); root.append(el, t);
     this.on = new Flag(el, 'on'); this.key = new Flag(el, 'key'); this.spot = new Mover(el); this.name = new Txt(n); this.line = new Txt(w); this.tOn = new Flag(t, 'on'); this.tLit = new Flag(t, 'lit'); this.tSpot = new Mover(t);
   }
-  frame(g: Game, p: Projector, covered: boolean, quiet: boolean, over: boolean) {
+  frame(g: Game, p: Projector, covered: boolean, quiet: boolean, over: boolean, head: number, foot: number) {
     this.table(g, p, covered || quiet, over);
     const e = g.run.with < 0 || covered || g.home.passing > 0 ? -1 : alongAt(g.world);
     if (e < 0) { this.on.set(false); return; }
@@ -122,7 +122,9 @@ export class CompanySign {
     this.on.set(speaks || along.down); if (!speaks && !along.down) return;
     this.key.set(near); this.name.set(CLASSES[along.cls]!.name);
     this.line.set(speaks ? COMPANY_TEXT[along.cls]!.says[along.says]![along.line]! : near ? W.help : W.down);
-    p.at(Transform.x[e]!, along.down ? 1.55 : 2.1, Transform.z[e]!); this.spot.to(p.x, p.y);
+    p.at(Transform.x[e]!, along.down ? 1.55 : 2.1, Transform.z[e]!); const u = screen.unit;
+    // Not across the labels over the dishes: above them, where there is room.
+    this.spot.to(p.x, head > 110 * u && p.y > head && p.y - 84 * u < foot ? head : p.y);
   }
   private near(g: Game, e: number) { return (Transform.x[e]! - Transform.x[g.player]!) ** 2 + (Transform.z[e]! - Transform.z[g.player]!) ** 2 < COMPANY.reach * COMPANY.reach; }
   private table(g: Game, p: Projector, quiet: boolean, over: boolean) {
@@ -138,3 +140,5 @@ export class CompanySign {
 }
 /** What is said in the middle of the picture: only that somebody has got up from the table. */
 export function companyTold(g: Game, n: Notices, i: number) { const ev = g.events; if (ev.c[i] === CompanyNews.Agreed) n.say(W.along.replace('~', CLASSES[ev.b[i]!]!.name), '', 'aside'); } // alloc-ok: once in a night
+/** Over the dark, once the candle is out: the last thing that is said tonight by whoever came along. Twice in a sitting, and not again. */
+export function saidAfter(g: Game): string[] { const c = g.run.with; return c < 0 || c === g.ps.cls || g.run.depth > 1 ? [] : [W.wayHome.replace('~', CLASSES[c]!.name).replace('#', COMPANY_TEXT[c]!.says[Say.Home]![nightsWith(g, c) % 2]!)]; } // alloc-ok: once, over the dark

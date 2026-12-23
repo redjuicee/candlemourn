@@ -64,7 +64,7 @@ export class Menu {
     if (want === this.open) return;
     this.g = g; this.open = want; this.on.set(want); this.el.inert = !want;
     shell.paused = want;
-    const cls = g?.ps.cls ?? 0, dog = g ? isHers(g.home.candles) : false, now = cls * 2 + Number(dog); if (want && now !== this.keysFor) { this.keysFor = now; this.keys.replaceChildren(...keysOf(cls, dog).map(([key, what]) => h('li', '', h('span', 'k', ...caps(key)), h('span', '', what)))); }
+    const cls = g?.ps.cls ?? 0, dog = g ? isHers(g.home.candles) : false, two = !!g && g.run.with >= 0, now = cls * 4 + Number(dog) * 2 + Number(two); if (want && now !== this.keysFor) { this.keysFor = now; this.keys.replaceChildren(...keysOf(cls, dog, two).map(([key, what]) => h('li', '', h('span', 'k', ...caps(key)), h('span', '', what)))); }
     uiSound(want ? UiSound.Open : UiSound.Close);
     this.forget.hidden = !shell.forget; this.leave.hidden = !g?.run.leaf; this.leaveJob.hidden = !g?.run.job; this.supper.hidden = !g || !supperBeen(g);
     if (want) this.show(0, true); else (document.activeElement as HTMLElement | null)?.blur();
