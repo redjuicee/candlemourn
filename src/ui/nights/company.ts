@@ -76,7 +76,7 @@ export class TablePage {
     const g = this.g!, c = this.at, n = this.said;
     if (n >= this.talk.length) {
       const last = heardOf(g, c) === KNOWN.length - 1, thing = last ? findItem(COMPANY_GIFTS[c]!)?.name : undefined;
-      g.commands.hearOut(c); this.stop(); uiSound(UiSound.Close); this.faces(g); this.pick(c, true); if (thing) this.say(W.gave.replace('~', thing) + '.'); return; // alloc-ok: at the end of a talk
+      g.commands.hearOut(c); this.stop(); uiSound(UiSound.Close); this.faces(g); this.pick(c, true); if (thing) { this.say(W.gave.replace('~', thing) + '.'); this.under.classList.add('gave'); } return; // alloc-ok: at the end of a talk
     }
     const t = this.talk[n]!; this.said = n + 1; uiSound(UiSound.Hover);
     this.lines.append(h('p', t.they ? 'theirs' : 'yours', h('b', '', t.they ? CLASSES[c]!.name : W.you), h('span', '', t.text))); // alloc-ok: a line at a press
@@ -99,7 +99,7 @@ export class TablePage {
     this.say(asked ? W.along.replace('~', CLASSES[g.run.with]!.name) + '.' : g.run.depth > 0 ? W.sitting : W.first); // alloc-ok: a page that has just been opened, and everything waits for it
     if (this.open) (due ? this.sit : asked || !enough ? this.back : this.go).focus({ preventScroll: true }); // alloc-ok: a page that has just been opened, and everything waits for it
   }
-  private say(text: string, bad = false) { this.under.textContent = text; this.under.classList.toggle('bad', bad); }
+  private say(text: string, bad = false) { this.under.textContent = text; this.under.classList.toggle('bad', bad); this.under.classList.remove('gave'); }
   /** Their body is sent for first, and drawn once behind the page. Only then is anything paid. */
   private async choose() {
     const g = this.g!, c = this.at;

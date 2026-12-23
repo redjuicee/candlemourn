@@ -1,7 +1,7 @@
 // One of the others comes along (docs/COMPANY.md), in the real page with a real mouse and keyboard: from home with two candles out to the long
 // table, somebody asked and paid, out and into a fight, their light out and up again by F, a lamp, the page closed in the middle, her own death,
 // whoever keeps the candle, the way home, and the next night with nobody.
-//   npx vite build && node bench/company.mjs [--dist dist] [--shots DIR] [--cls mourner] [--with ringer] [--area abbey] [--w 1280 --h 720] [--quick]
+//   npx vite build && node bench/company.mjs [--dist dist] [--shots DIR] [--cls mourner] [--with ringer] [--area abbey] [--w 1280 --h 720] [--quick] [--notalk]
 //   --quick leaves out the fight, the lamp, the page closed and her death: only who comes, the keeper, the way home and the next night.
 import { newSave } from '../src/game/save.ts';
 import { hands, KEY } from './hands.mjs';
@@ -9,7 +9,7 @@ const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`)
 const cls = KEYS.indexOf(opt('cls', 'mourner')), who = KEYS.indexOf(opt('with', 'ringer')), area = ['abbey', 'weir', 'field', 'school'].indexOf(opt('area', 'abbey'));
 const me = await hands({ W: +opt('w', 1280), H: +opt('h', 720), dist: opt('dist', 'dist'), shots: opt('shots', 'bench/out/company') });
 const { page, look, wait, shot, until, need, click, walk, clear, press, loaded, part, finishKeeper, name, throughLedger, reloads, url } = me; page.strong = true;
-const save = newSave(cls); Object.assign(save, { night: 3, nightsDone: 2, best: 3, candles: [1, 1, 0, 0], pennies: 100 }); save.run.area = area; save.run.with = -1;
+const save = newSave(cls); Object.assign(save, { night: 3, nightsDone: 2, best: 3, candles: [1, 1, 0, 0], pennies: 100 }); save.run.area = area; save.run.with = -1; const friend = [2, 3].find((k) => k !== cls && k !== who); if (!a.includes('--notalk')) Object.assign(save.register.counts, { [`with.${KEYS[friend]}`]: 10, [`heard.${KEYS[friend]}`]: 3 });
 const enter = async () => { await loaded(); await page.locator('button.start').waitFor({ state: 'visible', timeout: 90000 }); await wait(300); await press('button.start'); await wait(900); };
 /** Whoever comes along, as the game has them. */
 const theirs = () => page.evaluate(() => { const { g, components: C } = window.candlemourn, along = window.__cm.along, e = along.ref ? g.world.deref(along.ref) : -1, T = C.Transform, p = g.player; return { with: g.run.with, e, down: along.down, d: e < 0 ? -1 : Math.hypot(T.x[e] - T.x[p], T.z[e] - T.z[p]), hp: e < 0 ? 0 : C.Health.hp[e], max: e < 0 ? 0 : C.Health.max[e], x: e < 0 ? 0 : T.x[e], z: e < 0 ? 0 : T.z[e], body: e < 0 ? -1 : C.Model.id[e] }; });
@@ -28,17 +28,24 @@ await me.run(async () => {
   });
   await part('the five come by themselves while she stands about', async () => {
     await page.keyboard.press('Escape'); await until('the page away', async () => !(await page.locator('.attable.on').count()), 10); await wait(500);
-    const t = Date.now(), here = () => page.evaluate((c) => [0, 1, 2, 3, 4, 5].filter((k) => k !== c && window.__cm.crowd.has(k)).length, cls); await page.evaluate(() => { window.__gap = window.__draws = 0; });
-    const usual = await (async () => { await wait(1500); const n = await page.evaluate(() => Math.round(window.__gap)); await page.evaluate(() => { window.__gap = 0; }); return n; })();
-    await until('all five', async () => (await here()) === 5, 90); const gap = await page.evaluate(() => Math.round(window.__gap));
+    const t = Date.now(), here = () => page.evaluate((c) => [0, 1, 2, 3, 4, 5].filter((k) => k !== c && window.__cm.crowd.has(k)).length, cls), before = await here();
+    await until('all five', async () => (await here()) === 5, 90); const gap = await page.evaluate(() => { const n = Math.round(window.__gap); window.__gap = 0; return n; }); await wait(4000); const usual = await page.evaluate(() => Math.round(window.__gap));
     const at = await doorway(9); await click(at.x, 1, at.z); await until('the page once more', () => page.locator('.attable.on').count(), 25); await wait(700);
-    return `${Date.now() - t} ms, stood still ${gap} ms at most (${usual} before)`;
+    return `${before} were here already; ${Date.now() - t} ms, stood still ${gap} ms at most since she came in (${usual} once all are here)`;
+  });
+  if (!a.includes('--notalk')) await part('somebody has something to say, for the last time', async () => {
+    const lines = () => page.locator('.attable .lines p').count(), main = async (sel) => { await press(sel); await wait(250); };
+    need(await page.locator(`.attable .one.${KEYS[friend]}.at`).count(), 'not who has something to say'); need(await page.locator('.attable .one.now').count() === 1, 'more than one has'); await shot('1b-due');
+    const at = await page.locator('.attable .said .press .button, .attable .said .press button').evaluateAll((l) => l.findIndex((b) => !b.hidden)); await press('.attable .said .press button', at); await wait(300); need(await lines() === 1, 'nothing said');
+    for (let i = 2; i <= 4; i++) { await main('.attable .told button'); need(await lines() === i, `${await lines()} lines and not ${i}`); } await shot('1c-talk'); await main('.attable .told button');
+    const g = await page.evaluate((k) => { const g = window.candlemourn.g; return { heard: g.home.register.counts[`heard.${k}`], stash: g.ps.stash.filter((i) => i.base === `from_${k}`).length }; }, KEYS[friend]);
+    need(g.heard === 4 && g.stash === 1, JSON.stringify(g)); need(await page.locator('.attable .said').isVisible() && !(await page.locator('.attable .one.now').count()), 'still talking'); await shot('1d-after');
   });
   await part('asked, and paid once', async () => {
     await press(`.attable .one.${KEYS[who]}`); await wait(300); await shot('2-one');
     // The longest that the page's own thread stood still while the body came, and how long it drew.
     await page.evaluate(() => { window.__gap = window.__draws = 0; });
-    const t = Date.now(); await press('.attable .press .main'); await until('somebody along', async () => (await theirs()).e >= 0, 40); const took = Date.now() - t;
+    const t = Date.now(); await press('.attable .said .press .main:not([hidden])'); await until('somebody along', async () => (await theirs()).e >= 0, 40); const took = Date.now() - t;
     const h = await theirs(), s = await look(); need(h.with === who, `${h.with} is along`); need(s.pennies === was.pennies - [18, 15, 20, 18, 24, 12][who], `pennies ${was.pennies} to ${s.pennies}`); need(!(await page.locator('.attable.on').count()), 'the page still stands');
     await wait(900); await shot('3-table'); return `${took} ms, stood still ${Math.round(await page.evaluate(() => window.__gap))} ms at most, the pictures ${Math.round(await page.evaluate(() => window.__draws))}`;
   });

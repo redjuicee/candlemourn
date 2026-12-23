@@ -9,7 +9,7 @@
 .goes.attable .answer { display: grid; justify-items: center; align-content: start; gap: min(1rem, 1vh); text-align: center; }
 .goes.attable .fee { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .3rem 1rem; font-size: 1.9rem; font-style: italic; color: var(--tallow); }
 .goes.attable .press { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.2rem; }
-.goes.attable .note { margin: 0; }
+.goes.attable .note { margin: 0; } .goes.attable .note.gave { color: var(--ember); font-size: 1.9rem; }
 
 .hud .along { left: calc(50% - var(--hu) * 53.6); bottom: calc(var(--hu) * 13.2); width: calc(var(--hu) * 7.6); display: grid; justify-items: center; gap: calc(var(--hu) * .7); visibility: hidden; }
 .hud .along.on { visibility: visible; }
