@@ -26,6 +26,7 @@ const WHOLE: Masonry = {
 const PLACE: readonly Place[] = ['stair', 'pouring', 'names', 'belfry', 'ninth', 'keeping', 'stair'];
 /** Width and length of the six, from the porch on, and the stone between two of them. */
 const SIZE = [[20, 18], [20, 28], [16, 36], [22, 22], [12, 10], [26, 26]] as const, GAP = 4, STAIR = 10;
+const FULL = 1.75;
 const ROAD = { from: 25, to: 57, half: 7 } as const;
 
 export class Notice extends Generator {
@@ -67,6 +68,8 @@ export class Notice extends Generator {
     this.porch(near[0]!); this.thePouring(near[1]!); this.theNames(near[2]!); this.theBelfry(near[3]!); this.ninth9(near[4]!); this.keep(near[5]!);
     for (let i = 0; i < 6; i++) this.rises(i, near[i]!);
     spec.spots.rise.push([]);
+    // Nobody saves on candles tonight.
+    for (const l of b.lights) if (l.kind !== 'vat') { l.r *= FULL; l.g *= FULL; l.b *= FULL; }
     const d = this.finish(), dx = d.start.x - was.x, dz = d.start.z - was.z;
     for (const p of this.ours) { p.x += dx; p.z += dz; }
     for (let i = 0; i < this.flames.length; i += STRIDE) { this.flames[i]! += dx; this.flames[i + 2]! += dz; }

@@ -69,7 +69,7 @@ export function soil(d: DungeonData): Uint8Array {
     let near = 4.2;
     for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) { const X = x + a, Z = z + b; if (X < 0 || Z < 0 || X >= w || Z >= h) continue; if ((roomOf[Z * w + X] !== 0) !== (roomOf[c] !== 0)) near = Math.min(near, Math.hypot(a, b)); }
     const wild = Math.sin(x * 0.53 + Math.sin(z * 0.29 + seed) * 2.1) * Math.sin(z * 0.47 + Math.sin(x * 0.23) * 2.3);
-    out[o + 1] = clamp((1 - smooth(1.0, 3.1 + wild, near)) * 0.95 + smooth(0.55, 0.95, wild) * (roomOf[c] ? 0.45 : 0.75), 0, 1) * 255;
+    out[o + 1] = d.notice ? 0 : clamp((1 - smooth(1.0, 3.1 + wild, near)) * 0.95 + smooth(0.55, 0.95, wild) * (roomOf[c] ? 0.45 : 0.75), 0, 1) * 255;
     const strip = Math.floor((u + seed) / wide), bit = Math.sin(strip * 12.9898 + Math.floor((v + seed * 3) / 34) * 4.1) * 43758.5453, tone = bit - Math.floor(bit);
     if (!d.corn) continue;
     out[o + 2] = clamp(tone * 0.85 + ((u + seed) % wide === 0 ? -0.2 : 0.1), 0, 1) * 255;
@@ -89,7 +89,8 @@ const wave = (x: number, z: number) => Math.sin(x * 1.31 + Math.sin(z * 0.83) * 
  */
 export function wax(d: DungeonData, data: Uint8Array, n: number, per: number, page: Float32Array) {
   page.fill(0);
-  if (d.area) return;
+  // On the Night of the Notice nothing has run out yet, and the floor is swept.
+  if (d.area || d.notice) return;
   const lay = (x0: number, z0: number, x1: number, z1: number, how: (x: number, z: number) => number) => {
     for (let tz = Math.max(0, Math.floor(z0 * per)); tz < Math.min(n, z1 * per); tz++) for (let tx = Math.max(0, Math.floor(x0 * per)); tx < Math.min(n, x1 * per); tx++) {
       const x = (tx + 0.5) / per, z = (tz + 0.5) / per, i = (tz * n + tx) * 4 + 3; data[i] = Math.max(data[i]!, clamp(how(x, z), 0, 1) * 255);
