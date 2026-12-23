@@ -6,7 +6,7 @@ import { Brain, Corpse, Fighter, Health, Transform } from '../../src/game/compon
 import { damage } from '../../src/game/damage.ts';
 import { ORCHARD, SEAGATE } from '../../src/game/data/jobs2.ts';
 import { JobId } from '../../src/game/data/jobs.ts';
-import { errand } from '../../src/game/enemies/errand.ts';
+import { errand } from '../../src/game/enemies/chore.ts';
 import { S } from '../../src/game/enemies/mind.ts';
 import type { Game } from '../../src/game/game.ts';
 import { Side } from '../../src/game/ids.ts';
@@ -49,7 +49,7 @@ test('they put lanterns out, and make off with apples; whoever is finished lets 
   const sim = jobSim(JobId.Orchard), { g } = sim; choose(sim); g.ps.godMode = true; put(g, picking.x, picking.z + 4);
   let out = 0, gone = 0, thief = -1; const news = g.events.reader();
   run(sim, 90, () => { while (news.next()) if (g.events.type[news.i] === Ev.Job) { const c = g.events.c[news.i]!; if (c === 11) out++; if (c === 16) { gone++; thief = g.events.a[news.i]!; } } return out > 0 && gone > 0; });
-  assert.ok(out > 0 && gone > 0, `${out} ${gone}`); assert.equal(errand.what[thief], To.Off); assert.equal(Brain.state[thief], S.Errand);
+  assert.ok(out > 0 && gone > 0, `${out} ${gone}`); assert.equal(errand.what[thief], To.Off); assert.equal(Brain.state[thief], S.Chore);
   const n = Array.from(picking.is).filter((s) => s === Apple.Taken).length; damage(g, thief, g.player, 1e6, 0, 1, 0, 0); sim.step(1 / 60); assert.equal(Array.from(picking.is).filter((s) => s === Apple.Taken).length, n - 1);
 });
 test('thirty is done, and sooner is better; the frost ends it', () => {

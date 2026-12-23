@@ -3,7 +3,7 @@ import type { Query } from '../../core/ecs.ts';
 import { MAX_ENTITIES } from '../../core/ecs.ts';
 import { Brain, Corpse, Elite, Fighter, Health, Model, Transform } from '../components.ts';
 import { JOBS } from '../data/jobs.ts';
-import { errand, idle, noErrand } from '../enemies/errand.ts';
+import { errand, idle, noErrand } from '../enemies/chore.ts';
 import { spawnEnemy, wake } from '../enemies/index.ts';
 import { Mind, S } from '../enemies/mind.ts';
 import type { Game } from '../game.ts';
@@ -57,7 +57,7 @@ export function whom(g: Game, x: number, z: number, from: number, model: number)
 /** How many are about `what`, and of them how many mean `which` (-1: any). */
 export function busy(what: number, which: number, there = false): number {
   let n = 0;
-  for (let i = 0; i < folk.count; i++) { const e = folk.ids[i]!; if (Brain.state[e] === S.Errand && errand.what[e] === what && (which < 0 || errand.which[e] === which) && (!there || errand.there[e] === 1)) n++; }
+  for (let i = 0; i < folk.count; i++) { const e = folk.ids[i]!; if (Brain.state[e] === S.Chore && errand.what[e] === what && (which < 0 || errand.which[e] === which) && (!there || errand.there[e] === 1)) n++; }
   return n;
 }
 /** Everybody who is up, for whoever has to go through them all. */

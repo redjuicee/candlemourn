@@ -120,7 +120,7 @@ export const Ev = {
   /** The Slates (enemies/school.ts). a: who, c: 0 it was on its way and stands because she looks at it, 1 it goes, 2 she has turned round and at least three stand right behind her (a: the nearest), x/y/z, v: how far from her */
   Stare: 56,
   /** A small job (game/jobs/job.ts, JobNews): c: what, b: which line, how many stubs or which job; from c 10 on each job's own */
-  Job: 60,
+  Job: 62,
 } as const;
 export type Ev = (typeof Ev)[keyof typeof Ev];
 

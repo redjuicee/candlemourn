@@ -11,7 +11,7 @@ import { Ev, HitFlag } from '../../core/events.ts';
 import { Brain, Corpse, Health, Model, Status, Transform } from '../components.ts';
 import { damage } from '../damage.ts';
 import { ORCHARD as K } from '../data/jobs2.ts';
-import { errand, giveUp, send } from '../enemies/errand.ts';
+import { errand, giveUp, send } from '../enemies/chore.ts';
 import { sitDown } from '../enemies/index.ts';
 import { S } from '../enemies/mind.ts';
 import { foundFree } from '../systems/finds.ts';
@@ -152,7 +152,7 @@ function mend(g: Game, share: number) {
 /** Somebody has it. Finished, or struck hard enough, they let it fall; past the hedge it is gone. */
 function carriedOff(g: Game, k: number) {
   const e = g.world.deref(O.by[k]!);
-  if (e >= 0 && g.world.has(e, Brain) && !g.world.has(e, Corpse) && Brain.state[e] === S.Errand && errand.what[e] === To.Off) {
+  if (e >= 0 && g.world.has(e, Brain) && !g.world.has(e, Corpse) && Brain.state[e] === S.Chore && errand.what[e] === To.Off) {
     O.ax[k] = Transform.x[e]!; O.az[k] = Transform.z[e]!;
     if (!errand.there[e]) return;
     O.is[k] = Apple.None; giveUp(g, e, 6);
@@ -195,7 +195,7 @@ function sending(g: Game, px: number, pz: number) {
   // Those who have got to an apple, or to the cart: off with it.
   for (let i = 0; i < folk.count; i++) {
     const e = folk.ids[i]!, what = errand.what[e]!;
-    if (Brain.state[e] !== S.Errand || !errand.there[e]) continue;
+    if (Brain.state[e] !== S.Chore || !errand.there[e]) continue;
     if (what === To.Snuff) { if (!O.lit[errand.which[e]!]) giveUp(g, e, 1); continue; }
     if (what !== To.Steal && what !== To.Cart) continue;
     let k = errand.which[e]!;

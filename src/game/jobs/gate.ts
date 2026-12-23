@@ -12,7 +12,7 @@ import { smooth } from '../../core/math.ts';
 import { Brain, Corpse, Fighter, Health, Model, Motion, Status, Transform } from '../components.ts';
 import { damage, die } from '../damage.ts';
 import { SEAGATE as K } from '../data/jobs2.ts';
-import { errand, giveUp, send } from '../enemies/errand.ts';
+import { errand, giveUp, send } from '../enemies/chore.ts';
 import { enter, S } from '../enemies/mind.ts';
 import type { Game } from '../game.ts';
 import { AreaId, ModelId } from '../ids.ts';
@@ -152,7 +152,7 @@ const near = (i: number, px: number, pz: number) => (G_.wx[i]! - px) ** 2 + (G_.
 let struck = 0;
 function sending(g: Game) {
   const B = K.back, folk = everybody();
-  for (let i = 0; i < folk.count; i++) { const e = folk.ids[i]!; if (Brain.state[e] === S.Errand && errand.what[e] === TurnBack && (G_.done[errand.which[e]!] || G_.turned[errand.which[e]!]! <= 0)) giveUp(g, e, 1); }
+  for (let i = 0; i < folk.count; i++) { const e = folk.ids[i]!; if (Brain.state[e] === S.Chore && errand.what[e] === TurnBack && (G_.done[errand.which[e]!] || G_.turned[errand.which[e]!]! <= 0)) giveUp(g, e, 1); }
   if (g.ps.dead || busy(TurnBack, -1) >= B.sent[G_.round]!) return;
   let best = -1;
   for (let i = 0; i < W; i++) if (!G_.done[i] && !G_.hers[i] && G_.turned[i]! > 0.04 && busy(TurnBack, i) < 2 && (best < 0 || G_.turned[i]! > G_.turned[best]!)) best = i;
@@ -226,7 +226,7 @@ function finds(g: Game, px: number, pz: number, awake: boolean) {
 function quiet(g: Game) {
   G_.end = 1; G_.at = g.time; G_.front = -K.end.from;
   const folk = everybody();
-  for (let i = 0; i < folk.count; i++) { const e = folk.ids[i]!; if (Brain.state[e] === S.Errand) giveUp(g, e, 1e3); }
+  for (let i = 0; i < folk.count; i++) { const e = folk.ids[i]!; if (Brain.state[e] === S.Chore) giveUp(g, e, 1e3); }
   tell(g, GateDoes.Draws, -1, 0, G_.x + G_.ux * G_.r, G_.z + G_.uz * G_.r);
 }
 function letGo(g: Game, dt: number, px: number, pz: number) {
