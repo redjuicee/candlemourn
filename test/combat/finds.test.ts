@@ -127,9 +127,9 @@ test('beloved: half as strong again, and better with every hundred, up to thirty
 });
 
 test('where they come from: belongings early, beloved things not before the fifth night', () => {
-  const found = (night: number) => { const { g } = home(4); g.home.night = night; const out: Item[] = []; for (let i = 0; i < 400; i++) { if (i % 20 === 0) { g.home.tonight.found = 10; } const e = dropLoot(g, 20, 20, 8, Rarity.Plain); assert.ok(e >= 0); const at = g.ps.floorItems.findIndex((q) => q); out.push(g.ps.floorItems[at]!); g.ps.floorItems[at] = null; g.world.kill(e); g.world.flush(); } return out; };
-  const early = found(2), late = found(6);
-  assert.ok(early.some((i) => i.of) && !early.some((i) => i.rarity === Rarity.Beloved)); assert.ok(late.some((i) => i.rarity === Rarity.Beloved)); assert.ok(late.filter((i) => i.rarity === Rarity.Beloved).length < 40);
+  const found = (night: number, seed = 4) => { const { g } = home(seed); g.home.night = night; const out: Item[] = []; for (let i = 0; i < 400; i++) { if (i % 20 === 0) { g.home.tonight.found = 10; } const e = dropLoot(g, 20, 20, 8, Rarity.Plain); assert.ok(e >= 0); const at = g.ps.floorItems.findIndex((q) => q); out.push(g.ps.floorItems[at]!); g.ps.floorItems[at] = null; g.world.kill(e); g.world.flush(); } return out; };
+  const early = found(2), late = [4, 5, 6, 7].flatMap((s) => found(6, s));
+  assert.ok(early.some((i) => i.of) && !early.some((i) => i.rarity === Rarity.Beloved)); assert.ok(late.some((i) => i.rarity === Rarity.Beloved)); assert.ok(late.filter((i) => i.rarity === Rarity.Beloved).length < 80);
 });
 
 test('a save keeps them: old ones as they were, new ones with their count, and nothing that could not have been', () => {
