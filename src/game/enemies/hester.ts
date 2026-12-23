@@ -11,13 +11,14 @@ import { AGAIN } from '../data/again.ts';
 import { knows, soon } from './again.ts';
 import { ARC_DEPTH, Clip, ModelId, Side, SkillId, TelegraphShape } from '../ids.ts';
 import { spawnEnemy, wake } from './index.ts';
+import { moreDue, moreForget, morePart, moreRest, moreStart, moreStep, moreStop } from './more.ts';
 import { crossed, emit, hold, thump } from './osmer.ts';
 import { cancelStrikes, stepStrikes, strike, type EnemyHooks } from './strikes.ts';
 
 /** What she is about. */
 const M = { Wait: 0, Enter: 1, Breath: 2, Act: 3, Rest: 4, Turn: 5, Naming: 6, Over: 7, Alone: 8 } as const;
 /** Moves. The wave and the wheel are not among them: the water comes by itself while she walks. */
-const A = { None: 0, Mow: 1, Thrust: 2, Key: 3, Call: 4, Rush: 5, Hands: 6, Feel: 7 } as const;
+const A = { None: 0, Mow: 1, Thrust: 2, Key: 3, Call: 4, Rush: 5, Hands: 6, Feel: 7, /** One of those in data/more.ts. */ More: 8 } as const;
 
 /** The order never changes within a part, so it can be learned. Every round has the opening in it. */
 const ROUND: readonly (readonly number[])[] = [
@@ -35,7 +36,7 @@ const B = {
   /** The water that crosses the floor by itself: when it comes next, since when it has been coming, until when nothing else may land. */
   waterAt: 0, waterFrom: 0, waterUntil: 0, kind: 0, side: 1,
   /** When two waves may cross, never at a first meeting. */
-  crossAt: Infinity,
+  crossAt: Infinity, crossed: -99,
   callAt: 0, calls: 0, speakAt: 0, idleAt: 0, lowAt: 0, lostSince: 0, endAt: 0, saidEnd: false,
 };
 const helpers = new Int32Array(24);
@@ -66,11 +67,11 @@ export function spawnHester(g: Game, x: number, z: number): number {
 
 function settle(g: Game) {
   const e = B.e;
-  B.mode = M.Wait; B.phase = 0; B.beat = 0; B.act = A.None; B.speakAt = 0; B.lostSince = 0; B.saidEnd = false; B.callAt = Infinity; B.waterAt = Infinity; B.waterUntil = 0; B.kind = 0; B.calls = 0; B.crossAt = Infinity;
+  B.mode = M.Wait; B.phase = 0; B.beat = 0; B.act = A.None; B.speakAt = 0; B.lostSince = 0; B.saidEnd = false; B.callAt = Infinity; B.waterAt = Infinity; B.waterUntil = 0; B.kind = 0; B.calls = 0; B.crossAt = Infinity; B.crossed = -99;
   Health.hp[e] = Health.max[e]!; Health.armor[e] = ST.armor; Health.invuln[e] = 0;
   Status.burnUntil[e] = Status.slowUntil[e] = Status.stunUntil[e] = 0;
   Model.flame[e] = 0.5; Model.glow[e] = 0;
-  g.level.bossPhase = 0;
+  g.level.bossPhase = 0; moreForget();
   play(e, Clip.idle, 0.9, 0.4, true);
 }
 
@@ -147,6 +148,7 @@ function think(g: Game, e: number, dt: number) {
 function begin(g: Game, e: number) {
   B.mode = M.Enter; B.until = g.time + ST.enter; B.phase = 1; g.level.bossPhase = 1;
   B.idleAt = g.time + VOICE.idle;
+  morePart(g, 1, 1, B.until);
   emit(g, Ev.BossSpawn, e, 0);
   say(g, Moment.Enter, true);
   play(e, Clip.speak, 1, 0.4, true);
@@ -167,6 +169,7 @@ function breath(g: Game, e: number, dt: number, dx: number, dz: number, d: numbe
 
   if (now > B.callAt) { if (helping(g) <= MV.call.most - MV.call.count) { start(g, e, A.Call); return; } B.callAt = now + 4; }
   if (now < B.waterUntil) return;
+  if (more(g, e, B.crossed)) { B.waterAt = Math.max(B.waterAt, now + 6.5); return; }
   if (now > B.waterAt) { if (B.phase === 1) wave(g, e); else if (now > B.crossAt) cross(g, e); else if (B.phase === 2) paddles(g); return; }
   const round = ROUND[B.phase - 1]!, off = Math.abs(angleDelta(Transform.rot[e]!, Math.atan2(dx, dz))), next = round[B.beat % round.length]!, waited = now - B.at;
   if (off > 0.45 && waited < MV.patience && next !== A.Key && next !== A.Feel) return;
@@ -180,6 +183,14 @@ function breath(g: Game, e: number, dt: number, dx: number, dz: number, d: numbe
   start(g, e, next);
 }
 
+/** Not one of the round, but one of the two she has to come often for. False when it is not time. */
+function more(g: Game, e: number, other: number): boolean {
+  const k = moreDue(g, 1, other);
+  if (k < 0) return false;
+  B.mode = M.Act; B.act = A.More; B.at = g.time; B.turnAt = Infinity; B.until = Infinity;
+  moreStart(g, e, k, B.cx, B.cz, B.wx, B.wz);
+  return true;
+}
 function start(g: Game, e: number, move: number) {
   const now = g.time;
   B.mode = M.Act; B.act = move; B.at = now; B.dash = 0; B.rest = 0;
@@ -228,6 +239,7 @@ function start(g: Game, e: number, move: number) {
 }
 
 function act(g: Game, e: number, dt: number) {
+  if (B.act === A.More) { if (moreStep(g, e, dt)) { B.mode = M.Rest; B.until = g.time + moreRest(); play(e, Clip.speak, 0.8, 0.35, true); } return; }
   const now = g.time, t0 = now - dt - B.at, t1 = now - B.at;
   if (now >= B.turnAt && B.act < A.Rush) Anim.rate[e] = 1;
   if (B.act !== A.Rush && B.act !== A.Hands) hold(e, dt);
@@ -348,7 +360,7 @@ function cross(g: Game, e: number) {
     lay(g, e, SkillId.HesterWave, at, w + m.gap, true, 1, FLOOR - w - m.gap, deep / 2, delay, m.damage, m.push);
     lay(g, e, SkillId.HesterWave, at, w - m.gap, true, -1, FLOOR + w - m.gap, deep / 2, delay, m.damage, m.push);
   }
-  B.waterFrom = g.time; B.kind = 0; B.crossAt = g.time + soon(g, m.again);
+  B.waterFrom = g.time; B.kind = 0; B.crossAt = g.time + soon(g, m.again); B.crossed = g.time;
   B.waterUntil = g.time + m.warn + (m.rows - 1) * m.every; B.waterAt = B.waterUntil + m.rest;
   say(g, Moment.LampsOut, false);
 }
@@ -375,7 +387,7 @@ function lane(g: Game, e: number, k: number) {
 // Parts
 
 function nextPhase(g: Game, e: number, phase: number, from: number) {
-  cancelStrikes(g, e);
+  cancelStrikes(g, e); moreStop(g);
   B.phase = phase; B.beat = 0; B.mode = M.Turn; B.at = g.time; B.act = A.None; B.turnAt = 0; B.waterUntil = 0; B.kind = 0;
   Health.hp[e] = Math.max(Health.hp[e]!, Health.max[e]! * (from - ST.spill));
   Health.invuln[e] = g.time + ST.safe;
@@ -391,6 +403,7 @@ function nextPhase(g: Game, e: number, phase: number, from: number) {
     B.until = g.time + MV.rise; B.waterAt = Infinity; B.callAt = Infinity; B.crossAt = Infinity;
     say(g, Moment.Phase3, true);
   }
+  morePart(g, 1, phase, B.until);
 }
 
 /** She calls Wat, and somebody comes: up out of the water at the edge of the floor, away from where you stand. */
@@ -418,7 +431,7 @@ function helping(g: Game) {
 function alone(g: Game, e: number, dt: number, d: number) {
   if (B.mode !== M.Alone) {
     B.mode = M.Alone; B.at = g.time; B.waterUntil = 0;
-    cancelStrikes(g, e);
+    cancelStrikes(g, e); moreStop(g);
     say(g, Moment.PlayerDead, true);
   }
   const hx = B.homeX - Transform.x[e]!, hz = B.homeZ - Transform.z[e]!, h = Math.sqrt(hx * hx + hz * hz);
@@ -441,7 +454,7 @@ function restart(g: Game) {
 // The end
 
 function startNaming(g: Game, e: number) {
-  cancelStrikes(g, e);
+  cancelStrikes(g, e); moreStop(g);
   B.mode = M.Naming; B.endAt = g.time + ST.thanks; B.waterUntil = 0;
   g.level.state = 'naming';
   Motion.kx[e] = Motion.kz[e] = 0;

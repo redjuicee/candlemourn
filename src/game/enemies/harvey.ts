@@ -12,12 +12,13 @@ import { bossHealth, bossPower } from '../foes.ts';
 import type { Game, System } from '../game.ts';
 import { Clip, ModelId, Side, SkillId, TelegraphShape } from '../ids.ts';
 import { spawnEnemy, wake } from './index.ts';
+import { moreDue, moreForget, morePart, moreRest, moreStart, moreStep, moreStop } from './more.ts';
 import { crossed, emit, hold, thump } from './osmer.ts';
 import { cancelStrikes, stepStrikes, strike, type EnemyHooks } from './strikes.ts';
 
 /** What he is about. */
 const M = { Wait: 0, Enter: 1, Breath: 2, Act: 3, Rest: 4, Turn: 5, Naming: 6, Over: 7, Alone: 8 } as const;
-const A = { None: 0, Rows: 1, Cut: 2, Corn: 3, Call: 4, Three: 5, Over: 6, Swathe: 7, Back: 8, /** Only for somebody he has met before. */ Walk: 9 } as const;
+const A = { None: 0, Rows: 1, Cut: 2, Corn: 3, Call: 4, Three: 5, Over: 6, Swathe: 7, Back: 8, /** Only for somebody he has met before. */ Walk: 9, /** One of those in data/more.ts. */ More: 10 } as const;
 /** Going into the corn, going along in it, coming out. */
 const In = { Into: 0, Along: 1, Out: 2 } as const;
 
@@ -75,7 +76,7 @@ function settle(g: Game) {
   Status.burnUntil[e] = Status.slowUntil[e] = Status.stunUntil[e] = 0;
   Model.flame[e] = 0.5; Model.glow[e] = 0; Transform.y[e] = Transform.py[e] = 0;
   upright(e);
-  g.level.bossPhase = 0; g.level.evening = 0; raiseCorn(g, 0);
+  g.level.bossPhase = 0; moreForget(); g.level.evening = 0; raiseCorn(g, 0);
   play(e, Clip.idle, 0.9, 0.4, true);
 }
 /** Out of the corn, on his feet, and nobody walks through him. */
@@ -157,6 +158,7 @@ function think(g: Game, e: number, dt: number) {
 function begin(g: Game, e: number) {
   B.mode = M.Enter; B.until = g.time + ST.enter; B.phase = 1; g.level.bossPhase = 1;
   B.idleAt = g.time + VOICE.idle;
+  morePart(g, 2, 1, B.until);
   emit(g, Ev.BossSpawn, e, 0);
   say(g, Moment.Enter, true);
   play(e, Clip.speak, 1, 0.4, true);
@@ -182,6 +184,7 @@ function breath(g: Game, e: number, dt: number, dx: number, dz: number, d: numbe
   if (d > near) walk(e, ux, uz, Math.min(speed, (d - near) * 2 + 0.2), dt); else hold(e, dt);
   stand(e);
   if (now < B.until) return;
+  if (more(g, e, -99)) return;
   if (now > B.walkAt && now > B.callAt && helping(g) <= MV.call.most - MV.call.count) { start(g, e, A.Walk); return; }
   if (now > B.callAt) { if (helping(g) <= MV.call.most - MV.call.count) { start(g, e, A.Call); return; } B.callAt = now + 4; }
   const round = ROUND[B.phase - 1]!, next = round[B.beat % round.length]!, waited = now - B.at;
@@ -195,6 +198,14 @@ function breath(g: Game, e: number, dt: number, dx: number, dz: number, d: numbe
   start(g, e, next);
 }
 
+/** Not one of the round, but one of the two she has to come often for. False when it is not time. */
+function more(g: Game, e: number, other: number): boolean {
+  const k = moreDue(g, 2, other);
+  if (k < 0) return false;
+  B.mode = M.Act; B.act = A.More; B.at = g.time; B.turnAt = Infinity; B.until = Infinity;
+  moreStart(g, e, k, B.cx, B.cz);
+  return true;
+}
 function start(g: Game, e: number, move: number) {
   const now = g.time;
   B.mode = M.Act; B.act = move; B.at = now; B.dash = -9; B.rest = 0; B.turnAt = 0;
@@ -240,6 +251,7 @@ function start(g: Game, e: number, move: number) {
 }
 
 function act(g: Game, e: number, dt: number) {
+  if (B.act === A.More) { if (moreStep(g, e, dt)) gasp(g, e, moreRest()); return; }
   const now = g.time, t0 = now - dt - B.at, t1 = now - B.at;
   switch (B.act) {
     case A.Rows: if (run(g, e, dt, SkillId.HarveyRow)) afterRows(g, e); return;
@@ -486,7 +498,7 @@ function inCorn(g: Game, e: number, dt: number) {
 // Parts
 
 function nextPhase(g: Game, e: number, phase: number, from: number) {
-  cancelStrikes(g, e);
+  cancelStrikes(g, e); moreStop(g);
   upright(e); B.walkAt = Infinity; g.level.march.until = Math.min(g.level.march.until, g.time + 0.25);
   B.phase = phase; B.beat = 0; B.mode = M.Turn; B.at = g.time; B.act = A.None; B.turnAt = 0;
   Health.hp[e] = Math.max(Health.hp[e]!, Health.max[e]! * (from - ST.spill));
@@ -505,6 +517,7 @@ function nextPhase(g: Game, e: number, phase: number, from: number) {
     raiseCorn(g, 0);
     say(g, Moment.Phase3, true);
   }
+  morePart(g, 2, phase, B.until);
 }
 
 /** He whistles, and somebody comes: out of the corn, away from where you stand. */
@@ -564,7 +577,7 @@ function helping(g: Game) {
 function alone(g: Game, e: number, dt: number, d: number) {
   if (B.mode !== M.Alone) {
     B.mode = M.Alone; B.at = g.time;
-    cancelStrikes(g, e);
+    cancelStrikes(g, e); moreStop(g);
     upright(e); raiseCorn(g, 0);
     say(g, Moment.PlayerDead, true);
   }
@@ -588,7 +601,7 @@ function restart(g: Game) {
 // The end
 
 function startNaming(g: Game, e: number) {
-  cancelStrikes(g, e);
+  cancelStrikes(g, e); moreStop(g);
   upright(e); B.walkAt = Infinity; g.level.march.until = Math.min(g.level.march.until, g.time + 0.25);
   B.mode = M.Naming; B.endAt = g.time + ST.thanks;
   g.level.state = 'naming'; raiseCorn(g, 0);

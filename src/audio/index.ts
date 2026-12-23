@@ -16,6 +16,7 @@ import type { Game } from '../game/game.ts';
 import { AreaId, Bar, classOfSkill, Clip, MODEL_FILES, ModelId, modelsFor, Rarity, Side, SkillId, TelegraphShape, UiSound, roleOf, type Place } from '../game/ids.ts';
 import { kitFor } from '../game/player/kits/index.ts';
 import { OSMER } from '../game/text.ts';
+import { likeOf } from '../game/data/more.ts';
 import type { Query } from '../core/ecs.ts';
 import { onSetting, settings, silentPage } from '../ui/settings.ts';
 import { shell } from '../ui/shell.ts';
@@ -334,9 +335,9 @@ export class Sound implements Presenter {
       case Ev.Death: this.finished(g, m, i); break;
       case Ev.Cast: this.cast(m, c, b, x, z, ev.w[i]!); break;
       case Ev.WayDone: s.impact(c, x, z, 100 + b); break;
-      case Ev.Impact: if (!here?.impact(m, a, c, x, z, v)) s.impact(c, x, z, b); break;
+      case Ev.Impact: { const k = likeOf(c); if (!here?.impact(m, a, k, x, z, v)) s.impact(k, x, z, b); break; }
       case Ev.ProjectileEnd: if (c === SkillId.Lance) m.playAt(N.lanceBurst, x, z, 0.7); break;
-      case Ev.Telegraph: if (!here?.warned(m, a, a >= 0 ? Model.id[a]! : -1, b, c, x, z, ev.w[i]!, v)) this.warned(m, b, c, x, z, ev.w[i]!); break;
+      case Ev.Telegraph: { const k = likeOf(b); if (!here?.warned(m, a, a >= 0 ? Model.id[a]! : -1, k, c, x, z, ev.w[i]!, v)) this.warned(m, k, c, x, z, ev.w[i]!); break; }
       case Ev.Step: {
         const k = a >= 0 ? Model.id[a]! : 0;
         if (k === ModelId.FerryDog && a >= 0 && !g.world.has(a, Fighter)) { m.playAt(hisPaw, x, z); break; }
