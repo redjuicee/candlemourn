@@ -6,7 +6,7 @@ import { SNOW_VIGNETTES } from '../game/data/vignettes_snow.ts';
 import { WEIR_VIGNETTES } from '../game/data/vignettes_weir.ts';
 import { ModelId, type Place } from '../game/ids.ts';
 import { INSCRIPTIONS } from '../game/text.ts';
-import { ABBEY, Builder, frame, inside, MID, SHEET, wr, wx, wz, type Frame, type Masonry, type WallStyle } from './build.ts';
+import { ABBEY, Builder, frame, inside, SHEET, wr, wx, wz, type Frame, type Masonry, type WallStyle } from './build.ts';
 import { layDoor, layHouse, windows } from './home.ts';
 import { PIECES, SUNK, type Piece } from './kit.ts';
 import { Tile, type DungeonData, type GateSpec, type HomeSpec, type InscriptionSpec, type LightSpec, type PackSpec, type PointSpec, type SkyHole, type SpawnSpec } from './types.ts';
@@ -41,8 +41,8 @@ export class Generator {
   /** Work put off until every prop stands: bodies need to know where they fit. */
   protected readonly later: (() => void)[] = [];
 
-  constructor(seed: number, style: Masonry = ABBEY) {
-    this.seed = seed; this.rng = new Rng((seed * 2654435761) >>> 0); this.b = new Builder(this.rng, style);
+  constructor(seed: number, style: Masonry = ABBEY, sheet = SHEET) {
+    this.seed = seed; this.rng = new Rng((seed * 2654435761) >>> 0); this.b = new Builder(this.rng, style, sheet);
     this.root = frame(0, 0, this.rng.chance(0.5) ? 1 : 0);
   }
   /** What another area has of its own. */
@@ -607,7 +607,7 @@ export class Generator {
   // ---------------------------------------------------------------- handing over
 
   protected finish(): DungeonData {
-    const { b } = this;
+    const { b } = this, SHEET = b.sheet, MID = b.mid;
     for (const [f, x0, z0, x1, z1] of this.shut) this.each(f, x0, z0, x1, z1, (c) => { b.seeThrough[c] = 1; });
     b.walls();
     for (const g of this.gates) for (const [x, z] of g.cells) b.tile[b.at(x, z)] = Tile.Gate;

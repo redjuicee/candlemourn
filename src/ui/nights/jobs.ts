@@ -3,7 +3,7 @@
  * small map while one is on; and the last page of it.
  */
 import { jobOpen } from '../../game/areas.ts';
-import { JOB_COUNT, JOB_ROUNDS, JOBS } from '../../game/data/jobs.ts';
+import { JOBS_SHOWN, JOB_ROUNDS, JOBS } from '../../game/data/jobs.ts';
 import { JOB_GIFTS } from '../../game/data/jobgifts.ts';
 import type { Game } from '../../game/game.ts';
 import { UiSound } from '../../game/ids.ts';
@@ -80,9 +80,9 @@ export class JobPage {
   /** With one of them on top, when it was that one that was pressed. */
   show(g: Game, id = 0) {
     this.g = g; this.busy = false; this.open = true; this.el.classList.remove('leaving');
-    this.papers = Array.from({ length: JOB_COUNT }, (_, i) => this.paperFor(g, i + 1)); this.row.replaceChildren(...this.papers);
+    this.papers = Array.from({ length: JOBS_SHOWN }, (_, i) => this.paperFor(g, i + 1)); this.row.replaceChildren(...this.papers);
     this.on.set(true); this.el.inert = false; pointerOver(PART, true); uiSound(UiSound.Open);
-    this.at = 0; this.pick(id || Math.max(1, Array.from({ length: JOB_COUNT }, (_, i) => i + 1).find((i) => jobOpen(g.home.candles, i)) ?? 1), true);
+    this.at = 0; this.pick(id || Math.max(1, Array.from({ length: JOBS_SHOWN }, (_, i) => i + 1).find((i) => jobOpen(g.home.candles, i)) ?? 1), true);
   }
   private can() { return this.g !== null && jobOpen(this.g.home.candles, this.at); }
   private pick(id: number, quiet = false) {
@@ -105,7 +105,7 @@ export class JobPage {
   key(e: KeyboardEvent): boolean {
     if (!this.open) return false;
     const c = e.code, by = c === 'ArrowRight' || c === 'KeyD' ? 1 : c === 'ArrowLeft' || c === 'KeyA' ? -1 : 0, up = c === 'ArrowUp' || c === 'KeyW' ? 1 : c === 'ArrowDown' || c === 'KeyS' ? -1 : 0;
-    if (by) { this.pick((this.at - 1 + by + JOB_COUNT) % JOB_COUNT + 1); e.preventDefault(); }
+    if (by) { this.pick((this.at - 1 + by + JOBS_SHOWN) % JOBS_SHOWN + 1); e.preventDefault(); }
     else if (up && this.can() && !this.busy) { const r = this.round + up; if (r >= 1 && r <= JOB_ROUNDS[this.at]! && roundOpen(this.g!.home.register.counts, this.at, r)) { uiSound(UiSound.Hover); this.turn(r); } e.preventDefault(); }
     else if (c === 'Enter' || c === 'NumpadEnter' || c === 'Space') { e.preventDefault(); if (!e.repeat) { if (document.activeElement === this.back) this.leave(); else this.take(); } }
     else if (c === 'Escape' || c === 'Backspace') { e.preventDefault(); if (!e.repeat) this.leave(); }
