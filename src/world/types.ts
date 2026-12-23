@@ -65,6 +65,8 @@ export interface DungeonData {
   row?: { x: number; z: number; w: number; d: number };
   /** The Long Field: scarecrows that are only scarecrows. They look like a Crowman to the last button (enemies/field.ts puts them up). */
   scarecrows?: PointSpec[];
+  /** The Ferry School: the bell rope of each hall, by the way in, in the order of `lamps` (systems/ropes.ts). */
+  ropes?: PointSpec[];
   /** x, z, radius for each round light blocker (pillars, statues). */
   pillars: Float32Array;
   lights: LightSpec[];
