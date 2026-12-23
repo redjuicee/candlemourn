@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { FINISHED, FINISHED_READ_BACK, FINISHED_SHOWN, related } from '../src/game/text.ts';
 import { FINISHED_MORE, MORE_ABBEY, MORE_FIELD, MORE_WEIR } from '../src/game/words/names.ts';
 import { FINISHED_SCHOOL } from '../src/game/words/school_dead.ts';
+import { FINISHED_SNOW } from '../src/game/words/snow_dead.ts';
 
 test('twenty for each place, and only of the dead who are there', () => {
   for (const [list, kinds] of [[MORE_ABBEY, ['tallowed', 'hound', 'chandler', 'tollman']], [MORE_WEIR, ['drowned', 'eelwife', 'lockman']], [MORE_FIELD, ['gleaner', 'crowman', 'mower']]] as const) {
@@ -19,12 +20,12 @@ test('thirty of the Ferry School: some for the bell, most for the benches, and o
 });
 
 test('they come last, and nobody has a name twice, or a stranger for family', () => {
-  const from = FINISHED.length - FINISHED_MORE.length - FINISHED_SCHOOL.length; assert.deepEqual(FINISHED.slice(from), [...FINISHED_MORE, ...FINISHED_SCHOOL]);
+  const from = FINISHED.length - FINISHED_MORE.length - FINISHED_SCHOOL.length - FINISHED_SNOW.length; assert.deepEqual(FINISHED.slice(from), [...FINISHED_MORE, ...FINISHED_SCHOOL, ...FINISHED_SNOW]);
   assert.equal(new Set(FINISHED.map((f) => f.name.toLowerCase())).size, FINISHED.length); assert.equal(new Set(FINISHED_SHOWN).size, FINISHED.length); assert.equal(new Set(FINISHED_READ_BACK).size, FINISHED.length);
   for (let i = from; i < FINISHED.length; i++) for (let k = 0; k < i; k++) if (related(i, k)) assert.ok(FINISHED[i]!.tie !== undefined && FINISHED[i]!.tie === FINISHED[k]!.tie, `${FINISHED[i]!.name} and ${FINISHED[k]!.name}`);
 });
 
 test('nobody in the other words is called the same', () => {
-  const dir = new URL('../src/game/words/', import.meta.url), others = readdirSync(dir).filter((f) => f !== 'names.ts' && f !== 'school_dead.ts').map((f) => readFileSync(new URL(f, dir), 'utf8')).join('\n') + readFileSync(new URL('../src/game/text.ts', import.meta.url), 'utf8');
-  assert.deepEqual([...FINISHED_MORE, ...FINISHED_SCHOOL].filter((f) => f.name.includes(' ') && others.includes(f.name)).map((f) => f.name), []);
+  const dir = new URL('../src/game/words/', import.meta.url), others = readdirSync(dir).filter((f) => f !== 'names.ts' && f !== 'school_dead.ts' && f !== 'snow_dead.ts').map((f) => readFileSync(new URL(f, dir), 'utf8')).join('\n') + readFileSync(new URL('../src/game/text.ts', import.meta.url), 'utf8');
+  assert.deepEqual([...FINISHED_MORE, ...FINISHED_SCHOOL, ...FINISHED_SNOW].filter((f) => f.name.includes(' ') && others.includes(f.name)).map((f) => f.name), []);
 });

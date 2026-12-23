@@ -257,6 +257,17 @@ export function sitDown(g: Game, e: number, till: number) {
   play(e, Clip.sit, 1.6 + Model.seed[e]! * 0.5, 0.12, false, true);
 }
 
+/**
+ * Somebody has opened a door of the Round, and the light of it falls on this one: it stops, takes its hat off, and hits nobody until `till`
+ * (systems/knock.ts). The same as sitting down, but on its feet, and the Neighbours keep hold of each other.
+ */
+export function hatOff(g: Game, e: number, till: number) {
+  if (Brain.state[e] !== S.Seated) {
+    sitDown(g, e, till);
+    if (Brain.kind[e] !== ModelId.Goose) play(e, Clip.sit, 1.4 + Model.seed[e]! * 0.4, 0.12, false, true);
+  } else if (Mind.sitTill[e]! < till) Mind.sitTill[e] = till;
+}
+
 /** Undoes what a move may have left on the body. */
 function ground(e: number) {
   Motion.ghost[e] = 0;

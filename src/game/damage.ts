@@ -10,9 +10,11 @@ import { borne, dealt as boon, ends, hers } from './player/boons.ts';
 import { sins } from './player/sins.ts';
 import { heavyBlow } from './foes.ts';
 import { ROPE } from './data/schooldead.ts';
+import { DOOR } from './data/snowdead.ts';
+import { brick } from './systems/brick.ts';
 import { Mind } from './enemies/mind.ts';
 import type { Game } from './game.ts';
-import { ClassId, Clip, ModelId, Side } from './ids.ts';
+import { AreaId, ClassId, Clip, ModelId, Side } from './ids.ts';
 import { play } from './anim.ts';
 import { foundBorne, foundDealt, foundFree, foundMissed } from './systems/finds.ts';
 import { stepIn } from './systems/movement.ts';
@@ -43,8 +45,10 @@ export function damage(g: Game, target: number, source: number, amount: number, 
   if (big !== null && dx * Math.sin(Transform.rot[target]!) + dz * Math.cos(Transform.rot[target]!) > big.behind) amount *= big.back;
   // Bent over, with both arms down.
   if (Model.id[target] === ModelId.Crowman && Anim.clip[target] === Clip.attack && Anim.time[target]! > CROWMAN.bent) amount *= CROWMAN.open;
-  // Sat down because somebody rang.
-  if (!onPlayer && Mind.sitTill[target]! > g.time) amount *= ROPE.open;
+  // Sat down because somebody rang, or a hat in its hands because somebody opened a door.
+  if (!onPlayer && Mind.sitTill[target]! > g.time) amount *= g.dungeon.area === AreaId.Snow ? DOOR.open : ROPE.open;
+  // Something hot in her hands takes the edge off the first one.
+  if (onPlayer && brick.first && g.time < brick.till && !(flags & HitFlag.Burn)) { amount *= 1 - DOOR.spares; brick.first = false; }
   const cut = amount * (1 - Health.armor[target]!), dealt = flags & HitFlag.Burn ? cut : Math.max(1, cut);
   Health.hp[target] = Health.hp[target]! - dealt;
   Health.hurtAt[target] = g.time;
