@@ -410,7 +410,8 @@ export class Sound implements Presenter {
     const now = m.ctx.currentTime;
     switch (skill) {
       case SkillId.TallowSwipe: m.playAt(N.swipeWax, x, z, 0.9, 1, before(now, lands, 0.14)); break;
-      case SkillId.TallowLunge: m.playAt(N.lunge, x, z, 1, 1, before(now, lands, 0.4)); break;
+      // The buckets go round on their chains.
+      case SkillId.TallowLunge: if (shape === TelegraphShape.Ring) { m.playAt(N.sweepIron, x, z, 0.7, 1.2, before(now, lands, 0.42), Group.Warn); break; } m.playAt(N.lunge, x, z, 1, 1, before(now, lands, 0.4)); break;
       case SkillId.HoundLeap: warn(m, N.leap, x, z, lands, 0.62); break;
       case SkillId.WaxLob: m.playAt(N.lob, x, z); break;
       case SkillId.LadleSwipe: m.playAt(N.swipeWax, x, z, 1, 0.9, before(now, lands, 0.14)); break;

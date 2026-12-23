@@ -7,6 +7,7 @@ import type { Game } from '../game.ts';
 import { netted } from '../held.ts';
 import { Clip, SkillId, TelegraphShape } from '../ids.ts';
 import { attackPhase, beginAttack, rested } from './attack.ts';
+import { wring } from './habits.ts';
 import { ctx, enter, her, Mind, S, takeToken } from './mind.ts';
 import { dash, facePlayer, halt, lurch } from './move.ts';
 import { strike } from './strikes.ts';
@@ -29,6 +30,7 @@ export function drowned(g: Game, e: number) {
     const off = Math.abs(angleDelta(Transform.rot[e]!, Math.atan2(ctx.px - Transform.x[e]!, ctx.pz - Transform.z[e]!)));
     if (onHer && d < s.attack2.reach - 0.25 && ctx.time > Brain.cd1[e]! && off < 0.3 && mayHold() && takeToken(e)) return grab(g, e);
     if (d < s.attack.reach - 0.3 && (ctx.lull || ctx.time > Brain.cd0[e]!) && off < 0.35 && takeToken(e)) return slap(g, e);
+    if (onHer && off < 0.3 && wring(g, e)) return;
   }
   press(g, e);
 }

@@ -4,6 +4,7 @@
  */
 import { LightFlag } from '../engine/lights.ts';
 import { saturate } from '../core/math.ts';
+import { HABITS } from '../game/data/habits.ts';
 import { MORE } from '../game/data/more.ts';
 import { moreMind } from '../game/enemies/more.ts';
 import type { Game } from '../game/game.ts';
@@ -12,10 +13,10 @@ import { D } from './decals.ts';
 import type { Fx } from './index.ts';
 import type { Rgb } from './palette.ts';
 import { P, rnd, spread, type Spec } from './particles.ts';
-import { dust } from './recipes.ts';
+import { dust, moltenDrop } from './recipes.ts';
 import { FOAM, splash, spray } from './places/weir.ts';
 
-const LAMP: Rgb = [2.3, 1.35, 0.5], LAMP_HOT: Rgb = [3.2, 2.1, 0.95], CHALK: Rgb = [0.95, 1.0, 0.98], STRAW: Rgb = [1.3, 1.0, 0.5];
+const LAMP: Rgb = [2.3, 1.35, 0.5], LAMP_HOT: Rgb = [3.2, 2.1, 0.95], CHALK: Rgb = [0.95, 1.0, 0.98], STRAW: Rgb = [1.3, 1.0, 0.5], WAX_RUNS: Rgb = [1.5, 0.95, 0.4];
 const powder: Spec = { ...dust, color: [1.45, 1.45, 1.38], life: 0.95, size: 0.12, end: 0.5, cover: 0.3, drag: 2.8 };
 const envelope: Spec = { kind: P.Straw, color: [1.25, 1.18, 1], life: 1.5, size: 0.17, end: 0.16, gravity: 2.2, drag: 2, spin: 6, cover: 0.95, vary: 0.35, wobble: 0.8, soft: 0.05 };
 /** Key of the light over the spot that is left out. */
@@ -64,6 +65,21 @@ export class MoreFx {
         return true;
       default: return false;
     }
+  }
+
+  /** The two habits of the later nights (data/habits.ts): the yoke goes round, and the river comes out of a coat. */
+  habit(skill: number, shape: number, x: number, y: number, z: number, dx: number, dz: number, r: number, wide: number): boolean {
+    const p = this.fx.parts;
+    if (skill === SkillId.TallowLunge && shape === TelegraphShape.Ring) {
+      const mid = (HABITS.yoke.inner + r) / 2;
+      this.fx.stamp(D.Shock, x, y, z, r, 0, 1, 0.3, WAX_RUNS, 0.55, 0.25, 0.4); p.ring(dust, 16, x, y + 0.12, z, mid, 1.4, 0.4, 0.9); p.ring(moltenDrop, 14, x, y + 0.7, z, mid, 1.8, 1.4);
+      return true;
+    }
+    if (skill === SkillId.DrownedSlap && shape === TelegraphShape.Line) {
+      for (let i = 0; i < 22 * p.share + 4; i++) { const d = 0.5 + rnd() * (r - 0.7), off = spread(wide * 0.8); p.spawn(i % 3 ? splash : spray, x + dx * d + dz * off, y + 0.1, z + dz * d - dx * off, dx * 2.4, 1.2 + rnd(), dz * 2.4, 1, d * 0.035); }
+      return true;
+    }
+    return false;
   }
 
   /** The light that is left out of it. After the warnings, so that it lies over the dark of them. */

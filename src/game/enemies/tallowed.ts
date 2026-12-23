@@ -7,6 +7,7 @@ import { Clip, Side, SkillId, TelegraphShape } from '../ids.ts';
 import { fighters } from '../spatial.ts';
 import { attackPhase, beginAttack, rested } from './attack.ts';
 import { placeRadius } from './crowd.ts';
+import { swing, swinging, swung, yoke } from './habits.ts';
 import { ctx, enter, Mind, S, takeToken } from './mind.ts';
 import { dash, face, facePlayer, faceTravel, gait, halt, heading, lurch, move, steer, towards, wish } from './move.ts';
 import { strike } from './strikes.ts';
@@ -26,6 +27,7 @@ export function tallowed(g: Game, e: number) {
   if (Mind.direct[e] && !ctx.playerDead) {
     const facingIt = Math.abs(angleDelta(Transform.rot[e]!, Math.atan2(ctx.px - x, ctx.pz - z)));
     if (d < s.attack.reach - 0.3 && (ctx.lull || ctx.time > Brain.cd0[e]!) && facingIt < 0.35 && takeToken(e)) return swipe(g, e);
+    if (facingIt < 0.6 && yoke(g, e)) return;
     if (d > 2.3 && d < s.attack2.reach - 0.25 && ctx.time > Brain.cd1[e]! && facingIt < 0.25 && roomToFall(g, e, x, z) && takeToken(e)) return lunge(g, e);
   }
   press(g, e);
@@ -123,13 +125,13 @@ function roomToFall(g: Game, e: number, x: number, z: number) {
 
 function swipe(g: Game, e: number) {
   const a = ENEMIES[Brain.kind[e]!]!.attack;
-  beginAttack(e, Clip.attack, a, SkillId.TallowSwipe);
+  beginAttack(e, Clip.attack, a, SkillId.TallowSwipe); swung(e);
   strike(g, e, SkillId.TallowSwipe, TelegraphShape.Cone, Transform.x[e]!, Transform.z[e]!, Brain.aimX[e]!, Brain.aimZ[e]!, a.reach, a.spread, a.windup, a.damage, a.push, true);
   Brain.cd0[e] = rested(g, e, a) + a.windup + a.recover;
 }
 function lunge(g: Game, e: number) {
   const a = ENEMIES[Brain.kind[e]!]!.attack2;
-  beginAttack(e, Clip.attack2, a, SkillId.TallowLunge);
+  beginAttack(e, Clip.attack2, a, SkillId.TallowLunge); swung(e);
   strike(g, e, SkillId.TallowLunge, TelegraphShape.Line, Transform.x[e]!, Transform.z[e]!, Brain.aimX[e]!, Brain.aimZ[e]!, a.reach, a.spread, a.windup, a.damage, a.push, true);
   Brain.cd1[e] = rested(g, e, a);
   Brain.cd0[e] = Math.max(Brain.cd0[e]!, ctx.time + a.windup + a.recover + 0.6);
@@ -137,6 +139,7 @@ function lunge(g: Game, e: number) {
 
 function attacking(g: Game, e: number) {
   const phase = attackPhase(e);
+  if (swinging(e) && phase !== 3) { halt(e, 12); if (phase === 0) swing(e); else if (phase === 1) play(e, Clip.hit, 0.3, 0.1, false, true); return; }
   if (phase === 0 && Mind.skill[e] === SkillId.TallowLunge) {
     // Gathers itself, then falls the whole way in the last third.
     const left = Mind.hitAt[e]! - ctx.time, a = ENEMIES[Brain.kind[e]!]!.attack2, run = a.windup * 0.42;
@@ -147,6 +150,7 @@ function attacking(g: Game, e: number) {
   }
   halt(e, phase === 0 ? 12 : 8);
   if (phase === 3) {
+    swung(e);
     if (g.rng.chance(CROWD.yield)) Mind.yieldUntil[e] = ctx.time + CROWD.yieldFor;
     enter(e, S.Hunt);
     Mind.standing[e] = 0;

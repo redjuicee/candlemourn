@@ -517,6 +517,7 @@ export class Fx implements Presenter {
   private blow(g: Game, i: number, k: number) {
     const b = g.events, p = this.parts, e = b.a[i]!, x = b.x[i]!, z = b.z[i]!, r = b.v[i]!, floor = this.wY[k]!, dx = this.wDx[k]!, dz = this.wDz[k]!, yaw = Math.atan2(dx, dz), who = e >= 0 ? g.world.ref(e) : 0, skill = likeOf(b.c[i]!);
     if (this.more.blow(b.c[i]!, this.wShape[k]!, x, floor, z, dx, dz, r, this.wShape[k] === TelegraphShape.Line ? this.wR[k]! : this.wLen[k]!)) return;
+    if (this.more.habit(skill, this.wShape[k]!, x, floor, z, dx, dz, r, this.wR[k]!)) return;
     if (this.weir !== null && this.weir.blow(g, skill, who, x, floor, z, dx, dz, r)) return;
     if (this.field !== null && this.field.blow(skill, who, x, floor, z, dx, dz, r, this.wR[k]!)) return;
     if (this.allbright !== null && this.allbright.blow(g, skill, who, x, floor, z, dx, dz, r, this.wShape[k] === TelegraphShape.Line ? this.wR[k]! : this.wLen[k]!)) return;

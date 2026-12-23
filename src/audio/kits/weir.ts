@@ -45,7 +45,7 @@ class Weir implements PlaceSounds {
   warned(m: Mixer, _who: number, _model: number, skill: number, shape: number, x: number, z: number, lands: number) {
     const now = m.ctx.currentTime;
     switch (skill) {
-      case SkillId.DrownedSlap: m.playAt(slapWet, x, z, 1, 1, before(now, lands, 0.16)); break;
+      case SkillId.DrownedSlap: if (shape === TelegraphShape.Line) { m.playAt(rise, x, z, 0.9, 1.25, before(now, lands, 0.7), Group.Warn); break; } m.playAt(slapWet, x, z, 1, 1, before(now, lands, 0.16)); break;
       // Arms that stay shut are worth a warning of their own, but there may be three at once: the crowd does not step back for them.
       case SkillId.DrownedHold: m.playAt(arms, x, z, 1, 1, before(now, lands, 0.5), Group.Warn); break;
       // The net is on its line from the first turn on; how long it flies after them depends on how far.
