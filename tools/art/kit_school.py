@@ -82,7 +82,7 @@ def board_b():
     r = rng_of(3003)
     p = Piece('board_b', ground=False, tile='floor', ao_reach=0.25, ao_power=0.7)
     p.add(boards(r, LINES, (0.25, -0.5, 0.1, 0.6, -0.3, 0.45, -0.6, 0.3), layer='tarred', wear=0.012), dark())
-    return p.add(quad((0.20, 0.006, 0.20), (0.36, 0.006, 0.20), (0.36, 0.006, 0.05), (0.20, 0.006, 0.05), 'iron', tint=0.9))
+    return p.add(quad((0.20, 0.006, 0.20), (0.36, 0.006, 0.20), (0.36, 0.006, 0.05), (0.20, 0.006, 0.05), 'iron', soot=0.55, tint=0.2))
 
 
 def setts(name, seed, depth, sunk=()):
@@ -107,7 +107,7 @@ def stage(name, seed, cut, new=-1):
     p = Piece(name, ground=False, tile='floor', ao_reach=0.25, ao_power=0.7)
     q = boards(r, [-1.0, -0.68, -0.34, 0.0, 0.33, 0.67, 1.0], cut, layer='wood', wear=0.012)
     for i, b in enumerate(q):
-        b.soot, b.tint = (0.0, 1.0) if i // 2 == new else (0.10 + 0.16 * r.random(), 0.4 + 0.5 * r.random())
+        b.soot, b.tint = (0.0, 1.0) if i // 2 == new else (0.08 * r.random(), 0.55 + 0.45 * r.random())
     return p.add(q, dark())
 
 
@@ -202,7 +202,7 @@ def wall_head(p, r):
     p.add(quad((-1, H + 0.03, 0.0), (1, H + 0.03, 0.0), (1, H + 0.03, 0.22), (-1, H + 0.03, 0.22), 'slate', soot=0.9))
     p.add(quad((1, 0, -0.5), (-1, 0, -0.5), (-1, H + 0.44, -0.5), (1, H + 0.44, -0.5), 'tarred', soot=0.6))
     for s in (-1, 1):
-        p.add(orient(quad((s, 0, -0.5), (s, 0, 0), (s, H, 0), (s, H + 0.42, -0.5), 'tarred', soot=0.6), (s, 0, 0)))
+        p.add(orient(quad((s * 0.95, 0, -0.5), (s * 0.95, 0, -0.02), (s * 0.95, H, -0.02), (s * 0.95, H + 0.42, -0.5), 'tarred', soot=0.6), (s, 0, 0)))
 
 
 DAMP = lambda v: np.clip(0.30 - (v[:, 1] - 1.0) * 0.45, 0, 0.30) + np.clip((v[:, 1] - 2.9) * 0.4, 0, 0.2)
@@ -230,7 +230,7 @@ def lime_wall_b():
         p.add(brown(b[0] - a[0], 0.05, 0.05, r, bevel=0.008, drop=('-z',)), m=xf(((a[0] + b[0]) / 2, a[1], 0.05)))
     for x in (x0, x1):
         p.add(upright(y1 - y0, 0.05, 0.05, r, bevel=0.008, drop=('-z', '+x', '-x')), m=xf((x, y0, 0.05)))
-    z = 0.060
+    z = 0.070
     for k in range(3):
         for i in range(4):
             x, y = x0 + 0.14 + i * 0.27, y1 - 0.22 - k * 0.22
@@ -348,7 +348,7 @@ def doorway():
         p.add(tube([(x, 3.12, -0.10), (x, 3.24, -0.12)], 0.008, 3, 'iron', caps=False))
     x = -1.10
     for l in (0.16, 0.09, 0.2, 0.12, 0.22):                      # it has been written on
-        p.add(strip((x, 3.0 + 0.006 * r.uniform(-1, 1), -0.080), (x + l, 3.0, -0.080), 0.055, dye=CHARCOAL, soot=0.3))
+        p.add(strip((x, 3.0 + 0.006 * r.uniform(-1, 1), -0.066), (x + l, 3.0, -0.066), 0.055, dye=CHARCOAL, soot=0.3))
         x += l + 0.05
     lantern(p, 0.75, 2.62, -0.18, 1.25, hang=0.40)
     return p
@@ -390,9 +390,9 @@ def form_desk():
     m = xf((0, 0.74, 0.17), rx=-13)
     # a slate with its sum, and a book nobody shut
     p.add(brown(0.27, 0.016, 0.20, r, bevel=0.0, drop=('-y',), tint=0.9, soot=0), m=m @ xf((-0.34, 0.030, -0.02), ry=8))
-    p.add(orient(quad((-0.11, 0.041, 0.075), (0.11, 0.041, 0.075), (0.11, 0.041, -0.075), (-0.11, 0.041, -0.075), 'slate', tint=0.3), (0, 1, 0)), m=m @ xf((-0.34, 0, -0.02), ry=8))
+    p.add(orient(quad((-0.11, 0.050, 0.075), (0.11, 0.050, 0.075), (0.11, 0.050, -0.075), (-0.11, 0.050, -0.075), 'slate', tint=0.3), (0, 1, 0)), m=m @ xf((-0.34, 0, -0.02), ry=8))
     for k in range(3):
-        p.add(strip((-0.08, 0.044, -0.045 + k * 0.04), (0.0 + 0.03 * k, 0.044, -0.045 + k * 0.04), 0.010, face=(0, 1, 0)), m=m @ xf((-0.34, 0, -0.02), ry=8))
+        p.add(strip((-0.08, 0.062, -0.045 + k * 0.04), (0.0 + 0.03 * k, 0.062, -0.045 + k * 0.04), 0.010, face=(0, 1, 0)), m=m @ xf((-0.34, 0, -0.02), ry=8))
     p.add(cloth((0.24, 0.022, 0.17), r, bevel=0.0, jitter=0.02, pale=True, tint=0.9, drop=('-y',)), m=m @ xf((0.38, 0.032, -0.01), ry=-11))
     return p
 
@@ -421,8 +421,8 @@ def high_desk():
     for s in (-1, 1):                                             # a register, open
         p.add(cloth((0.21, 0.035, 0.30), r, bevel=0.008, jitter=0.01, pale=True, tint=1.0, drop=('-y',)), m=m @ xf((s * 0.11 - 0.08, 0.02, 0), rz=s * 3))
     for k in range(7):
-        p.add(strip((-0.16, 0.043, -0.10 + k * 0.032), (-0.04 - 0.01 * (k % 3), 0.043, -0.10 + k * 0.032), 0.007, face=(0, 1, 0), dye=CHARCOAL, soot=0.3), m=m @ xf((-0.08, 0, 0)))
-    p.add(strip((-0.055, 0.043, -0.13), (-0.055, 0.043, 0.13), 0.006, face=(0, 1, 0), dye=MADDER), m=m @ xf((0.17, 0, 0)))
+        p.add(strip((-0.16, 0.054, -0.10 + k * 0.032), (-0.04 - 0.01 * (k % 3), 0.054, -0.10 + k * 0.032), 0.007, face=(0, 1, 0), dye=CHARCOAL, soot=0.3), m=m @ xf((-0.08, 0, 0)))
+    p.add(strip((-0.055, 0.054, -0.13), (-0.055, 0.054, 0.13), 0.006, face=(0, 1, 0), dye=MADDER), m=m @ xf((0.17, 0, 0)))
     # a hand bell
     p.add(lathe([(0.055, 0.0), (0.058, 0.012), (0.04, 0.05), (0.025, 0.075), (0.0, 0.08)], 9, 'iron', dye=MUSTARD, tint=1.0), tube([(0, 0.075, 0), (0, 0.17, 0)], [0.012, 0.017], 6, 'wood', soot=0.4), m=xf((0.42, 1.465, 0.33)))
     p.add(lathe([(0.035, 0.0), (0.042, 0.05), (0.024, 0.052), (0.0, 0.03)], 8, 'iron', soot=0.3), m=xf((-0.40, 1.465, 0.33)))
@@ -443,7 +443,7 @@ def blackboard():
         p.add(brown(2 * w + 0.12, 0.06, 0.05, r, bevel=0.008, tint=0.9, soot=0.05), m=m @ xf((0, y, 0)))
     for x in (-w, w):
         p.add(upright(2 * h, 0.06, 0.05, r, bevel=0.008, tint=0.9, soot=0.05, drop=('+x', '-x')), m=m @ xf((x, -h, 0)))
-    z = 0.016
+    z = 0.030
     for k in range(5):
         y = h - 0.18 - k * 0.20
         p.add(strip((-w + 0.05, y, z), (w - 0.05, y, z), 0.007, soot=0.45), m=m)
@@ -553,7 +553,7 @@ def pegs():
         last = i == 9
         p.add(tube([(x, 1.50, 0.06), (x, 1.51, 0.14), (x, 1.555, 0.17)], [0.016, 0.013, 0.020], 5, 'wood', tint=0.2 if last else 1.0, soot=0.5 if last else 0.0))
         p.add(slab_cut(rect(-0.10, -0.045, 0.10, 0.045), 0, 0.006, 'cloth_bone', bevel=0.0, back=False, half=1, dye=LINEN, tint=0.8).moved(xf((x, 1.70, 0.045), rz=r.uniform(-4, 4))))
-        p.add(strip((x - 0.06, 1.70, 0.054), (x + 0.05 - 0.02 * (i % 3), 1.70, 0.054), 0.020, dye=CHARCOAL, soot=0.2))
+        p.add(strip((x - 0.06, 1.70, 0.064), (x + 0.05 - 0.02 * (i % 3), 1.70, 0.064), 0.020, dye=CHARCOAL, soot=0.2))
     coat(p, r, X[9], 0.17, 0.92, 0.08, INDIGO, 5, tint=0.9, top=1.50)
     p.add(cloth((0.24, 0.28, 0.09), r, bevel=0.03, dye=0, soot=0.4, tint=0.3), m=xf((X[2], 1.26, 0.12)))
     p.add(tube([(X[2] - 0.08, 1.38, 0.11), (X[2], 1.52, 0.13), (X[2] + 0.08, 1.38, 0.11)], 0.012, 4, 'wood', caps=False, soot=0.4))
@@ -609,10 +609,10 @@ def slate_pile():
     for k in range(6):
         m = xf((r.uniform(-0.015, 0.015), 0.012 + k * 0.024, r.uniform(-0.015, 0.015)), ry=r.uniform(-9, 9))
         p.add(brown(0.34, 0.020, 0.25, r, bevel=0.0, tint=r.random(), soot=0.1), m=m)
-    p.add(orient(quad((-0.14, 0.012, 0.095), (0.14, 0.012, 0.095), (0.14, 0.012, -0.095), (-0.14, 0.012, -0.095), 'slate', tint=0.4), (0, 1, 0)), m=m)
+    p.add(orient(quad((-0.14, 0.022, 0.095), (0.14, 0.022, 0.095), (0.14, 0.022, -0.095), (-0.14, 0.022, -0.095), 'slate', tint=0.4), (0, 1, 0)), m=m)
     for i, d in enumerate((2, 7)):
         for path in DIGITS[d]:
-            p.add(strokes([(-0.08 + i * 0.09 + u * 0.07, 0.05 - v * 0.07) for u, v in path], 0.010, lambda a, b: (a, 0.015, b), face=(0, 1, 0)), m=m)
+            p.add(strokes([(-0.08 + i * 0.09 + u * 0.07, 0.05 - v * 0.07) for u, v in path], 0.010, lambda a, b: (a, 0.036, b), face=(0, 1, 0)), m=m)
     return p
 
 
@@ -685,7 +685,7 @@ def pump():
         p.add(stone((1.24, 0.44, 0.11), r, bevel=0.025, chips=1, drop=('-y',), layer='sett', tint=0.8), m=m @ xf((0, 0.22, z)))
     for x in (-0.57, 0.57):
         p.add(stone((0.11, 0.43, 0.42), r, bevel=0.02, chips=0, drop=('-y', '-z', '+z'), layer='sett', tint=0.7), m=m @ xf((x, 0.215, 0)))
-    p.add(orient(quad((-0.52, 0.36, 0.21), (0.52, 0.36, 0.21), (0.52, 0.36, -0.21), (-0.52, 0.36, -0.21), 'iron', soot=0.15, tint=1.0, wear=0), (0, 1, 0)), m=m)
+    p.add(orient(quad((-0.52, 0.36, 0.21), (0.52, 0.36, 0.21), (0.52, 0.36, -0.21), (-0.52, 0.36, -0.21), 'slate', soot=0.1, tint=0.9, wear=0), (0, 1, 0)), m=m)
     p.add(tube([(0.38, 1.02, -0.33 + 0.10), (0.36, 1.0, -0.2)], 0.01, 3, 'iron'), lathe([(0.04, 0), (0.05, 0.08), (0.04, 0.08), (0.0, 0.02)], 7, 'iron', tint=1.0).moved(xf((0.35, 0.45, 0.42))))
     return p
 
@@ -702,7 +702,7 @@ def bell_post():
     p.add(rope([(0.50, 1.95, 0), (0.51, 1.55, 0.03), (0.49, 1.15, 0.05), (0.50, 0.92, 0.05)], 0.017, 5), lathe([(0.018, 0.0), (0.045, 0.03), (0.04, 0.10), (0.018, 0.13)], 7, 'cloth_bone', dye=MADDER, tint=1.0, wear=0).moved(xf((0.50, 0.80, 0.05))))
     p.add(slab_cut(rect(-0.21, -0.15, 0.21, 0.15), 0, 0.02, 'lime', bevel=0.004, tint=1.0).moved(xf((0, 1.32, 0.105), rz=-2)))
     for y, l in ((0.07, 0.30), (0.0, 0.24), (-0.07, 0.28)):
-        p.add(strip((-l / 2, 1.32 + y, 0.128), (l / 2, 1.32 + y, 0.128), 0.026, dye=CHARCOAL, soot=0.3))
+        p.add(strip((-l / 2, 1.32 + y, 0.140), (l / 2, 1.32 + y, 0.140), 0.026, dye=CHARCOAL, soot=0.3))
     return p
 
 
@@ -791,28 +791,38 @@ def house(p, x, z, w, h, r, ry=0, chimney=True):
 HOUSES = ((-9.4, -1.8, 3.0, 1.9, 8), (-5.6, -2.6, 3.6, 2.2, -4), (-1.6, -1.7, 2.8, 1.8, 6), (2.2, -2.9, 4.2, 2.3, 0), (6.6, -2.0, 3.0, 1.9, -7), (10.4, -1.2, 2.2, 1.6, 10))
 
 
-def far_bank():
-    """The other side, 26 m of it: a dark slope, a lane, six roofs, and nobody has lit anything yet. Seen from +z. The waterline is at 0."""
-    r = rng_of(3331)
-    p = Piece('far_bank', ground=False, ao_reach=0.8)
-    n, m = 14, 5
-    zs, ys = (1.6, 0.9, -1.2, -4.6, -8.0), (-0.25, 0.22, 0.32, 1.1, 0.9)
+def bank(name, seed, half, houses, trees, stair=None):
+    r = rng_of(seed)
+    p = Piece(name, ground=False, ao_reach=0.8)
+    n, m = int(round(half * 1.08)), 7
+    deep = 1 if half > 7 else 0.75
+    # It widens as it goes back, and goes on past the edge of the picture.
+    zs, ys, wide = (1.6, 0.9, -1.2, -4.6, -9.0, -15.0, -24.0 * deep), (-0.25, 0.22, 0.32, 1.1, 1.5, 2.6, 3.4), (1.0, 1.0, 1.1, 1.3, 1.6, 1.9, 2.2)
     v = []
     for j in range(m):
         for i in range(n + 1):
-            x = -13 + 26 * i / n
-            edge = min(1, (13 - abs(x)) / 3.0)
-            v.append((x, -0.25 + (ys[j] + 0.25) * edge + (r.uniform(-0.10, 0.16) if 0 < j else 0) * edge, zs[j] * (0.35 + 0.65 * edge if j else 1) + r.uniform(-0.3, 0.3) * edge))
+            x = -half + 2 * half * i / n
+            edge = min(1, (half - abs(x)) / 3.0)
+            v.append((x * wide[j], -0.25 + (ys[j] + 0.25) * edge + (r.uniform(-0.10, 0.16) if 0 < j else 0) * edge, zs[j] + r.uniform(-0.3, 0.3) * edge))
     f = [t for j in range(m - 1) for i in range(n) for a in [j * (n + 1) + i] for t in ((a, a + 1, a + n + 2), (a, a + n + 2, a + n + 1))]
-    p.add(orient(Part(v, f, 'cloth_bone', dye=GREEN, soot=0.62, tint=0.3, wear=0, angle=80), (0, 1, 0)))
-    for x, z, w, h, ry in HOUSES:
+    p.add(orient(Part(v, f, 'cloth_bone', dye=CHARCOAL, soot=lambda v: np.clip(0.30 - v[:, 2] * 0.03, 0.3, 0.8), tint=0.3, wear=0, angle=80), (0, 1, 0)))
+    for x, z, w, h, ry in houses:
         house(p, x, z, w, h, r, ry)
-    for x, z, s in ((-11.6, -0.6, 1.0), (-7.6, -4.6, 1.3), (-3.6, -4.8, 1.1), (4.9, -4.9, 1.4), (8.6, -4.2, 1.2), (12.0, -3.0, 1.0)):
-        p.add(lathe([(0.10, 0.0), (0.08, 1.0), (0.75, 1.3), (0.95, 2.0), (0.6, 2.9), (0.0, 3.3)], 7, 'cloth_bone', dye=GREEN, soot=0.62, tint=0.2, wear=0, angle=60, wobble=lambda a, y: 1 + 0.14 * np.sin(3 * a + 4 * y)), m=xf((x, 0.3, z), s=s))
-    # the mill stair
-    for k in range(4):
-        p.add(stone((1.3, 0.16, 0.32), r, bevel=0.0, chips=0, drop=('-y', '-z'), layer='sett'), m=xf((8.5, -0.12 + k * 0.13, 1.7 - k * 0.3)))
+    for x, z, s in trees:
+        p.add(lathe([(0.10, 0.0), (0.08, 1.0), (0.75, 1.3), (0.95, 2.0), (0.6, 2.9), (0.0, 3.3)], 7, 'cloth_bone', dye=CHARCOAL, soot=0.72, tint=0.1, wear=0, angle=60, wobble=lambda a, y: 1 + 0.14 * np.sin(3 * a + 4 * y)), m=xf((x, 0.3, z), s=s))
+    for k in range(4 if stair else 0):
+        p.add(stone((1.3, 0.16, 0.32), r, bevel=0.0, chips=0, drop=('-y', '-z'), layer='sett'), m=xf((stair, -0.12 + k * 0.13, 1.7 - k * 0.3)))
     return p
+
+
+def far_bank():
+    """The other side, 26 m of it: a dark slope, six roofs, the mill stair, and nobody has lit anything yet. Seen from +z. The waterline is at 0."""
+    return bank('far_bank', 3331, 13, HOUSES, ((-11.6, -0.6, 1.0), (-7.6, -4.6, 1.3), (-3.6, -4.8, 1.1), (4.9, -4.9, 1.4), (8.6, -4.2, 1.2), (12.0, -3.0, 1.0)), 8.5)
+
+
+def far_bank_b():
+    """Eleven metres of it, for where there is less room."""
+    return bank('far_bank_b', 3333, 5.6, ((-2.3, -1.9, 3.0, 1.9, 7), (1.9, -2.7, 3.2, 2.1, -5)), ((-4.4, -2.8, 0.9), (0.0, -5.4, 1.3), (4.5, -2.4, 1.0)))
 
 
 def far_window():
@@ -848,7 +858,7 @@ def hook_lamp():
 
 SCHOOL = [board_a, board_b, sett_a, sett_b, stage_a, stage_b, stage_new, kerb_board, hopscotch, lime_wall_a, lime_wall_b, window_wall, shed_wall, low_wall, quay_rail, corner_post, stub_post, doorway, school_gate,
           form_desk, low_bench, high_desk, blackboard, globe, stove, coat_row_a, coat_row_b, pegs, mitten_line, towel_line, school_cap, slate_pile, dinner, dog_dish, rest_mat, teacher_chair, boot_shelf,
-          pump, bell_post, landing_stage, ferry_boat, lamp_post, rushes, far_bank, far_window, deck_lantern, hook_lamp]
+          pump, bell_post, landing_stage, ferry_boat, lamp_post, rushes, far_bank, far_bank_b, far_window, deck_lantern, hook_lamp]
 SCHOOL_LIMIT = dict(board_a=170, board_b=180, sett_a=160, sett_b=160, stage_a=120, stage_b=120, stage_new=140, kerb_board=60, hopscotch=260, lime_wall_a=360, lime_wall_b=560, window_wall=560, shed_wall=260, low_wall=260, quay_rail=300,
                     corner_post=200, stub_post=120, doorway=500, school_gate=700, form_desk=480, low_bench=180, high_desk=560, blackboard=560, globe=900, stove=700, coat_row_a=1550, coat_row_b=1550, pegs=800, mitten_line=1700, towel_line=460,
-                    school_cap=140, slate_pile=260, dinner=300, dog_dish=100, rest_mat=260, teacher_chair=460, boot_shelf=760, pump=520, bell_post=420, landing_stage=1000, ferry_boat=760, lamp_post=700, rushes=200, far_bank=700, far_window=20, deck_lantern=360, hook_lamp=300)
+                    school_cap=140, slate_pile=260, dinner=300, dog_dish=100, rest_mat=260, teacher_chair=460, boot_shelf=760, pump=520, bell_post=420, landing_stage=1000, ferry_boat=760, lamp_post=700, rushes=200, far_bank=760, far_bank_b=360, far_window=20, deck_lantern=360, hook_lamp=300)

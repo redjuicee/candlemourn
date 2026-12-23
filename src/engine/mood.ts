@@ -19,7 +19,7 @@ const FIELD: Look = { fog: new Color(0.15, 0.092, 0.066), density: 0.012, haze: 
 const LATE: Look = { fog: new Color(0.17, 0.074, 0.050), density: 0.014, haze: 0.19, tint: new Color(1.02, 0.92, 1.26), night: 1.34, saturation: 1.05, vignette: 0.40, exposure: 1.06, near: 1, moon: new Color(1, 0.30, 0.085).multiplyScalar(7.0), shafts: 0.3 };
 const DUSK: Look = { fog: new Color(0.055, 0.066, 0.105), density: 0.016, haze: 0.14, tint: new Color(0.86, 0.98, 1.34), night: 1.25, saturation: 0.9, vignette: 0.40, exposure: 1.02, near: 1, moon: new Color(0.55, 0.36, 0.46).multiplyScalar(0.7), shafts: 0.05 };
 /** Four in the afternoon in November, on the river: white air with dark things in it. What is near is plain; what is far is a shape first. */
-const SCHOOL: Look = { fog: new Color(0.37, 0.41, 0.43), density: 0.010, haze: 0.30, tint: new Color(1.02, 1.12, 1.10), night: 1.9, saturation: 0.86, vignette: 0.22, exposure: 1.04, near: 1, moon: new Color(0.80, 0.93, 1).multiplyScalar(3.4), shafts: 0.35, wall: 9, from: 9 };
+const SCHOOL: Look = { fog: new Color(0.80, 0.84, 0.84), density: 0.011, haze: 0.30, tint: new Color(2.0, 1.52, 1.02), night: 2.0, saturation: 0.9, vignette: 0.22, exposure: 1.04, near: 1, moon: new Color(0.90, 0.96, 1).multiplyScalar(3.4), shafts: 0.35, wall: 17, from: 9 };
 /** Seconds the sun takes for either. */
 const SINKS = 3.2;
 /**
@@ -91,6 +91,8 @@ export class Mood {
     // The three halls and the ways to them have a lamp; the court between them has a third of each.
     const { lamps, place, lampsLit } = g.level; let has = lampsLit / 3 * 0.6;
     for (let i = 0; i < lamps.length; i++) if (g.dungeon.lamps[i]!.place === place) has = lamps[i]!.lit ? 1 : 0;
+    // When she has turned the landing lamp down, the fog goes, and there is the other bank.
+    if (this.outside === SCHOOL && g.level.state === 'ended') has = 1;
     this.lit = g.world !== this.world ? has : damp(this.lit, has, has > this.lit ? BRIGHTENS : LEAVES, dt);
     this.lantern = g.home.inside ? LANTERN_AT_HOME : g.run.area === AreaId.Field ? lerp(LANTERN_BY_DAY, 1, Math.max(0, this.late - 1)) : g.run.area === AreaId.School ? LANTERN_IN_FOG : 1;
     if (g.world !== this.world) { this.world = g.world; this.stubs = g.run.stubs; this.since[0] = 99; this.since[1] = g.run.depth > 0 && g.level.seconds < 1 ? 0 : 99; }
