@@ -29,8 +29,8 @@ export const MORE = {
   nine: { ...row, parts: [1, 3], rest: 2, skill: SkillId.AllbrightNine, size: 4.1, every: 0.42, warn: 1.6, damage: 24, push: 3, tenth: 1.75, tenthWarn: 1.15 },
   /** Grandmother's footsteps. A round one under you: go. A ring round you: stand still. One after the other, never two at once. */
   statues: { ...row, parts: [3], first: 2.5, rest: 2, skill: SkillId.AllbrightStatues, count: 5, warn: 1.2, wait: 0.12, go: 1.7, still: 1.5, ring: 6.5, damage: 22, push: 3 },
-  /** Neighbours who write to each other, and he takes it over himself: from gate to gate across the floor. First the six next but one (a star), then the three straight across, then the star again. */
-  across: { ...row, parts: [1, 3], rest: 2, skill: SkillId.PerrinAcross, calls: 3, warn: 1.9, next: 1.6, half: 0.95, damage: 22, push: 4 },
+  /** Neighbours who write to each other, and he takes it over himself: from gate to gate across the floor. First the six next but one (a star), then the three straight across, then the star again. Never two of them at once: nine ways cannot be read. */
+  across: { ...row, parts: [1, 3], rest: 2, skill: SkillId.PerrinAcross, calls: 3, warn: 1.9, next: 1.95, half: 0.95, damage: 22, push: 4 },
   /** Perrin Lowe follows your tracks to the door: a letter on each of the last `most` of them, the oldest first, and one more for where you are. Twice. Not back the way you came. */
   tracks: { ...row, parts: [2, 3], rest: 1.8, skill: SkillId.PerrinTracks, runs: 2, most: 8, space: 1.5, half: 0.8, warn: 1.4, each: 0.17, last: 1.2, lastWarn: 1.25, lastHalf: 1.2, next: 2.9, damage: 23, push: 3 },
 } as const;

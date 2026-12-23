@@ -29,7 +29,7 @@ export class MoreFx {
   /** How hot the edges of its warnings glow, or 0: that is for the others to say. Half the floor at once is a lot of heat. */
   heat(skill: number): number {
     if (skill < SkillId.OsmerTrail || skill > SkillId.PerrinTracks) return 0;
-    return skill === SkillId.OsmerLamps || skill === SkillId.HesterClose ? 0.35 : skill === SkillId.HesterBoat || skill === SkillId.HarveyFlail ? 0.45 : skill === SkillId.PerrinAcross ? 0.7 : 0.85;
+    return skill === SkillId.OsmerLamps || skill === SkillId.HesterClose ? 0.35 : skill === SkillId.HesterBoat || skill === SkillId.HarveyFlail ? 0.45 : 0.85;
   }
 
   /** True when it was one of those that look like nothing older. `wide`: half the width of a line, or half an angle. */

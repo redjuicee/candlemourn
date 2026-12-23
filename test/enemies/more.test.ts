@@ -41,6 +41,7 @@ test('two for each of them, words for each, and a look for each', () => {
   for (const l of MORE_SAYS) { assert.ok(l.length >= 2); assert.equal(new Set(l).size, l.length); for (const s of l) assert.ok(s.length <= 56 && !s.includes('\u2014'), `${s.length}: ${s}`); }
   for (const id of MORE_IDS) { const m = MORE[id]; assert.ok(likeOf(m.skill) < SkillId.OsmerTrail && likeOf(m.skill) > 0, id); assert.ok(m.warn >= 1, id); }
   assert.equal(likeOf(SkillId.OsmerSweep), SkillId.OsmerSweep); assert.equal(new Set(MORE_IDS.map((id) => MORE[id].skill)).size, 10);
+  assert.ok(MORE.across.next >= MORE.across.warn, 'one set of ways at a time: nine of them cannot be read');
 });
 
 test('a night is heavy by the scale from three on, or by two notices that weigh five together', () => {
