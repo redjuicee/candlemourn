@@ -90,7 +90,7 @@ export const sexton: Kit = {
     if (own > 0 && !g.ps.dead && Fighter.side[t] === Side.Dead && g.ps.unlocked[SkillId.OpenGrave] && !g.home.inside && ++M.fell >= A.every) {
       M.fell = 0;
       const x = Transform.x[t]!, z = Transform.z[t]!;
-      if (g.nav.free(x, z, 0.5)) { openGrave(g, freePlot(g), x, z, graveRadius(g), A.life * own, GRAVE.dps * mul[Bar.Q]! * Fighter.power[g.player]! * fireMul(g)); g.events.emit(Ev.Find, -1, -1, Find.ownAccord, x, 0, z, graveRadius(g)); }
+      if (g.nav.free(x, z, 0.5)) { openGrave(g, freePlot(g), x, z, graveRadius(g), A.life * own, GRAVE.dps * A.harder * mul[Bar.Q]! * Fighter.power[g.player]! * fireMul(g)); g.events.emit(Ev.Find, -1, -1, Find.ownAccord, x, 0, z, graveRadius(g)); }
     }
     const k = worth(g.ps, Find.restful), p = g.player;
     if (k <= 0 || g.ps.dead || Fighter.side[t] !== Side.Dead) return;
@@ -233,7 +233,7 @@ function setOff(g: Game): boolean {
     g.events.emit(Ev.Find, -1, -1, Find.allUp, Transform.x[e], 0, Transform.z[e], STONE.burst.radius);
     burst(g, i, FIND.allUp.harder * k);
   }
-  if (any) cool(g, SkillId.Headstone);
+  if (any) { cool(g, SkillId.Headstone); g.ps.cooldown[SkillId.Headstone] = g.ps.cooldown[SkillId.Headstone]! * FIND.allUp.sooner; }
   return any;
 }
 /** It can be asked for again at once, while one stands. */

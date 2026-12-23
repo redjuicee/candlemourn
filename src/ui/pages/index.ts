@@ -51,6 +51,7 @@ export class Pages implements Host {
       // A press never leaves the keyboard on a button, where a held Enter would press it again and again.
       p.el.addEventListener('mousedown', (e) => e.preventDefault());
       p.el.addEventListener('click', () => { this.stir(); });
+      p.el.addEventListener('auxclick', (e) => { const c = e.button === 1 ? this.cellAt(e.target as Element) : null; if (c && !c.settling) { e.preventDefault(); this.point(c.el); this.stir(); p.tie(c); } });
       p.el.addEventListener('contextmenu', (e) => { e.preventDefault(); const c = this.cellAt(e.target as Element); if (c) { this.point(c.el); this.press(p, c, true); } });
       p.el.addEventListener('pointerdown', (e) => { const c = this.cellAt(e.target as Element); if (e.button === 0 && c?.item && c.where !== Where.Shelf) { this.held = c; this.downX = e.clientX; this.downY = e.clientY; } });
     }
@@ -143,6 +144,7 @@ export class Pages implements Host {
         if (this.cursor && ((this.cursor as HTMLElement).hidden || !this.cursor.isConnected)) this.point(p.first());
         break;
       case 'KeyX': case 'Delete': case 'Backspace': if (c && !e.repeat) this.press(p, c, true); break;
+      case 'KeyF': if (c && !e.repeat && !c.settling) { this.stir(); p.tie(c); } break;
       case 'KeyS': if (!e.repeat) { p.sort(); this.stir(); } break;
       default: return false;
     }

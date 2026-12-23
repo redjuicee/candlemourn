@@ -31,7 +31,7 @@ export function hearSay(g: Game) {
   const { cls } = g.ps, school = areaOpen(g.home.candles, AreaId.School), pot: number[] = []; // alloc-ok: once a night
   const put = (b: ItemBase, times: number) => { const i = THINGS.indexOf(b); if (i >= 0 && !owns(g, b.id)) for (let k = 0; k < times; k++) pot.push(i); }; // alloc-ok: once a night
   for (const c of treasuresOf(cls)) put(c, TURNS.includes(c.effect as FindId) ? RUMOUR.oftener : 1); // alloc-ok: once a night
-  for (const b of BELONGINGS) if (school || SET_IDS.indexOf(b.of!) !== FERRYMANS) put(b, BELONGINGS.some((o) => o.of === b.of && owns(g, o.id)) ? RUMOUR.oftener : 0); // alloc-ok: once a night
+  for (const b of BELONGINGS) if (school || SET_IDS.indexOf(b.of!) !== FERRYMANS) put(b, RUMOUR.each * BELONGINGS.reduce((n, o) => n + (o.of === b.of && owns(g, o.id) ? 1 : 0), 0) ** 2); // alloc-ok: once a night
   const places = g.home.board.map((n) => n.area); // alloc-ok: once a night
   if (places.length === 0) for (let a = 0; a < AREA_COUNT; a++) if (areaOpen(g.home.candles, a)) places.push(a);
   counts[NIGHT] = tonight(g); counts[HAD] = 0;

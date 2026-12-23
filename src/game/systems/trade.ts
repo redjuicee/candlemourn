@@ -26,6 +26,7 @@ import { mend, priceOf, saveFor, stands } from '../mending.ts';
 import { said } from '../remarks.ts';
 import { nightsBegun } from '../save.ts';
 import { putSold, takeSold } from '../sold.ts';
+import { goes, Mark } from '../heap.ts';
 import type { ItemBase } from '../text.ts';
 import { forgetAll, learn } from '../trade.ts';
 import { chooseWay } from '../ways.ts';
@@ -171,13 +172,32 @@ function answer(g: Game, what: number, a: number, b: number, c: number, uid: num
       if (!merchant(who)) return REFUSED;
       const i = placeOf(ps.bag, a, uid);
       if (i < 0) return missing(uid);
+      if (ps.bag[i]!.tied) return REFUSED;
       sellOne(g, i);
       return UiSound.Coins;
     }
     case Ask.SellPlain: {
       let n = 0;
-      if (merchant(who)) for (let i = ps.bag.length - 1; i >= 0; i--) if (ps.bag[i]!.rarity === Rarity.Plain) { sellOne(g, i); n++; }
+      if (merchant(who)) for (let i = ps.bag.length - 1; i >= 0; i--) if (goes(ps.bag[i]!, ps.equipped, ps.cls, a)) { sellOne(g, i); n++; }
       return n > 0 ? UiSound.Coins : REFUSED;
+    }
+    case Ask.BuyBackAll: {
+      if (!merchant(who)) return REFUSED;
+      if (!Number.isInteger(a) || a < 1 || a > home.soldBack.length) return STALE;
+      let all = 0; for (let i = 0; i < a; i++) all += home.soldFor[i]!;
+      if (!agreed(seen, all)) return STALE;
+      if (ps.bag.length + a > ps.bagMax || ps.pennies < all) return REFUSED;
+      ps.pennies -= all;
+      for (let i = 0; i < a; i++) { const it = home.soldBack[0]!; takeSold(home, 0); ps.bag.push(it); }
+      return UiSound.Coins;
+    }
+    case Ask.Tie: {
+      const from = a === Where.Stash ? (who === NpcId.Ida ? ps.stash : NOTHING) : onTable(g, a), i = placeOf(from, b, uid);
+      if (i < 0) return missing(uid);
+      const it = from[i]!;
+      if (it.tied) delete it.tied; else it.tied = true;
+      home.saveVersion++;
+      return UiSound.Click;
     }
     case Ask.Strengthen: case Ask.Change: {
       if (who !== NpcId.Maud) return REFUSED;
@@ -224,13 +244,15 @@ export const tradeSystem: System = {
     news = g.events.reader(); laidOut = 0; seenItems = g.ps.itemsVersion;
     // Her own dice, so that shopping never changes a fight.
     dice = new Rng((g.dungeon.seed ^ (g.home.night * 0x9e3779b1) ^ (g.home.tonight.lamps * 0x6a09e667)) >>> 0);
-    answers(answer, Ask.TakeOff, Ask.Buy, Ask.BuyBack, Ask.Sell, Ask.SellPlain, Ask.Strengthen, Ask.Change, Ask.StashPut, Ask.StashTake, Ask.Sort, Ask.Heard, Ask.Said, Ask.Learn, Ask.Forget, Ask.Way, Ask.Mend, Ask.SaveFor);
+    answers(answer, Ask.TakeOff, Ask.Buy, Ask.BuyBack, Ask.Sell, Ask.SellPlain, Ask.BuyBackAll, Ask.Tie, Ask.Strengthen, Ask.Change, Ask.StashPut, Ask.StashTake, Ask.Sort, Ask.Heard, Ask.Said, Ask.Learn, Ask.Forget, Ask.Way, Ask.Mend, Ask.SaveFor);
     const c = g.commands;
     c.takeOff = (slot, uid) => ask(Ask.TakeOff, slot, 0, 0, uid);
     c.buy = (npc, i, uid, price) => ask(Ask.Buy, npc, i, 0, uid, price);
     c.buyBack = (i, uid, price) => ask(Ask.BuyBack, i, 0, 0, uid, price);
     c.sell = (i, uid) => ask(Ask.Sell, i, 0, 0, uid);
-    c.sellPlain = () => ask(Ask.SellPlain);
+    c.sellPlain = (mark = Mark.Plain) => ask(Ask.SellPlain, mark);
+    c.buyBackAll = (n, price) => ask(Ask.BuyBackAll, n, 0, 0, 0, price);
+    c.tie = (where, i, uid) => ask(Ask.Tie, where, i, 0, uid);
     c.strengthen = (where, i, uid, price) => ask(Ask.Strengthen, where, i, 0, uid, price);
     c.change = (where, i, line, uid, price) => ask(Ask.Change, where, i, line, uid, price);
     c.stashPut = (i, uid) => ask(Ask.StashPut, i, 0, 0, uid);

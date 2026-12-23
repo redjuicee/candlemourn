@@ -164,3 +164,10 @@ export const RUMOUR_UI = {
 } as const;
 /** On the sheet and where one is found. `#` is a number. */
 export const FINDS_UI = { beloved: 'Beloved', remembers: 'It remembers # so far', worn: '# of ~ worn', /** In front of what the thing that is worn now does, which would go. */ gone: 'No longer: ' } as const;
+/** The bag as a heap (game/heap.ts): what may go at one press, by Mark, and the thread round what stays. `#` is a number. */
+export const HEAP_UI = {
+  marks: ['Plain', 'No better than mine', 'Plain and kept'], what: 'What may go',
+  sell: ['Sell everything plain', 'Sell what is no better', 'Sell plain and kept'], none: ['Nothing plain in the bag', 'All of it is better', 'Nothing here that may go'],
+  again: 'Have that back', againMany: 'Have those # back',
+  tie: 'Tie it up', untie: 'Untie it', tied: 'Tied up. It is not for sale.', first: 'There is a thread round that one. Take it off first.',
+} as const;

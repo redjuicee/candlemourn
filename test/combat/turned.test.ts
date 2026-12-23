@@ -60,7 +60,7 @@ test('whoever goes out humming rings out over the others, and it comes to an end
   blow(g, first); run(1); assert.ok(g.world.has(next, Corpse) || !g.world.isAlive(next), 'the next one'); assert.ok(lost(last) > 0, 'and the one after'); const was = lost(last); run(3); assert.equal(lost(last), was, 'nothing endless');
 });
 test('the ground opens for every fifth; and a stone asked for twice', () => {
-  { const { g, x, z, run } = room('ownAccord', ClassId.Sexton), q = g.world.query(Transform, Zone); for (let i = 0; i < 4; i++) blow(g, post(g, x + 4, z, 5)); run(0.1); assert.equal(q.count, 0); blow(g, post(g, x + 4, z, 5)); run(0.1); assert.equal(q.count, 1); assert.equal(Zone.skill[q.ids[0]!], SkillId.OpenGrave); run(6.4); assert.equal(q.count, 0);
+  { const { g, x, z, run } = room('ownAccord', ClassId.Sexton), q = g.world.query(Transform, Zone); for (let i = 0; i < 4; i++) blow(g, post(g, x + 4, z, 5)); run(0.1); assert.equal(q.count, 0); blow(g, post(g, x + 4, z, 5)); run(0.1); assert.equal(q.count, 1); assert.equal(Zone.skill[q.ids[0]!], SkillId.OpenGrave); run(FIND.ownAccord.life + 0.4); assert.equal(q.count, 0);
     tap(g, Button.Q, x + 3, z); run(0.5); assert.ok(Math.abs(Zone.max[q.ids[0]!]! - 9 * FIND.ownAccord.own) < 0.1); }
   const go = (find: FindId | null) => { const { g, x, z, run } = room(find, ClassId.Sexton); g.ps.flame = 21; tap(g, Button.W, x + 3, z); run(1.8); const e = post(g, x + 3, z, 1e6); tap(g, Button.W, x + 3, z); run(0.6); const now = lost(e); return { now, cool: g.ps.cooldown[SkillId.Headstone]!, cost: g.ps.cost[SkillId.Headstone]! }; };
   const plain = go(null), twice = go('allUp'); assert.equal(plain.now, 0); assert.ok(twice.now > 50, `${twice.now}`); assert.ok(twice.cool > 8 && twice.cost > 0, JSON.stringify(twice));

@@ -49,6 +49,6 @@ export class CupboardPage extends Page {
   override alt(c: Cell) { this.act(c); }
   override sort() { this.g.commands.sort(Where.Bag); }
   override drop(from: Cell, to: Cell | null) { if (to && to.where !== from.where) this.act(from); }
-  override look(c: Cell, it: Item) { return { compare: true, against: this.g.ps.equipped[it.slot] ?? null, worth: true, keys: [[PW.click, c.where === Where.Bag ? HOUSE_UI.put : HOUSE_UI.take]] as const }; }
+  override look(c: Cell, it: Item) { return { compare: true, against: this.g.ps.equipped[it.slot] ?? null, worth: true, keys: [[PW.click, c.where === Where.Bag ? HOUSE_UI.put : HOUSE_UI.take], this.tieKey(it)] as const }; }
   override first() { return (this.g.ps.bag.length ? this.bag : this.stash).cells[0]!.el; }
 }

@@ -28,6 +28,8 @@ export const FIND_COUNT = FIND_IDS.length;
 export const CAME_LATER: readonly FindId[] = ['sitDown', 'bringsBack', 'windfall', 'letOut', 'holdsFast', 'wedge', 'givenBack', 'roundTheBack', 'wideCoat'];
 /** Two for each class, in the order of ClassId, that turn one of their skills into something else to play. What each does is in player/turned.ts and in the kits. */
 export const TURNS: readonly FindId[] = ['comesHome', 'ownHand', 'holdIt', 'ringOut', 'ownAccord', 'allUp', 'oneBee', 'oldHive', 'standsUp', 'throwStaff', 'heldOut', 'ownCrust'];
+/** From which night on they are among the two good things that every night has for sure. */
+export const TURNS_FROM = 3;
 /** How much a find is worth to her now: 0 when she does not wear it. */
 export const worth = (ps: PlayerState, find: number) => ps.finds[find]!;
 
@@ -50,10 +52,10 @@ export const SET_FOUR = 1.5;
 /** Whose are only to be found once the Ferry School is open. */
 export const FERRYMANS = SET_IDS.indexOf('tallis');
 /** How likely a kept thing is one of the belongings, and one of somebody of whom she has something already. */
-export const BELONGING = { chance: 0.24, same: 0.6 } as const;
+export const BELONGING = { chance: 0.16, same: 0.55 } as const;
 
-/** What Tobit has heard (game/rumours.ts): from which night, after how many things found, how likely each one after that, and how much oftener he hears of what a night could be built round. */
-export const RUMOUR = { from: 5, after: 3, chance: 0.13, oftener: 4 } as const;
+/** What Tobit has heard (game/rumours.ts): from which night, after how many things found, how likely each one after that, how much oftener he hears of what turns a skill into another, and how much oftener still of somebody's things for each of them that she has. */
+export const RUMOUR = { from: 5, after: 3, chance: 0.16, oftener: 4, each: 5 } as const;
 
 /**
  * Beloved: a cherished thing out of this list, with its effect this much stronger and one line more. It remembers: every `each` of the dead finished with it on
@@ -113,13 +115,13 @@ export const FIND = {
   /** Paid with health instead of Flame: the share of it, what whoever is finished within so many seconds gives back, and how often for each time. Never with less than `least` left. */
   ownHand: { share: 0.055, back: 0.045, within: 2, times: 2, least: 0.12 }, ownCrust: { share: 0.022, back: 0.026, within: 3, times: 2, least: 0.12 },
   /** Peal held: seconds until it is all there, how far and how hard at once and then, and how she walks meanwhile. */
-  holdIt: { full: 0.7, far: [0.75, 1.5], hard: [0.7, 2.5], walk: 0.6 },
+  holdIt: { full: 0.6, far: [0.75, 1.5], hard: [0.6, 3.4], walk: 0.75 },
   /** Whoever goes out humming: how wide, how much of what Peal does for each hum, and what is left of her own. */
   ringOut: { radius: 3.4, share: 0.85, own: 0.8 },
-  /** Every so many leave a grave, for so long; her own stay for this share. */
-  ownAccord: { every: 5, life: 6, own: 0.6 },
-  /** Asked for again, the stone goes off so much harder; by itself, so much less. Seconds until it can be asked. */
-  allUp: { harder: 1.9, quiet: 0.35, again: 0.9 },
+  /** Every so many leave a grave, for so long, that hurts so much harder than one that was dug; her own stay for this share. */
+  ownAccord: { every: 5, life: 7, harder: 2, own: 0.7 },
+  /** Asked for again, the stone goes off so much harder, and the next one is ready after this share of the wait; by itself, so much less and no sooner. Seconds until it can be asked. */
+  allUp: { harder: 2.6, sooner: 0.7, quiet: 0.35, again: 0.8 },
   /** One bee: how often it goes on, how far, how hard at first and what is left of it each time, and the share of the Flame that the later ones give. */
   oneBee: { hops: 3, reach: 5.5, harder: 1.08, keeps: 0.82, flame: 0.35 },
   /** One hive that stays: harder and larger for each one who goes out so near it, up to so many; how far she may go from it. */

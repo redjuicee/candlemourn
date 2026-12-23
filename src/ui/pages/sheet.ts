@@ -9,7 +9,8 @@ import { keyCap, RARITY_CLASS } from '../look/look.ts';
 import { beads, change, kindOf, price } from './parts.ts';
 import { BELOVED } from '../../game/data/finds.ts';
 import { sellPrice, setOf } from '../../game/keepsakes.ts';
-import { FINDS_UI } from '../../game/words/finds.ts';
+import { KNOT } from './drawings.ts';
+import { FINDS_UI, HEAP_UI } from '../../game/words/finds.ts';
 import { ALMANACK } from '../../game/words/almanack.ts';
 import { Rarity } from '../../game/ids.ts';
 import { shown } from './sums.ts';
@@ -40,6 +41,7 @@ export function sheet(it: Item, o: SheetLook): HTMLElement {
   if (o.compare && against?.effectText && against.effect !== it.effect) goes(against.effectText);
   if (o.compare && against?.of && against.of !== it.of && o.on) { const was = setOf(against)!, n = o.on.reduce((k, w) => k + (w?.of === was.id ? 1 : 0), 0), l = was.lines.find((q) => q.n === n); if (l) goes(l.n === 4 ? was.lines[1]!.text : l.text); }
   if (it.heavy) el.append(h('p', 'dense', svg(WEIGHT_MARK), HEAVY_UI.found));
+  if (it.tied) el.append(h('p', 'bound', svg(KNOT), HEAP_UI.tied));
   if (it.rarity === Rarity.Beloved) {
     const times = Math.min(BELOVED.most, Math.floor(it.count / BELOVED.each)), full = times >= BELOVED.most, bar = h('i'); bar.style.transform = `scaleX(${full ? 1 : (it.count % BELOVED.each) / BELOVED.each})`;
     el.append(h('div', 'loved', h('span', '', FINDS_UI.remembers.replace('#', it.count.toLocaleString('en'))), h('em', '', `${times} / ${BELOVED.most}`), h('span', 'long', bar)));

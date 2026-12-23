@@ -3,7 +3,7 @@ import type { Query } from '../../core/ecs.ts';
 import { Ev, type EventReader } from '../../core/events.ts';
 import { Loot, Transform } from '../components.ts';
 import { growth, NIGHT } from '../data/home.ts';
-import { BELONGING, BELOVED, FERRYMANS, SET_IDS, TURNS, type FindId } from '../data/finds.ts';
+import { BELONGING, BELOVED, FERRYMANS, SET_IDS, TURNS, TURNS_FROM, type FindId } from '../data/finds.ts';
 import { DROPS, ITEM_LEVEL, PICKUP, SLOT_IDS, SLOT_SHARE } from '../data/items.ts';
 import { Kind } from '../data/nights.ts';
 import { UNLOCK } from '../data/skills.ts';
@@ -64,7 +64,7 @@ function pickBase(g: Game, slot: number): ItemBase | null {
 function makeCherished(g: Game, level: number, sure: boolean): Item | null {
   let best: CherishedItem | null = null, bestScore = -1e9;
   const CHERISHED = treasuresOf(g.ps.cls);
-  const slotDrops = g.home.tonight.slots;
+  const slotDrops = g.home.tonight.slots, early = strengthOf(g) < TURNS_FROM;
   for (let i = 0; i < CHERISHED.length; i++) {
     const c = CHERISHED[i]!, needs = NEEDS[c.effect as keyof typeof NEEDS], slot = slotOf(c);
     if (dealt.has(c.id)) continue;
@@ -73,6 +73,8 @@ function makeCherished(g: Game, level: number, sure: boolean): Item | null {
     if (usable) s += 4;
     // The ones every run gets must change how she fights.
     if (sure && usable && CHANGES_SKILL.has(c.effect as EffectId)) s += 16;
+    // What turns a skill into another waits until she knows the skill it turns by heart.
+    if (early && TURNS.includes(c.effect as FindId)) s -= 24;
     // The four old places are filled first; which of the small ones comes when is left to luck.
     if (!slotDrops[slot] && !g.ps.equipped[slot]) s += slot < 4 ? 8 : 0.5;
     if (g.ps.equipped[slot]?.effect == null) s += 2;
@@ -195,7 +197,7 @@ function answer(g: Game, what: number, a: number, _b: number, _c: number, uid: n
     refreshStats(g);
     return UiSound.Equip;
   }
-  if (g.player < 0 || lay(g, item, Transform.x[g.player]!, Transform.z[g.player]!, false) < 0) return REFUSED;
+  if (item.tied || g.player < 0 || lay(g, item, Transform.x[g.player]!, Transform.z[g.player]!, false) < 0) return REFUSED;
   ps.bag.splice(i, 1); // alloc-ok: only when something is put down
   return SILENT;
 }

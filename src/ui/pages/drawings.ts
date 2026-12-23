@@ -1,5 +1,7 @@
 /** Drawings for the pages, all our own. `currentColor` is the ink of the page. */
 export const UP = '<svg viewBox="0 0 16 16"><path d="M8 2l6.4 11H1.6z" fill="currentColor"/></svg>';
+/** A bow of red thread: it stays hers. */
+export const KNOT = '<svg viewBox="0 0 24 20"><g fill="none" stroke="#1a0806" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9C8 1 1 3 3 8s7 3 9 1c2 2 7 4 9-1S16 1 12 9zM12 9l-5 9M12 9l5 9"/></g><g fill="none" stroke="#e5533c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9C8 1 1 3 3 8s7 3 9 1c2 2 7 4 9-1S16 1 12 9zM12 9l-5 9M12 9l5 9"/></g><circle cx="12" cy="9" r="2.6" fill="#f07a5c"/></svg>';
 export const DOWN = '<svg viewBox="0 0 16 16"><path d="M8 14L1.6 3h12.8z" fill="currentColor"/></svg>';
 export const CROSS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 

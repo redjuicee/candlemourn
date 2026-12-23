@@ -5,7 +5,7 @@ const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`)
 fs.mkdirSync(out, { recursive: true });
 /** By class: name, what is worn (numbers of Find), what is pressed (Button) and how long, the seconds until the picture. */
 const SETS = [['lisle', 'ofLisle', 0, 0, 4.6], ['rook', 'ofRook', 'walk', 1.7, 0], ['quay', 'ofQuay', 'main', 1.3, 0]];
-const OF = { bidder: [['staff', 'throwStaff', 'main', 1.42, 0], ['stands', 'standsUp', 'main', 2.5, 0], ...SETS], sexton: [['stone', 'allUp', 'W', 0.05, 1.5, 'W', 0.45], ['graves', 'ownAccord', 'main', 5, 0]], mourner: [['lance', 'comesHome', 'second', 0.05, 0.62], ['pins', 'ownHand', 'W', 0.05, 0.42]], ringer: [['peal', 'holdIt', 'second', 1.2, 0.12]], teller: [['bee', 'oneBee', 'main', 1.1, 0], ['hive', 'oldHive', 'Q', 0.05, 6]], eater: [['bowl', 'heldOut', 'Q', 1.4, 0]] };
+const OF = { bidder: [['staff', 'throwStaff', 'main', 1.42, 0], ['stands', 'standsUp', 'main', 2.5, 0], ...SETS], sexton: [['stone', 'allUp', 'W', 0.05, 1.5, 'W', 0.45], ['graves', 'ownAccord', 'main', 5, 0]], mourner: [['lance', 'comesHome', 'second', 0.05, 0.62], ['pins', 'ownHand', 'W', 0.05, 0.42]], ringer: [['peal', 'holdIt', 'second', 1.2, 0.12], ['peal2', 'holdIt', 'second', 0.8, 0], ['ringout', 'ringOut', 'main', 4, 0]], teller: [['bee', 'oneBee', 'main', 1.1, 0], ['hive', 'oldHive', 'Q', 0.05, 6]], eater: [['bowl', 'heldOut', 'Q', 1.4, 0], ['crust', 'ownCrust', 'second', 0.05, 0.3]] };
 const site = await serve(opt('dist', 'dist')), browser = await launch(false);
 try {
   const { page, log } = await open(browser, `${site.url}?still&tier=${opt('tier', 'high')}&scene=arena&crowd=${opt('crowd', '14')}&class=${cls}&seed=3`, +opt('w', 1280), +opt('h', 720));
