@@ -8,9 +8,11 @@
  */
 import { BY_CLASS, C } from './data/deeds.ts';
 import { SET_IDS } from './data/finds.ts';
+import { HEAVY, HEAVY_IDS } from './data/nights.ts';
 import type { Game } from './game.ts';
 import { CLASS_KEYS, Rarity } from './ids.ts';
 import { wornOf } from './keepsakes.ts';
+import { CANDLE_IDS } from './register.ts';
 import { NPC_KEYS } from './text.ts';
 import { REMARKS, THREAD_NIGHTS, THREADS, type RemarkId } from './words/house.ts';
 import { LETTERS } from './words/letters.ts';
@@ -22,11 +24,24 @@ interface Topic {
   readonly mark: (g: Game) => number; readonly again?: true;
   /** It is said before the greeting of the night. */
   readonly news?: true;
+  /** The second line waits until the mark is two, and so on. */
+  readonly steps?: true;
+  /** Only talk: talkOf gives it, when there is nothing else, and a page asks for that once a night. */
+  readonly talk?: true;
 }
 const counted = (g: Game, id: string) => g.home.register.counts[id] ?? 0;
 const met = (g: Game, area: number, ...dead: string[]) => (g.home.candles[area]! > 0 || (g.run.area === area && g.level.lampsLit > 0) || dead.some((d) => counted(g, `kill.${d}`) > 0) ? 1 : 0);
 /** Whether she went out on this night of hers or the one before. */
 const wasOut = (g: Game) => { const at = counted(g, C.wentOut); return at % 10 === g.ps.cls && at > 0 && Math.floor(at / 10) >= g.home.night - 1; };
+/** Which line of three it is, by the three numbers it takes. */
+const step = (n: number, a: number, b: number, c: number) => (n >= c ? 3 : n >= b ? 2 : n >= a ? 1 : 0);
+/** The most that has been on the scale when a candle was put out, and the most coats on anything she wears. */
+const heaviest = (g: Game) => { for (let n = HEAVY.most; n > 0; n--) if (counted(g, HEAVY_IDS[n]!) > 0) return n; return 0; };
+const thickest = (g: Game) => { let n = 0; for (const it of g.ps.equipped) if (it && it.steps > n) n = it.steps; return n; };
+/** Whoever keeps the candle there has met her before (enemies/again.ts), and she has come home and can be asked. */
+const known = (area: number) => (g: Game) => (counted(g, CANDLE_IDS[area]!) >= 2 ? 1 : 0);
+/** Talk begins on `night`, and there is more of that kind every third night after it. */
+const from = (night: number) => (g: Game) => Math.max(0, Math.floor((g.home.night - night) / 3) + 1);
 /** So many of the well-remembered between two words about one. */
 const REMEMBERED = 5;
 
@@ -45,20 +60,28 @@ export const TOPICS: readonly Topic[] = [
   { id: 'beloved', mark: (g) => (g.ps.equipped.some((it) => it?.rarity === Rarity.Beloved) ? 1 : 0) },
   ...CLASS_KEYS.map((c, i): Topic => ({ id: `first.${c}`, mark: (g) => (i === g.ps.cls ? counted(g, BY_CLASS[i]!.candles) : 0) })),
   { id: 'remembered', again: true, mark: (g) => (g.home.tonight.led !== 0 ? Math.ceil(counted(g, 'remembered') / REMEMBERED) : 0) },
+  { id: 'known.abbey', mark: known(0) }, { id: 'known.weir', mark: known(1) }, { id: 'known.field', mark: known(2) },
+  { id: 'heavy', steps: true, mark: (g) => step(heaviest(g), 1, 3, 5) },
+  { id: 'coat', steps: true, mark: (g) => step(thickest(g), 6, 10, 15) },
+  // Eight nights have a greeting of their own. After those: each other on the ninth, the weather on the tenth, a place on the eleventh, and round again.
+  { id: 'others', talk: true, steps: true, mark: from(9) }, { id: 'weather', talk: true, steps: true, mark: from(10) }, { id: 'places', talk: true, steps: true, mark: from(11) },
 ];
 /** The numbers they are kept under, by Remark.key: the topics by NpcId - 1 (those that come again under the first of the four), then the threads by ClassId. */
 export const SAID_IDS: readonly string[] = [...TOPICS.flatMap((t) => NPC_KEYS.map((who) => (t.again ? `said.${t.id}` : `said.${t.id}.${who}`))), ...CLASS_KEYS.map((c) => `said.thread.${c}`)];
 const THREAD_AT = TOPICS.length * NPC_KEYS.length;
 
 /** What `who` (NpcId) has to say, or null. `news`: only what will not wait until the greeting has been said. */
-export function remarkOf(g: Game, who: number, news = false): Remark | null {
+export const remarkOf = (g: Game, who: number, news = false): Remark | null => first(g, who, news, false);
+/** What `who` says when nothing has happened, or null: each other, the weather, the places. */
+export const talkOf = (g: Game, who: number): Remark | null => first(g, who, false, true);
+function first(g: Game, who: number, news: boolean, talk: boolean): Remark | null {
   const by = NPC_KEYS[who - 1];
   if (by === undefined) return null;
   for (let i = 0; i < TOPICS.length; i++) {
     const t = TOPICS[i]!, lines = REMARKS[t.id][by];
-    if (!lines || (news && !t.news)) continue;
+    if (!lines || (news && !t.news) || talk !== (t.talk === true)) continue;
     const mark = t.mark(g), key = i * NPC_KEYS.length + who - 1, said = counted(g, SAID_IDS[key]!);
-    if (t.again ? mark > said : mark > 0 && said < lines.length) return t.again ? { line: lines[(mark - 1) % lines.length]!, key, mark } : { line: lines[said]!, key, mark: said + 1 };
+    if (t.again ? mark > said : said < (t.steps ? Math.min(mark, lines.length) : mark > 0 ? lines.length : 0)) return t.again ? { line: lines[(mark - 1) % lines.length]!, key, mark } : { line: lines[said]!, key, mark: said + 1 };
   }
   return null;
 }
