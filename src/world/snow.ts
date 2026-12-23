@@ -361,11 +361,13 @@ export class Snow extends Generator {
     const { b } = this, N = SHEET;
     this.bossAt = { x: this.boss.x, z: this.boss.z };
     for (const p of [...doors, ...this.lamps, ...this.chests]) for (let z = -1; z <= 1; z++) for (let x = -1; x <= 1; x++) this.ice[b.at(p.x + x, p.z + z)] = 0;
-    // Where a house has a corner towards the lane its two roofs meet on a hip, or one would stick out of the other.
+    // Two roofs meet on a hip round the corner of a house and in a valley in the corner of a yard, or one would stick out of the other.
     const wall = (i: number) => b.piece[i] === PIECE_ID.cot_wall_a || b.piece[i] === PIECE_ID.cot_wall_b || b.piece[i] === PIECE_ID.cot_wall_c;
-    for (let i = 0; i < b.piece.length; i++) if (wall(i) && Math.abs(Math.sin(b.prot[i]!)) < 0.01) for (let k = 0; k < b.piece.length; k++) {
-      if (!wall(k) || Math.sin(b.prot[k]!) < 0.99 || Math.abs(b.px[i]! + 1 - b.px[k]!) > 0.15 || Math.abs(b.pz[i]! - b.pz[k]! - 1) > 0.15) continue;
-      b.piece[i] = PIECE_ID.cot_hip_r; b.piece[k] = PIECE_ID.cot_hip_l; break;
+    for (const hip of [true, false]) for (let i = 0; i < b.piece.length; i++) if (wall(i) && Math.abs(Math.sin(b.prot[i]!)) < 0.01) for (let k = 0; k < b.piece.length; k++) {
+      if (!wall(k) || Math.sin(b.prot[k]!) < 0.99) continue;
+      const s = hip ? 1 : -1;
+      if (Math.abs(b.px[k]! - b.px[i]! - s) > 0.15 || Math.abs(b.pz[i]! - b.pz[k]! - s) > 0.15) continue;
+      b.piece[i] = hip ? PIECE_ID.cot_hip_r : PIECE_ID.cot_nook_l; b.piece[k] = hip ? PIECE_ID.cot_hip_l : PIECE_ID.cot_nook_r; break;
     }
     // Snow has blown up along every edge of the ice.
     const wetOrIce = new Uint8Array(N * N);

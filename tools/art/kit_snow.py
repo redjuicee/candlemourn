@@ -147,8 +147,8 @@ def cobface(r, x0, y0, x1, y1, n=3, m=3, z=0.0, soot=None):
     return orient(Part(v, f, 'cob', soot=soot or (lambda q: np.clip(0.34 - q[:, 1] * 0.22, 0, 0.34) + np.clip((q[:, 1] - 2.0) * 0.6, 0, 0.3)), wear=0, tint=r.random(), angle=80), (0, 0, 1))
 
 
-def eaves(p, r, hip=0):
-    """A plate, rafters' feet, and a hand and a half of snow going away over them. hip: the end where the row turns away and the next roof meets this one."""
+def eaves(p, r, hip=0, way=1):
+    """A plate, rafters' feet, and a hand and a half of snow going away over them. hip: the end where the row turns away and the next roof meets this one; way: 1 round a corner of the house, -1 into a corner of the yard."""
     p.add(brown(2.0, 0.13, 0.12, r, bevel=0.012, drop=('+x', '-x', '-z'), soot=0.35), m=xf((0, EAVE - 0.03, 0.05)))
     for x in (-0.66, 0.0, 0.66):
         p.add(brown(0.34, 0.09, 0.08, r, bevel=0.0, drop=('-x',), soot=0.35), m=xf((x, EAVE + 0.02, 0.16), ry=-90))
@@ -159,7 +159,7 @@ def eaves(p, r, hip=0):
     n = len(prof)
     if hip:
         e = 0 if hip < 0 else nx * n
-        v[e:e + n] = [(hip * (1 + z), y, z) for z, y in prof]
+        v[e:e + n] = [(hip * (1 + way * z), y, z) for z, y in prof]
     f = [t for i in range(nx) for j in range(n - 1) for a in [i * n + j] for t in ((a, a + n, a + n + 1), (a, a + n + 1, a + 1))]
     p.add(orient(Part(v, f, 'snow', tint=0.8, **WHITE), (0, 0.8, 0.4)))
     for s in (-1, 1):                                             # where a row of cottages ends
@@ -193,11 +193,11 @@ def cot_wall_a():
     return p.add(upright(EAVE - 0.3, 0.13, 0.05, r, drop=('+x', '-x', '-z'), bevel=0.012, soot=0.2), m=xf((-0.55, 0.32, 0.02), rz=1.2))
 
 
-def cot_hip(name, s):
+def cot_hip(name, s, way=1):
     r = rng_of(4075)
     p = Piece(name, tile='wall')
     p.add(cobface(r, -1, 0.30, 1, EAVE))
-    eaves(p, r, s)
+    eaves(p, r, s, way)
     foot(p, r)
     return p
 
@@ -208,6 +208,14 @@ def cot_hip_l():
 
 def cot_hip_r():
     return cot_hip('cot_hip_r', 1)
+
+
+def cot_nook_l():
+    return cot_hip('cot_nook_l', -1, -1)
+
+
+def cot_nook_r():
+    return cot_hip('cot_nook_r', 1, -1)
 
 
 def window(p, r, x, y0, y1, w, z=-0.07, emit=1.0, nx=2, ny=2, dye=GREEN, shut=True):
@@ -955,9 +963,9 @@ def snowfield():
 
 SNOW = [snowbed_a, snowbed_b, lane_a, lane_b, yard_a, yard_b, ice_a, brook_a, brook_step, brook_swept, cot_wall_a, cot_wall_b, cot_wall_c, holly_hedge, snow_wall, snow_corner, snow_stub, lane_arch, snow_gate,
         cot_door_a, cot_door_b, cot_door_c, cot_door_d, cot_door_e, cot_door_f, stile, finger_post, post_box, snow_seat, snowman, forge, anvil, cart_blocks, horseshoes, wash_row_a, wash_row_b, cabbages, privy, dog_stone,
-        garden_wall, garden_gate, log_pile, sledge, snow_heap, snow_lip, holly, broom, snow_lantern, eave_lamp, snow_tree, far_cottage, snowfield, last_house, last_lamp, cot_hip_l, cot_hip_r]
+        garden_wall, garden_gate, log_pile, sledge, snow_heap, snow_lip, holly, broom, snow_lantern, eave_lamp, snow_tree, far_cottage, snowfield, last_house, last_lamp, cot_hip_l, cot_hip_r, cot_nook_l, cot_nook_r]
 SNOW_LIMIT = dict(snowbed_a=140, snowbed_b=140, lane_a=80, lane_b=260, yard_a=160, yard_b=140, ice_a=20, brook_a=340, brook_step=380, brook_swept=460, cot_wall_a=300, cot_wall_b=420, cot_wall_c=1060,
                   holly_hedge=360, snow_wall=280, snow_corner=300, snow_stub=140, lane_arch=940, snow_gate=740, cot_door_a=600, cot_door_b=580, cot_door_c=440, cot_door_d=500, cot_door_e=440,
                   cot_door_f=400, stile=540, finger_post=340, post_box=240, snow_seat=320, snowman=1680, forge=1080, anvil=260, cart_blocks=960, horseshoes=1380, wash_row_a=740, wash_row_b=760,
                   cabbages=840, privy=480, dog_stone=320, garden_wall=280, garden_gate=580, log_pile=1020, sledge=240, snow_heap=220, snow_lip=60, holly=500, broom=100, snow_lantern=340, eave_lamp=300,
-                  snow_tree=1000, far_cottage=920, snowfield=220, last_house=1560, last_lamp=220, cot_hip_l=300, cot_hip_r=300)
+                  snow_tree=1000, far_cottage=920, snowfield=220, last_house=1560, last_lamp=220, cot_hip_l=300, cot_hip_r=300, cot_nook_l=300, cot_nook_r=300)
