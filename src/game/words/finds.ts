@@ -67,7 +67,7 @@ export const BELONGINGS: readonly ItemBase[] = [
   { id: 'pellow_brooch', slot: 'brooch', of: 'pellow', name: "Ivy Pellow's Best Brooch", flavour: 'She was going to wear it. She was waiting for a nice day.' },
 
   { id: 'tallis_lamp', slot: 'lantern', of: 'tallis', name: "Sim Tallis's Bow Lamp", flavour: 'Hung low, so that he could see the step, and they could too.' },
-  { id: 'tallis_oilskin', slot: 'shroud', of: 'tallis', name: "Sim Tallis's Oilskin", flavour: 'It went round two of them, if they were small and got on.' },
+  { id: 'tallis_jersey', slot: 'shroud', of: 'tallis', name: "Sim Tallis's Blue Jersey", flavour: 'Knitted by somebody who was quite sure he would get it wet.' },
   { id: 'tallis_cap', slot: 'hood', of: 'tallis', name: "Sim Tallis's Cap", flavour: 'He took it off to nobody, and put it on them if it rained.' },
   { id: 'tallis_gloves', slot: 'gloves', of: 'tallis', name: "Sim Tallis's Rope Gloves", flavour: 'Palms gone. He said that the rope knew him now.' },
   { id: 'tallis_boots', slot: 'boots', of: 'tallis', name: "Sim Tallis's Sea Boots", flavour: 'Bought for the sea. He went over the river in them, and back.' },

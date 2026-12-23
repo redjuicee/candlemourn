@@ -66,11 +66,11 @@ Built: `src/game/trade.ts` (years, points, learning), numbers in `data/trade.ts`
 - 24 more cherished things, and **belongings**: things that were one person's. Two of one person's things worn together do something, three or four do more. Six people, four things each.
 - From the fifth night on **beloved** things: rare, with two effects' worth of character, and they remember: every hundred you finish with it on makes it a little better, up to thirty times.
 
-Built: numbers in `data/finds.ts`, words in `words/finds.ts`, what they do in `systems/finds.ts` and in the kits. Ask `worth(g.ps, Find.x)`: 0 when it is not worn, else how strong it is. `setOf(item)` and `wornOf(g, set)` in `keepsakes.ts` are for the pages. Each has a picture of its own (`docs/ICONS.md`); `pic` lets a later one share somebody's until it is painted. What each looks like when it does something is in `fx/nights/finds.ts`, and so is the little that a cherished or beloved lamp, pair of boots or gloves leaves of itself. On the floor somebody's belongings stand in two blue lights, a beloved thing in a tall rose one that beats.
+Built: numbers in `data/finds.ts`, words in `words/finds.ts`, what they do in `systems/finds.ts` and in the kits. Ask `worth(g.ps, Find.x)`: 0 when it is not worn, else how strong it is. `setOf(item)` and `wornOf(g, set)` in `keepsakes.ts` are for the pages. The Ferry School brought two more cherished things (`sitDown`, `bringsBack`: `CAME_LATER`) and a seventh person, Sim Tallis, who left six things: any four are the whole of it, and they are found once the school is open (`FERRYMANS`). Each has a picture of its own (`docs/ICONS.md`); `pic` lets a later one share somebody's until it is painted. What each looks like when it does something is in `fx/nights/finds.ts`, and so is the little that a cherished or beloved lamp, pair of boots or gloves leaves of itself. On the floor somebody's belongings stand in two blue lights, a beloved thing in a tall rose one that beats.
 
 ## 8. The other places
 
-See [PLACES.md](PLACES.md). The Weir opens when the abbey's candle has been put out once, the Long Field when the Weir's has.
+See [PLACES.md](PLACES.md) and [PLACES-4.md](PLACES-4.md). The Weir opens when the abbey's candle has been put out once, the Long Field when the Weir's has, the Ferry School when the Long Field's has.
 
 ## 9. Happenings
 
@@ -91,6 +91,7 @@ From the second night on one or two small things lie aside from the way (at leas
 | `letter` | lies there | one more in the register (`counts.letters`, up to 24) |
 | `situp` | the abbey's own: a candle nearly down and a stool with nobody on it; within 3 m for 18 s, while she says three things people remember, and whoever is near comes to hear | all her Flame, pennies, a kept thing |
 | `eel` | the Weir's own: an eel in a bucket, to be carried to the water in another part; the third knock she takes on the way and he goes by himself | pennies, a kept thing |
+| `hopscotch` | the Ferry School's own: one to nine in chalk, and somebody has drawn a ten beside it; each square in turn, 3 s at most for each, and out of turn or too late is from the beginning, as often as she likes | pennies, a kept thing |
 | `hiding` | the Long Field's own: somebody sits and counts, and three who hid from the stacking are somewhere in the same part; nothing marks them but a mote now and then | pennies, a kept thing |
 
 - **Which.** `tonights(cls, night, letters)` in `game/happenspots.ts`: two a night, never the same on two nights running, all eight within eight nights; every other night a letter instead of the second. **Where** is worked out from the abbey's own number before the first step (`layOut`).
@@ -116,5 +117,6 @@ A plain night stays 7.5 to 9 minutes for the test player. With kindnesses the he
 
 - **Counting.** `count(g, id)` and `best(g, id, n)` in `game/register.ts`, at the moment a thing happens. Ids are ready-made strings: `kill.<model file>`, `candles.<area>`, `kindness.<id>`, `trait.<id>`, `notice.<condition>`, `found.<item>`, `by.<class>`, and those in `C` of `data/deeds.ts`.
 - **Deeds.** `data/deeds.ts` (rows with steps, what is counted, what is paid), `words/deeds.ts`, `systems/deeds.ts` (looks at one every other step, all of them when a candle is out). A finished step is an id in `register.deeds`, its night `on.<id>` = night * 10 + ClassId. `Ev.Deed` tells of it. New places and dead count by themselves once their ids are in `ids.ts`.
+- **The three and the lamp.** `allThree` in `areas.ts` is the three candles and nothing else; the lamp of the Ferry School is the fourth number in `candles` and has a page of its own the first time it is turned down (`LAMP` in `words/lamp.ts`, `lampNow` in `systems/notices.ts`, the count `lampDown`).
 - **Kindnesses that wait.** A deed that pays `{ opens }` keeps that kindness off the dishes until it is done (`kindOpen`).
 - **Pages.** `ui/register/` (B, the lectern in the house, the last page), `ui/pages/craft.ts` (K, and from Maud's pot). The dead are printed from their models: `node tools/art/icons/build_dead.mjs`, again when a new one has a model.
