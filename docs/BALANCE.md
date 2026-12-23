@@ -268,3 +268,17 @@ December 23, twelve whole nights for each kind of player (two seeds, all six cla
 | Round, average, two on | 11.1 | 141 | 1.17 | 2578 | 16% |
 
 Before this the Round took a third less from a careless player than the School and put nobody out. Its four dead and Perrin hit harder now, he has 7400 health instead of 6800, and nothing is announced any later. Most of what she loses is the Lamplighter's lights, about two fifths.
+
+## Ten more things for whoever comes often (Dec 24)
+
+The five who keep a light have two more each (`data/more.ts`). `node test/bot/keepers.ts` plays the same fight without them and with them, for all six classes in all five places, with the things she has by that night but no kindnesses, so she goes out more often than in a whole night.
+
+| who, night | share of fights lost | seconds of a fight that was won both times |
+|---|---|---|
+| average, 3 and 8, nothing on the scale | 68% -> 63% | 229 -> 221 |
+| average, 3 and 8, three on the scale | 90% -> 97% | 396 -> 390 |
+| good, 3, nothing on the scale | 0% -> 3% | 257 -> 260 |
+| good, 3, three on the scale | 10% -> 13% | 357 -> 366 |
+| careless, 3, both | 95% -> 95% | the same |
+
+Thirty to sixty fights a line, so a difference of six points is chance. None got stuck. They take the place of blows and stand open afterwards, so no fight gets longer. Osmer's were softened after the first round (his drops 25 to 22, the hall 30 to 26 with longer to walk), and the boat a little (24 to 21).

@@ -18,7 +18,7 @@ export const MORE = {
    * A boat comes down the river, and does not stop. First the way it takes, `half` metres to either side of where you stand; `behind` seconds after it the wash runs out to both walls.
    * Out of its way, and in behind it: there it is dry.
    */
-  boat: { ...row, parts: [1, 2], rest: 1.2, skill: SkillId.HesterBoat, rows: 7, each: 0.13, warn: 1.5, show: 1, behind: 1.25, half: 1.75, edge: 8, floor: 13, damage: 24, push: 4 },
+  boat: { ...row, parts: [1, 2], rest: 1.2, skill: SkillId.HesterBoat, rows: 7, each: 0.13, warn: 1.5, show: 1, behind: 1.35, half: 1.75, edge: 8, floor: 13, damage: 21, push: 4 },
   /** Hester feels for him and thinks she has him: the water comes from all sides but the one spot round her, and then she lets go of whoever it was. `calls` times. */
   close: { ...row, parts: [3], rest: 1.8, skill: SkillId.HesterClose, calls: 2, near: 3.6, far: 19, warn: 2.1, next: 1.9, off: 3.7, offWarn: 1.45, pace: 3.2, damage: 24, push: 7 },
   /** Harvey takes the field from the outside in, as one does: three times round, `each` seconds from one stroke to the next, and last what is left in the middle. What is cut is safe. */
