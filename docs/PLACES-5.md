@@ -70,11 +70,11 @@ Plain, dry, tender, a little short of breath. Somebody who has talked to dogs ov
 ## What is ready at home and in the ear
 
 - **Names** `words/snow_dead.ts`, at the very end of FINISHED, so that nobody elsewhere changes number. **Said at home** (`words/house.ts`, `remarks.ts`): `thaw` once the way there is open and she has not been, `snow` once she has, `perrin` when he is in, `known.snow` the second time. A fog, no moon and a warm night are called something else up the lane (`conditionIn` in `words/nights.ts`).
-- **Three to ask after**: `ASKED_SNOW` and `ASKED_SNOW_TEXT`, not in ASKED yet; the quirks in them are the nearest there are, and each still wants a gift (`askedgifts.ts`).
+- **Three to ask after**: `eunice`, `jonas`, `binns`, the last three of ASKED, each with a quirk of their own (`arm`, `lamps`, `coat`) and a thing of their own (`askedgifts.ts`).
 - **The page after the lamp** (`WINDOW` in `words/lamp.ts`, picture `window` in `ui/story/plates.ts`), the first time candles[4] is 1.
 - **Sound** `audio/kits/snow.ts` and `snow.sounds.ts`: deep snow creaks and a trodden path does not (`snowAt`), a door is `Ev.Knock`, one Neighbour finished and the others call; at the end six pairs of boots, then her song. `audio/music.ts`, `round`: a walking bass, and a tune that stops at its eighth note until her song has been sung through; then it is whistled once with the ninth.
 - **Paper**: five deeds (`DEEDS_SNOW`), the lane on the map of the parish, snow and ice on the large map, likenesses 17 to 21.
-- **Opening it**: `AREA_COUNT`, `AREA_KEYS`, `BUILT` bring all of that with them (`ROUND_OPEN` in ids.ts). By hand: `dead.webp` has to be made again with the five new ones (`build_dead.mjs` lists them), the three put behind ASKED with their gifts, and `allFour` then asks for five lights, so its words have to say so.
+- **Open since the evening of Dec 23**: `AREA_COUNT`, `AREA_KEYS`, `BUILT` brought all of that with them. The supper does not ask for the fifth light; `allFour` does (whoever has done it keeps it); the picture of everybody hangs once the first four are done; the almanack has the Round from Dec 25 on, so that a date that has been read stays what it was; nobody of the Round comes to the Wake (`modelsOfAll`).
 
 ## Who does what
 

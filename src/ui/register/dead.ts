@@ -1,11 +1,11 @@
 /** The dead as the register prints them: public/assets/icons/dead.webp, one row, made by tools/art/icons/build_dead.mjs. */
-import { AreaId, ROUND_OPEN } from '../../game/ids.ts';
+import { AreaId } from '../../game/ids.ts';
 import { DEAD_TEXT } from '../../game/words/register.ts';
 import { h } from '../dom.ts';
 
 export interface Kind { readonly id: keyof typeof DEAD_TEXT; readonly tile: number; readonly area: AreaId; /** Numbers of the register, added up. */ readonly of: readonly string[]; readonly keeper?: boolean }
-/** How many there are on the sheet. Those of the Round are the last five: the sheet has to be made again before it opens. */
-const TILES = ROUND_OPEN ? 22 : 17;
+/** How many there are on the sheet. */
+const TILES = 22;
 export const KINDS: readonly Kind[] = [
   { id: 'tallowed', tile: 0, area: AreaId.Abbey, of: ['kill.tallowed_a', 'kill.tallowed_b'] }, { id: 'wickhound', tile: 1, area: AreaId.Abbey, of: ['kill.wickhound'] },
   { id: 'chandler', tile: 2, area: AreaId.Abbey, of: ['kill.chandler'] }, { id: 'tollman', tile: 3, area: AreaId.Abbey, of: ['kill.tollman'] }, { id: 'osmer', tile: 4, area: AreaId.Abbey, of: ['kill.osmer'], keeper: true },
