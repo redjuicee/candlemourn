@@ -4,7 +4,7 @@ Original pictures for the interface, all made by script: the keepsakes, the skil
 
 | File in `public/assets/icons/` | What it is |
 | --- | --- |
-| `atlas.webp` | 195 pictures on a transparent ground, 8 across and 25 down, 128 x 128 each. New ones go after the old ones, so read the size from `atlas.json` and never write it down elsewhere |
+| `atlas.webp` | 243 pictures on a transparent ground, 8 across and 31 down, 128 x 128 each. New ones go after the old ones, so read the size from `atlas.json` and never write it down elsewhere |
 | `atlas.json` | where each one is, by the ids in `src/game/text.ts` |
 | `marks.webp`, `marks.json` | the skills, the slot marks and the things out of the same sheet, small enough to be there before the door opens; `python3 tools/art/icons/build_marks.py` after any change to them. The interface takes the keepsakes from the large sheet and these from the small one |
 | `title.webp` | the word Candlemourn, 1800 pixels wide, on a transparent ground |
@@ -72,6 +72,7 @@ node tools/art/icons/check.mjs                    # every id has a picture
 | `lib.py` | materials, modelling helpers, light, camera, and turning a render into a picture |
 | `keepsakes.py`, `wearables.py`, `skills.py`, `marks.py`, `title.py` | the pictures: snuffers to rings, hoods to brooches with the things of the house, skills, slot marks, lettering |
 | `finds.py` | the second two dozen of cherished things, and the belongings. `@of('voss')` puts their owner's token in the corner: Hanne Voss the moon, Enoch Wroe the news, Una Slate a pod of beans, Addy Thorpe a hot bowl, Old Fen Tasker an early sun, Ivy Pellow a good plate, Sim Tallis the boat with its lamp |
+| `turned.py` | twelve that turn a skill into another, and the things of Noah Lisle (a post to wait at), Tansy Rook (a latchkey) and Old Esther Quay (eleven strokes on a wall) |
 | `sheet.py`, `show.py` | contact sheets: raw renders for the maker, packed and named for everyone else |
 | `build.py` | renders into `tools/art/out/icons` (not in git), then writes `public/assets/icons` |
 

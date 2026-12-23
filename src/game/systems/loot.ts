@@ -3,7 +3,7 @@ import type { Query } from '../../core/ecs.ts';
 import { Ev, type EventReader } from '../../core/events.ts';
 import { Loot, Transform } from '../components.ts';
 import { growth, NIGHT } from '../data/home.ts';
-import { BELONGING, BELOVED, FERRYMANS, SET_IDS, type FindId } from '../data/finds.ts';
+import { BELONGING, BELOVED, FERRYMANS, SET_IDS, TURNS, type FindId } from '../data/finds.ts';
 import { DROPS, ITEM_LEVEL, PICKUP, SLOT_IDS, SLOT_SHARE } from '../data/items.ts';
 import { Kind } from '../data/nights.ts';
 import { UNLOCK } from '../data/skills.ts';
@@ -15,17 +15,19 @@ import type { Game, Item, System } from '../game.ts';
 import { AreaId, Rarity, SkillId, SLOT_COUNT, UiSound } from '../ids.ts';
 import { BELONGINGS, canBeLoved, findsOf, fits, hasBases, makeHeavy, rollItem, slotOf, treasuresOf } from '../keepsakes.ts';
 import { P, refreshStats } from '../player/state.ts';
+import { hearSay, turnsUp } from '../rumours.ts';
 import { foundCherished } from '../register.ts';
 import { CHERISHED, type CherishedItem, type EffectId, type ItemBase } from '../text.ts';
 
 /** An effect is no use before its skill is learned, so those wait their turn. */
 const NEEDS: Partial<Record<EffectId | FindId, number>> = { carried: SkillId.Vigil, restful: SkillId.OpenGrave, smokedHoney: SkillId.Honey, vigilTwin: SkillId.Vigil, snuffChain: SkillId.Snuff, censerPull: SkillId.Censer, dawnEcho: SkillId.Dawnfall,
-  walkingBell: SkillId.PassingBell, deepGrave: SkillId.OpenGrave, secondStone: SkillId.Headstone, newHive: SkillId.Crape, winterHoney: SkillId.Honey, noWaste: SkillId.LetLie };
+  walkingBell: SkillId.PassingBell, deepGrave: SkillId.OpenGrave, secondStone: SkillId.Headstone, newHive: SkillId.Crape, winterHoney: SkillId.Honey, noWaste: SkillId.LetLie,
+  ownHand: SkillId.Snuff, ownAccord: SkillId.OpenGrave, allUp: SkillId.Headstone, oldHive: SkillId.Skep, heldOut: SkillId.Second };
 
 /** The effects that change one of her own skills. */
 export const CHANGES_SKILL: ReadonlySet<EffectId | FindId> = new Set<EffectId | FindId>(['lanceFork', 'danceFire', 'reapWave', 'vigilTwin', 'snuffChain', 'censerPull', 'dawnEcho', 'sureFoot', 'warmHands', 'lateGuest', 'secondCup',
   'longHum', 'walkingBell', 'lastToll', 'deepGrave', 'secondStone', 'sharedPlot', 'moreBees', 'newHive', 'winterHoney', 'oneMore', 'warmWelcome', 'longFarewell',
-  'turnAbout', 'insist', 'goodRun', 'grip', 'longReach', 'carried', 'twoHums', 'ringHome', 'overShoulder', 'restful', 'callHome', 'smokedHoney', 'firstName', 'crowdIn', 'sixpence', 'owesToo', 'fullBowl', 'thirdHelping', 'noWaste']);
+  'turnAbout', 'insist', 'goodRun', 'grip', 'longReach', 'carried', 'twoHums', 'ringHome', 'overShoulder', 'restful', 'callHome', 'smokedHoney', 'firstName', 'crowdIn', 'sixpence', 'owesToo', 'fullBowl', 'thirdHelping', 'noWaste', ...TURNS]);
 
 let lying: Query, news: EventReader | null = null;
 /** Dropping so far: worth gathered, worth needed. How many have dropped, and for which slots, is in g.home.tonight. */
@@ -91,14 +93,14 @@ function pickBelonging(g: Game): ItemBase | null {
   const { rng } = g;
   let whose = -1, n = 0;
   if (rng.chance(BELONGING.same)) for (let s = 0; s < SET_IDS.length; s++) if (BELONGINGS.some((b) => b.of === SET_IDS[s] && owns(g, b.id)) && rng.int(0, ++n) === 0) whose = s; // alloc-ok: a few times in a run
-  if (whose < 0) whose = rng.int(0, areaOpen(g.home.candles, AreaId.School) ? SET_IDS.length : FERRYMANS);
+  if (whose < 0) { const open = areaOpen(g.home.candles, AreaId.School); whose = rng.int(0, SET_IDS.length - (open ? 0 : 1)); if (!open && whose >= FERRYMANS) whose++; }
   const left = BELONGINGS.filter((b) => b.of === SET_IDS[whose] && !dealt.has(b.id) && !owns(g, b.id)); // alloc-ok: a few times in a run
   if (left.length === 0) return null;
   const b = left[rng.int(0, left.length)]!;
   dealt.add(b.id);
   return b;
 }
-function owns(g: Game, id: string): boolean {
+export function owns(g: Game, id: string): boolean {
   const { equipped, bag, stash, floorItems } = g.ps, { soldBack, bundle } = g.home, same = (it: Item | null) => it !== null && it.base === id; // alloc-ok: a few times in a run
   // What waits at home while she is out in lent things.
   const own = g.run.leaf?.own; if (own && (own.worn.some((it) => it?.b === id) || own.bag.some((it) => it.b === id))) return true; // alloc-ok: a few times in a run
@@ -135,10 +137,15 @@ export function dropLoot(g: Game, x: number, z: number, level: number, minRarity
   if (run.finds > 0) { rarity = Math.max(rarity, Rarity.Kept); run.finds--; }
   if (run.treasures > 0) { rarity = Rarity.Cherished; run.treasures--; if (run.gifts[Kind.stairs]) g.events.emit(Ev.Kind, -1, -1, Kind.stairs, x, 0, z); }
   const lv = Math.max(1, Math.round(level)) + NIGHT.items * growth(strengthOf(g)) + deeperFinds(g);
-  let item = rarity === Rarity.Cherished ? makeCherished(g, lv, sure) : null;
+  // What Tobit has heard of, where he said.
+  const heard = turnsUp(g);
+  let item: Item | null = null;
+  if (heard) { dealt.add(heard.id); item = rollItem(g.rng, heard, heard.of ? Rarity.Kept : Rarity.Cherished, lv); if (!heard.of && denseFinds(g)) makeHeavy(item); }
+  if (!item && rarity === Rarity.Cherished) item = makeCherished(g, lv, sure);
   if (!item && rarity >= Rarity.Kept && (strengthOf(g) > 1 || g.level.lampsLit > 0) && g.rng.chance(BELONGING.chance)) { const b = pickBelonging(g); if (b) item = rollItem(g.rng, b, Rarity.Kept, lv); }
   if (!item) item = rollItem(g.rng, pickBase(g, pickSlot(g)) ?? findsOf(g.ps.cls)[0]!, Math.min(rarity, Rarity.Kept), lv);
   const e = lay(g, item, x, z, true);
+  if (heard && e >= 0) g.events.emit(Ev.HeardRight, e, -1, item.slot, Transform.x[e], 0, Transform.z[e]);
   if (e >= 0) { tonight.found++; tonight.slots[item.slot] = tonight.slots[item.slot]! + 1; g.home.saveVersion++; if (item.rarity >= Rarity.Cherished) foundCherished(g, item.base, item.rarity === Rarity.Beloved); }
   return e;
 }
@@ -206,6 +213,7 @@ export const lootSystem: System = {
     g.commands.drop = (i, uid) => ask(Ask.Drop, i, 0, 0, uid);
   },
   step(g, dt) {
+    if (g.tick % 30 === 1) hearSay(g);
     answerAll(g);
     const { events: ev, ps } = g, { tonight } = g.home, r = news;
     while (r && r.next()) {

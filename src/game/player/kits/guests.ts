@@ -10,6 +10,7 @@ import { play, playFor } from '../../anim.ts';
 import { Anim, Brain, Corpse, Fighter, Health, Model, Motion, Status, Transform } from '../../components.ts';
 import { damage, spawnFighter, stun } from '../../damage.ts';
 import { BIDDER_EFFECT, CARRIED, GREAT, GUEST, KNOCK, LIFT, RANKS, ROW, VILLAGE } from '../../data/bidder.ts';
+import { FIND, Find, worth } from '../../data/finds.ts';
 import { AFFIX_IDS, EffectBit, hasEffect } from '../../data/items.ts';
 import { KNACK, Knack, knack } from '../../data/trade.ts';
 import { KINDNESS, Kind } from '../../data/nights.ts';
@@ -66,7 +67,9 @@ export const isGreat = (e: number) => placeOf[e]! > 0 && great[placeOf[e]! - 1] 
 export function hands(g: Game): number { let n = company.all; for (let i = 0; i < N; i++) if (great[i] && guestAt(g, i) >= 0) n += GREAT.counts - 1; return n; }
 /** The row, when they walk side by side: its middle, which way, until when. */
 export const row = { until: 0, x: 0, z: 0, dx: 0, dz: 1, moves: true };
-export const mayKeep = (g: Game) => (way[Bar.Second] ? 1 : GUEST.keeps) + (hasEffect(g.ps, EffectBit.oneMore) ? BIDDER_EFFECT.oneMore : 0) + (g.run.gifts[Kind.andYourSister] ? KINDNESS.andYourSister.keeps : 0);
+/** Whose own had to make room for those who got up (Dilys Brand's Second Boots). */
+const fewer = (g: Game) => (worth(g.ps, Find.standsUp) > 0 && !way[Bar.Second] ? FIND.standsUp.fewer : 0);
+export const mayKeep = (g: Game) => (way[Bar.Second] ? 1 : GUEST.keeps - fewer(g)) + (hasEffect(g.ps, EffectBit.oneMore) ? BIDDER_EFFECT.oneMore : 0) + (g.run.gifts[Kind.andYourSister] ? KINDNESS.andYourSister.keeps : 0);
 
 /** Everybody goes, at once, and will be there again when she is out in the abbey: as many as were with her, and never fewer than she begins with. */
 export function resetGuests(g: Game | null) {

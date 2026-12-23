@@ -21,6 +21,7 @@ import { foundSpeed } from '../systems/finds.ts';
 import { mul } from './boons.ts';
 import { sins } from './sins.ts';
 import { way } from './way.ts';
+import { inLife, resetTurned } from './turned.ts';
 import { WAY_NEEDS, WAY_USES } from '../data/ways.ts';
 import type { Kit } from './kit.ts';
 import { kitFor } from './kits/index.ts';
@@ -76,7 +77,7 @@ export const P = {
 const clean = { ...P };
 
 /** Forgets everything. For a new game and for getting up again. */
-export function resetPlayerState(g: Game | null = null) { Object.assign(P, clean); if (kit) kit.reset?.(g); } // alloc-ok: only on a new game and on getting up again
+export function resetPlayerState(g: Game | null = null) { Object.assign(P, clean); resetTurned(g); if (kit) kit.reset?.(g); } // alloc-ok: only on a new game and on getting up again
 
 /**
  * Whether the hand has been dragged away by more than this since the button went down. While she walks, the floor slides under a hand
@@ -170,7 +171,7 @@ export function refreshStats(g: Game) {
     const id = kit.bar[at]!, n = (way[at] ? kit.ways?.[at] : null) ?? kit.numbers[at]!;
     // The right button and the Chrism are as quick as their clips; nothing worn changes that.
     c[id] = at === Bar.Step ? kit.step.recharge * sooner : at === Bar.Second || at === Bar.Drink ? n.cooldown : n.cooldown * sooner * (at === Bar.E || at === Bar.R ? late : 1) * (T.sooner[ps.cls]!.includes(at) ? ready : 1);
-    ps.cost[id] = n.cost; ps.unlocked[id] = ps.level >= OPENS_AT[at]! ? 1 : 0;
+    ps.cost[id] = inLife(g, id) > 0 ? 0 : n.cost; ps.unlocked[id] = ps.level >= OPENS_AT[at]! ? 1 : 0;
   }
 
   if (e < 0) return;

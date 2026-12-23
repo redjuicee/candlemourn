@@ -28,7 +28,7 @@ const has = (g: Game, k: number) => g.run.gifts[k]! > 0;
 /** Room for Two; A Wider Spade. */
 const graveRadius = (g: Game) => GRAVE.radius * (has(g, Kind.roomForTwo) ? KINDNESS.roomForTwo.wide : 1);
 /** Good Boards. */
-export const graveLife = (g: Game) => GRAVE.life + lasts(g);
+export const graveLife = (g: Game) => (GRAVE.life + lasts(g)) * (worth(g.ps, Find.ownAccord) > 0 ? FIND.ownAccord.own : 1);
 const digRange = (g: Game, s: number) => DIG.range[s]! + (has(g, Kind.widerSpade) ? KINDNESS.widerSpade.further : 0);
 
 export const sexton: Kit = {
@@ -85,6 +85,13 @@ export const sexton: Kit = {
   after(g, dt) { stepHeights(g, dt); },
   /** Marten Fipps's Letter Gloves: whoever goes out in one of his graves mends him. */
   death(g, t) {
+    // Simeon Tott's Pit Lamp: every so many, the ground opens by itself where they fell.
+    const own = worth(g.ps, Find.ownAccord), A = FIND.ownAccord;
+    if (own > 0 && !g.ps.dead && Fighter.side[t] === Side.Dead && g.ps.unlocked[SkillId.OpenGrave] && !g.home.inside && ++M.fell >= A.every) {
+      M.fell = 0;
+      const x = Transform.x[t]!, z = Transform.z[t]!;
+      if (g.nav.free(x, z, 0.5)) { openGrave(g, freePlot(g), x, z, graveRadius(g), A.life * own, GRAVE.dps * mul[Bar.Q]! * Fighter.power[g.player]! * fireMul(g)); g.events.emit(Ev.Find, -1, -1, Find.ownAccord, x, 0, z, graveRadius(g)); }
+    }
     const k = worth(g.ps, Find.restful), p = g.player;
     if (k <= 0 || g.ps.dead || Fighter.side[t] !== Side.Dead) return;
     for (let i = 0; i < PLOTS; i++) {
@@ -111,6 +118,8 @@ const M = {
   againAt: 0, again: 0, againX: 0, againZ: 0, againDx: 0, againDz: 0,
   /** Everything shuts: the next at `fillAt`, `fillNext` is which. 0: nothing under way. */
   fillAt: 0, fillNext: 0, fillFlame: 0, fillShare: 1, filled: 0,
+  /** How many have fallen since the last grave that opened by itself. */
+  fell: 0,
 };
 
 /** Open graves: handles of their patches, the oldest first when it matters. The last place is for the big one. */
@@ -174,7 +183,8 @@ function land(g: Game, act: number) {
       shake(g, 0.12, 0.14);
       return;
     case SkillId.Headstone: {
-      if (way[Bar.W]) { sendStone(g); return; }
+      if (setOff(g)) return;
+      if (way[Bar.W]) { sendStone(g); soon(g); return; }
       spend(g, ps.cost[SkillId.Headstone]!); cool(g, SkillId.Headstone);
       const ahead = P.free > 0 ? -STONE.ahead : STONE.ahead;
       let sx = x + P.dirX * ahead, sz = z + P.dirZ * ahead;
@@ -185,6 +195,7 @@ function land(g: Game, act: number) {
       for (let i = 0; i < n; i++) joltOne(g, hits[i]!, sx, sz, J.damage * mul[Bar.W]! * power, J.push, J.stun);
       if (n > 0) hitStop(g, HITSTOP.heavy);
       shake(g, 0.25, 0.18);
+      soon(g);
       return;
     }
     case SkillId.LychWay: {
@@ -209,6 +220,24 @@ function land(g: Game, act: number) {
     }
   }
 }
+
+/** Rhoda Flint's Quarry Cap: asked for again while one stands, all that stand go off at once. True when they did. */
+function setOff(g: Game): boolean {
+  const k = worth(g.ps, Find.allUp);
+  if (k <= 0 || P.free > 0) return false;
+  let any = false;
+  for (let i = 0; i < STONES; i++) {
+    const e = g.world.deref(stones[i]!);
+    if (e < 0) continue;
+    any = true;
+    g.events.emit(Ev.Find, -1, -1, Find.allUp, Transform.x[e], 0, Transform.z[e], STONE.burst.radius);
+    burst(g, i, FIND.allUp.harder * k);
+  }
+  if (any) cool(g, SkillId.Headstone);
+  return any;
+}
+/** It can be asked for again at once, while one stands. */
+function soon(g: Game) { if (worth(g.ps, Find.allUp) > 0 && P.free === 0) g.ps.cooldown[SkillId.Headstone] = Math.min(g.ps.cooldown[SkillId.Headstone]!, FIND.allUp.again); }
 
 /** One load of ash, (dx, dz) from him. */
 function spadeful(g: Game, x: number, z: number, ax: number, az: number, share: number) {
@@ -408,8 +437,9 @@ function stepStones(g: Game, dt: number) {
     slideStone(g, i, e, dt);
     if (stones[i] === 0) continue;
     Transform.y[e] = groundAt(g, Transform.x[e]!, Transform.z[e]!) - STONE.depth * (1 - smooth(0, STONE.rise, g.time - raisedAt[i]!));
-    if (g.world.has(e, Corpse) || g.time >= goesAt[i]!) burst(g, i);
+    if (g.world.has(e, Corpse) || g.time >= goesAt[i]!) { const quiet = worth(g.ps, Find.allUp) > 0; burst(g, i, quiet ? FIND.allUp.quiet : 1); if (quiet) cool(g, SkillId.Headstone); }
   }
+  if (worth(g.ps, Find.allUp) > 0) { let up = false; for (let i = 0; i < STONES; i++) if (stones[i] !== 0) up = true; g.ps.cost[SkillId.Headstone] = up ? 0 : (way[Bar.W] ? SENT.cost : STONE.cost); }
 }
 
 /** It goes with a bang, whether they broke it or its time was up. */

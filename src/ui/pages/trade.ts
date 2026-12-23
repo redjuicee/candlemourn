@@ -10,6 +10,9 @@ import { button, Cell, grid, kindOf, price, SETTLE, verdict } from './parts.ts';
 import { greeting, says } from './people.ts';
 import { HOUSE_UI, npcName, NPCS, NPC_KEYS, withNumber, type NpcMoment } from '../../game/text.ts';
 import { PW } from './words.ts';
+import { keepsakePicture } from '../atlas.ts';
+import { heardOf } from '../../game/rumours.ts';
+import { RUMOUR_UI, SET_TEXT } from '../../game/words/finds.ts';
 
 const MOST = 5;
 interface Row { el: HTMLButtonElement; cell: Cell; name: HTMLElement; kind: HTMLElement; cost: HTMLElement }
@@ -19,6 +22,8 @@ export class TradePage extends Page {
   private readonly rows: Row[] = []; private readonly bare = h('p', 'nothing', HOUSE_UI.shelfEmpty);
   private readonly bag = grid(Where.Bag, 20, 'bag'); private readonly back = grid(Where.SoldBack, 12, 'back'); private readonly noBack = h('p', 'nothing', HOUSE_UI.soldBackEmpty);
   private readonly count = h('span', 'count'); private readonly plain: HTMLButtonElement; private readonly plainText = h('span'); private readonly plainPrice = h('span');
+  /** What Tobit has heard (game/rumours.ts). */
+  private readonly heard = h('div', 'heard');
   private who = 0; private asked: NpcMoment | null = null; private version = -1;
   /** A cherished thing asks to be pressed twice, and so does the button that sells everything plain. */
   private sure: Item | null = null; private surePlain = 0; private askedAt = 0;
@@ -36,7 +41,7 @@ export class TradePage extends Page {
     this.plain = button('', 'sellplain', () => this.sellPlain()); this.plain.append(this.plainText, this.plainPrice);
     this.el.append(this.head(this.title, this.said, this.cameo),
       h('div', 'body',
-        h('div', 'theirs', this.over, shelf, this.bare, h('h3', 'lk-head second', HOUSE_UI.soldBack), h('div', 'backs', this.back.el, this.noBack)),
+        h('div', 'theirs', this.heard, this.over, shelf, this.bare, h('h3', 'lk-head second', HOUSE_UI.soldBack), h('div', 'backs', this.back.el, this.noBack)),
         h('div', 'hers', h('h3', 'lk-head', HOUSE_UI.bag, this.count, button(HOUSE_UI.sort, 'small', () => this.sort())), this.bag.el, this.plain)));
   }
   override open() { super.open(); this.who = this.g.home.talking; this.asked = null; this.version = -1; this.title.textContent = npcName(this.who, this.g.home.told); this.over.textContent = NPCS[NPC_KEYS[this.who - 1] ?? 'bess'].page; this.sure = null; this.surePlain = 0; this.cameo.replaceChildren(svg(CAMEO[this.who] || '<svg/>')); this.said.textContent = greeting(this.g, this.who); }
@@ -44,7 +49,7 @@ export class TradePage extends Page {
     const { ps, home } = this.g, shelf = home.shelf[this.who] ?? [];
     if (this.asked && this.version !== ps.itemsVersion) this.say(this.said, says(this.who, this.asked));
     this.asked = null; if (this.version !== ps.itemsVersion) { this.sure = null; this.surePlain = 0; } this.version = ps.itemsVersion;
-    this.money();
+    this.money(); this.hear();
     this.rows.forEach((r, i) => {
       const it = shelf[i] ?? null; r.el.hidden = !it;
       if (!it) { r.cell.set(null); return; }
@@ -60,6 +65,14 @@ export class TradePage extends Page {
     this.count.textContent = `${ps.bag.length} / ${ps.bagMax}`;
     let sum = 0, n = 0, others = false; for (const it of ps.bag) if (it.rarity === 0) { sum += sellPrice(it); n++; if (!fits(it, ps.cls)) others = true; }
     this.plain.disabled = !n; this.plainText.textContent = !n ? HOUSE_UI.sellPlainNone : this.surePlain ? withNumber(n > this.back.cells.length ? HOUSE_UI.sellPlainMany : others ? HOUSE_UI.sellPlainOthers : HOUSE_UI.sellPlainSure, n) : HOUSE_UI.sellPlain; this.plain.classList.toggle('sure', !!n && !!this.surePlain); this.plainPrice.replaceChildren(...(n ? [price(sum)] : []));
+  }
+  private hear() {
+    const r = this.who === NpcId.Tobit ? heardOf(this.g) : null;
+    this.heard.hidden = !r;
+    if (!r) return;
+    const name = h('b', `lk-r${r.thing.of ? 1 : 2}`, r.thing.name.replace(/^The /, 'the ')), [before, after] = RUMOUR_UI.seen.replace('#', RUMOUR_UI.where[r.area]!).split('~');
+    this.heard.replaceChildren(h('span', 'lk-cell', keepsakePicture({ base: r.thing.id, line: r.thing.flavour, rarity: 1, count: 0 })), h('div', '', h('p', '', before!, name, after!), h('p', 'does', 'effectText' in r.thing ? (r.thing as { effectText: string }).effectText : SET_TEXT[r.thing.of!].three), h('p', 'line', r.had ? RUMOUR_UI.had : RUMOUR_UI.mine)));
+    this.heard.classList.toggle('had', r.had);
   }
   private buying(cost: number, go: () => void, m: NpcMoment) {
     const { ps } = this.g;

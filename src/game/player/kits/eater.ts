@@ -47,6 +47,8 @@ const M = {
   bowlUntil: 0, bowlShare: 1,
   /** How many went into the last loaf; whether a sixpence is due. */
   lastPut: 0, sixpence: false,
+  /** Bertram Loy's Ladle Ring: the bowl is being held out, and for how long it has been. */
+  holding: false, heldFor: 0,
 };
 let news: EventReader | null = null;
 const nearby = new Int32Array(256);
@@ -85,13 +87,17 @@ export const eater: Kit = {
     switch (skill) {
       case SkillId.Commons: playFor(e, ModelId.Eater, BLOWS[P.swing]!, total, 0.05); return reach(g, P.swing);
       case SkillId.Crust: playFor(e, ModelId.Eater, Clip.lance, total, 0.06); return CRUST.reach;
-      case SkillId.Second: playFor(e, ModelId.Eater, Clip.censer, total, 0.06); return bowlWide(g);
+      case SkillId.Second: M.holding = !way[Bar.Q] && worth(g.ps, Find.heldOut) > 0; M.heldFor = 0; playFor(e, ModelId.Eater, Clip.censer, total, 0.06); return bowlWide(g);
       case SkillId.LetLie: playFor(e, ModelId.Eater, Clip.snuff, total, 0.06); return LOAF.radius;
       case SkillId.OnMyHead: playFor(e, ModelId.Eater, Clip.vigil, total, 0.06); return HEAD.radius;
       default: playFor(e, ModelId.Eater, Clip.dawnfall, total, 0.06); return TABLE.length;
     }
   },
   stepped(g, x, z) { leaveChair(g, x, z); },
+  runs: (skill) => skill === SkillId.Second && M.holding,
+  run: (g, _skill, held, dt) => holdOut(g, held, dt),
+  shortest: () => Infinity,
+  ended(g, skill) { if (skill === SkillId.Second && M.holding) { M.holding = false; if (M.bowlUntil > 0) M.bowlUntil = g.time; } },
   into(_g, skill) { return skill === SkillId.Commons ? COMMONS.step[P.swing]! : 0; },
   follows: (skill) => skill === SkillId.Crust || skill === SkillId.Table || (skill === SkillId.LetLie && way[Bar.W] === 1),
   before(g) { listen(g); step2(g); fade(g); stepSecondBlow(g); stepBowl(g); stepLoaves(g); stepCarriers(g); if (sins.headUntil > 0) { if (g.time >= sins.headUntil) goesOut(g); else g.ps.cost[SkillId.OnMyHead] = 0; } stepTables(g); stepChairs(g); },
@@ -119,7 +125,7 @@ export const eater: Kit = {
     if (first) crumble(g, shot, t);
   },
   /** Said Twice: the same table is eaten from once more, and what was kept goes out again. */
-  again(g, skill) { if (way[eater.bar.indexOf(skill)]) land(g, skill); else if (skill === SkillId.OnMyHead) { if (sins.headUntil > 0) sins.headUntil += HEAD.life * P.free; } else if (skill !== SkillId.Table || !eatAgain(g)) land(g, skill); },
+  again(g, skill) { if (skill === SkillId.Second) M.heldFor = 0; if (way[eater.bar.indexOf(skill)]) land(g, skill); else if (skill === SkillId.OnMyHead) { if (sins.headUntil > 0) sins.headUntil += HEAD.life * P.free; } else if (skill !== SkillId.Table || !eatAgain(g)) land(g, skill); },
   againAfter: (_g, skill) => (skill === SkillId.Table && !way[Bar.R] ? TABLE.sits * 0.5 : KINDNESS.saidTwice.after),
   reset(g) {
     if (g && sins.headUntil > 0) g.ps.cost[SkillId.OnMyHead] = HEAD.cost;
@@ -302,10 +308,25 @@ function crumble(g: Game, shot: number, from: number) {
 
 // -------------------------------------------------------------------------------------------- the bowl
 
+/** The bowl stays out for as long as the button is down and there is Flame; then it is drunk as always. */
+function holdOut(g: Game, held: boolean, dt: number): boolean {
+  const H = FIND.heldOut, e = g.player;
+  P.t += dt; Motion.vx[e] = 0; Motion.vz[e] = 0;
+  if (P.t < SECOND.contact) return true;
+  if (!P.fired) { P.fired = true; land(g, SkillId.Second); }
+  M.heldFor += dt;
+  if (!g.ps.godMode) g.ps.flame = Math.max(0, g.ps.flame - H.flame * dt);
+  if (held && M.heldFor < H.most && g.ps.flame > 0) { M.bowlUntil = g.time + 0.12; return true; }
+  M.holding = false; M.bowlUntil = g.time + 0.06; P.t = Math.min(P.t, SECOND.total - 0.2);
+  playFor(e, ModelId.Eater, Clip.censer, 0.4, 0.06);
+  g.events.emit(Ev.Find, e, -1, Find.heldOut, Transform.x[e], 0, Transform.z[e], Math.min(1, M.heldFor / H.most));
+  return true;
+}
 /** While it is held out they all come to it; then it is drunk. */
 function stepBowl(g: Game) {
   if (M.bowlUntil === 0) return;
   const e = g.player, x = Transform.x[e]!, z = Transform.z[e]!, wide = bowlWide(g), n = collectCircle(g, Side.Mourner, x, z, wide), over = g.time >= M.bowlUntil;
+  const longer = M.heldFor > 0 ? worth(g.ps, Find.heldOut) * M.heldFor : 0, much = SECOND.eats + Math.floor(longer / FIND.heldOut.every), hard = 1 + FIND.heldOut.harder * longer;
   let ate = 0;
   for (let i = 0; i < n; i++) {
     const t = hits[i]!, dx = x - Transform.x[t]!, dz = z - Transform.z[t]!, d = Math.sqrt(dx * dx + dz * dz) || 1, keeper = isBoss(Model.id[t]!), heavy = Motion.mass[t]! >= 5;
@@ -315,9 +336,9 @@ function stepBowl(g: Game) {
       if (along < v) { Motion.kx[t] = Motion.kx[t]! + (dx / d) * (v - along); Motion.kz[t] = Motion.kz[t]! + (dz / d) * (v - along); }
       continue;
     }
-    if (strike(g, e, t, SECOND.damage * M.bowlShare * mul[Bar.Q]!, HitFlag.Heavy, dx / d, dz / d, 1) <= 0) continue;
+    if (strike(g, e, t, SECOND.damage * hard * M.bowlShare * mul[Bar.Q]!, HitFlag.Heavy, dx / d, dz / d, 1) <= 0) continue;
     if (!keeper) stun(g, t, SECOND.stun);
-    eat(g, SECOND.eats, Transform.x[t]!, Transform.z[t]!); ate++;
+    eat(g, much, Transform.x[t]!, Transform.z[t]!); ate++;
   }
   if (!over) return;
   M.bowlUntil = 0;

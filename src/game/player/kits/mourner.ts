@@ -15,6 +15,7 @@ import { fighters } from '../../spatial.ts';
 import { addWave, addZone, collectArc, collectCircle, hitStop, hits, shake, strike } from '../../systems/combat.ts';
 import { mul } from '../boons.ts';
 import type { Kit } from '../kit.ts';
+import { throwOut } from '../turned.ts';
 import { aimAt, burnAll, cool, isFoe as foe, lateGuest, launch, nearestFirst, nearestFoe, pointed, reachTo, spend, warmHands } from '../skills.ts';
 import { P, fireMul, gainFlame } from '../state.ts';
 import { way } from '../way.ts';
@@ -168,7 +169,10 @@ function land(g: Game, act: number) {
     case SkillId.Lance: {
       if (way[Bar.Second]) { throwWick(g); return; }
       spend(g, ps.cost[SkillId.Lance]!);
-      launch(g, SkillId.Lance, 0.7, LANCE.height, LANCE.speed, LANCE.radius, LANCE.life, LANCE.damage);
+      // Nell Harbin's Throwing Glove: it goes out, and comes home.
+      const home = P.free > 0 ? 0 : worth(ps, Find.comesHome), C = FIND.comesHome;
+      const bolt = launch(g, SkillId.Lance, 0.7, LANCE.height, LANCE.speed, LANCE.radius, home > 0 ? LANCE.life * 0.55 : LANCE.life, LANCE.damage * (home > 0 ? C.harder * home : 1));
+      if (home > 0) throwOut(g, bolt, Find.comesHome, C.speed, C.flame, C.waits);
       if (has(g, Kind.boxOfThree)) for (let k = -1; k <= 1; k += 2) launch(g, SkillId.Lance, 0.7, LANCE.height, LANCE.speed, LANCE.radius, LANCE.life, LANCE.damage * KINDNESS.boxOfThree.share, k * KINDNESS.boxOfThree.apart);
       if (P.twice) launch(g, SkillId.Lance, 0.3, LANCE.height, LANCE.speed * EFFECT.lateGuest.lance, LANCE.radius, LANCE.life / EFFECT.lateGuest.lance, LANCE.damage);
       return; // The bolt speaks for itself: it is a Projectile, and ends with ProjectileEnd.

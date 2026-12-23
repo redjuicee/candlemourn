@@ -1,4 +1,5 @@
 /** The small things every page is made of: places for keepsakes, prices, buttons, wax beads, emblems. */
+import { EFFECT_SCORE } from '../../game/data/items.ts';
 import { WEIGHT_MARK } from '../nights/marks.ts';
 import type { Item } from '../../game/game.ts';
 import { Where } from '../../game/game.ts';
@@ -82,9 +83,14 @@ export function grid(where: Where, n: number, cls: string) {
 
 /** "kept bell": how good it is and what it is, by the name its own class has for it. */
 export const kindOf = (it: Item) => `${RARITY[it.rarity]!.name} ${slotName(it.slot, it.cls).toLowerCase()}`;
+/** What so many of somebody's things are worth together, in the points of a named effect. */
+const TOGETHER = [0, 0, EFFECT_SCORE * 0.3, EFFECT_SCORE * 1.3, EFFECT_SCORE * 1.8] as const;
 /** 1 when it scores better than what is worn there, -1 worse, 0 much the same, or not to be compared: somebody else's. */
 export function verdict(it: Item, worn: readonly (Item | null)[], cls: number) {
   const w = worn[it.slot];
   if (!fits(it, cls)) return 0;
-  return !w || it.score > w.score * 1.02 ? 1 : it.score < w.score * 0.98 ? -1 : 0;
+  // What somebody's things do together goes with the one that is taken off, and comes with the one that is missing.
+  const theirs = (of: Item['of']) => { if (!of) return 0; const n = worn.reduce((k, o) => k + (o?.of === of ? 1 : 0), 0), was = of === w?.of; return TOGETHER[Math.min(4, was ? n : n + 1)]! - TOGETHER[Math.min(4, was ? n - 1 : n)]!; };
+  const its = it.score + (w && w.of === it.of ? 0 : theirs(it.of)), hers = w ? w.score + (w.of === it.of ? 0 : theirs(w.of)) : 0;
+  return !w || its > hers * 1.02 ? 1 : its < hers * 0.98 ? -1 : 0;
 }

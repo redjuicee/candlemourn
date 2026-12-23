@@ -68,6 +68,26 @@ Built: `src/game/trade.ts` (years, points, learning), numbers in `data/trade.ts`
 
 Built: numbers in `data/finds.ts`, words in `words/finds.ts`, what they do in `systems/finds.ts` and in the kits. Ask `worth(g.ps, Find.x)`: 0 when it is not worn, else how strong it is. `setOf(item)` and `wornOf(g, set)` in `keepsakes.ts` are for the pages. The Ferry School brought two more cherished things (`sitDown`, `bringsBack`: `CAME_LATER`) and a seventh person, Sim Tallis, who left six things: any four are the whole of it, and they are found once the school is open (`FERRYMANS`). Each has a picture of its own (`docs/ICONS.md`); `pic` lets a later one share somebody's until it is painted. What each looks like when it does something is in `fx/nights/finds.ts`, and so is the little that a cherished or beloved lamp, pair of boots or gloves leaves of itself. On the floor somebody's belongings stand in two blue lights, a beloved thing in a tall rose one that beats.
 
+**Something to build around.** Twelve cherished things, two for each class (`TURNS` in `data/finds.ts`), do not make a skill better but make it another one, each with a condition that makes a choice of it. What they share is in `player/turned.ts`, the rest in the kits.
+
+| | What changes | What it asks |
+| --- | --- | --- |
+| Nell Harbin's Throwing Glove | the Lance comes home, and hits twice | one at a time |
+| Agnes Pruett's Pincushion, Tabitha Elwes's Bread Cap | Snuff, Crust: health instead of Flame; whoever is finished soon after gives it back | never with the last eighth of it |
+| Olive Merrin's Choir Ring | Peal is held | let go at once it is weak |
+| Perpetua Gill's Doorbell | whoever goes out humming rings by themselves | his own Peal is a fifth weaker |
+| Simeon Tott's Pit Lamp | every fifth leaves an open grave | his own shut sooner |
+| Rhoda Flint's Quarry Cap | the Headstone asked for twice goes off | left alone it does little |
+| Clover Mabb's Round Gloves | one bee goes round four of them | never three at once |
+| Ivo Lamb's Garden Coat | one hive that stays, and grows with whoever goes out near it | 17 m away it is over |
+| Dilys Brand's Second Boots | every fourth gets up and comes along for 12 seconds | two fewer of her own stay |
+| Cyrus Holt's Skittle Glove | the third knock throws the staff, there and back | nothing to knock with until then |
+| Bertram Loy's Ladle Ring | the bowl is held out, and more is eaten | standing still, for Flame |
+
+They change the first way of a skill; the Pincushion, the Bread Cap and the Quarry Cap both. And three people left things that ask for a way of playing: Noah Lisle to stand still (a ring of light that grows), Tansy Rook never to (after a second of running she goes through them), Old Esther Quay to go down to nearly nothing (up to 54% harder, below half her health). Measured with `node test/bot/turned.ts`: no pair more than about 30% quicker than a good ordinary set.
+
+**What Tobit has heard** (`game/rumours.ts`). From the fifth night on he names one thing she has not got and a place on tonight's board where somebody has seen it, on his page. There, after the third thing found, each one that falls may be it (13%), once a night. Her own two and what is missing of somebody's things come up oftener. Kept in the register's numbers (`seen.*`), so no save changed.
+
 ## 8. The other places
 
 See [PLACES.md](PLACES.md) and [PLACES-4.md](PLACES-4.md). The Weir opens when the abbey's candle has been put out once, the Long Field when the Weir's has, the Ferry School when the Long Field's has.

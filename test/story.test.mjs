@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import * as T from '../src/game/text.ts';
 import { VIGNETTES } from '../src/game/data/vignettes.ts';
 import { ASKED_GIFTS, COMPANY_GIFTS } from '../src/game/data/askedgifts.ts';
+import { TURNS } from '../src/game/data/finds.ts';
 import { JOB_GIFTS } from '../src/game/data/jobgifts.ts';
 
 const art = readFileSync(new URL('../docs/ART.md', import.meta.url), 'utf8');
@@ -43,15 +44,15 @@ test('the finished: enough, no duplicates, nobody alone in a tie', () => {
 test('flavour lines, items and effects are all different', () => {
   const all = [...T.ITEMS, ...T.CHERISHED, ...T.BELONGINGS];
   for (const key of ['id', 'name', 'flavour']) assert.equal(new Set(all.map((i) => i[key])).size, all.length, key);
-  assert.equal(new Set(T.CHERISHED.map((c) => c.effect)).size, 32 + 24 + 2 + 5 + JOB_GIFTS.filter(Boolean).length + ASKED_GIFTS.length + COMPANY_GIFTS.length);
-  assert.equal(new Set(T.CHERISHED.map((c) => c.effectText)).size, 32 + 24 + 2 + 5 + JOB_GIFTS.filter(Boolean).length + ASKED_GIFTS.length + COMPANY_GIFTS.length);
-  // Six people, four things each in four places, and a ferryman's six in six, one of them a lantern; and every picture that is borrowed is there.
-  assert.equal(T.BELONGINGS.length, 24 + 6);
+  assert.equal(new Set(T.CHERISHED.map((c) => c.effect)).size, 32 + 24 + 2 + 5 + JOB_GIFTS.filter(Boolean).length + ASKED_GIFTS.length + COMPANY_GIFTS.length + TURNS.length);
+  assert.equal(new Set(T.CHERISHED.map((c) => c.effectText)).size, 32 + 24 + 2 + 5 + JOB_GIFTS.filter(Boolean).length + ASKED_GIFTS.length + COMPANY_GIFTS.length + TURNS.length);
+  // Six people and then three more, four things each in four places, and a ferryman's six in six, one of them a lantern; and every picture that is borrowed is there.
+  assert.equal(T.BELONGINGS.length, 24 + 6 + 12);
   for (const who of new Set(T.BELONGINGS.map((b) => b.of))) { const things = T.BELONGINGS.filter((b) => b.of === who); assert.equal(new Set(things.map((b) => b.slot)).size, who === 'tallis' ? 6 : 4, who); assert.ok(things.some((b) => b.slot === 'lantern'), who); }
   for (const i of all) if (i.pic) assert.ok(T.ITEMS.some((b) => b.id === i.pic && b.slot === i.slot), i.id);
   // Four weapons and five cherished things for each of the five who came after the Mourner.
   assert.equal(T.ITEMS.length, 28 + 24 + 4 * 5);
-  for (const who of ['ringer', 'sexton', 'teller', 'bidder', 'eater']) { assert.equal(T.ITEMS.filter((i) => i.for === who).length, 4, who); assert.equal(T.CHERISHED.filter((i) => i.for === who).length, 5, who); }
+  for (const who of ['ringer', 'sexton', 'teller', 'bidder', 'eater']) { assert.equal(T.ITEMS.filter((i) => i.for === who).length, 4, who); assert.equal(T.CHERISHED.filter((i) => i.for === who).length, 5 + 2, who); }
   for (const slot of ['snuffer', 'shroud', 'lantern', 'ring', 'hood', 'gloves', 'boots', 'brooch']) {
     assert.ok(T.ITEMS.filter((i) => i.slot === slot).length >= 6, slot);
     assert.ok(T.CHERISHED.filter((i) => i.slot === slot).length >= 2, slot);

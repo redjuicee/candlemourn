@@ -10,6 +10,8 @@
  */
 import { far } from '../core/math.ts';
 import { ASKED_TEXT } from '../game/words/asked.ts';
+import { heardOf } from '../game/rumours.ts';
+import { RUMOUR_UI } from '../game/words/finds.ts';
 import { tellAsked } from './nights/asked.ts';
 import { houseOpen } from '../game/almanack.ts';
 import { FINDS_UI } from '../game/words/finds.ts';
@@ -284,6 +286,7 @@ class Interface implements Presenter {
       case Ev.Deed: this.deeds.put(c); break;
       case Ev.Year: this.notices.say('', c === 2 ? TRADE_UI.yearOne : TRADE_UI.yearMore.replace('#', String(c - 1)), 'aside'); this.spare(g); break; // alloc-ok: when a year begins
       case Ev.Way: { if (c !== 0) break; const w = WAYS_TEXT[g.ps.cls]![e.b[i]!]; if (w) this.notices.say(WAYS_UI.opened, WAYS_UI.openedMore.replace('~', w.name), 'agreed'); break; } // alloc-ok: when a way opens
+      case Ev.HeardRight: { const h = heardOf(g); if (h) this.notices.say(RUMOUR_UI.found, h.thing.name, 'kindly'); break; } // alloc-ok: once a night
       case Ev.Fond: { const it = g.ps.equipped[e.b[i]!]; if (it) this.notices.say(it.name, FINDS_UI.remembers.replace('#', String(it.count)), 'kindly'); break; } // alloc-ok: once in a hundred of the dead
       case Ev.Stare: if (c !== 1) this.hints.want('slates'); break;
       case Ev.HandBell: if (c === 1 && e.b[i]! > 0) this.hints.want('rung'); break;

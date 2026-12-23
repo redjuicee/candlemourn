@@ -14,7 +14,10 @@ import { fighters } from '../spatial.ts';
 import { fireProjectile, hits } from '../systems/combat.ts';
 import { foundFor } from '../systems/finds.ts';
 import { mul } from './boons.ts';
+import { way } from './way.ts';
 import { P, fireMul, gainFlame, kit } from './state.ts';
+import { canPay, isOut, paidFor } from './turned.ts';
+import { Find, worth } from '../data/finds.ts';
 
 const CHRISM_STAT = AFFIX_IDS.indexOf('chrism');
 
@@ -42,6 +45,8 @@ export const Ready = { Yes: 0, Soon: 1, No: 2 } as const;
 export function readiness(g: Game, skill: number, wait: number): number {
   const { ps } = g;
   if (!ps.unlocked[skill]) return Ready.No;
+  // What has been thrown has to come home first; and what is paid for in health needs some.
+  if (ps.found > 0) { if ((skill === SkillId.Knock || (skill === SkillId.Lance && way[Bar.Second] === 0 && worth(ps, Find.comesHome) > 0)) && isOut(g)) return skill === SkillId.Knock ? Ready.Soon : Ready.No; if (!canPay(g, skill)) return Ready.No; }
   if (skill === kit.bar[Bar.Main]) return g.time >= P.mainReady ? Ready.Yes : Ready.Soon;
   // Under a net she cannot step.
   if (skill === kit.bar[Bar.Step]) return netted() ? Ready.No : ps.stepCharges > 0 ? Ready.Yes : ps.cooldown[skill]! <= wait ? Ready.Soon : Ready.No;
@@ -190,7 +195,7 @@ export function stepAction(g: Game, dt: number) {
     if (step > 0 && roomAhead(g) > 0.35) { vx += P.dirX * step; vz += P.dirZ * step; }
   }
   Motion.vx[e] = vx; Motion.vz[e] = vz;
-  if (!P.fired && P.t >= contactOf(P.act) - 1e-4) { P.fired = true; if (P.act === SkillId.Chrism) drink(g); else { kit.land(g, P.act); said(g, P.act); } }
+  if (!P.fired && P.t >= contactOf(P.act) - 1e-4) { P.fired = true; if (P.act === SkillId.Chrism) drink(g); else { kit.land(g, P.act); if (g.ps.found > 0) paidFor(g, P.act); said(g, P.act); } }
   if (P.act !== SkillId.None && P.t >= totalOf(P.act) - 1e-4) endAction(g);
 }
 

@@ -2,6 +2,8 @@
 import type { Game, Item } from '../../game/game.ts';
 import { Health } from '../../game/components.ts';
 import { AFFIX_IDS, STAT_CAP } from '../../game/data/items.ts';
+import { SET_IDS } from '../../game/data/finds.ts';
+import { pairOf } from '../../game/keepsakes.ts';
 import type { AffixId } from '../../game/text.ts';
 
 /** In the order they are read: what keeps her up, what she does, the rest. */
@@ -13,6 +15,10 @@ function add(into: Float32Array, worn: readonly (Item | null)[], slot: number, i
   for (let s = 0; s < worn.length; s++) {
     const it = s === slot && instead !== undefined ? instead : worn[s];
     if (it) for (const a of it.affixes) { const k = AFFIX_IDS.indexOf(a.stat as AffixId); if (k >= 0) into[k] = into[k]! + a.value; }
+  }
+  for (const id of SET_IDS) {
+    let n = 0; for (let s = 0; s < worn.length; s++) if ((s === slot && instead !== undefined ? instead : worn[s])?.of === id) n++;
+    if (n >= 2) for (const [stat, by] of pairOf(id)) { const k = AFFIX_IDS.indexOf(stat); into[k] = into[k]! + by; }
   }
   AFFIX_IDS.forEach((id, k) => { const cap = STAT_CAP[id]; if (cap !== undefined && into[k]! > cap) into[k] = cap; });
 }

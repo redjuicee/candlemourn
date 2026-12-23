@@ -89,7 +89,7 @@ export const BIDDER_EFFECT = {
 } as const;
 
 /** What its shots and its patches on the floor do besides their damage, by SkillId. */
-export const BIDDER_SHOTS: Readonly<Record<number, Partial<Shot>>> = {};
+export const BIDDER_SHOTS: Readonly<Record<number, Partial<Shot>>> = { 64: { push: 4.5 } };
 export const BIDDER_PATCHES: Readonly<Record<number, Partial<Patch>>> = {};
 
 // ------------------------------------------------------------------- the other ways (game/ways.ts)
