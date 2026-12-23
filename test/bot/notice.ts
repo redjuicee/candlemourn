@@ -37,7 +37,7 @@ export function wants(g: Game, x: number, z: number): Wish | null {
   return wish('stand', r.x, r.z, 3);
 }
 /** Which of the two goes: the careless one says nothing half of the time, the good one lets the page go first, then what is worth less. */
-export function lets(p: Profile, dice: number): 0 | 1 | -1 { const a = notice.offer[0]!, b = notice.offer[1]!; if (dice > 0.3 + p.skills) return -1; const dear = (h: number) => (h < 0 ? 99 : isGift(h) ? 5 : isSkill(h) ? (h === 0 ? 9 : 6) : 1); return dear(b) < dear(a) ? 1 : 0; }
+export function lets(p: Profile, dice: number): 0 | 1 | -1 { const a = notice.offer[0]!, b = notice.offer[1]!; if (dice > 0.3 + p.skills) return -1; const dear = (h: number) => (h < 0 ? 99 : isGift(h) ? 5 : isSkill(h) ? (h === 0 ? 9 : h === 6 && p.skills > 0.9 ? 8 : 6) : 1); return dear(b) < dear(a) ? 1 : 0; }
 
 export interface Told { over: boolean; why: string; kept: number; feast: number; before: number; helped: number; beats: number; whole: number; wentOut: boolean; rooms: number[]; longest: number; most: number }
 let last: Simulation | null = null;

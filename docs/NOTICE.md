@@ -66,3 +66,14 @@ Loaded only when it is played; one night's files stay under 14 MB. `?notice` goe
 - What is whole is made in code (`fx/places/hallart.ts`, `hall.ts`): no file was added. About 1,100 candles are one draw of wax and one of flames; 64 names are one draw; shelves, niches, banners, coping, carpet, bells, windows and the morning are one each.
 - The air is `DUSK_BLUE`, `GOLDEN`, `GONE` and `GREY` in `engine/mood.ts`.
 - Pictures: `node bench/hall.mjs <dir> porch,pouring,names,belfry,ninth,keeping,alone,road`.
+
+## Built: the rules
+
+- `game/jobs/notice.ts` in the frame of a small job (JobId 7, `own`: it pays nothing), `game/notice/state.ts` (`notice`, every `NoticeNews`), `game/notice/gifts.ts` (what the five leave), `game/data/notice.ts` (all numbers). Not `systems/notice.ts`.
+- **The five** are `five` in `game/along.ts`; `systems/company.ts` takes one after another through the rules of the one who comes along. They hit half as hard again as on a night, get up by themselves after five seconds, and do not strike together with her.
+- **Before the Keeping nobody goes out**: somebody has her by the arm. In it, to go out is an end like the other. The room is never stuck: whoever is left after 110 seconds is gone, and the last of the five speaks at the latest after 45.
+- **Order of forgetting**: one after the Row of Names, one in the middle of the Belfry and one after it, one after the Ninth Stair, the last at the door of the Keeping. It opens only then, and shuts behind her.
+- **The beats**: the first after 14 seconds, then every 12 and a little sooner each time, slower by up to two fifths the fuller her lantern is. Held out are one thing of the page or a gift, and a skill; two skills once there is nothing else. The left button is among the last two, the draught stays. All sixteen things last about three minutes.
+- **What comes of it**: `notice.*` in the register; `NOTICE_GIFTS` (data/askedgifts.ts), one coat stronger for every 32 seconds of the best telling, five at the most, and never a second one; `DEEDS_NOTICE`.
+- **Shut**: `NOTICE_OPEN` in data/notice.ts is the one switch, for the paper on the door and the three deeds. `?notice` goes there meanwhile.
+- **Weighed** with `node test/bot/notice.ts` (12 evenings each, all six classes): the feast takes 62 seconds, four and a half minutes to the Keeping; careless players hold on for 78 seconds, average ones 114, good ones 151.
