@@ -4,6 +4,7 @@ import { EFFECT, EffectBit } from './data/items.ts';
 import { FROM_CLASS } from './data/enemies.ts';
 import { CROWMAN, MOWER } from './data/fielddead.ts';
 import { LOCKMAN } from './data/weir.ts';
+import { COMPANY } from './data/company.ts';
 import { KINDNESS, Kind } from './data/nights.ts';
 import { isBoss } from './data/skills.ts';
 import { borne, dealt as boon, ends, hers } from './player/boons.ts';
@@ -14,7 +15,6 @@ import { DOOR } from './data/snowdead.ts';
 import { brick } from './systems/brick.ts';
 import { Mind } from './enemies/mind.ts';
 import { along, isAlong } from './along.ts';
-import { COMPANY } from './data/company.ts';
 import type { Game } from './game.ts';
 import { AreaId, ClassId, Clip, ModelId, Side } from './ids.ts';
 import { play } from './anim.ts';
@@ -78,12 +78,6 @@ function struck(g: Game, target: number, source: number, flags: number): number 
     Health.invuln[target] = g.time + EFFECT.lastBreath.invuln;
     events.emit(Ev.Heal, target, -1, 0, Transform.x[target], 1.1, Transform.z[target], Health.hp[target]);
   }
-  // The Ringer rings her up again, once in a night (systems/company.ts).
-  if (onPlayer && Health.hp[target]! <= 0 && along.rings && along.world === world) {
-    along.rings = false; along.rang = true;
-    Health.hp[target] = Health.max[target]! * COMPANY.rings.up; Health.invuln[target] = g.time + COMPANY.rings.safe;
-    events.emit(Ev.Heal, target, -1, 0, Transform.x[target], 1.1, Transform.z[target], Health.hp[target]);
-  }
   // One More Log: she would have gone out, and does not. It is burnt then.
   if (onPlayer && Health.hp[target]! <= 0 && g.run.gifts[Kind.oneMoreLog]) {
     const { run } = g;
@@ -91,6 +85,12 @@ function struck(g: Game, target: number, source: number, flags: number): number 
     Health.hp[target] = Health.max[target]! * KINDNESS.oneMoreLog.health;
     Health.invuln[target] = g.time + KINDNESS.oneMoreLog.peace;
     events.emit(Ev.Kind, target, -1, Kind.oneMoreLog, Transform.x[target], 0, Transform.z[target], 4);
+    events.emit(Ev.Heal, target, -1, 0, Transform.x[target], 1.1, Transform.z[target], Health.hp[target]);
+  }
+  // The Ringer rings her up again, once in a night (systems/company.ts).
+  if (onPlayer && Health.hp[target]! <= 0 && along.rings && along.world === world) {
+    along.rings = false; along.rang = true;
+    Health.hp[target] = Health.max[target]! * COMPANY.rings.up; Health.invuln[target] = g.time + COMPANY.rings.safe;
     events.emit(Ev.Heal, target, -1, 0, Transform.x[target], 1.1, Transform.z[target], Health.hp[target]);
   }
   if (Health.hp[target]! <= 0) die(g, target, source, dx, dz);
