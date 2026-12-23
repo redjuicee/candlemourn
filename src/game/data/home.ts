@@ -18,10 +18,11 @@ export const NIGHT = {
   /** The last night that still gets harder. */
   last: 8,
   /**
-   * After that the years in the trade go on making her stronger (about 1.6 times over 90 nights, KNACK in data/trade.ts), so the dead
-   * go on too, a little with every night until `until`: whatever they were, times 1 + this. About a third of what she gains.
+   * After that her things (a coat of wax up to fifteen times on each) and her years in the trade (KNACK in data/trade.ts) go on making her
+   * stronger, most of it by the fortieth night, so the dead go on too, a little with every night until `until`: whatever they were, times
+   * 1 + this. Played by the test player: a keeper keeps lasting about 60 to 85 seconds, and eight pennyweights still bite on night 28.
    */
-  long: { hp: 0.22, damage: 0.12, boss: 0.25, until: 90 },
+  long: { hp: 0.6, damage: 0.7, boss: 0.7, until: 40 },
 } as const;
 /** How many nights' worth of growth this night has: 0 on the first. */
 export const growth = (night: number) => Math.max(0, Math.min(NIGHT.last, night) - 1);

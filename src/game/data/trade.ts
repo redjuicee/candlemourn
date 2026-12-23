@@ -40,7 +40,7 @@ export const KNACK_COLUMN: readonly (0 | 1 | 2)[] = [0, 0, 0, 1, 1, 0, 2, 2, 0, 
 
 /**
  * What one step gives. All of a class's page together (forty of its forty-five steps): she hits about 1.45 times as hard and lasts about 1.35
- * times as long, which is a hero about 1.6 times as strong against a crowd. NIGHT.long (data/home.ts) gives the dead about a third of that back over the same nights.
+ * times as long, which is a hero about 1.6 times as strong against a crowd. NIGHT.long (data/home.ts) lets the dead go on growing as well, by night 40.
  */
 export const KNACK = {
   sleeves: { damage: 0.04 }, porridge: { health: 0.045 }, flask: { flame: 8 }, boots: { speed: 3 }, calluses: { armour: 2 },
