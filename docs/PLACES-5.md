@@ -57,6 +57,8 @@ Model 39. A long coat, a bag across him, a flat cap with snow on it, a lantern o
 
 At the end: the letter, the step, the pencil. The lamp in the window goes down, windows down the lane go out one after another as people go to bed, and it stops snowing.
 
+*As it is built* (`enemies/perrin.ts`, numbers in `data/perrin.ts`): 6800 health, about two minutes for the test player. One: gate, letters, three for you, reads; gate, knocks, letters, reads. Two: the snow (two banks, and between them he comes out of the white with the stick; never longer than 14 s, and at least ten seconds clear before the next), lost, letters, gate, reads. Three: three steps with the stick, the window, sits. What the picture and the sound need to know is in `game/lane.ts`: `snowing` (1 to 0 at the end), `white` (0 to 1), `wind`, `lamp`, `dark` (how many windows have gone out), the six gates and which are lit, his lantern and his tracks. The gates are `DungeonData.gates5`; without them there are six evenly round the middle of the arena lamps, and the house stands behind the one furthest from the camera.
+
 ## The words
 
 Plain, dry, tender, a little short of breath. Somebody who has talked to dogs over gates for twenty years and to one woman hardly at all.
