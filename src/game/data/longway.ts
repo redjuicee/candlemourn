@@ -69,11 +69,11 @@ export const ROAD = {
   /** Seconds before anybody comes once she is through a gate, and how far in she has to be; how near a gate's middle counts as through it. */
   arrive: 0.8, inside: 2.4, through: 1.7,
   /** A fight: the crowd of the first stretch and how many more each stretch brings, in how many waves; health and damage by stretch (a + b n). Beyond round III each step further adds `further` to both. */
-  crowd: { from: 18, more: 1.7, waves: 4, second: 0.4, hp: [1.15, 0.06], power: [0.27, 0.013], further: 0.12, dog: 0.2, far: 0.14, elsewhere: 0.3, bigFrom: 3 },
+  crowd: { from: 18, more: 1.7, waves: 4, second: 0.4, hp: [1.15, 0.06], power: [0.26, 0.012], further: 0.12, dog: 0.2, far: 0.14, elsewhere: 0.3, bigFrom: 3 },
   /** With somebody who wants walking by the wall there are fewer. */
   few: 0.65,
   /** Somebody well remembered: health and damage times, company, two traits from this stretch on. */
-  named: { hp: 2.2, power: 1.1, company: 0.45, two: 5 },
+  named: { hp: 2, power: 0.85, company: 0.45, two: 5 },
   /** The walkers: how far apart in line, how fast they go, how long one is safe once it has ducked and after how long it has breath to duck again, how wide each is to a blow, how far from the wall they stand, how far from the gate and from each other; when she is less than `shy` metres into the room on their side they go over to the other. */
   line: { first: 1.5, apart: 1.05, speed: 6.6, ducks: 1, again: 5, safe: 2.2, radius: 0.22, wall: 0.4, spread: 0.8, beside: 2, shy: 5.5 },
   /** A bench: this share of her life. The road itself gives a little at every post. */
