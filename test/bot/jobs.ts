@@ -3,7 +3,8 @@
  *   node test/bot/jobs.ts --job toll [--seeds 12] [--round 1] [--who careless,average,good] [--class ringer] [--night 1] [--set jobs.TOLL.radius=2]
  * How each job is played is one line in HOW: where she would like to be now, and whether that is worth leaving a fight for.
  */
-import { Fighter, Health, Transform } from '../../src/game/components.ts';
+import { Ev } from '../../src/core/events.ts';
+import { Fighter, Health, Model, Transform } from '../../src/game/components.ts';
 import { JOB_AREA, JOB_KEYS, JobId, TOLL } from '../../src/game/data/jobs.ts';
 import { STEP, type Game } from '../../src/game/game.ts';
 import { Rarity, Side, SLOT_COUNT } from '../../src/game/ids.ts';
@@ -61,7 +62,7 @@ export function dress(g: Game, night: number, seed: number) {
 }
 export interface Played { won: boolean; seconds: number; score: number; stubs: number; least: number; why: string }
 /** What the Wake came to, the last time it was played. */
-export const tale = { rings: 0, finished: 0 };
+export const tale = { rings: 0, finished: 0, at: [] as number[], /** What hurt her, by ModelId; the last is whoever is gone by then. */ by: new Float64Array(64) };
 let last: Simulation | null = null;
 export function playJob(job: number, round: number, seed: number, who: string, cls = 0, night = 1): Played {
   last?.g.world.reset();
@@ -70,12 +71,14 @@ export function playJob(job: number, round: number, seed: number, who: string, c
   dress(g, night, seed);
   const p = PROFILES[who]!, bot = new Bot(g, p, seed), how = HOW[job], j = g.level.job!;
   bot.job = (x, z) => (j.stage === 1 && how ? how(g, p, x, z) : null);
-  let least = 1, picked = 0;
+  let least = 1, picked = 0; tale.at = []; tale.by.fill(0); const news = g.events.reader();
   for (let i = 0; i < 60 * (job === JobId.Wake ? 1500 : 480) && g.level.state !== 'ended'; i++) {
     if (j.stage === 0 && g.run.offers.length && g.time > picked) { g.commands.takeKindness(g.rng.int(0, g.run.offers.length)); picked = g.time + 1; }
+    if (job === JobId.Wake && wake.rings > tale.at.length) tale.at.push(Math.round(j.seconds));
     if (j.asks > 0) { if (j.asks > 0.6) chooseAtWake(g.rng.int(0, wake.offered)); sim.step(STEP); continue; }
     if (j.stage > 0) bot.step();
     sim.step(STEP);
+    if (job === JobId.Wake) while (news.next()) { const i = news.i, ev = g.events; if (ev.type[i] === Ev.Hit && ev.a[i] === g.player) { const by = ev.b[i]!; tale.by[by >= 0 ? Model.id[by]! : 63] = tale.by[by >= 0 ? Model.id[by]! : 63]! + ev.v[i]!; } }
     if (j.stage === 1) least = Math.min(least, Health.hp[g.player]! / Health.max[g.player]!);
   }
   tale.rings = wake.rings; tale.finished = wake.finished;

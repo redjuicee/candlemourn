@@ -17,6 +17,8 @@ export interface JobWords {
   bigs?: readonly { readonly name: string; readonly line: string }[];
   /** On the last page, by stubs: gone out or lost, done, well, very well. */
   after: readonly [string, string, string, string];
+  /** The Wake: % in its goal and # in `best` are seconds, read off a clock; it has one round. */
+  timed?: boolean;
   /** What was done well is measured by; # is the score. */
   best: string;
 }
@@ -26,7 +28,7 @@ export const JOBS_UI = {
   pays: 'Pays', pennies: '# pennies', full: 'in full, once for every light you put out', part: 'a third, until another light is out', first: 'And something to keep, the first time.', had: 'You have what they gave you.',
   best: 'Best', never: 'Not done yet.', time: 'It took', done: 'Done # times', once: 'Done once', tonight: 'Tonight will wait. It begins again from the first stair.', open: 'Small jobs',
   begins: 'Small job', choose: 'Three for the road. Choose # more.', chooseLast: 'And one more.', leaving: 'Going home', exit: 'The way home',
-  overDone: ['', 'Done', 'Done well', 'Done very well'], overLost: 'Not done', paid: 'Paid', years: 'Learned something', keep: 'And this is for you', opened: 'Round # is open.', isBest: 'That is the best it has been done.',
+  overDone: ['', 'Done', 'Done well', 'Done very well'], overLost: 'Not done', paid: 'Paid', years: 'Learned something', keep: 'And this is for you', opened: 'Round # is open.', isBest: 'That is the best it has been done.', isBest2: 'You have not sat up longer.',
   again: 'Again', home: 'Home', lostLine: 'Nothing is lost by it. They will ask again.',
 } as const;
 export const JOB_WORDS: readonly JobWords[] = [
@@ -67,7 +69,7 @@ export const JOB_WORDS: readonly JobWords[] = [
   {
     name: 'The Wake', task: 'Sit up with them', what: 'Somebody lies before the lych gate, and the whole parish means to come. They come from every side, and they do not stop. Sit up as long as you can.', asks: 'Nobody ought to lie there by themselves. It is only until it is light.',
     begin: 'Sit up with them', rule: 'Bring the wax to the candle. It has no end but yours.',
-    goals: ['Ring #: % of wax'],
+    goals: ['%, ring #'], timed: true,
     says: ['That is a ring. You could sit a little longer.', 'Some have walked over from the abbey.', 'That is river water on the grass.', 'The school is out.', 'That is all four roads.', 'Somebody they all remember.', 'They have come as a family.', 'It does not get any earlier.', 'Wax that falls by a lit lantern is worth twice.'],
     danger: '', after: ['You sat up a while. Somebody was glad of it.', 'You sat up until the kettle was cold.', 'You sat up half the night, and nobody lay there alone.', 'You sat up until they had run out of things to say.'], best: 'Sat up #',
   },

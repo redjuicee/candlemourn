@@ -1,0 +1,51 @@
+/** What stands on the green and is made in code: the lych gate, the bier with whoever it is under a sheet, one ring of the great candle, its foot, and a drip of wax. */
+import { BoxGeometry, ConeGeometry, CylinderGeometry, SphereGeometry, TorusGeometry, type BufferGeometry } from 'three/webgpu';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { Rng } from '../../core/math.ts';
+import { part, type Stuff } from '../nights/props.ts';
+
+const OAK: Stuff = { c: [0.105, 0.076, 0.050], rough: 0.74, metal: 0 }, WORN: Stuff = { c: [0.19, 0.135, 0.085], rough: 0.6, metal: 0 }, LINEN: Stuff = { c: [0.50, 0.475, 0.42], rough: 0.9, metal: 0 }, STONE: Stuff = { c: [0.21, 0.21, 0.205], rough: 0.85, metal: 0 }, MOSS: Stuff = { c: [0.075, 0.095, 0.050], rough: 0.9, metal: 0 };
+const WAX: Stuff = { c: [0.74, 0.62, 0.42], rough: 0.42, metal: 0, glow: 0.55 }, POPPY: Stuff = { c: [0.42, 0.045, 0.03], rough: 0.6, metal: 0 }, IRON: Stuff = { c: [0.09, 0.078, 0.07], rough: 0.45, metal: 0.55 };
+const all = (list: BufferGeometry[]) => mergeGeometries(list.map((g) => (g.index ? g.toNonIndexed() : g)))!;
+/** How high one ring is, and what the first one stands on. */
+export const RING = 0.19, FOOT = 0.62;
+
+/** Four posts and a roof of stone slates, seen from +z; its middle at the origin, wide enough for four who carry. */
+export function lychGeometry(): BufferGeometry {
+  const rng = new Rng(4), list: BufferGeometry[] = [];
+  for (const x of [-2.35, 2.35]) for (const z of [-1, 1]) {
+    list.push(part(new BoxGeometry(0.5, 0.5, 0.5).translate(x, 0.25, z), STONE), part(new BoxGeometry(0.26, 2.5, 0.26).translate(x, 1.7, z), OAK));
+    list.push(part(new BoxGeometry(0.14, 1, 0.14).rotateZ(x > 0 ? 0.75 : -0.75).translate(x - Math.sign(x) * 0.42, 2.62, z), OAK));
+  }
+  for (const z of [-1, 1]) list.push(part(new BoxGeometry(5.5, 0.24, 0.24).translate(0, 3.02, z), OAK));
+  for (const x of [-2.35, 0, 2.35]) list.push(part(new BoxGeometry(0.2, 0.2, 2.6).translate(x, 3.2, 0), OAK), part(new BoxGeometry(0.16, 1.1, 0.16).translate(x, 3.8, 0), OAK));
+  // Slates, in courses, none of them quite the same.
+  for (const s of [-1, 1]) for (let c = 0; c < 6; c++) for (let i = 0; i < 12; i++) {
+    const k = rng.range(0.75, 1.2), w = 5.9 / 12, up = c / 6;
+    const slate: Stuff = rng.chance(0.16) ? MOSS : { c: [0.125 * k, 0.12 * k, 0.125 * k], rough: 0.7, metal: 0 };
+    list.push(part(new BoxGeometry(w * 0.96, 0.06, 0.42).rotateX(s * 0.72).translate((i - 5.5) * w + (c % 2 ? 0.1 : -0.1), 3.12 + up * 1.32 + rng.range(-0.012, 0.012), s * (1.62 - up * 1.5)), slate));
+  }
+  list.push(part(new BoxGeometry(6, 0.14, 0.24).translate(0, 4.5, 0), STONE));
+  return all(list);
+}
+/** Trestles, boards, a sheet, whoever it is, and poppies somebody picked. Lies along z, the head at -z; the candle stands beyond that. */
+export function bierGeometry(): BufferGeometry {
+  const list: BufferGeometry[] = [], rng = new Rng(8);
+  for (const z of [-0.6, 0.9]) for (const x of [-0.36, 0.36]) list.push(part(new BoxGeometry(0.08, 0.7, 0.08).rotateZ(x > 0 ? 0.16 : -0.16).translate(x, 0.33, z), OAK));
+  list.push(part(new BoxGeometry(0.92, 0.07, 2.2).translate(0, 0.68, 0.15), WORN), part(new BoxGeometry(1.0, 0.035, 2.06).translate(0, 0.73, 0.15), LINEN));
+  for (const x of [-0.5, 0.5]) list.push(part(new BoxGeometry(0.03, 0.3, 2.04).translate(x, 0.6, 0.15), LINEN), part(new CylinderGeometry(0.035, 0.035, 2.9, 6).rotateX(Math.PI / 2).translate(x * 0.86, 0.66, 0.15), OAK));
+  list.push(part(new SphereGeometry(0.17, 12, 8).scale(1, 0.95, 1.1).translate(0, 0.88, -0.66), LINEN), part(new SphereGeometry(0.36, 14, 8).scale(0.86, 0.58, 1.5).translate(0, 0.82, -0.1), LINEN), part(new SphereGeometry(0.3, 14, 8).scale(0.75, 0.55, 2.1).translate(0, 0.79, 0.5), LINEN), part(new SphereGeometry(0.13, 10, 6).scale(1.3, 1.25, 0.8).translate(0, 0.87, 1.06), LINEN));
+  for (let i = 0; i < 7; i++) list.push(part(new SphereGeometry(0.055, 6, 5).scale(1, 0.6, 1).translate(rng.range(-0.16, 0.16), 1.045 + rng.range(-0.02, 0.02), rng.range(-0.25, 0.12)), POPPY));
+  return all(list);
+}
+/** One ring of it: wax that ran over its edge while it was the top one. */
+export function ringGeometry(): BufferGeometry {
+  const list: BufferGeometry[] = [part(new CylinderGeometry(0.235, 0.25, RING, 18).translate(0, RING / 2, 0), WAX), part(new TorusGeometry(0.236, 0.034, 6, 18).rotateX(Math.PI / 2).translate(0, RING - 0.02, 0), WAX)], rng = new Rng(3);
+  for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + rng.range(-0.3, 0.3), l = rng.range(0.08, 0.2); list.push(part(new CylinderGeometry(0.03, 0.042, l, 6).translate(Math.sin(a) * 0.245, RING - l / 2, Math.cos(a) * 0.245), WAX)); }
+  return all(list);
+}
+/** An iron dish on a stone, where the wax goes that is not needed. */
+export function footGeometry(): BufferGeometry {
+  return all([part(new CylinderGeometry(0.42, 0.5, 0.34, 8).translate(0, 0.15, 0), STONE), part(new CylinderGeometry(0.13, 0.2, 0.24, 10).translate(0, 0.42, 0), IRON), part(new CylinderGeometry(0.42, 0.28, 0.08, 18).translate(0, FOOT - 0.05, 0), IRON), part(new TorusGeometry(0.42, 0.025, 6, 18).rotateX(Math.PI / 2).translate(0, FOOT - 0.01, 0), IRON)]);
+}
+export function dripGeometry(): BufferGeometry { return all([part(new SphereGeometry(0.1, 10, 7).scale(1, 0.8, 1).translate(0, 0.08, 0), { ...WAX, glow: 1 }), part(new ConeGeometry(0.075, 0.14, 8).translate(0, 0.2, 0), { ...WAX, glow: 1 })]); }

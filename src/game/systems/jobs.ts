@@ -14,7 +14,7 @@ import { Rarity, Side } from '../ids.ts';
 import { rollItem } from '../keepsakes.ts';
 import { JOB_LIST } from '../jobs/index.ts';
 import { JobNews } from '../jobs/job.ts';
-import { wake } from '../jobs/wake.ts';
+import { wake } from '../jobs/tally.ts';
 import { best, count, earn, foundCherished } from '../register.ts';
 import { findItem, type CherishedItem } from '../text.ts';
 import { clearOffers, offer } from './kindness.ts';
@@ -33,6 +33,8 @@ export const payFor = (stubs: number, round: number, full: boolean) => Math.roun
 
 export const newJob = (): JobState => ({ stage: 0, picks: JOBS.picks, seconds: 0, since: 0, goal: 0, n: 0, of: 0, bar: 0, danger: -1, who: 0, stubs: 0, score: 0, pennies: 0, years: 0, full: false, gift: null, best: false, opened: false, asks: 0, finished: 0 });
 
+/** What sitting up pays, by stubs, none among them. */
+export const sitPay = (stubs: number, full: boolean) => Math.round(WAKE.pennies[stubs]! * (full ? 1 : JOBS.again));
 /** The Wake is over: she went out, or went home early, and either way it counts for as long as it was. */
 export function sitUp(g: Game) {
   const j = g.level.job, { run, home, ps } = g;
@@ -43,7 +45,7 @@ export function sitUp(g: Game) {
   j.full = paysFull(g, run.job); const share = j.full ? 1 : JOBS.again;
   // Somebody who only looked in has not sat up.
   if (score >= 60) {
-    j.pennies = Math.round(WAKE.pennies[j.stubs]! * share); ps.pennies = Math.min(PENNIES.most, ps.pennies + j.pennies);
+    j.pennies = sitPay(j.stubs, j.full); ps.pennies = Math.min(PENNIES.most, ps.pennies + j.pennies);
     j.years = Math.round(JOBS.years[j.stubs]! * share); earn(g, j.years);
     if (j.full) counts[id.paid] = outSoFar(g) + 1;
     count(g, id.done); count(g, 'jobs.done');

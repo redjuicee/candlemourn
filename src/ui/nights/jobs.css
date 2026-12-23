@@ -30,3 +30,13 @@
 @media (max-height: 720px) { .board.jobs .slipp .hand { display: none; } .board.jobs .scrap { min-height: 0; margin-top: 2.2rem; } .board.jobs .print { height: 10.5vh; } }
 
 .plate.bare .long { display: none; }
+
+/* The Wake (docs/JOBS.md): a ring is full, and she chooses (wake.ts). */
+.wakepick { inset: 0; z-index: 30; display: grid; align-content: center; justify-items: center; gap: .6rem; opacity: 0; visibility: hidden; background: radial-gradient(ellipse at 50% 50%, rgba(10,7,5,.62), rgba(10,7,5,.25) 60%, rgba(10,7,5,0)); transition: opacity .15s, visibility 0s .15s; } .wakepick.on { opacity: 1; visibility: visible; transition: opacity .2s; }
+.wakepick .ring { font-size: 4.2rem; font-variant-caps: small-caps; letter-spacing: .05em; color: #ffdf9e; text-shadow: var(--over); } .wakepick .say { font-size: 2.2rem; font-style: italic; color: var(--bone); text-shadow: var(--over); }
+.wakepick .row { display: flex; gap: 2.4rem; margin-top: 1.8rem; transition: opacity .2s; } .wakepick.deaf .row { opacity: .45; }
+.wakepick .pick { position: relative; display: grid; grid-template-rows: auto auto auto 1fr auto; justify-items: center; width: 30rem; min-height: 32rem; padding: 2.4rem 1.8rem 1.6rem; border: 0; font: inherit; text-align: center; color: var(--bone); cursor: pointer; pointer-events: auto; background: linear-gradient(rgba(46,29,15,.97), rgba(13,10,8,.96) 60%); box-shadow: 0 0 0 .1rem #0a0807, 0 0 0 .3rem var(--own, #a87a44), 0 0 0 .4rem #0a0807, 0 1.2rem 3rem rgba(0,0,0,.7); }
+.wakepick .pick[hidden] { display: none; } .wakepick .pick.lit { background: linear-gradient(rgba(110,62,22,.98), rgba(38,22,12,.97) 60%); box-shadow: 0 0 0 .1rem #0a0807, 0 0 0 .4rem #ffcf8a, 0 0 0 .5rem #0a0807, 0 0 4rem rgba(255,146,54,.5); }
+.wakepick .kpic { width: 11rem; height: 11rem; } .wakepick em { min-height: 2.2rem; margin-top: .6rem; font-size: var(--t-s); font-variant-caps: small-caps; font-style: normal; letter-spacing: .06em; color: var(--own); } .wakepick .pick b { font-size: 2.6rem; line-height: 1.1; color: #fff0cf; } .wakepick .line { margin-top: .8rem; font-size: 1.95rem; line-height: 1.28; color: #dccfb2; }
+.wakepick .lk-key { position: absolute; top: -1.4rem; left: 50%; transform: translateX(-50%); font-size: 2rem; } .wakepick .pips { display: flex; gap: .5rem; min-height: 1rem; } .wakepick .pips i { width: 1rem; height: 1rem; border: .15rem solid #a87a44; border-radius: 50%; } .wakepick .pips .on { background: #ffcf8a; } .wakepick .pips .next { background: #c8451d; border-color: #ffcf8a; }
+.pinned.five { grid-auto-columns: minmax(0, 30rem); gap: min(1.8rem, 1.1vw); }

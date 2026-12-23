@@ -67,8 +67,12 @@ const quarry = () => p('M92 462c12-34 48-50 92-48 48 0 78 18 84 46-20 24-60 34-9
 const orchard = () => each([[392, 520], [424, 514], [456, 519], [488, 514], [374, 545], [408, 543], [442, 546], [476, 543], [510, 540]] as const, tree) + p('M388 503h.1M396 497h.1M420 495h.1M429 499h.1M453 503h.1M371 527h.1M405 524h.1M412 528h.1M439 529h.1M473 525h.1M507 523h.1M486 497h.1', 'fill="none" stroke-width="4.5" stroke-linecap="round"') + p('M528 552v-32M544 552v-34M528 526h16M528 534h16M528 542h16', 'fill="none"');
 const gate = () => p('M920 578v-52h11v52zM972 594v-54h11v54z') + p('M931 536h41v44l-41-8zM931 550l41 4M945 537v38M958 538v40', '') + p('M936 526h32M952 526v-14M944 512h16', 'fill="none"') + p('M918 526h15M970 540h15', 'fill="none" stroke-width="4"');
 
+/** The lych gate, a candle under it, and who has come already. */
+const wake = () => p('M452 250v-34M508 250v-34M462 250v-30M498 250v-30', 'fill="none" stroke-width="3.4"') + p('M438 218l16-26h52l16 26z', 'fill="#a9785a"') + p('M448 209h64M455 200h50', 'fill="none" stroke-width="1.1"') + p('M466 246h28v-7h-28z') + p('M477 239v-13h6v13z', 'fill="#f3e2b4"') + p('M480 225c4-5 3-7 0-11-3 4-4 6 0 11z', 'fill="#c8551d" stroke="none"')
+  + each([[430, 252], [444, 258], [518, 258], [533, 251], [545, 256]] as const, ([x, y]) => p(`M${x - 5} ${y}c0-12 2-15 5-15s5 3 5 15z`) + p(`M${x} ${y - 23}a4 4 0 1 0 .1 0z`));
+
 /** One of them alone. */
-export const jobDrawing = (job: number) => { const [art, box] = ([[toll, '184 180 150 86'], [quarry, '84 366 200 136'], [orchard, '356 474 200 90'], [gate, '898 498 104 112']] as const)[job - 1]!; return `<svg viewBox="${box}"><g fill="${FLESH}" stroke="${INK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${art()}</g></svg>`; };
+export const jobDrawing = (job: number) => { const [art, box] = ([[toll, '184 180 150 86'], [quarry, '84 366 200 136'], [orchard, '356 474 200 90'], [gate, '898 498 104 112'], [wake, '418 184 138 82']] as const)[job - 1]!; return `<svg viewBox="${box}"><g fill="${FLESH}" stroke="${INK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${art()}</g></svg>`; };
 
 const UPPER = 'M618 262c10 28 20 44 52 58 30 14 46 24 60 44', POND = 'M728 362c8 14 18 20 36 26', LOWER = 'M764 388c44 22 80 60 146 82 66 20 130 8 186 52 14 12 24 22 34 32', MOUTH = 'M1130 554c22 16 40 24 80 46';
 const ROAD = 'M200 134c36 20 40 70 50 114M362 254c50 14 70 14 128 8M236 258c-60 24-72 70-62 120M330 420c60 50 120 70 190 76M700 520c80 22 190 22 290-14M838 318c40-30 30-100 112-130M1050 446c40 10 56 30 60 46';
@@ -87,7 +91,7 @@ export function parishMap(candles: readonly number[], counts: Readonly<Record<st
       + (n ? `<g class="won" transform="translate(${x} ${y + 26 + lines * 21})">${Array.from({ length: n }, (_, i) => `<path d="M${(i - (n - 1) / 2) * 15 - 4} 0h8v-9h-8zM${(i - (n - 1) / 2) * 15} -11c4-5 3-7 0-11-3 4-4 6 0 11z" fill="#9a3414" stroke="none"/>`).join('')}</g>` : '')
       + (open ? `<rect class="press" data-job="${id}" role="button" tabindex="-1" aria-label="${u.name}" x="${box[0]}" y="${box[1]}" width="${size[0]}" height="${size[1]}" rx="14"/>` : '') };
   };
-  const jobs = [job(1, 40, 10, toll(), 296, 288, U.toll, 24, [190, 188], [220, 150]), job(2, 70, -30, quarry(), 244, 492, U.quarry, 28, [130, 334], [232, 214]), job(3, 150, -24, orchard(), 604, 554, U.orchard, 24, [500, 444], [212, 170]), job(4, 165, -18, gate(), 966, 566, U.gate, 27, [860, 486], [300, 136])];
+  const jobs = [job(1, 40, 10, toll(), 296, 288, U.toll, 24, [190, 188], [220, 150]), job(2, 70, -30, quarry(), 244, 492, U.quarry, 28, [130, 334], [232, 214]), job(3, 150, -24, orchard(), 604, 554, U.orchard, 24, [500, 444], [212, 170]), job(4, 165, -18, gate(), 966, 566, U.gate, 27, [860, 486], [300, 136]), job(5, -375, 37, wake(), 112, 312, U.wake, 24, [34, 214], [166, 140])];
   // Until Hester lets it go there is no water below the mill, only where it was.
   const runs = now[AreaId.Weir] === 'out', wet = '#8fa49a', bed = '#cbb98d';
   const river = [[UPPER, 13, wet], [LOWER, 19, runs ? wet : bed], [MOUTH, 27, runs ? wet : bed], [POND, 34, wet]] as const;

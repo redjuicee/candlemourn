@@ -13,10 +13,12 @@ import { stun } from '../damage.ts';
 import { isBig } from '../foes.ts';
 import { Button, type Game } from '../game.ts';
 import { AreaId, ModelId, Side } from '../ids.ts';
+import { refreshStats } from '../player/state.ts';
 import { fighters } from '../spatial.ts';
 import { crown, suits } from '../systems/elites.ts';
 import { drawKinds, give } from '../systems/kindness.ts';
 import { FINISHED } from '../text.ts';
+import { wake } from './tally.ts';
 import { bring, JobNews, say, stands, type Job } from './job.ts';
 
 /** Ev.Job of its own. Drip: wax falls (x, z, b: which). Got: it has reached her (v: how full the ring is). Ring: one more (b: how many now, x, z the candle). Took: her choice (b: Kind or -1). Lit, Out: a lantern (b). Comes: a new kind has joined (b: ModelId). */
@@ -24,8 +26,8 @@ export const WakeNews = { Drip: JobNews.Own, Got: JobNews.Own + 1, Ring: JobNews
 /** Wax on the ground, for whoever draws it: there while `n` is above 0. `goes`: seconds on its way to her. */
 export const DRIPS = 96;
 export const drips = { n: new Int16Array(DRIPS), x: new Float32Array(DRIPS), z: new Float32Array(DRIPS), from: new Float64Array(DRIPS), goes: new Float32Array(DRIPS) };
-/** What the picture needs to know. `kinds`: what she is asked to choose from, `offered` of them, while level.job.asks is above 0. */
-export const wake = { rings: 0, wax: 0, need: 1, finished: 0, offered: 0, kinds: new Int32Array(3).fill(-1), till: new Float64Array(8) };
+/** What the picture needs to know. */
+export { wake };
 
 const S = { next: 0, led: 0, known: 0, owed: 0, wanted: -1, bag: 0 };
 const guests = W.guests, NAMES: number[][] = [], KIND: Partial<Record<number, string>> = { [ModelId.Gleaner]: 'gleaner', [ModelId.Drowned]: 'drowned', [ModelId.TallowedA]: 'tallowed', [ModelId.Slate]: 'slate' };
@@ -59,6 +61,7 @@ function ring(g: Game) {
   wake.wax = Math.max(0, wake.wax - wake.need); wake.rings++; wake.need = needOf(wake.rings);
   g.events.emit(Ev.Job, -1, wake.rings, WakeNews.Ring, m.x, 0, m.z);
   wake.offered = drawKinds(g, W.choose.many, wake.kinds); S.wanted = -1;
+  refreshStats(g);
   if (wake.offered > 0) j.asks = 1e-4; else breathe(g, -1);
 }
 
@@ -86,7 +89,7 @@ function gather(g: Game, x: number, z: number, dt: number) {
   }
 }
 
-const heavier = (t: number, by: readonly [number, number]) => 1 + by[0] * t + by[1] * t * t;
+const heavier = (t: number, by: readonly [number, number, number]) => by[0] + by[1] * t + by[2] * t * t;
 const waxIn = (model: number) => { for (let i = 0; i < guests.length; i++) if (guests[i]!.model === model) return guests[i]!.wax; return 1; };
 /** One more out of the dark: up one of the four roads, or out of the grass by the hedge. */
 function step(g: Game, i: number, t: number) {
@@ -131,7 +134,7 @@ function come(g: Game, dt: number) {
   }
   if (bodies >= C.bodies) return;
   if (S.owed > 0) { S.owed--; remembered(g, t); return; }
-  if (heft < Math.min(C.most, C.from + C.more * t)) step(g, pickGuest(g, t, far >= C.far, big >= C.big), t);
+  if (heft < Math.min(C.most, C.from + C.more * t)) step(g, pickGuest(g, t, far >= C.far, big >= 1 + Math.floor(t / C.bigEvery)), t);
 }
 
 function lanterns(g: Game, x: number, z: number, dt: number) {
@@ -164,7 +167,7 @@ export const wakeJob: Job = {
     come(g, dt); lanterns(g, x, z, dt); gather(g, x, z, dt);
     if (wake.wax >= wake.need && j.asks === 0) ring(g);
   },
-  goal(g) { const j = g.level.job!; j.goal = 0; j.n = wake.rings + 1; j.of = Math.floor(100 * Math.min(1, wake.wax / wake.need)); j.bar = Math.min(1, wake.wax / wake.need); j.danger = -1; },
+  goal(g) { const j = g.level.job!; j.goal = 0; j.n = wake.rings + 1; j.of = Math.floor(j.seconds); j.bar = Math.min(1, wake.wax / wake.need); j.danger = -1; },
   done: () => 0,
   score: (g) => Math.floor(g.level.job!.seconds),
 };

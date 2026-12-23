@@ -1,7 +1,9 @@
 /**
  * Sound. Reads the simulation, plays baked samples; no files are loaded.
  *
- *   import { audioPresenter, onBaking } from './audio/index.ts';
+ *   import { JobId } from '../game/data/jobs.ts';
+import { wakeSounds } from './kits/wake.ts';
+import { audioPresenter, onBaking } from './audio/index.ts';
  *
  * `audioPresenter.init` bakes every sound in workers and waits for them, so call it behind the
  * loading screen. The AudioContext is made there too but sleeps until the first click or key press anywhere.
@@ -70,7 +72,7 @@ const KITS: readonly (KitSounds | null)[] = [mourner, ringer, sexton, teller, bi
 const PLACES: readonly (PlaceSounds | null)[] = [null, weir, field, school];
 const SMALL_ID = SMALL.map((n) => id(n));
 /** What a night needs baked. */
-const nightOf = (g: Game): Night => { const who = modelsFor(g.run.area); return { area: g.run.area, abbeys: who.includes(ModelId.TallowedA) || who.includes(ModelId.Osmer), cls: g.ps.cls, job: g.run.job, dog: isHers(g.home.candles) }; };
+const nightOf = (g: Game): Night => { const who = modelsFor(g.run.area), all = g.run.job === JobId.Wake; return { all, area: g.run.area, abbeys: all || who.includes(ModelId.TallowedA) || who.includes(ModelId.Osmer), cls: g.ps.cls, job: g.run.job, dog: isHers(g.home.candles) }; };
 
 /** The place's own sound for a body, or the usual one. */
 const own = (theirs: Int16Array | undefined, model: number, usual: readonly number[]) => { const k = theirs ? theirs[model] ?? -1 : -1; return k >= 0 ? k : usual[model] ?? usual[0]!; };
@@ -179,7 +181,7 @@ export class Sound implements Presenter {
     }
     return this.baked;
   }
-  private arrive(g: Game) { this.here = PLACES[g.run.area] ?? null; this.here?.begin(g); this.stage?.bed(1, 1); }
+  private arrive(g: Game) { this.here = g.run.job === JobId.Wake ? wakeSounds : PLACES[g.run.area] ?? null; this.here?.begin(g); this.stage?.bed(1, 1); }
   /** Builds the whole mix while the loading screen is still up. It stays asleep, whatever the browser would allow. */
   private build() {
     try { this.ctx = new AudioContext({ latencyHint: 'interactive', sampleRate: RATE }); } catch { try { this.ctx = new AudioContext(); } catch { return; } }
