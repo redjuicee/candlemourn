@@ -1,4 +1,4 @@
-import { AREA_KEYS, PLACE_KEYS, MODEL_FILES, modelsOfPlace, modelsWith } from '../game/ids.ts';
+import { AREA_KEYS, PLACE_KEYS, MODEL_FILES, modelsOfAll, modelsOfPlace, modelsWith } from '../game/ids.ts';
 
 /**
  * Which files under public/assets a night in each place needs. The loaders, the page's first lines (vite.config.ts) and the quiet
@@ -18,6 +18,8 @@ export const filesFor = (area: number, dog = false): string[] => [
   ...kitFiles(area).map((f) => `${f}.glb`), ...modelsOfPlace(area, dog).map(body),
   ...TEX.map((t) => `tex/${t}.ktx2`), ...(ownTextures(area) ? TEX.map((t) => `tex/${ownTextures(area)!}${t}.ktx2`) : []),
 ];
+/** The same for a job where the dead of all places may turn up (`fromAll` in data/jobs.ts). */
+export const filesForAll = (area: number): string[] => [...filesFor(area).filter((f) => !f.startsWith('char/')), ...modelsOfAll().map(body)];
 /** What comes a moment after that: the finest level of the stone (surfaces.ts). */
 export const filesAfter = (area: number): string[] => ['', ...(ownTextures(area) ? [ownTextures(area)!] : [])].flatMap((p) => [`tex/${p}normal_fine.ktx2`, `tex/${p}orm_fine.ktx2`]);
 

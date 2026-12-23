@@ -13,7 +13,7 @@
  * asked=5: so many of those who were asked after are found, and the next is on the slip (register&leaf=asked, board),
  * leaf=2026-12-23: with the almanack's leaf of that date, tally=187,4,2,702,1 and counted=0; past=20 leaves in the register,
  * jobs (the page of small jobs; job= on top, candles=),
- * road (the Long Way Home at a post: arms=3, who=0,4,7 behind her, out=1,2, says=), road-bench, road-cart (purse=), road-over (won=0),
+ * road (the Long Way Home at a post: arms=3, who=0,4,7 behind her, out=1,2, says=, wants= whose light is wanted), road-bench, road-cart (purse=), road-over (won=0),
  * notice-paper (told=1), notice-porch, notice-hall, notice-asks, notice-gift, notice-offer (offer=2,8 goes=1), notice-beat (beat=3), notice-late, notice-bar, notice-dark, notice-over (kept=143),
  *   notice-back (all of it gone and then that night is over): the Night of the Notice; went=0,8,2 what she has lost, sat=2 how many have forgotten; register&leaf=notice,
  * death, naming (word on screen), naming-said, naming-end, ending, ledger, bill. Others by name: place=, wall=, hp=, flame=,
@@ -296,7 +296,7 @@ function act(t: number) {
       uiParts.notices.clear(); run.job = 6; run.round = 1; lv.job = Object.assign(newJob(), { stage: state === 'road-over' ? (q.get('won') === '0' ? 3 : 2) : 1, seconds: 823, n: n('stretch', 3) + 1, of: 9, bar: 0.4, score: 80, stubs: 3, pennies: 214 });
       const w = road.walkers, c = road.choices, who = (q.get('who') ?? '0,4,2,7,9').split(',').map(Number), out = (q.get('out') ?? '').split(',').filter(Boolean).map(Number), arms = n('arms', 3);
       road.on = true; road.stretch = n('stretch', 3); road.purse = n('purse', 40); road.stage = state === 'road-bench' || state === 'road-cart' ? Stage.Rest : state === 'road-over' ? Stage.Hill : Stage.Choose; road.kind = state === 'road-bench' ? 3 : state === 'road-cart' ? 4 : 0; road.home = who.length - out.length; road.first = 0b10001; road.today = 5;
-      who.forEach((k, i) => { w.who[i] = k; w.lit[i] = out.includes(i) ? 0 : 1; w.x[i] = px + 1.2 + i; w.z[i] = pz + 1.4 + i * 0.3; road.kin[KIN_OF[k]!]!++; }); if (state === 'road-cart') [0, 2, 3].forEach((k, i) => { road.wares[i] = k; });
+      who.forEach((k, i) => { w.who[i] = k; w.lit[i] = out.includes(i) ? 0 : 1; w.x[i] = px + 1.2 + i; w.z[i] = pz + 1.4 + i * 0.3; road.kin[KIN_OF[k]!]!++; }); if (q.has('wants')) road.wanted[n('wants', 0)] = 1; if (state === 'road-cart') [0, 2, 3].forEach((k, i) => { road.wares[i] = k; });
       c.n = arms; const kinds = (q.get('kinds') ?? '1,5,2').split(',').map(Number); for (let i = 0; i < arms; i++) { c.kind[i] = kinds[i]!; c.x[i] = px + (i - (arms - 1) / 2) * 9 - 6; c.z[i] = pz - (i - (arms - 1) / 2) * 9 - 6; }
       if (state === 'road-over') { lv.state = 'ended'; } if (q.has('waits')) { road.waits = n('waits', 0); road.waitsX = px + 4; road.waitsZ = pz - 1; }
       if (q.has('says')) { const e = events.emit(Ev.Job, -1, who[0]!, RoadNews.Joined, w.x[0], 0, w.z[0], 0); void e; }

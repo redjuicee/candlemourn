@@ -96,7 +96,7 @@ export class Keeper {
     g.commands.nextNight = (i) => { if (leaving) return; const s = toSave(g); this.write(nextNight(s, i === undefined ? taken(s) : g.home.board[i] ?? null, i === undefined ? leafTaken(s, today()) : i === LEAF && g.home.nightsDone > 0 ? leafOn(today(), s.candles) : null)); again(true); };
     // Off to a small job, or home from one: the night stays as it was kept.
     g.commands.readNotice = () => g.commands.toJob(JobId.Notice);
-    g.commands.toJob = (id, round = 1) => { if (leaving) return; sitUp(g); const s = toSave(g); this.write({ ...s, job: id > 0 ? { id, round, seed: 0 } : null }); again(true); };
+    g.commands.toJob = (id, round = 1) => { if (leaving) return; sitUp(g); const s = toSave(g); this.write({ ...s, job: id > 0 ? { id, round, /* Which place the long road lies in goes by its seed, and the page asks for that place before the game does (vite.config.ts). */ seed: id === JobId.Home ? Math.floor(Math.random() * 1e6) + 1 : 0 } : null }); again(true); };
     g.commands.goDown = () => { if (leaving || g.run.over || g.run.leaf || g.home.nightsDone < g.home.night) return; this.write(deeper(toSave(g), nextArea(g), g.ps.level, g.ps.xp)); again(true); };
   }
   private inside = false;

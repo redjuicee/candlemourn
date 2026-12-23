@@ -12,7 +12,7 @@ export const ARMS = {
   walker: { word: 'Wants walking', line: 'A light by the wall. A few to see off first.', mark: 'light' },
   bench: { word: 'Sit a minute', line: 'A bench, and nobody on it. Rest, or put a light right.', mark: 'bench' },
   cart: { word: 'Tobit, with the cart', line: 'Three things, for what you found tonight.', mark: 'cart' },
-  narrow: { word: 'Hold on to each other', line: 'No fight. Only the way across.', mark: 'hold' },
+  narrow: { word: 'Hold on to each other', line: 'No fight. Pennies for everybody who gets over.', mark: 'hold' },
   unknown: { word: 'Not on the map', line: 'Nobody has been. Or nobody has said.', mark: 'blank' },
   last: { word: 'Nearly there', line: 'You can see a window from here.', mark: 'home' },
 } as const satisfies Record<string, ArmText>;
@@ -141,6 +141,11 @@ export const NARROWS = [
   { name: "Somebody's sheep", line: 'They will not stop for you. Go between.', over: 'All over. One of them is looking back at us.' },
   { name: 'The wet planks', line: 'It comes and it goes. Go while it goes.', over: 'All over. Wring your hem out, nobody is looking.' },
 ] as const;
+
+/** One of the dead has turned from her and goes for a light: whoever holds it says one of these, none twice in one road. */
+export const CALLS = ['There is one here. It is looking at my light.', 'Behind you. I mean, behind us. Could you?', 'This one does not want you. It wants the lantern.', 'I am holding it as high as I can.', 'Somebody has hold of my sleeve.', 'If you have a moment.'] as const;
+/** What each round asks of her that the one before did not: on the page of small jobs, and said as she sets out. */
+export const ROUND_LINES = ['It is dark, and they are slow. Do not lose them.', 'They have seen the lights. Look behind you.', 'The wind is up all the way. When you hear it, walk.'] as const;
 
 /** What is on a stretch that is not on the map, when it is not one of the others: by Scene (data/longway.ts), the table, the hat, the door, the lights. `well`, `ill`: how it went. */
 export const SCENES = [

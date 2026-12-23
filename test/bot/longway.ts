@@ -58,6 +58,9 @@ export const walks = (g: Game, p: Profile, x: number, z: number): Wish | null =>
     return wish('over', r.enter.x + dx * to + dz * side, r.enter.z + dz * to - dx * side, 0.6, true);
   }
   if (road.kind === Room.Last && road.ending === 2 && (crowdAt(g, x, z, 3) === 0 || (p.skills > 0.5 && road.gust.at > 0 && road.gust.walked < 7))) { const a = g.time * 0.9, w = Math.min(r.w, r.d) / 2 - 4; return wish('keep walking', r.x + Math.sin(a) * w, r.z + Math.cos(a) * w, 0.3, p.skills > 0.5 && road.gust.at > 0); }
+  // One of them has gone for a light: whoever has eyes goes back for it. And whoever has ears keeps walking while the wind comes.
+  if (road.stage === Stage.Fight) for (let i = 0; i < road.wanted.length; i++) if (road.wanted[i] && ((i * 7.7 + Math.floor(g.time / 6) * 3.31) % 1) < p.skills) return wish('to the light', road.walkers.x[i]!, road.walkers.z[i]!, 1.2, true);
+  if (road.stage === Stage.Fight && road.gust.at > 0 && road.gust.walked < 6 && p.skills > 0.5) { const a = g.time * 0.9, w = Math.min(r.w, r.d) / 2 - 4; return wish('keep walking', r.x + Math.sin(a) * w, r.z + Math.cos(a) * w, 0.3, true); }
   // Somebody is still about and does not come: she goes and looks.
   if (road.stage === Stage.Fight && road.since > 20) { const e = nearest(g, x, z); if (e >= 0) return wish('look for them', Transform.x[e]!, Transform.z[e]!, 1.5); }
   return wish('stand', r.x, r.z, 3);
@@ -65,7 +68,7 @@ export const walks = (g: Game, p: Profile, x: number, z: number): Wish | null =>
 
 export interface Walked { won: boolean; home: number; seconds: number; stage: number; why: string; purse: number; joined: number; out: number; least: number; stubs: number; ending: number }
 /** Where lights went out, and how long each kind took: by Room, the three last gates after it. */
-export const tally = { out: new Float64Array(12), took: new Float64Array(12), n: new Float64Array(12), lost: new Float64Array(12) };
+export const tally = { out: new Float64Array(12), took: new Float64Array(12), n: new Float64Array(12), lost: new Float64Array(12), wants: new Float64Array(12) };
 const slot = () => (road.kind === Room.Last ? 7 + Math.max(0, road.ending) : road.kind);
 let last: Simulation | null = null;
 export function walk(seed: number, round = 1, who = 'average', cls = 0, night = 5, area = seed % 5, tell = false, save: Partial<Save> = {}, ready: (g: Game) => void = () => {}): Walked {
@@ -81,7 +84,7 @@ export function walk(seed: number, round = 1, who = 'average', cls = 0, night = 
     if (j.stage === 1) least = Math.min(least, Health.hp[g.player]! / Health.max[g.player]!);
     while (news.next()) if (g.events.type[news.i] === Ev.Job) {
       const c = g.events.c[news.i]!, b = g.events.b[news.i]!, v = g.events.v[news.i]!;
-      if (c === RoadNews.Joined) joined++; if (c === RoadNews.Gust && b === 1 && road.gust.walked < 5) tally.lost[9]!++; if (c === RoadNews.WentOut) { out++; tally.out[slot()]!++; }
+      if (c === RoadNews.Joined) joined++; if (c === RoadNews.Wants) tally.wants[slot()]!++; if (c === RoadNews.Gust && b === 1 && road.gust.walked < 5) tally.lost[9]!++; if (c === RoadNews.WentOut) { out++; tally.out[slot()]!++; }
       if (tell && c === RoadNews.NextStretch) { console.log(`    ${j.seconds.toFixed(0).padStart(4)} s, the last took ${(j.seconds - since).toFixed(0)}  ${b + 1} ${ROOM_KINDS[v]}${road.scene >= 0 ? ' scene ' + road.scene : ''}${road.ending >= 0 ? ' ' + ENDING_IDS[road.ending] : ''}  life ${(Health.hp[g.player]! / Health.max[g.player]! * 100).toFixed(0)}%  behind ${lights()}  drinks ${g.ps.chrism}  purse ${road.purse}`); since = j.seconds; }
       else if (tell && (c === RoadNews.WentOut || c === RoadNews.LitAgain || c === RoadNews.GotUp || c === RoadNews.Bought)) console.log(`           ${Object.entries(RoadNews).find((q) => q[1] === c)![0]} ${b}`);
     }
@@ -95,7 +98,7 @@ if (import.meta.main) {
   const seeds = +arg('seeds', '6'), from = +arg('from', '1'), night = +arg('night', '5'), area = +arg('area', '-1');
   for (const round of arg('round', '1').split(',').map(Number)) for (const c of arg('class', 'mix') === 'all' ? CLASS_KEYS : [arg('class', 'mix')]) for (const who of arg('who', 'careless,average,good').split(',')) {
     const all = Array.from({ length: seeds }, (_, i) => { const seed = from + i, r = walk(seed, round, who, c === 'mix' ? i % 6 : classNamed(c), night, area >= 0 ? area : seed % 5, tell); if (tell || r.why.startsWith('STUCK')) console.log(`  ${who} ${seed} ${AREA_KEYS[area >= 0 ? area : seed % 5]}: ${r.won ? `home with ${r.home}` : r.why}, ${(r.seconds / 60).toFixed(1)} min`); return r; });
-    console.log('  ' + [...ROOM_KINDS.slice(0, 7), ...ENDING_IDS].map((k, i) => `${k} ${tally.n[i]}: ${(tally.took[i]! / Math.max(1, tally.n[i]!)).toFixed(0)}s out ${tally.out[i]}`).join(', ')); if (tell) console.log(`  gusts that found her standing ${tally.lost[9]}`); tally.out.fill(0); tally.took.fill(0); tally.n.fill(0);
+    console.log('  ' + [...ROOM_KINDS.slice(0, 7), ...ENDING_IDS].map((k, i) => `${k} ${tally.n[i]}: ${(tally.took[i]! / Math.max(1, tally.n[i]!)).toFixed(0)}s out ${tally.out[i]} of ${tally.wants[i]}`).join(', ')); if (tell) console.log(`  gusts that found her standing ${tally.lost[9]}`); tally.out.fill(0); tally.took.fill(0); tally.n.fill(0); tally.wants.fill(0);
     const won = all.filter((r) => r.won), mean = (f: (r: Walked) => number, of = all) => of.reduce((n, r) => n + f(r), 0) / Math.max(1, of.length);
     console.log(`${round} ${c.padEnd(8)} ${who.padEnd(9)} home ${won.length}/${all.length}  lights ${won.map((r) => r.home).sort().join('')}  ${mean((r) => r.seconds / 60, won).toFixed(1)} min  joined ${mean((r) => r.joined).toFixed(1)}  went out ${mean((r) => r.out).toFixed(1)}  least life ${(mean((r) => r.least) * 100).toFixed(0)}%  pennies ${mean((r) => r.purse).toFixed(0)}  ${all.filter((r) => !r.won).map((r) => r.why.slice(0, 40)).join('; ')}`);
   }

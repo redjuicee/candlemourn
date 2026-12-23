@@ -3,9 +3,9 @@
  * (world/longway.ts), the state `road` (road.ts), every number data/longway.ts. Nobody stands on a stretch before she has chosen it: they come once she is there.
  */
 import { Ev, HitFlag } from '../../core/events.ts';
-import { Brain, Fighter, Health, Model, Motion, Transform } from '../components.ts';
+import { Brain, Corpse, Elite, Fighter, Health, Model, Motion, Transform } from '../components.ts';
 import { JobId } from '../data/jobs.ts';
-import { BEHIND, DEAD, Ending, GIFT, KIN_GIFT, KIN_OF, KIN_STRENGTH, NARROW_IDS, ROAD as R, Room, ROOM_KINDS, Scene, stranger, Walker, WALKERS, Ware } from '../data/longway.ts';
+import { Across, BEHIND, DEAD, Ending, GIFT, KIN_GIFT, KIN_OF, KIN_STRENGTH, NARROW_IDS, ROAD as R, Room, ROOM_KINDS, Scene, stranger, Walker, WALKERS, Ware } from '../data/longway.ts';
 import { Kind, TRAIT_IDS } from '../data/nights.ts';
 import { damage } from '../damage.ts';
 import { Button, type Game } from '../game.ts';
@@ -17,6 +17,8 @@ import { dropLoot, levelOf } from '../systems/loot.ts';
 import { FINISHED } from '../text.ts';
 import { wake } from '../enemies/index.ts';
 import type { RoadRoom } from '../../world/roadnet.ts';
+import { errand, giveUp, idle, send } from '../enemies/chore.ts';
+import { S as Doing } from '../enemies/mind.ts';
 import { stands, type Job } from './job.ts';
 import { arrive, everybody, gather, keep, people } from './people.ts';
 import { CROSSING, lights, road, Stage, STEPS, type RoadSave } from './road.ts';
@@ -29,14 +31,15 @@ export { lights, road, Stage };
  * Gate: a stretch is done and the arms stand open (b: how many, x, z the post). Home: she is there (b: how many lights, v: score). Door: one of them goes in (b: walker, v: place). Pennies: found (v: how many, x, z).
  * GotUp: the midwife (x, z). Crosses: something is on its way over the narrow place (b: which of road.across, v: metres, w: seconds until it comes, x, z, dx, dz). Knocks: it has touched her (x, z).
  * Gust: the wind (b: 0 one hears it, w: seconds, v: from where; 1 it blows). Touched: a scene (b: Scene, v: 1 well, 0 not). Today: Nobody's gift is another (b: walker whose it is). Asks: a light by the wall may come along now (b: walker, x, z).
+ * Wants: one of the dead has turned from her and goes for a light (b: walker, v: place, x, z where it stands).
  */
-export const RoadNews = { NextStretch: 60, Chosen: 61, Joined: 62, WentOut: 63, LitAgain: 64, Rested: 65, Bought: 66, Gate: 67, Home: 68, Ducked: 69, Door: 70, Pennies: 71, GotUp: 72, Crosses: 73, Knocks: 74, Gust: 75, Touched: 76, Today: 77, Asks: 78 } as const;
+export const RoadNews = { NextStretch: 60, Chosen: 61, Joined: 62, WentOut: 63, LitAgain: 64, Rested: 65, Bought: 66, Gate: 67, Home: 68, Ducked: 69, Door: 70, Pennies: 71, GotUp: 72, Crosses: 73, Knocks: 74, Gust: 75, Touched: 76, Today: 77, Asks: 78, Wants: 79 } as const;
 
 export const roomsOf = (g: Game): readonly RoadRoom[] => g.dungeon.road!.rooms;
 
 const W = road.walkers, C = road.choices, X = road.across, T = road.steps;
 /** Private: `wave` how many have come, `led` an arm she was sent to by a click or a key, `entryX/Z` where she came in, `shut` whether the gate behind is shut again. */
-const S = { side: 0, crowded: 0, wave: 0, owed: 0, next: 0, count: 0, led: -1, shut: true, gate: -1, entryX: 0, entryZ: 0, dirX: 0, dirZ: 1, hill: 0, doors: 0, dog: 0, pups: 0, blowsAt: 0, stung: 0, find: false, asks: -1, buys: -1, sits: -2, resumes: false, blown: 0 };
+const S = { side: 0, crowded: 0, wave: 0, owed: 0, next: 0, count: 0, led: -1, shut: true, gate: -1, entryX: 0, entryZ: 0, dirX: 0, dirZ: 1, hill: 0, doors: 0, dog: 0, pups: 0, blowsAt: 0, stung: 0, find: false, asks: -1, buys: -1, sits: -2, resumes: false, blown: 0, strayAt: 0 };
 const clean = { ...S };
 const spot = new Float32Array(2);
 const emit = (g: Game, c: number, b: number, x: number, z: number, v = 0, w = 0) => { const i = g.events.emit(Ev.Job, -1, b, c, x, 0, z, v); g.events.w[i] = w; };
@@ -245,11 +248,39 @@ function begins(g: Game) {
     else { road.waits = who; if (!g.nav.nearestFree(m.x, m.z, 0.5, spot)) { spot[0] = m.x; spot[1] = m.z; } road.waitsX = spot[0]!; road.waitsZ = spot[1]!; }
   }
   if (road.kind === Room.Last) road.ending = g.rng.int(0, 3);
+  S.strayAt = g.time + R.strays.after; S.blowsAt = g.time + R.windy.after; road.gust.at = 0; road.tug.fill(0); road.wanted.fill(0);
   if (road.kind === Room.Narrow) { X.kind = NARROW_IDS.indexOf(r.narrow!.what); LINES.fill(g.time + 0.4); }
   for (let i = 0; i < BEHIND; i++) W.ducks[i] = ducks();
   emit(g, RoadNews.NextStretch, road.stretch, r.x, r.z, road.kind, road.kind === Room.Last ? road.ending : road.scene);
   to(Stage.Arrive);
 }
+/** Of the dead, whoever has turned from her to a light: how near it stands counts up in `road.tug`, and then that light has been reached for. A blow, or she herself, brings it back to her. */
+const LIGHT = 9;
+function strays(g: Game, dt: number) {
+  const N = R.strays, k = g.run.round - 1, q = everybody(), px = Transform.x[g.player]!, pz = Transform.z[g.player]!; let on = 0;
+  for (let i = 0; i < BEHIND; i++) { road.wanted[i] = 0; road.tug[i] = W.lit[i] && W.down[i]! <= g.time ? Math.max(0, road.tug[i]! - dt / N.takes) : 0; }
+  for (let n = 0; n < q.count; n++) {
+    const e = q.ids[n]!; if (Brain.state[e] !== Doing.Chore || errand.what[e] !== LIGHT || g.world.has(e, Corpse)) continue;
+    const i = errand.which[e]!; if (W.who[i]! < 0 || !W.lit[i]) { giveUp(g, e); continue; }
+    on++; road.wanted[i] = 1; errand.x[e] = W.x[i]!; errand.z[e] = W.z[i]!;
+    if (!errand.there[e] || W.down[i]! > g.time) continue;
+    road.tug[i] = road.tug[i]! + 2 * dt / N.takes; if (road.tug[i]! >= 1) { road.tug[i] = 0; touch(g, i); }
+  }
+  if (road.stretch < N.first[k]! || on >= (road.kind === Room.Last ? 1 : N.most[k]!) || g.time < S.strayAt || lights() === 0) return;
+  // The last in line, and whoever of the small ones is nearest to them and not yet with her.
+  let at = -1; for (let i = BEHIND - 1; i >= 0 && at < 0; i--) if (W.who[i]! >= 0 && W.lit[i] && !road.wanted[i]) at = i;
+  if (at < 0) return;
+  let best = -1, least = 1e9;
+  for (let n = 0; n < q.count; n++) {
+    const e = q.ids[n]!; if (!idle(g, e) || !small(Model.id[e]!) || g.world.has(e, Corpse) || g.world.has(e, Elite) || Model.dissolve[e]! > 0) continue;
+    const x = Transform.x[e]!, z = Transform.z[e]!; if ((x - px) ** 2 + (z - pz) ** 2 < N.from * N.from) continue;
+    const d = (x - W.x[at]!) ** 2 + (z - W.z[at]!) ** 2; if (d < least) { least = d; best = e; }
+  }
+  if (best < 0) return;
+  S.strayAt = g.time + N.every[k]! * (road.kind === Room.Last ? N.last : 1) * g.rng.range(0.8, 1.2); send(best, LIGHT, at, W.x[at]!, W.z[at]!, N.near, N.shy, N.fast); road.wanted[at] = 1;
+  emit(g, RoadNews.Wants, W.who[at]!, Transform.x[best]!, Transform.z[best]!, at);
+}
+const small = (model: number) => { for (let a = 0; a < DEAD.length; a++) if (DEAD[a]!.small === model || DEAD[a]!.other === model) return true; return false; };
 /** Somebody she has not met tonight, or -1. */
 function wants(g: Game): number {
   const from = g.rng.int(0, WALKERS);
@@ -263,7 +294,10 @@ function fight(g: Game, dt: number) {
   road.part = 0;
   if (kind === Room.Narrow) { narrow(g); return; }
   if (kind === Room.Last && road.ending === Ending.Wind) { wind(g, dt); return; }
+  strays(g, dt);
   if (kind === Room.Last && road.ending === Ending.Dog) { dog(g); return; }
+  // From the third round on it is up all the way, and does not wait for the last gate.
+  if (g.run.round >= R.windy.round && road.stretch >= R.windy.first && lights() > 0) gusts(g, dt, R.windy.every, people.up > 0);
   const crowds = kind === Room.Last, waves = crowds ? R.crowdEnd.waves : kind === Room.Fight ? F.waves : kind === Room.Walker ? 3 : 2, many = Math.round(manyNow() * (crowds ? R.crowdEnd.many : kind === Room.Walker ? R.few : kind === Room.Named ? R.named.company : 1) / waves);
   if (S.wave < waves && (S.wave === 0 || people.up <= Math.floor(many * F.second) || (crowds && road.since > R.crowdEnd.gap * S.wave))) {
     crowd(g, Math.max(2, many), kind === Room.Fight ? S.wave === 1 && road.stretch >= F.bigFrom && g.rng.chance(0.5) : crowds && S.wave === waves - 1);
@@ -283,9 +317,10 @@ function narrow(g: Game) {
     LINES[l] = g.time + N.every * g.rng.range(0.75, 1.35) / (1 + 0.04 * road.stretch);
     let i = 0; while (i < CROSSING && X.on[i]) i++; if (i === CROSSING) break;
     const q = lines[l]!, dx = q.x1 - q.x0, dz = q.z1 - q.z0, d = Math.sqrt(dx * dx + dz * dz) || 1;
-    X.on[i] = 1; X.x[i] = q.x0; X.z[i] = q.z0; X.dx[i] = dx / d; X.dz[i] = dz / d; X.len[i] = d; X.from[i] = g.time + N.warns;
+    BED[i] = l; X.on[i] = 1; X.x[i] = q.x0; X.z[i] = q.z0; X.dx[i] = dx / d; X.dz[i] = dz / d; X.len[i] = d; X.from[i] = g.time + N.warns;
     const e = g.events.emit(Ev.Job, -1, i, RoadNews.Crosses, X.x[i], 0, X.z[i], d); g.events.w[e] = N.warns; g.events.dx[e] = X.dx[i]!; g.events.dz[e] = X.dz[i]!;
   }
+  if (k === Across.Tide) tide(g, lines.length);
   for (let i = 0; i < CROSSING; i++) {
     if (!X.on[i]) continue;
     const gone = (g.time - X.from[i]!) * speed, rad = N.radius[k]!; if (gone < 0) continue; if (gone > X.len[i]!) { X.on[i] = 0; continue; }
@@ -297,21 +332,33 @@ function narrow(g: Game) {
   let left = 0; for (let i = 0; i < BEHIND; i++) if (W.who[i]! >= 0 && W.lit[i] && ((W.x[i]! - S.entryX) * S.dirX + (W.z[i]! - S.entryZ) * S.dirZ) / (long - 4) < 0.72) left++;
   if (left === 0 || g.time > S.next) over(g);
 }
-const LINES = new Float64Array(3);
+const LINES = new Float64Array(3), BED = new Uint8Array(CROSSING);
+/** The water in the three beds comes up before a wave as it nears the planks, and runs off behind it. */
+function tide(g: Game, beds: number) {
+  const N = R.narrow, w = g.level.water;
+  for (let l = 0; l < beds; l++) {
+    let high: number = N.ebb; for (let i = 0; i < CROSSING; i++) if (X.on[i] && BED[i] === l) { const off = (g.time - X.from[i]!) * N.speed[Across.Tide] - X.len[i]! / 2; if (off > -N.swell && off < N.radius[Across.Tide]) high = 1; }
+    const now = w[l + 1]!; w[l + 1] = now < high ? Math.min(high, now + N.rises / 60) : Math.max(high, now - N.falls / 60);
+  }
+}
 /** Where a thing that goes across is now, for whoever draws it: metres from its side, or -1 while it is only heard. */
 export const crossed = (g: Game, i: number) => (X.on[i] && g.time >= X.from[i]! ? (g.time - X.from[i]!) * R.narrow.speed[X.kind]! : -1);
 
-function wind(g: Game, dt: number) {
+/** It is heard, and then it blows: whoever has stood still meanwhile gives it something to hold on to. */
+function gusts(g: Game, dt: number, every: number, more: boolean) {
   const B = R.windEnd, p = g.player, G = road.gust, x = Transform.x[p]!, z = Transform.z[p]!;
   G.walked += Math.sqrt(Motion.vx[p]! ** 2 + Motion.vz[p]! ** 2) * dt;
-  road.part = Math.min(1, road.since / B.seconds);
-  if (S.wave === 0 || (S.wave < B.waves && road.since > S.wave * B.seconds / 4)) { S.wave++; crowd(g, Math.max(2, Math.round(manyNow() * B.crowd / 2.5)), false); }
-  if (G.at === 0 && road.since > 3 && road.since < B.seconds - B.warns && g.time >= S.blowsAt) { G.at = g.time + B.warns; G.angle = g.rng.range(0, 6.283); G.walked = 0; emit(g, RoadNews.Gust, 0, x, z, G.angle, B.warns); }
+  if (G.at === 0 && more && g.time >= S.blowsAt) { G.at = g.time + B.warns; G.angle = g.rng.range(0, 6.283); G.walked = 0; emit(g, RoadNews.Gust, 0, x, z, G.angle, B.warns); }
   else if (G.at > 0 && g.time >= G.at) {
-    G.at = 0; S.blowsAt = g.time + B.every - B.warns; emit(g, RoadNews.Gust, 1, x, z, G.angle);
-    // Whoever stands still gives it something to hold on to: the last in line.
+    G.at = 0; S.blowsAt = g.time + every - B.warns; emit(g, RoadNews.Gust, 1, x, z, G.angle);
     if (G.walked < B.walks) for (let i = BEHIND - 1; i >= 0; i--) if (W.who[i]! >= 0 && W.lit[i]) { touch(g, i); break; }
   }
+}
+function wind(g: Game, dt: number) {
+  const B = R.windEnd;
+  road.part = Math.min(1, road.since / B.seconds);
+  if (S.wave === 0 || (S.wave < B.waves && road.since > S.wave * B.seconds / 4)) { S.wave++; crowd(g, Math.max(2, Math.round(manyNow() * B.crowd / 2.5)), false); }
+  gusts(g, dt, B.every, road.since > 3 && road.since < B.seconds - B.warns);
   if (road.since > B.seconds && people.up === 0) over(g);
 }
 /** It lets nobody near her, not even them; its pups come and look now and then. */
@@ -331,8 +378,9 @@ export const guardDog = (g: Game) => (road.ending === Ending.Dog && road.stage =
 /** What was there is done: pay, whoever waited falls in, the arms stand open. */
 function over(g: Game) {
   const r = roomsOf(g)[road.room]!, K = R.pennies, { kind } = road;
-  X.on.fill(0); road.part = 1; gate(g, r.out, true);
+  X.on.fill(0); road.part = 1; road.gust.at = 0; road.tug.fill(0); road.wanted.fill(0); gate(g, r.out, true);
   if (kind === Room.Fight || kind === Room.Walker) pays(g, K.fight * (kind === Room.Walker ? 0.5 : 1) + K.each * road.stretch, r.x, r.z);
+  else if (kind === Room.Narrow) { if (lights() > 0) pays(g, K.over * lights(), r.x, r.z); }
   else if (kind === Room.Named) { pays(g, K.named + K.each * road.stretch, r.x, r.z); const p = g.player; if (g.nav.nearestFree(Transform.x[p]!, Transform.z[p]!, 0.5, spot)) dropLoot(g, spot[0]!, spot[1]!, levelOf(g), g.rng.chance(0.18 * (1 + road.gifts[Walker.Carrier]!)) ? Rarity.Cherished : Rarity.Kept); }
   if (kind === Room.Walker && road.waits >= 0) join(g, road.waits, road.waitsX, road.waitsZ);
   if (kind === Room.Last) {
@@ -351,7 +399,7 @@ function post(g: Game, stage: number) {
   if (!S.resumes) {
     for (let i = 0; i < BEHIND; i++) if (W.who[i]! >= 0 && !W.lit[i]) W.out[i]!++;
     if (road.gifts[Walker.Lampboy]! > 0) { const back = GIFT.lampboy.after - (road.gifts[Walker.Lampboy]! > 1 ? 1 : 0); for (let i = 0; i < BEHIND; i++) if (W.who[i]! >= 0 && !W.lit[i] && W.out[i]! >= back) { relight(g, i); break; } }
-    heal(g, R.post + (road.kin[0]! >= KIN_GIFT.from ? KIN_GIFT.hearth : 0));
+    heal(g, R.post[g.run.round - 1]! + (road.kin[0]! >= KIN_GIFT.from ? KIN_GIFT.hearth : 0));
     if (road.today >= 0 && road.gifts[Walker.Nobody]! > 0) { another(g); count(g); }
   }
   S.resumes = false; S.led = S.asks = -1; road.kept = null;
@@ -463,7 +511,8 @@ export const homeJob: Job = {
     // The windows at the top are dark until somebody is home.
     for (const l of g.level.arenaLamps) l.lit = false;
     Object.assign(S, clean); Object.assign(road, { on: true, stretch: 0, room: 0, kind: 0, asked: 0, stage: Stage.Walk, since: 0, waits: -1, waitsX: 0, waitsZ: 0, today: -1, purse: 0, bench: 0, scene: -1, touched: false, ending: -1, part: 0, stone: 0, woken: false, home: 0, score: 0, first: 0, met: 0, blows: 0, kept: null });
-    C.n = 0; W.who.fill(-1); W.lit.fill(0); W.home.fill(0); W.ducks.fill(1); W.down.fill(0); W.out.fill(0); W.pace.fill(0); W.rot.fill(0); road.gifts.fill(0); road.kin.fill(0); road.wares.fill(-1); road.sold.fill(0); road.way.fill(-1); X.on.fill(0); T.head = T.count = 0; road.gust.at = 0; road.gust.walked = 0;
+    for (let z = 1; z <= 3; z++) g.level.water[z] = R.narrow.ebb;
+    C.n = 0; W.who.fill(-1); W.lit.fill(0); W.home.fill(0); W.ducks.fill(1); W.down.fill(0); W.out.fill(0); W.pace.fill(0); W.rot.fill(0); road.gifts.fill(0); road.kin.fill(0); road.wares.fill(-1); road.sold.fill(0); road.way.fill(-1); X.on.fill(0); T.head = T.count = 0; road.tug.fill(0); road.wanted.fill(0); road.gust.at = 0; road.gust.walked = 0;
     refreshStats(g); g.ps.chrism = Math.min(g.ps.chrismMax, R.drinks);
   },
   enter(g) {

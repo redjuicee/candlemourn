@@ -23,6 +23,7 @@ export function longwayHeard(m: Mixer, g: Game, i: number): boolean {
     case News.WentOut: m.playAt(out, x, z, 1); m.duck(0.4, 1.4); return true;
     case News.LitAgain: m.playAt(again, x, z); return true;
     case News.Ducked: m.playAt(ducks, x, z); return true;
+    case News.Wants: m.playAt(ducks, road.walkers.x[e.v[i]!]!, road.walkers.z[e.v[i]!]!, 1, 0.8, 0, Group.Warn); return true;
     case News.Gate: m.playAt(post, x, z); return true;
     case News.Rested: m.play(sits, 1); return true;
     case News.Bought: m.play(sells, 1); return true;
