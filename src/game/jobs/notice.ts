@@ -141,8 +141,9 @@ function sendOff(g: Game, dt: number) {
 }
 function fight(g: Game, dt: number) {
   const { room } = notice;
-  if (room === Room.Hall && !notice.hushed && notice.since > N.hall.bellsStop - N.hall.rest) { notice.hushed = true; hall.bells = 0; const p = g.player; emit(g, News.Bells, -1, -1, Transform.x[p]!, Transform.z[p]!); }
   const done = crowd(g);
+  // In the middle of it, however quick they are.
+  if (room === Room.Hall && !notice.hushed && (done || notice.part > 0.6 || notice.since > N.hall.bellsStop - N.hall.rest)) { notice.hushed = true; hall.bells = 0; const p = g.player; emit(g, News.Bells, -1, -1, Transform.x[p]!, Transform.z[p]!); }
   if (room === Room.Names) names(g, Math.floor(notice.part * ground(g).niches.length));
   // In the Belfry one of them forgets while it is still on.
   if (room === Room.Belfry && !S.half && notice.part > 0.45 && notice.gone === 1) { S.half = true; asks(g); }
@@ -318,7 +319,7 @@ export const noticeJob: Job = {
     g.commands.letGo = letGo;
     refreshStats(g); g.ps.chrism = g.ps.chrismMax;
   },
-  enter(g) { gather(g); resetGifts(g); openBand(); emit(g, News.Begins, g.player, notice.cls, Transform.x[g.player]!, Transform.z[g.player]!, notice.before); },
+  enter(g) { gather(g); resetGifts(g); openBand(); emit(g, News.Begins, g.player, notice.cls, Transform.x[g.player]!, Transform.z[g.player]!, notice.before); }, // alloc-ok: once, as it begins
   step(g, dt) {
     notice.since += dt; notice.seconds += dt;
     keep(g, dt); stepGifts(g);

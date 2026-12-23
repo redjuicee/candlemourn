@@ -452,7 +452,7 @@ const turnOf = (i: number) => { A = FIVE[i]!; along = five.who[i]!; };
 const mine = () => { A = ALONE; along = one; };
 
 /** The five are to come: nobody is here yet. */
-export function openBand() { five.any = true; for (let i = 0; i < FIVE.length; i++) { turnOf(i); Object.assign(A, fresh); A.behind = FAN[i]![0]; A.side = FAN[i]![1]; along.ref = 0; along.cls = -1; along.down = false; along.up = 0; along.rings = along.rang = false; } mine(); }
+export function openBand() { five.any = true; for (let i = 0; i < FIVE.length; i++) { turnOf(i); Object.assign(A, fresh); A.behind = FAN[i]![0]; A.side = FAN[i]![1]; along.ref = 0; along.cls = -1; along.down = false; along.up = 0; along.rings = along.rang = false; } mine(); } // alloc-ok: once, as that night begins
 export function closeBand(g: Game) { for (let i = 0; i < FIVE.length; i++) { turnOf(i); if (along.ref !== 0) drop(g); along.cls = -1; } five.any = false; mine(); }
 /** One of them is there, out of the dusk. Returns the body, or -1. */
 export function comeIn(g: Game, i: number, cls: number, x: number, z: number, rot: number): number {
