@@ -4,9 +4,9 @@ import { HEAVY_UI } from '../game/words/heavy.ts';
 import { PEAL } from '../game/data/windows.ts';
 import { AREA_COUNT, AreaId, UiSound } from '../game/ids.ts';
 import { readSave, SAVE_KEY } from '../game/save.ts';
-import { lampNow, threeNow } from '../game/systems/notices.ts';
+import { lampNow, threeNow, windowNow } from '../game/systems/notices.ts';
 import { THREE } from '../game/words/harvey.ts';
-import { LAMP } from '../game/words/lamp.ts';
+import { LAMP, WINDOW } from '../game/words/lamp.ts';
 import { DEATH_FIRST, DEATH_LINES, DEATH_TITLE, deathLine, ENDING, FINISHED_READ_BACK, keeperOf, KEEPERS, UI, darkFor, type KeeperWords } from '../game/text.ts';
 import { Candle } from './candle.ts';
 import { Flag, Txt, h, onResize, ready, replay, screen, svg } from './dom.ts';
@@ -216,14 +216,14 @@ export class Ending {
         const last = this.lines[this.i]?.classList.contains('last') || l.classList.contains('last');
         this.next += this.quick ? 0.06 : last ? 2.4 : l.tagName !== 'P' ? 0.9 : l.classList.contains('sum') ? 0.4 : 0.85;
       }
-      if (this.i >= this.lines.length && this.next <= 0) { const g = this.game(), more = this.leafed ? null : threeNow(g) ? THREE : lampNow(g) ? LAMP : null; if (more) this.showLeaf(more); else this.finish(); }
+      if (this.i >= this.lines.length && this.next <= 0) { const g = this.game(), more = this.leafed ? null : threeNow(g) ? THREE : lampNow(g) ? LAMP : windowNow(g) ? WINDOW : null; if (more) this.showLeaf(more); else this.finish(); }
     }
     if (Math.abs(this.want - this.shift) > 0.3) {
       this.shift += (this.want - this.shift) * Math.min(1, dt * (this.quick ? 7 : 2.4));
       this.page.style.transform = `translateY(${-this.shift.toFixed(1)}px)`;
     }
   }
-  private showLeaf(page: typeof THREE | typeof LAMP) { const bits = [h('div', 'plate1', this.stage.el), h('div', 'words1', h('h2', '', page.title), ...page.lines.map((l) => h('p', '', l)), this.turn)]; for (const b of this.leafBits) b.remove(); this.leafBits = bits; this.leaf.append(...bits); this.part = 3; this.leafed = true; this.leaf.inert = false; this.leafOn.set(true); this.turn.focus({ preventScroll: true }); this.stage.clear(); void this.stage.show(page === LAMP ? 'lamp' : 'three', [], page.seen); } // alloc-ok: once in all the nights
+  private showLeaf(page: typeof THREE | typeof LAMP | typeof WINDOW) { const bits = [h('div', 'plate1', this.stage.el), h('div', 'words1', h('h2', '', page.title), ...page.lines.map((l) => h('p', '', l)), this.turn)]; for (const b of this.leafBits) b.remove(); this.leafBits = bits; this.leaf.append(...bits); this.part = 3; this.leafed = true; this.leaf.inert = false; this.leafOn.set(true); this.turn.focus({ preventScroll: true }); this.stage.clear(); void this.stage.show(page === LAMP ? 'lamp' : page === WINDOW ? 'window' : 'three', [], page.seen); } // alloc-ok: once in all the nights
   /** The ledger moves aside, and what one can do now stands beside it. */
   private finish() {
     this.part = 2;

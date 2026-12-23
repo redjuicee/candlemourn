@@ -32,14 +32,14 @@ const swings = new Uint8Array(MAX_ENTITIES);
 class Snow implements PlaceSounds {
   readonly hit = none(); readonly fall = none(); readonly notice = none();
   readonly out = down; readonly songAt = BOOTS.from + BOOTS.many * BOOTS.every + 1.5;
-  private look = 0; private near = -1; private far = -1; private coughIn = 12; private coughs = 0; private gates = 0; private endedAt = -1; private off = 0;
+  private look = 0; private near = -1; private far = -1; private coughIn = 12; private coughs = 0; private gates = 0; private endedAt = -1; private off = 0; private part = 0;
   constructor() {
     const { Neighbour, Lamplighter, Coalman, Goose, Perrin } = ModelId;
     this.hit[Neighbour] = this.hit[Lamplighter] = id('hitWool'); this.hit[Coalman] = id('hitSack'); this.hit[Goose] = id('hitGoose'); this.hit[Perrin] = id('hitPerrin');
     this.fall[Neighbour] = id('fallNeighbour'); this.fall[Lamplighter] = id('fallLamplighter'); this.fall[Coalman] = id('fallCoalman'); this.fall[Goose] = id('fallGoose');
     this.notice[Neighbour] = id('noticeNeighbour'); this.notice[Lamplighter] = id('noticeLamplighter'); this.notice[Coalman] = id('noticeCoalman'); this.notice[Goose] = id('noticeGoose');
   }
-  begin(_g: Game) { this.look = this.gates = this.off = this.coughs = 0; this.coughIn = 12; this.near = this.far = -1; this.endedAt = -1; swings.fill(0); }
+  begin(_g: Game) { this.look = this.gates = this.off = this.coughs = this.part = 0; this.coughIn = 12; this.near = this.far = -1; this.endedAt = -1; swings.fill(0); }
 
   step(m: Mixer, g: Game, _e: number, model: number, mine: boolean, foot: number, x: number, z: number) {
     if (g.dungeon.area !== AreaId.Snow && !mine) return this.theirs(m, model, x, z);
@@ -105,7 +105,7 @@ class Snow implements PlaceSounds {
       return true;
     }
     // The usual low bell is heard as well: this is only what the weather makes of it, and the bag.
-    if (type === Ev.BossPhase) { this.gates = 0; if (c === 2) m.play(white, 1); else if (c === 3) m.play(empty, 1, 1, 0, 18000, m.ctx.currentTime + 0.4); }
+    if (type === Ev.BossPhase) { this.gates = 0; this.part = c; if (c === 2) m.play(white, 1); else if (c === 3) m.play(empty, 1, 1, 0, 18000, m.ctx.currentTime + 0.4); }
     if (type === Ev.Death && c === ModelId.Coalman) swings[ev.a[i]!] = 0;
     // One of the three is finished, and the other two have nobody's arm.
     if (type === Ev.Death && c === ModelId.Neighbour) m.playAt(lost, x, z, 0.9, 1, m.ctx.currentTime + 0.75);
@@ -113,10 +113,13 @@ class Snow implements PlaceSounds {
   }
   gesture(m: Mixer, clip: number, x: number, z: number) {
     const now = m.ctx.currentTime;
-    // Reading the next one, with his lantern held to it; sitting down with the last one; the gate that will not open.
-    if (clip === Clip.stuck) { m.playAt(reads, x, z); m.duck(0.6, 1.4); }
-    else if (clip === Clip.kneel || clip === Clip.sit) { m.playAt(pencil, x, z, 1, 1, now + 0.2); m.duck(0.5, 2.2); }
-    else if (clip === Clip.reach) m.playAt(holds, x, z); else if (clip === Clip.summon) m.playAt(gate, x, z);
+    // He holds the next one to his lantern; he sits down with the last one and gets out the pencil; he has lost the lane, and coughs; he reads hers.
+    if (clip === Clip.kneel) { m.playAt(reads, x, z); m.duck(0.6, 1.4); }
+    else if (clip === Clip.sit) { m.playAt(pencil, x, z, 1, 1, now + 0.2); m.duck(0.5, 2.2); }
+    else if (clip === Clip.circle) { m.playAt(cough, x, z, 1, 1, now + 0.5); this.coughIn = 14; }
+    else if (clip === Clip.snuffout) { m.playAt(reads, x, z, 1, 0.92); m.duck(0.3, 2.4); }
+    // At the last one it does not open.
+    else if (clip === Clip.reach && this.part === 3) m.playAt(holds, x, z, 1, 1, now + 0.5);
   }
 
   frame(s: SoundStage, g: Game, dt: number) {

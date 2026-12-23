@@ -5,9 +5,9 @@ export const PARISH = {
   scale: 'An hour, carrying a lantern', north: 'N', burning: 'still burning', shut: 'no way there yet', once: 'put out once', times: 'put out # times', lampOnce: 'turned down once', lampTimes: 'turned down # times',
 } as const;
 /** By AreaId. */
-export const PARISH_PLACES = ['They dug it into the hill to keep the draught out.', 'The river stops here. It was asked to.', 'One row still to do.', 'A lamp in the window, so that they can see the landing.', 'One lane. Nobody has walked to the end of it lately.'] as const;
+export const PARISH_PLACES = ['They dug it into the hill to keep the draught out.', 'The river stops here. It was asked to.', 'One row still to do.', 'A lamp in the window, so that they can see the landing.', 'Nobody has walked to the end of it lately.'] as const;
 /** The same, once the light there has been put out. */
-export const PARISH_AFTER = ['The draught got in. It is better for it.', 'The river goes past, and does not stop.', 'All of it in, and him with it.', 'All nine are in. Somebody came back to say so.', 'It has stopped snowing. Everybody has their boots off.'] as const;
+export const PARISH_AFTER = ['The draught got in. It is better for it.', 'The river goes past, and does not stop.', 'All of it in, and him with it.', 'All nine are in. Somebody came back to say so.', 'It has stopped snowing. Everybody is in.'] as const;
 /** Nobody can go to these yet. */
 export const PARISH_UNSEEN = {
   toll: { name: 'The Toll House', line: 'Somebody owes a penny. It is written down.' },
