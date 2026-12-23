@@ -186,7 +186,7 @@ export const LEAF = {
 export const NOTICE_DEEDS: Readonly<Record<string, { readonly name: string; readonly line: string }>> = {
   notice: { name: 'Before Dark, as Asked', line: 'Read the notice on the door to the end.' },
   heldOn: { name: 'He Looked Round Once', line: 'Hold on for a long time in the Keeping.' },
-  sixRead: { name: 'A Whole Funeral', line: 'Read the notice as each of the six.' },
+  sixRead: { name: 'Six Were Early', line: 'Read the notice as each of the six.' },
 };
 /** What Ida says of it when it is on the board with the small jobs. */
 export const IDA_AGAIN: readonly string[] = ['You have it by heart. Go on, then. I will keep this warm.', 'I would sit with you while you read. I know. I will be over here.', 'It is only paper. Wipe your feet when you come back in.'];
