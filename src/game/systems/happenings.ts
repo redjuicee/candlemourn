@@ -136,7 +136,7 @@ function stood(g: Game, i: number, hold: number, dt: number, x: number, z: numbe
 }
 function quiet(g: Game, x: number, z: number, r: number): boolean {
   const n = fighters.near(x, z, r);
-  for (let i = 0; i < n; i++) if (awake(g, fighters.found[i]!)) return false;
+  for (let i = 0; i < n; i++) { const e = fighters.found[i]!; if (Brain.kind[e] !== ModelId.FerryDog && awake(g, e)) return false; }
   return true;
 }
 const beside = (i: number, x: number, z: number, r: number) => (T.x[i]! - x) ** 2 + (T.z[i]! - z) ** 2 < r * r;
