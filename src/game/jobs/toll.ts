@@ -102,7 +102,7 @@ export const toll: Job = {
     Model.hidden[e] = 1; Motion.ghost[e] = 0; Fighter.poise[e] = Fighter.poiseLeft[e] = 1e9; Health.armor[e] = 0;
     S.gate = g.world.ref(e);
   },
-  enter(g) { news = g.events.reader(); S.next = g.time; wanted.ref = S.gate; say(g, 5); },
+  enter(g) { while (news!.next()); S.next = g.time; wanted.ref = S.gate; say(g, 5); }, // alloc-ok: once, as the job begins
   step(g, dt) {
     const x = Transform.x[g.player]!, z = Transform.z[g.player]!, ev = g.events, gate = g.world.deref(S.gate);
     wanted.ref = S.gate;

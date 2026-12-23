@@ -17,7 +17,7 @@ import { enter, S } from '../enemies/mind.ts';
 import type { Game } from '../game.ts';
 import { AreaId, ModelId } from '../ids.ts';
 import { JobId } from '../data/jobs.ts';
-import type { Job } from './job.ts';
+import { say, type Job } from './job.ts';
 import { shake } from '../systems/combat.ts';
 import { foundFree } from '../systems/finds.ts';
 import { arrive, busy, everybody, gather, keep, people, whom } from './people.ts';
@@ -80,12 +80,17 @@ function step(g: Game, dt: number) {
   coming(g);
 }
 
+/** The lines of it (words/jobs.ts), each once. */
+const Line = { bell: 0, back: 1, one: 2, two: 3, three: 4, fish: 5, dry: 6, comes: 7 } as const;
+let said = 0;
+function once(g: Game, line: number) { if (said & (1 << line)) return; said |= 1 << line; say(g, line); }
+
 // ------------------------------------------------------------------------------------------ the tide
 
 function tide(g: Game, dt: number) {
   const T = K.tide;
   G_.left -= dt;
-  if (G_.tide === Tide.Dry && !warned && G_.left < T.warn) { warned = true; tell(g, GateDoes.Warn, -1, 0, G_.x + G_.ux * G_.r, G_.z + G_.uz * G_.r); }
+  if (G_.tide === Tide.Dry && !warned && G_.left < T.warn) { warned = true; tell(g, GateDoes.Warn, -1, 0, G_.x + G_.ux * G_.r, G_.z + G_.uz * G_.r); once(g, Line.bell); }
   if (G_.left <= 0) {
     G_.tide = (G_.tide + 1) % 4; warned = false;
     G_.left += G_.tide === Tide.Dry ? T.dry : G_.tide === Tide.Comes ? T.comes : G_.tide === Tide.High ? T.high : T.goes;
@@ -100,14 +105,17 @@ function drag(g: Game, dt: number) {
   const v = (G_.tide === Tide.Comes ? -K.comes : G_.tide === Tide.High ? K.stands : K.goes) * G_.high;
   const e = g.player;
   if (!g.ps.dead && !onStone(e)) {
-    if (!foundFree(g)) { pull(e, v, dt); const k = 1 - (1 - K.slow) * G_.high; Status.slow[e] = Status.slowUntil[e]! > g.time ? Math.min(Status.slow[e]!, k) : k; Status.slowUntil[e] = Math.max(Status.slowUntil[e]!, g.time + 0.1); }
+    if (!foundFree(g)) { pull(g, e, v, dt); const k = 1 - (1 - K.slow) * G_.high; Status.slow[e] = Status.slowUntil[e]! > g.time ? Math.min(Status.slow[e]!, k) : k; Status.slowUntil[e] = Math.max(Status.slowUntil[e]!, g.time + 0.1); }
   }
   // The Drowned are at home in it: it takes nobody else's side.
   const folk = everybody();
-  for (let i = 0; i < folk.count; i++) { const o = folk.ids[i]!; if (Model.id[o] !== ModelId.Drowned && !Motion.ghost[o]) pull(o, v * 0.5, dt); }
+  for (let i = 0; i < folk.count; i++) { const o = folk.ids[i]!; if (Model.id[o] !== ModelId.Drowned && !Motion.ghost[o]) pull(g, o, v * 0.5, dt); }
 }
-/** A pull of v metres a second: a knock that is given again as fast as it dies away (KNOCK_DECAY in systems/movement.ts). */
-function pull(e: number, v: number, dt: number) { const k = v * 9 * dt; Motion.kx[e] = Motion.kx[e]! + G_.ux * k; Motion.kz[e] = Motion.kz[e]! + G_.uz * k; }
+/** Carries a body along, `v` metres a second, where there is room for it. Not a knock: those are over in a tenth of a second (systems/movement.ts). */
+function pull(g: Game, e: number, v: number, dt: number) {
+  const x = Transform.x[e]! + G_.ux * v * dt, z = Transform.z[e]! + G_.uz * v * dt;
+  if (g.nav.free(x, z, Motion.radius[e]!)) { Transform.x[e] = x; Transform.z[e] = z; }
+}
 export const onStone = (e: number) => (Transform.x[e]! - G_.stoneX) ** 2 + (Transform.z[e]! - G_.stoneZ) ** 2 < K.end.stone ** 2;
 /** How deep it is over the floor, in metres. */
 export const depth = () => G_.high * K.deep;
@@ -118,6 +126,7 @@ function wheels(g: Game, dt: number, px: number, pz: number, awake: boolean) {
   for (let i = 0; i < W; i++) {
     if (G_.done[i]) continue;
     const x = G_.wx[i]!, z = G_.wz[i]!, was = G_.turned[i]!, here = awake && (x - px) ** 2 + (z - pz) ** 2 < K.wheel.near ** 2 && g.time - Health.hurtAt[g.player]! > K.wheel.slips, n = busy(TurnBack, i, true);
+    if (here && G_.high > 0.8 && was > 0.05) once(g, Line.dry);
     G_.hers[i] = here ? 1 : 0; G_.back[i] = n;
     // As long as she is at it nobody else gets a hand on it.
     const hit = Health.hurtAt[g.player]!, kick = near(i, px, pz) && hit > struck && g.time - hit < 0.1 ? K.wheel.kicks : 0;
@@ -127,7 +136,7 @@ function wheels(g: Game, dt: number, px: number, pz: number, awake: boolean) {
     if (Math.floor(was * 16) !== Math.floor(now * 16)) tell(g, here ? GateDoes.Clicks : GateDoes.TurnedBack, -1, i, x, z, 1, now);
     if (now < 1) continue;
     G_.done[i] = 1; G_.hers[i] = 0; G_.back[i] = 0; G_.nDone++; mend(g, K.wheel.mends);
-    tell(g, GateDoes.Round, g.player, i, x, z, 1, G_.nDone); shake(g, 0.35, 0.5);
+    tell(g, GateDoes.Round, g.player, i, x, z, 1, G_.nDone); shake(g, 0.35, 0.5); once(g, Line.one + G_.nDone - 1);
     if (G_.nDone === W) { quiet(g); return; }
     // The gate has given a hand's breadth, and the sea is at it at once.
     if (G_.tide === Tide.Dry) G_.left = Math.min(G_.left, 0.9);
@@ -149,6 +158,7 @@ function sending(g: Game) {
   for (let i = 0; i < W; i++) if (!G_.done[i] && !G_.hers[i] && G_.turned[i]! > 0.04 && busy(TurnBack, i) < 2 && (best < 0 || G_.turned[i]! > G_.turned[best]!)) best = i;
   if (best < 0) return;
   const e = whom(g, G_.wx[best]!, G_.wz[best]!, B.from, ModelId.Drowned);
+  if (e >= 0) once(g, Line.back);
   if (e >= 0) send(e, TurnBack, best, G_.wx[best]!, G_.wz[best]!, B.near, B.shy, B.fast);
 }
 
@@ -188,7 +198,7 @@ function lay(g: Game) {
     if (i >= F.count) continue;
     const a = g.rng.next() * 6.283, far = G_.r * (0.25 + 0.6 * g.rng.next());
     if (!g.nav.nearestFree(G_.x + Math.sin(a) * far, G_.z + Math.cos(a) * far, 0.4, out)) continue;
-    G_.is[i] = g.rng.chance(F.purse) ? Lies.Purse : Lies.Fish; G_.lx[i] = out[0]!; G_.lz[i] = out[1]!; G_.lay[i] = g.time;
+    G_.is[i] = G_.purses < F.most && g.rng.chance(F.purse) ? Lies.Purse : Lies.Fish; G_.lx[i] = out[0]!; G_.lz[i] = out[1]!; G_.lay[i] = g.time;
   }
 }
 function finds(g: Game, px: number, pz: number, awake: boolean) {
@@ -202,8 +212,11 @@ function finds(g: Game, px: number, pz: number, awake: boolean) {
       // Back into the water with it. That is all it wanted.
       G_.fish++; ps.flame = Math.min(ps.flameMax, ps.flame + F.flame);
       mend(g, F.health);
-      tell(g, GateDoes.Fish, e, i, G_.lx[i]!, G_.lz[i]!, 0.2);
-    } else { G_.purses++; tell(g, GateDoes.Purse, e, i, G_.lx[i]!, G_.lz[i]!, 0.2, F.pennies[G_.round]!); }
+      tell(g, GateDoes.Fish, e, i, G_.lx[i]!, G_.lz[i]!, 0.2); once(g, Line.fish);
+    } else {
+      G_.purses++; ps.pennies += F.pennies[G_.round]!; g.events.emit(Ev.Pennies, e, -1, 0, G_.lx[i], 0.3, G_.lz[i], F.pennies[G_.round]!);
+      tell(g, GateDoes.Purse, e, i, G_.lx[i]!, G_.lz[i]!, 0.2);
+    }
   }
 }
 
@@ -225,7 +238,7 @@ function letGo(g: Game, dt: number, px: number, pz: number) {
     if (t < E.quiet) return;
     G_.end = 2; G_.at = g.time;
     for (let i = 0; i < THINGS; i++) G_.is[i] = Lies.None;
-    tell(g, GateDoes.Breaks, -1, 0, G_.x - G_.ux * E.from, G_.z - G_.uz * E.from, 0, E.speed);
+    tell(g, GateDoes.Breaks, -1, 0, G_.x - G_.ux * E.from, G_.z - G_.uz * E.from, 0, E.speed); once(g, Line.comes);
     return;
   }
   if (G_.end === 2) {
@@ -271,7 +284,7 @@ function carry() {
 export const gate: Job = {
   id: JobId.Gate, area: AreaId.Weir,
   init: lie,
-  enter(g) { lie(g); gather(g); bodies = g.world.query(Corpse, Motion, Transform, Fighter); comes = g.time + 1.5; sends = g.time + 6; warned = false; side = g.rng.next() * 6; lockmen = 0; struck = 0; lay(g); },
+  enter(g) { lie(g); gather(g); bodies = g.world.query(Corpse, Motion, Transform, Fighter); comes = g.time + 1.5; sends = g.time + 6; warned = false; side = g.rng.next() * 6; lockmen = 0; struck = 0; said = 0; lay(g); }, // alloc-ok: once, as the job begins
   step(g, dt) { step(g, dt); g.level.water[0] = G_.high; },
   goal(g) {
     const j = g.level.job!;

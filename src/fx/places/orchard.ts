@@ -80,7 +80,7 @@ export class OrchardFx {
 
   frame(_v: View, g: Game, alpha: number, warm: boolean) {
     const fx = this.fx, p = fx.parts, t = fx.time, dt = fx.dt, { frost, trees, lanterns, apples } = this;
-    if (!this.laid) { this.laid = true; const d = g.dungeon; frost.lay((x, z) => { const k = d.tile[Math.floor(z) * d.w + Math.floor(x)]; return k === Tile.Floor || k === Tile.Gate; }); for (let i = 0; i < L; i++) this.shine[i] = O.lit[i]!; }
+    if (!this.laid) { this.laid = true; const d = g.dungeon; frost.lay((x, z) => { const k = d.tile[Math.floor(z) * d.w + Math.floor(x)]; return k === Tile.Floor || k === Tile.Gate; }); for (let i = 0; i < L; i++) this.shine[i] = O.lit[i]!; } // alloc-ok: once, the first picture of it
     frost.frame(dt);
     (trees.hero.value as { set(x: number, y: number, z: number): void }).set(fx.px, 1, fx.pz); trees.time.value = t;
     lanterns.begin(); apples.begin();

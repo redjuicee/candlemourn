@@ -21,3 +21,11 @@ Four places on the map of the parish that are not a night: one round piece of gr
 - **Score**: 0 to 100. `JOBS.well` and `JOBS.very` make two and three stubs of it.
 - **Pay**: `JOBS.pennies` by stubs times `JOBS.pay` by round, in full once for each candle put out since the last full pay, else a third; years the same. The first time, the thing named in `data/jobgifts.ts`.
 - **Register**: `job.<key>.done`, `.best`, `.stubs` (0 to 9), `.r1` to `.r3` (stubs by round), `.gift`, `.paid`; and `jobs.done`.
+
+## The Top Orchard (`jobs/orchard.ts`, state `picking`, numbers `ORCHARD` in `data/jobs2.ts`)
+Twelve lanterns hang in twelve trees. An apple falls now and then under each that burns, and nothing freezes within `warm` metres of it. She carries four at a time to the cart, a blow knocks one out of her arms, and thirty in the cart is done. The frost is a ring that comes in faster the more lanterns are out; a lantern it stands round goes out in `out.frost` seconds. Gleaners are sent on errands (`enemies/errand.ts`, `jobs/people.ts`): to put a lantern out, to take an apple and make for the hedge, from the third round on to rob the cart. After 180 seconds the frost has it all. The score is the time to spare.
+
+## The Sea Gate (`jobs/gate.ts`, state `sea`, numbers `SEAGATE` in `data/jobs2.ts`)
+Three capstans, eight seconds each, and the Drowned turn them back. The tide is in and out in 24 seconds (`level.water[0]` is how high it stands, for wading, steps and the picture): it slows, pulls landwards as it comes and seawards as it goes, and brings the Drowned and Lockmen. With the tide in a wheel hardly turns, and a blow takes her hand off it. At ebb fish and purses lie on the stones. When the third wheel is round it goes quiet for `end.quiet` seconds; then everything goes out in one wave, and the high stone is the one dry place. The score is the time it took; whoever is taken along does not get past `score.wet`.
+
+Pictures: `fx/jobs.ts` picks the presenter (`fx/places/orchard.ts`, `seagate.ts`; what is made in code is in `orchardart.ts`, `gateart.ts`). Sounds: `audio/kits/jobs.ts`. The test player: `test/bot/jobs2.ts`, which also prints a table (`--job orchard --round 1,2,3`).

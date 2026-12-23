@@ -155,5 +155,11 @@
   { "file": "src/ui/register/parish.ts", "fn": "WICKS", "why": "the register opens, or a page of it is turned" },
   { "file": "src/ui/register/parish.ts", "fn": "parishMap", "why": "the register opens, or a page of it is turned" },
   { "file": "src/ui/register/register.ts", "fn": "parish", "why": "the register opens, or a page of it is turned" },
-  { "file": "src/ui/register/parish.ts", "fn": "drawn", "why": "the register opens, or a page of it is turned" }
+  { "file": "src/ui/register/parish.ts", "fn": "drawn", "why": "the register opens, or a page of it is turned" },
+  { "file": "src/ui/nights/jobs.ts", "fn": "write", "why": "the last page of a small job opens" },
+  { "file": "src/ui/nights/jobs.ts", "fn": "stubs", "why": "the last page of a small job opens" },
+  { "file": "src/ui/nights/jobs.ts", "fn": "sum", "why": "the last page of a small job opens" },
+  { "file": "src/ui/nights/jobs.ts", "fn": "leave", "why": "the last page of a small job opens" },
+  { "file": "src/ui/register/parish.ts", "fn": "job", "why": "the register opens, or a page of it is turned" },
+  { "file": "src/game/systems/jobs.ts", "fn": "outSoFar", "why": "a small job is over" }
 ]

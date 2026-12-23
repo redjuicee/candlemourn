@@ -45,9 +45,9 @@ export class JobCorner {
     else if (this.stage !== 1 || j.n !== this.n || j.of !== this.of || j.goal !== this.goal) { // alloc-ok: when a number on it changes, which is a few times a second at the most
       if (this.stage === 1 && j.n > this.n && j.of < 60) replay(this.beat);
       this.n = j.n; this.of = j.of; this.goal = j.goal; if (this.text !== w.goals[j.goal]) this.text = w.goals[j.goal]!;
-      this.line.set(this.text.replace('#', num(j.n)).replace('%', num(j.of)));
+      this.line.set(this.text.replace('#', num(j.n)).replace('%', num(j.of))); // alloc-ok: as above
     }
-    this.stage = j.stage; this.bar.set(j.stage === 0 ? 1 - j.picks / JOBS.picks : j.bar); const reads = w.reads ?? 1; this.two.set(j.stage === 1 && j.danger >= 0 && (reads >= 0 || j.goal === 0));
+    this.stage = j.stage; this.bar.set(j.stage === 0 ? 1 - j.picks / JOBS.picks : j.bar); const reads = w.reads ?? 1; this.two.set(j.stage === 1 && j.danger >= 0);
     if (j.danger !== this.danger) { this.danger = j.danger; this.second.set(j.danger); this.low.set(reads > 0 ? j.danger >= 0 && j.danger < 0.35 : reads < 0 && j.danger > 0.7); }
     // What has just gone stays a moment, paler.
     this.late = this.late < this.danger ? this.danger : Math.max(this.danger, this.late - dt * (0.05 + (this.late - this.danger) * 1.6)); this.lag.set(this.late);

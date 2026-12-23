@@ -15,7 +15,7 @@ let folk: Query;
 const forming = new Uint8Array(MAX_ENTITIES), out = new Float32Array(2);
 export const people = { up: 0 };
 
-export function gather(g: Game) { folk = g.world.query(Brain, Transform); people.up = 0; forming.fill(0); }
+export function gather(g: Game) { folk = g.world.query(Brain, Transform); people.up = 0; forming.fill(0); } // alloc-ok: once, as the job begins
 
 /** One of them, near (x, z), as heavy as the round, awake and after her `delay` seconds from now. Returns the entity or -1. */
 export function arrive(g: Game, model: number, x: number, z: number, delay: number, power: number, pose: SpawnSpec['pose'] = 'idle'): number {

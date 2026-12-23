@@ -111,7 +111,7 @@ export const quarry: Job = {
     g.level.stones = new Float32Array(N); // alloc-ok: once, while the page loads
     for (let i = 0; i < N; i++) set(g, i, true);
   },
-  enter(g) { S.nextAt = g.time + Q.first; S.least = 1; news = g.events.reader(); },
+  enter(g) { S.nextAt = g.time + Q.first; S.least = 1; while (news!.next()); },
   step(g, dt) {
     heard(g); stones(g);
     const share = Health.hp[g.player]! / Health.max[g.player]!, k = g.run.round - 1;
