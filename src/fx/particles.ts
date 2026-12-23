@@ -112,7 +112,7 @@ export class Particles {
     for (let i = 0; i < 5; i++) { n ^= n << 13; n ^= n >>> 17; n ^= n << 5; r[i] = (n >>> 0) / 4294967296; }
     seed[0] = n;
     // Past THICK the eye sees no more of it, but the card would draw every one: from there on so many are left out that it stays about that thick.
-    if (p[16]! > 0) { const thick = this.thick[0]!; if (thick > THICK && ((r[4]! * 977) % 1) * thick > THICK) return; this.thick[0] = thick + p[16]! * q[6]! * q[6]!; }
+    if (p[16]! > 0) { const thick = this.thick[0]!, most = THICK * this.share; if (thick > most && ((r[4]! * 977) % 1) * thick > most) return; this.thick[0] = thick + p[16]! * q[6]! * q[6]!; }
     const life = p[0]! * (1 + (r[0]! * 2 - 1) * p[3]!), scale = q[6]! * (1 + (r[1]! * 2 - 1) * p[3]!), birth = this.now.value + q[7]!;
     const d = this.inst.data, o = (smoke ? this.smokeHead : HOT0 + this.hotHead) * F;
     d[o] = q[0]!; d[o + 1] = q[1]!; d[o + 2] = q[2]!; d[o + 3] = birth;
