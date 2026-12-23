@@ -94,9 +94,10 @@ export class Winter {
   dispose(v: View) { v.fxScene.remove(this.flakes); this.flakes.geometry.dispose(); (this.flakes.material as MeshBasicNodeMaterial).dispose(); this.tex.dispose(); }
 }
 
-/** Snow and what has been trodden into it. `c` the bare colour, `grain` a little noise, `lies` how deep it is (Winter.depth), `way` where people went before, `white` 1 where the piece is snow at all. */
-export function trodden(c: N, grain: N, lies: N, way: N, white: N): N {
+/** Snow and what has been trodden into it. `c` the bare colour, `grain` a little noise, `lies` how deep it is (Winter.depth), `way` where people went before, `white` 1 where the piece is snow at all, `lane` 1 where it is a lane, over which it has blown. */
+export function trodden(c: N, grain: N, lies: N, way: N, white: N, lane: N): N {
   const deep: N = smoothstep(0.28, 0.72, lies.x.add(grain)), rim: N = min(lies.y.abs().add(lies.z.abs()), 1).mul(0.16);
-  const fresh: N = c.mul(mix(vec3(1), vec3(0.78, 0.83, 0.92), way)), packed: N = c.mul(vec3(0.37, 0.42, 0.52)).mul(grain.add(1));
-  return mix(c, mix(packed, fresh, deep).mul(rim.oneMinus()), white);
+  const fresh: N = c.mul(mix(vec3(1), vec3(0.78, 0.83, 0.92), way)), packed: N = c.mul(vec3(0.40, 0.43, 0.49)).mul(grain.mul(1.6).add(1));
+  const blown: N = mix(c, vec3(0.53, 0.565, 0.62).mul(grain.mul(0.4).add(1)), deep.mul(0.94));
+  return mix(mix(c, blown.mul(rim.oneMinus()), lane), mix(packed, fresh, deep).mul(rim.oneMinus()), white);
 }
