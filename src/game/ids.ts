@@ -113,6 +113,8 @@ export const UiSound = { Hover: 0, Click: 1, Open: 2, Close: 3, Equip: 4, Error:
 export const AreaId = { Abbey: 0, Weir: 1, Field: 2, School: 3, Snow: 4 } as const;
 export type AreaId = (typeof AreaId)[keyof typeof AreaId];
 export const AREA_COUNT = 4;
+/** Whether the Round is open: raising AREA_COUNT is enough for its deeds, its likenesses and its lane on the maps. */
+export const ROUND_OPEN: boolean = (AREA_COUNT as number) > AreaId.Snow;
 export const AREA_KEYS = ['abbey', 'weir', 'field', 'school'] as const;
 /** All of them that there are ids for, also one that is still being built: for ?area=, the bots and its files. */
 export const PLACE_KEYS = [...AREA_KEYS, 'snow'] as const;

@@ -162,7 +162,7 @@ export class Register {
   private places(g: Game) {
     const { home, ps } = g, c = home.register.counts;
     const three = h('div', 'three3', ...Array.from({ length: AREA_COUNT }, (_, a) => { const n = home.candles[a] ?? 0, open = a === 0 || areaOpen(home.candles, a) || n > 0;
-      return h('figure', `stand${open ? '' : ' shut3'}`, svg(a === AreaId.School ? lamp(open && n === 0) : candle(n ? Math.max(0.12, 1 - n * 0.06) : 1, open && n === 0)), h('figcaption', '', h('b', '', NIGHTS_UI.areas[a]!), h('span', '', open ? (a === AreaId.School ? W.lamp : W.candle) : shutFor(g, a)), ...(open ? [h('strong', '', n === 0 ? W.never : n === 1 ? W.once : W.times.replace('#', String(n)))] : []))); }));
+      return h('figure', `stand${open ? '' : ' shut3'}`, svg(a >= AreaId.School ? lamp(open && n === 0) : candle(n ? Math.max(0.12, 1 - n * 0.06) : 1, open && n === 0)), h('figcaption', '', h('b', '', NIGHTS_UI.areas[a]!), h('span', '', open ? (a >= AreaId.School ? W.lamp : W.candle) : shutFor(g, a)), ...(open ? [h('strong', '', n === 0 ? W.never : n === 1 ? W.once : W.times.replace('#', String(n)))] : []))); }));
     const rows = Array.from({ length: CLASS_COUNT }, (_, k) => {
       const own = k === ps.cls ? home : home.others[k], b = BY_CLASS[k]!, sat = Math.max(c[b.sitting] ?? 0, own?.longest ?? 0), out = (c[b.candles] ?? 0) + (c[b.finished] ?? 0) > 0;
       return h('tr', `c${k}${out ? '' : ' none'}`, h('th', '', h('i', 'dot'), CLASSES[k]!.name), ...[c[b.candles] ?? 0, c[b.finished] ?? 0, sat > 1 ? sat : 0, own && own.trade.earned > 0 ? yearOf(own.trade.earned) : 0].map((v) => h('td', '', v ? v.toLocaleString('en') : '\u00b7')));
@@ -181,7 +181,7 @@ export class Register {
   private askedAfter(g: Game) {
     const { counts } = g.home.register;
     // alloc-ok: the page is turned to
-    return NIGHTS_UI.areas.map((place, a) => /* alloc-ok: the page is turned to */ h('section', 'askedplace', h('h4', '', place), ...(areaOpen(g.home.candles, a) ? ASKED.slice(a * EACH, a * EACH + EACH).map((d, i) => {
+    return NIGHTS_UI.areas.slice(0, AREA_COUNT).map((place, a) => /* alloc-ok: the page is turned to */ h('section', 'askedplace', h('h4', '', place), ...(areaOpen(g.home.candles, a) ? ASKED.slice(a * EACH, a * EACH + EACH).map((d, i) => {
       const who = a * EACH + i, t = ASKED_TEXT[who]!, n = timesFound(counts, who), left = findItem(ASKED_GIFTS[who]!), look = svg(OUTLINE);
       return h('article', n ? 'met' : 'unmet', look, h('div', '', h('b', '', n ? t.name : ASKED_UI.unknown), n ? h('em', '', t.line) : h('p', '', t.slip), ...(n ? [h('p', '', `${n > 1 ? ASKED_UI.again.replace('#', String(n)) : ASKED_UI.once}. ${left ? ASKED_UI.left.replace('~', left.name) : ''}.`)] : [])));
     }) : [h('p', 'blank', shutFor(g, a))])));

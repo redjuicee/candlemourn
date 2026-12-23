@@ -36,7 +36,7 @@ import { NOT_KEPT, NOT_KEPT_MARK, SOUND_NONE, SOUND_OFF, SOUND_ON } from './say.
 import { Hints, Learning, NameFeed, Notices, Rank, Speech, memoryNotice, opening, placeNotice } from './words.ts';
 import { WorldLayer } from './world.ts';
 import { CONDITION_IDS, KINDNESS_IDS } from '../game/data/nights.ts';
-import { CONDITIONS, KINDNESSES } from '../game/words/nights.ts';
+import { conditionIn, KINDNESSES } from '../game/words/nights.ts';
 import { MEND_IDS } from '../game/data/house.ts';
 import { stands } from '../game/mending.ts';
 import { MENDED } from '../game/words/mended.ts';
@@ -157,8 +157,8 @@ class Interface implements Presenter {
   /** What was said yes to at the board, or how deep the sitting has got: said once, after the name of the place. */
   private agreed(g: Game) {
     const { run } = g, c = run.notice ? CONDITION_IDS[run.notice.condition] : undefined;
-    if (run.leaf) this.notices.say(ALMANACK.begins.replace('~', dayName(run.leaf.date)), conditionsOf(run.notice!).map((k) => CONDITIONS[k].name).join(', and ').concat('.'), 'agreed'); // alloc-ok: once in a night
-    else if (c) this.notices.say(CONDITIONS[c].name, CONDITIONS[c].line, 'agreed'); else if (run.depth > 0) this.notices.say(nthCandle(g), stubsLeft(g), 'agreed');
+    if (run.leaf) this.notices.say(ALMANACK.begins.replace('~', dayName(run.leaf.date)), conditionsOf(run.notice!).map((k) => conditionIn(k, run.area).name).join(', and ').concat('.'), 'agreed'); // alloc-ok: once in a night
+    else if (c) this.notices.say(conditionIn(c, run.area).name, conditionIn(c, run.area).line, 'agreed'); else if (run.depth > 0) this.notices.say(nthCandle(g), stubsLeft(g), 'agreed');
   }
 
   private clear() {

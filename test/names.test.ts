@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { FINISHED, FINISHED_READ_BACK, FINISHED_SHOWN, related } from '../src/game/text.ts';
+import { dealFinished, FINISHED, FINISHED_READ_BACK, FINISHED_SHOWN, related } from '../src/game/text.ts';
 import { FINISHED_MORE, MORE_ABBEY, MORE_FIELD, MORE_WEIR } from '../src/game/words/names.ts';
 import { FINISHED_SCHOOL } from '../src/game/words/school_dead.ts';
 import { FINISHED_SNOW } from '../src/game/words/snow_dead.ts';
@@ -17,6 +17,16 @@ test('thirty of the Ferry School: some for the bell, most for the benches, and o
   assert.equal(FINISHED_SCHOOL.length, 30); const of = (k: string) => FINISHED_SCHOOL.filter((f) => f.kind === k).length; assert.deepEqual([of('monitor') >= 6, of('slate') >= 18, of('ferry_dog')], [true, true, 1]);
   // Nobody here is a child, and nobody says so.
   assert.deepEqual(FINISHED_SCHOOL.filter((f) => /\b(child|children|little|drown\w*|boy|girl)\b/i.test(f.line)), []);
+});
+
+test('about fifty of the Round: who saw whom home, who lit the lane, who never sat down, and the geese', () => {
+  const of = (k: string) => FINISHED_SNOW.filter((f) => f.kind === k).length; assert.deepEqual([of('neighbour') >= 14, of('lamplighter') >= 12, of('coalman') >= 12, of('goose') >= 6], [true, true, true, true]);
+  for (const f of FINISHED_SNOW) { assert.ok(f.line.length <= 56, f.line); assert.match(f.line, /^who /); assert.ok(!/[\u2013\u2014]/.test(f.line)); }
+});
+
+test('nobody up the lane changes who is named anywhere else', () => {
+  const deal = (n: number) => { let i = 0; const d = dealFinished(() => { i = (i * 16807 + 11 + n) % 2147483647; return i / 2147483647; }); return Object.entries(d).filter(([k]) => !['neighbour', 'lamplighter', 'coalman', 'goose'].includes(k)); };
+  for (const [k, deck] of deal(5)) assert.ok(deck.every((i) => FINISHED[i]!.kind === k && i < FINISHED.length - FINISHED_SNOW.length), k);
 });
 
 test('they come last, and nobody has a name twice, or a stranger for family', () => {

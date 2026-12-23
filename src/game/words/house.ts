@@ -9,7 +9,7 @@ import type { MendId } from '../data/house.ts';
 import type { ClassKey } from '../ids.ts';
 import type { EveningLine, NpcKey } from '../text.ts';
 
-export type RemarkId = 'three' | 'harvey' | 'hester' | 'field' | 'weir' | 'beaten' | 'letters' | 'thursday' | 'letter' | 'sitting' | 'beloved' | 'remembered' | 'heavy' | 'coat' | 'known.abbey' | 'known.weir' | 'known.field' | 'school' | 'allbright' | 'known.school' | 'dog' | 'scarf' | 'others' | 'weather' | 'places' | `set.${SetId}` | `first.${ClassKey}` | `mended.${MendId}` | `asked.${string}`;
+export type RemarkId = 'three' | 'harvey' | 'hester' | 'field' | 'weir' | 'beaten' | 'letters' | 'thursday' | 'letter' | 'sitting' | 'beloved' | 'remembered' | 'heavy' | 'coat' | 'known.abbey' | 'known.weir' | 'known.field' | 'school' | 'allbright' | 'known.school' | 'thaw' | 'snow' | 'perrin' | 'known.snow' | 'dog' | 'scarf' | 'others' | 'weather' | 'places' | `set.${SetId}` | `first.${ClassKey}` | `mended.${MendId}` | `asked.${string}`;
 /** Those that are written here. What is said about the house itself is in words/mended.ts. */
 export type WrittenId = Exclude<RemarkId, `mended.${MendId}` | `asked.${string}`>;
 
@@ -58,6 +58,25 @@ export const REMARKS: Readonly<Record<WrittenId, Readonly<Partial<Record<NpcKey,
     bess: ["I let out Sim Tallis's coat for him. It was all in the arms.", 'Nine coats I cut for that school, one winter. All with room to grow.'],
     tobit: ["There's a slate I won't sell. The sum's wrong, and it's my hand.", 'Somebody saw me up the lane once, in a fog. I never got his name.'],
     maud: ['Yes, you can light one off another. It is the same flame after.', 'No, hers was not like the others. She only wanted them to see.'],
+  },
+  // The Round (docs/PLACES-5.md). `thaw`: the way there is open and she has not been. What they say of the snow has to be true before the lamp in the window is down and after.
+  thaw: {
+    ida: ["There's one lane over there where it's snowed since I don't know when.", "Knock, if you go. They'll be in. It's not weather for being out."],
+    bess: ['You will want wool under that, where you are going. I know the lane.'],
+    tobit: ["This came here by mistake. It's for a Miss Thew. It isn't signed."],
+    maud: ['No, that light is not one of ours. It was lent, off one of ours.'],
+  },
+  snow: {
+    ida: ["Snow over there, was it? He'd not have liked that. Whoever it was."],
+    bess: ['That is snow. Outside with it, please, and then come in.'],
+    tobit: ["You've snow on your hat. Is that one of mine? It's a good hat."],
+    maud: ['You cannot pour in that cold. It sets before you have said the name.'],
+  },
+  perrin: {
+    ida: ["He got there, then. I'd kept his bowl out. I can put it away now.", "Nineteen years, and he put it at the bottom. Well. It got there."],
+    bess: ['I patched one shoulder for him every winter. The bag wore it through.', 'She had a good shawl made, for Thursdays. She did not say what for.'],
+    tobit: ["There's a pencil in the drawer, bitten flat. It's not for sale.", "I bought a goose off that lane once. I'd like to say I sold it."],
+    maud: ['She only borrowed the light for one evening. It did not mind.', 'Yes, I had a letter from him once. It was about somebody else\'s parcel.'],
   },
   // Farthing has come home with her (words/farthing.ts), and Bess has had her tape round him. Tobit was in the boat once, and does not know it.
   dog: {
@@ -153,6 +172,12 @@ export const REMARKS: Readonly<Record<WrittenId, Readonly<Partial<Record<NpcKey,
     bess: ['She will have looked at your top button. Quite right.'],
     tobit: ["She'd half placed you? Third row, I expect. By the window."],
     maud: ['No, I was never in her class. I would have sat up straight.'],
+  },
+  'known.snow': {
+    ida: ["He knows your knock, does he? He'd know a gate by its squeak."],
+    bess: ['He will have gone by the boots. They look down, in snow.'],
+    tobit: ["He asked you the way? I'd have thought it was his job to know."],
+    maud: ['No, he never lost a letter. It was only the once he lost the house.'],
   },
   // When there is no news, one a night, once the greetings of the first eight nights are used up: about each other, the weather, the places.
   others: {

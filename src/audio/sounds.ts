@@ -11,6 +11,7 @@ import { RINGER_SOUNDS } from './kits/ringer.sounds.ts';
 import { JobId } from '../game/data/jobs.ts';
 import { GATE_SOUNDS, ORCHARD_SOUNDS } from './kits/jobs.sounds.ts';
 import { SCHOOL_SOUNDS } from './kits/school.sounds.ts';
+import { SNOW_SOUNDS } from './kits/snow.sounds.ts';
 import { SEXTON_SOUNDS } from './kits/sexton.sounds.ts';
 import { QUARRY_SOUNDS, TOLL_SOUNDS, WORK_SOUNDS } from './kits/work.sounds.ts';
 import { SMALL_SOUNDS } from './kits/small.sounds.ts';
@@ -217,6 +218,7 @@ export const SOUNDS = S({
   maudMurmur: { len: 1.5, takes: 3, loud: -27, prio: 7, room: 0.12, make(b, k) { say(b, 192, [[0, 0.2, V.oh, V.oo, 1], [0.27, 0.16, V.ah, V.oh, 0.99], [0.5, 0.2, V.eh, V.oh, 0.98], [0.8, 0.34, V.oo, V.mm, 0.96]], k, 0.34, 0.34); } },
   ...SMALL_SOUNDS, ...WEIR_SOUNDS, ...FIELD_SOUNDS,
   ...MOMENT_SOUNDS, ...SCHOOL_SOUNDS, ...ORCHARD_SOUNDS, ...GATE_SOUNDS, ...WORK_SOUNDS, ...TOLL_SOUNDS, ...QUARRY_SOUNDS, ...FARTHING_SOUNDS,
+  ...SNOW_SOUNDS,
 });
 export type SoundName = keyof typeof SOUNDS;
 export const SOUND_NAMES = Object.keys(SOUNDS) as SoundName[];
@@ -225,9 +227,11 @@ export const SOUND_NAMES = Object.keys(SOUNDS) as SoundName[];
 const ABBEYS: readonly SoundName[] = ['fallMonk', 'noticeMonk', 'slamRise', 'slam', 'lob', 'splat', 'hitOsmer', 'osmerSweep', 'osmerRise', 'osmerGasp', 'osmerFloor', 'osmerReach', 'osmerSnuffout', 'osmerSummon', 'osmerStrike', 'footWax'];
 const ANY_JOB = 99, HIS = 100;
 /** Which night needs a sound, by AreaId; -1 all of them; from 10 on a small job, by JobId, and ANY_JOB all of those. */
-const NEEDED = Int8Array.from(SOUND_NAMES, (n) => (n in WEIR_SOUNDS ? 1 : n in FIELD_SOUNDS ? 2 : n in SCHOOL_SOUNDS ? 3 : n in ORCHARD_SOUNDS ? 10 + JobId.Orchard : n in GATE_SOUNDS ? 10 + JobId.Gate : n in TOLL_SOUNDS ? 10 + JobId.Toll : n in QUARRY_SOUNDS ? 10 + JobId.Quarry : n in WORK_SOUNDS ? ANY_JOB : n in FARTHING_SOUNDS ? HIS : -1));
+const NEEDED = Int8Array.from(SOUND_NAMES, (n) => (n in WEIR_SOUNDS ? 1 : n in FIELD_SOUNDS ? 2 : n in SCHOOL_SOUNDS ? 3 : n in SNOW_SOUNDS ? 4 : n in ORCHARD_SOUNDS ? 10 + JobId.Orchard : n in GATE_SOUNDS ? 10 + JobId.Gate : n in TOLL_SOUNDS ? 10 + JobId.Toll : n in QUARRY_SOUNDS ? 10 + JobId.Quarry : n in WORK_SOUNDS ? ANY_JOB : n in FARTHING_SOUNDS ? HIS : -1));
 /** What the river sounds like at the Weir it sounds like at the Ferry School, which is on the same one. */
 const BOTH_BANKS: readonly SoundName[] = ['footCobble', 'footWade', 'footWadeSoft', 'lap', 'hull'];
+/** And there is a brook across the lane. */
+const BROOK: readonly SoundName[] = ['footWade', 'footWadeSoft'];
 /** Which night this is. abbeys: whether the abbey's dead walk there. cls: who goes in. */
 export interface Night { area: number; abbeys: boolean; cls: number; /** JobId. */ job?: number; /** Everybody comes: the dead of all four places. */ all?: boolean; /** Farthing goes along. */ dog?: boolean }
 /** What the Wake has from the other jobs: wax that is got, a ring that is full, and the candle that flares. */
@@ -235,7 +239,7 @@ const BORROWED: readonly SoundName[] = ['appleGot', 'appleTen', 'gateMended'];
 /** Whoever keeps a light stays with it. */
 const BOSSES = /hester|harvey|allbright|osmer/i;
 /** Whether a sound (by its place in SOUND_NAMES) is made for that night. */
-export const needs = (i: number, q: Night) => (NEEDED[i]! < 0 ? q.abbeys || !ABBEYS.includes(SOUND_NAMES[i]!) : NEEDED[i] === HIS ? q.dog === true : NEEDED[i] === ANY_JOB ? (q.job ?? 0) > 0 : NEEDED[i]! >= 10 ? NEEDED[i]! - 10 === q.job || (q.all === true && BORROWED.includes(SOUND_NAMES[i]!)) : (q.all === true && !BOSSES.test(SOUND_NAMES[i]!)) || NEEDED[i] === q.area || (q.area === 3 && BOTH_BANKS.includes(SOUND_NAMES[i]!)));
+export const needs = (i: number, q: Night) => (NEEDED[i]! < 0 ? q.abbeys || !ABBEYS.includes(SOUND_NAMES[i]!) : NEEDED[i] === HIS ? q.dog === true : NEEDED[i] === ANY_JOB ? (q.job ?? 0) > 0 : NEEDED[i]! >= 10 ? NEEDED[i]! - 10 === q.job || (q.all === true && BORROWED.includes(SOUND_NAMES[i]!)) : (q.all === true && NEEDED[i] !== 4 && !BOSSES.test(SOUND_NAMES[i]!)) || NEEDED[i] === q.area || (q.area === 3 && BOTH_BANKS.includes(SOUND_NAMES[i]!)) || (q.area === 4 && BROOK.includes(SOUND_NAMES[i]!)));
 const KIT = [{}, RINGER_SOUNDS, SEXTON_SOUNDS, TELLER_SOUNDS, BIDDER_SOUNDS, EATER_SOUNDS] as const;
 /** What only somebody who is not going in tonight would make. It is baked last, and nobody waits for it: before the first step they can still change places. */
 export const canWait = (name: string, cls: number) => name in FARTHING_SOUNDS || KIT.some((k, i) => i !== cls && name in k);
@@ -263,11 +267,12 @@ export const NOTES = {
   /** The Weir's: a wet finger round the rim of a glass. */ glass: [52, 58, 64, 70, 76],
   /** The Long Field's: a reed somebody cut himself, */ reed: [50, 55, 60, 65, 70, 74], /** and what goes on under it. */ drone: [31, 38, 45],
   /** The school's: a harmonium that a parish gave up on, with a foot to blow it. */ harm: [45, 50, 55, 60, 65, 70, 74],
+  /** The Round's: somebody whistling under his breath, so as not to wake anybody. */ whistle: [71, 76, 81, 86],
 } as const;
 export type Instrument = keyof typeof NOTES;
-const BAND: Record<Instrument, { len: number; loud: number }> = { solo: { len: 5.6, loud: -20 }, low: { len: 7, loud: -20 }, short: { len: 0.85, loud: -20 }, hum: { len: 2.8, loud: -20 }, pluck: { len: 3.2, loud: -20 }, glass: { len: 4.2, loud: -20 }, reed: { len: 3.4, loud: -20 }, drone: { len: 7, loud: -20 }, harm: { len: 4.4, loud: -20 } };
+const BAND: Record<Instrument, { len: number; loud: number }> = { solo: { len: 5.6, loud: -20 }, low: { len: 7, loud: -20 }, short: { len: 0.85, loud: -20 }, hum: { len: 2.8, loud: -20 }, pluck: { len: 3.2, loud: -20 }, glass: { len: 4.2, loud: -20 }, reed: { len: 3.4, loud: -20 }, drone: { len: 7, loud: -20 }, harm: { len: 4.4, loud: -20 }, whistle: { len: 2.6, loud: -20 } };
 /** Which night an instrument is packed for, by AreaId. Those that are not here always come. */
-const PACKED: Partial<Record<Instrument, number>> = { glass: 1, reed: 2, drone: 2, harm: 3 };
+const PACKED: Partial<Record<Instrument, number>> = { glass: 1, reed: 2, drone: 2, harm: 3, whistle: 4 };
 
 export interface Baked { name: string; take: number; data: Float32Array<ArrayBuffer>; extra?: Float32Array<ArrayBuffer> }
 type Job = () => Baked;
@@ -276,13 +281,14 @@ const own = (x: Float32Array) => (x.byteOffset === 0 && x.byteLength === x.buffe
 /**
  * Seconds, size in metres, brightness, seed, by AreaId and then Space. The abbey: a stair, a hall, a tower. The Weir: the same small room (the house is
  * everywhere the same), wet walls with sky over them, and the wheelhouse. The Field: a barn full of straw, a yard between ricks, and open country, which
- * hardly answers and does it late.
+ * hardly answers and does it late. The Round: snow on everything, which answers nobody.
  */
 const ROOMS_OF = [
   [[1.1, 4, 0.5, 11], [2.3, 13, 0.36, 12], [4, 26, 0.26, 13]],
   [[1.1, 4, 0.5, 11], [1.5, 17, 0.42, 21], [3.1, 21, 0.3, 22]],
   [[0.7, 9, 0.3, 31], [0.8, 15, 0.24, 32], [1.7, 44, 0.16, 33]],
   [[0.55, 7, 0.36, 41], [1.05, 14, 0.32, 42], [1.5, 38, 0.1, 43]],
+  [[0.5, 7, 0.24, 51], [0.6, 13, 0.16, 52], [1.1, 40, 0.07, 53]],
 ] as const;
 export const roomShapes = (area: number) => ROOMS_OF[area] ?? ROOMS_OF[0]!;
 
@@ -314,6 +320,14 @@ const BEDS: readonly (readonly ((sr: number, seed: number) => Float32Array<Array
   }),
   // The other bank, when there is one: wide water, wind in a wire, and all of it through wool.
   (sr, seed) => strip(sr, 11, seed, 2.5, -31, (b) => { b.noise({ a: 0.001, hold: 10.9, d: 0.1, type: 'bp', f0: 330, f1: 430, f2: 330, q: 0.6, gain: 1, flutter: 0.5, rate: 0.6 }).noise({ a: 0.001, hold: 10.9, d: 0.1, type: 'bp', f0: 588, f1: 622, f2: 588, q: 9, gain: 0.14, flutter: 0.9, rate: 0.5 }); }),
+], [
+  // Snow coming down: it can be heard, if one stands still, as wool can be heard. Big flakes, and now and then one that hits a sleeve.
+  (sr, seed) => strip(sr, 10, seed, 2, -34, (b) => {
+    b.noise({ a: 0.001, hold: 9.9, d: 0.1, type: 'bp', f0: 1500, f1: 1750, f2: 1500, q: 0.5, gain: 0.34, flutter: 0.55, rate: 2 }).noise({ a: 0.001, hold: 9.9, d: 0.1, type: 'lp', f0: 300, f1: 360, f2: 300, gain: 0.4, flutter: 0.5, rate: 0.8 });
+    b.scatter(0, 9.8, 120, (t) => b.noise({ t, a: 0.004, d: 0.02 + b.rng.next() * 0.03, type: 'bp', f0: 1200 + b.rng.next() * 1500, q: 1.1, gain: 0.3 * b.rng.next() * b.rng.next() }));
+  }),
+  // The wind along the roofs, over the wall and down the lane, and round again by the back gardens.
+  (sr, seed) => strip(sr, 13, seed, 3, -30, (b) => { b.noise({ a: 0.001, hold: 12.9, d: 0.1, type: 'bp', f0: 260, f1: 400, f2: 270, q: 0.8, gain: 1, flutter: 0.75, rate: 0.5 }).noise({ a: 0.001, hold: 12.9, d: 0.1, type: 'bp', f0: 392, f1: 440, f2: 388, q: 13, gain: 0.2, flutter: 0.92, rate: 0.4 }); }),
 ]];
 
 /** Everything there is to bake for a night in one place, as a list of small jobs, so that progress can be shown. `only`: names, for tests. */
@@ -345,7 +359,7 @@ export function jobs(sr: number, night: Night, only?: ReadonlySet<string>): Job[
   });
   (Object.keys(NOTES) as Instrument[]).filter((ins) => (PACKED[ins] ?? area) === area && (!only || only.has(`@${ins}`))).forEach((ins) => NOTES[ins].forEach((n, take) => list.push(() => {
     const { len, loud } = BAND[ins], f = midi(n);
-    const x = ins === 'hum' ? hum(sr, f, len, n) : ins === 'pluck' ? plucked(sr, f, len, n * 17 + 3) : ins === 'glass' || ins === 'reed' || ins === 'drone' || ins === 'harm' ? blown(sr, f, len, n * 13 + 7, ins) : bowed(sr, f, len, n * 31 + 5, ins === 'solo' ? { attack: 0.55, release: 1.6, players: 1 } : ins === 'low' ? { attack: 1.4, release: 2.4, players: 3, bright: 0.7, vib: 0.002 } : { short: true, players: 2, bite: 1.3, attack: 0.02, release: 0.2 });
+    const x = ins === 'hum' ? hum(sr, f, len, n) : ins === 'pluck' ? plucked(sr, f, len, n * 17 + 3) : ins === 'glass' || ins === 'reed' || ins === 'drone' || ins === 'harm' || ins === 'whistle' ? blown(sr, f, len, n * 13 + 7, ins) : bowed(sr, f, len, n * 31 + 5, ins === 'solo' ? { attack: 0.55, release: 1.6, players: 1 } : ins === 'low' ? { attack: 1.4, release: 2.4, players: 3, bright: 0.7, vib: 0.002 } : { short: true, players: 2, bite: 1.3, attack: 0.02, release: 0.2 });
     return { name: `@${ins}`, take, data: own(finish(x, sr, loud, 0.95)) };
   })));
   // Skin drums, struck soft and hard.
