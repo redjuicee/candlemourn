@@ -1,8 +1,10 @@
 import type { BufferGeometry } from 'three/webgpu';
+import { Slot } from '../game/ids.ts';
+import { PARTS, colourOf, lovedLook, partOf } from './worn.ts';
 
 /**
  * The second coat of each of the six: the same body with its cloth another colour, changed in the vertices themselves, once,
- * when it is put on. Drawing it costs nothing. tools/art/portraits.py reads the numbers below for the pictures.
+ * when it is put on, and so is what is worn over it (engine/worn.ts). Drawing it costs nothing. tools/art/portraits.py reads the numbers below for the pictures.
  *
  * A swap is [from r g b, to r g b, how near the colour has to be, how much brighter than `from` it may be]. Folds, dirt and
  * worn edges are only `from` times something, and stay: they are carried over.
@@ -31,17 +33,33 @@ export function swapped(cls: number, r: number, g: number, b: number, out: numbe
   }
 }
 
-/** The colours a body came with, kept from the first change on. */
-const came = new WeakMap<BufferGeometry, Float32Array>();
-/** Puts the second coat of `cls` on a body, or its own again. */
-export function redress(geometry: BufferGeometry, cls: number, second: boolean) {
-  const c = geometry.getAttribute('color'), n = c.count;
-  let was = came.get(geometry);
-  if (!was) { was = new Float32Array(n * 3); for (let i = 0; i < n; i++) { was[i * 3] = c.getX(i); was[i * 3 + 1] = c.getY(i); was[i * 3 + 2] = c.getZ(i); } came.set(geometry, was); }
-  const now = new Float32Array(3);
+/** The colours a body came with and what glowed on it, kept from the first change on, and which part of what is worn each point belongs to. */
+interface Came { colour: Float32Array; glow: Float32Array; part: Int8Array; share: Float32Array; /** How bright each point is against the rest of its part: folds and dirt. */ fold: Float32Array }
+const came = new WeakMap<BufferGeometry, Came>();
+/** How much of a beloved thing's edge glows, as a wick would. */
+const THREAD = 0.085;
+function asItCame(geometry: BufferGeometry, cls: number, bones: readonly string[]): Came {
+  const c = geometry.getAttribute('color'), s = geometry.getAttribute('surface'), p = geometry.getAttribute('position'), sk = geometry.getAttribute('skin'), n = c.count;
+  const it: Came = { colour: new Float32Array(n * 3), glow: new Float32Array(n), part: new Int8Array(n), share: new Float32Array(n), fold: new Float32Array(n) }, one = new Float32Array(1), sum = new Float64Array(PARTS.length), many = new Float64Array(PARTS.length);
   for (let i = 0; i < n; i++) {
-    const r = was[i * 3]!, g = was[i * 3 + 1]!, b = was[i * 3 + 2]!;
-    if (second) { swapped(cls, r, g, b, now); c.setXYZ(i, now[0]!, now[1]!, now[2]!); } else c.setXYZ(i, r, g, b);
+    const r = c.getX(i), g = c.getY(i), b = c.getZ(i), at = partOf(cls, bones[sk.getZ(i) >= sk.getW(i) ? sk.getX(i) : sk.getY(i)] ?? '', p.getX(i), p.getY(i), p.getZ(i), r, g, b, one);
+    it.colour[i * 3] = r; it.colour[i * 3 + 1] = g; it.colour[i * 3 + 2] = b; it.glow[i] = s.getZ(i); it.part[i] = at; it.share[i] = at < 0 ? 0 : one[0]!; it.fold[i] = Math.sqrt(r * r + g * g + b * b);
+    if (at >= 0) { sum[at] = sum[at]! + it.fold[i]!; many[at] = many[at]! + 1; }
   }
-  c.needsUpdate = true;
+  // Against its own part, and not too far from it: a pale trim must not come out white, nor a dark lining black.
+  for (let i = 0; i < n; i++) { const at = it.part[i]!; if (at >= 0) it.fold[i] = Math.min(1.45, Math.max(0.5, it.fold[i]! / Math.max(1e-4, sum[at]! / many[at]!))); }
+  came.set(geometry, it);
+  return it;
+}
+/** Dresses a body: its own coat or the second one of `cls`, and over it what is worn: `looks` by PARTS (engine/worn.ts), 0 for as it came. `bones` are its bones' names by number. */
+export function redress(geometry: BufferGeometry, cls: number, second: boolean, looks: ArrayLike<number>, bones: readonly string[]) {
+  const was = came.get(geometry) ?? asItCame(geometry, cls, bones), c = geometry.getAttribute('color'), s = geometry.getAttribute('surface'), n = c.count, now = new Float32Array(3), dye = PARTS.map((slot, at) => (looks[at]! > 0 ? colourOf(slot, looks[at]!) : null));
+  for (let i = 0; i < n; i++) {
+    let r = was.colour[i * 3]!, g = was.colour[i * 3 + 1]!, b = was.colour[i * 3 + 2]!, glow = was.glow[i]!;
+    if (second) { swapped(cls, r, g, b, now); r = now[0]!; g = now[1]!; b = now[2]!; }
+    const at = was.part[i]!, d = at >= 0 ? dye[at] : null;
+    if (d) { const w = was.share[i]! * 0.94, f = was.fold[i]!; r += (d[0] * f - r) * w; g += (d[1] * f - g) * w; b += (d[2] * f - b) * w; if (lovedLook(looks[at]!) && PARTS[at] !== Slot.Lantern) glow = Math.max(glow, THREAD * w * Math.max(0, f - 0.7)); }
+    c.setXYZ(i, r, g, b); s.setZ(i, glow);
+  }
+  c.needsUpdate = true; s.needsUpdate = true;
 }

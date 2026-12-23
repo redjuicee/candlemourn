@@ -245,7 +245,9 @@ async function boot() {
     else if (k === 'frameGraph') overlay.toggle(settings.frameGraph);
   });
   const news: EventReader = g.events.reader(), mood = new Mood();
-  const glow = new CrowdLight(lights), lantern = lights.add(0, 1.2, 0, 60, 28, 9, 9, LightFlag.Dynamic | LightFlag.CharacterShadows | LightFlag.Flicker), hand = new Float32Array(3);
+  /** Her lantern's light; what she carries changes it a little (engine/worn.ts). */
+  const LAMP = [60, 28, 9] as const;
+  const glow = new CrowdLight(lights), lantern = lights.add(0, 1.2, 0, LAMP[0], LAMP[1], LAMP[2], 9, LightFlag.Dynamic | LightFlag.CharacterShadows | LightFlag.Flicker), hand = new Float32Array(3);
   lights.soft[lantern] = 4; lights.carried = lantern;
   const everyone = g.world.query(Fighter, Model);
   const stats: FrameStats = { ms: 16.7, cpu: 0, sim: 0, gpu: -1, calls: 0, triangles: 0, memory: 0, characters: 0, pieces: 0, lights: 0, entities: 0 };
@@ -293,6 +295,7 @@ async function boot() {
       if (!crowd.socket(g.player, 'lantern', hand)) { hand[0] = view.focusX; hand[1] = 1.1; hand[2] = view.focusZ; }
       // The light sits above the lantern and a little towards the camera: it falls on the Mourner's face and far across the floor.
       lights.move(lantern, hand[0]! + 0.3, Math.max(1.9, hand[1]! + 1), hand[2]! + 0.3);
+      { const { r, g: green, b } = crowd.lamp.value; lights.r[lantern] = LAMP[0] * r; lights.g[lantern] = LAMP[1] * green; lights.b[lantern] = LAMP[2] * b; }
       lights.radius[lantern] = 2.5 + g.ps.lanternRadius * 1.35; lights.level[lantern] = (0.35 + 0.65 * (g.ps.flame / g.ps.flameMax)) * mood.lantern * (g.home.inside ? 1 : 1 - 0.8 * draught.k);
     }
     for (let i = 0; i < everyone.count; i++) {

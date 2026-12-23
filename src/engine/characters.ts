@@ -14,6 +14,7 @@ import { STEP, type Game } from '../game/game.ts';
 import { ForPlayer, arrive } from './arrive.ts';
 import { fewer, solid } from './cheap.ts';
 import { redress } from './dresses.ts';
+import { PARTS, lightOf, lookOf } from './worn.ts';
 import { Feet } from './feet.ts';
 import type { Presenter, View } from './view.ts';
 import { Clip } from '../game/ids.ts';
@@ -303,7 +304,7 @@ export class Characters implements Presenter {
     const key: N = mix(this.crowdKey, this.heroKey.mul(this.apart), hero).mul(front.mul(front)).mul(color.a);
     const behind: N = saturate(dot(nw, vec3(-0.62, 0.50, -0.60)).mul(0.6).add(0.4));
     const edgeLight: N = mix(this.crowdRim, this.heroRim.mul(this.apart), hero).mul(rim.mul(rim).mul(behind)).mul(color.a.mul(0.6).add(0.4));
-    m.emissiveNode = this.glowColor.mul(surface.z.mul(heat.mul(0.85).add(0.15)).add(inner))
+    m.emissiveNode = this.glowColor.mul(mix(vec3(1), this.lamp, hero)).mul(surface.z.mul(heat.mul(0.85).add(0.15)).add(inner))
       .add(key.mul(skinColor)).add(edgeLight.mul(back))
       // A blow lights the edge of the body for a moment, as if the wax were struck like a match. Never the whole of it.
       .add(mix(vec3(1, 0.46, 0.13), vec3(0.5, 0.6, 0.72), cold).mul(flash).mul(rim.mul(rim).mul(1.9).add(skinColor.g.mul(0.5))).mul(mix(float(1), 0.4, hero)))
@@ -393,14 +394,23 @@ export class Characters implements Presenter {
     const body = this.rigs[Model.id[g.player]!]!.geometry; if (this.ghost.geometry !== body) this.ghost.geometry = body;
   }
 
-  /** Puts on the coat that was chosen. Nothing to do on almost every frame. */
+  /** Puts on the coat that was chosen, and what is worn over it. Nothing to do on almost every frame. */
   private dress(g: Game) {
     const cls = g.ps.cls, want = wearsSecond(g, cls) ? 1 : 0;
-    if (this.second[cls] === want) return;
+    if (this.second[cls] === want && this.seen === g.ps.itemsVersion && this.dressed === cls) return;
+    this.seen = g.ps.itemsVersion; this.dressed = cls;
+    let other = this.second[cls] !== want;
+    for (let i = 0; i < PARTS.length; i++) { const look = lookOf(g.ps.equipped[PARTS[i]!]!), at = cls * PARTS.length + i; if (this.looks[at] !== look) { this.looks[at] = look; other = true; } }
+    const light = lightOf(this.looks[(cls + 1) * PARTS.length - 1]!); this.lamp.value.setRGB(light[0], light[1], light[2]);
+    if (!other) return;
     const rig = this.rigs[kitFor(cls).model];
-    if (rig) redress(rig.geometry, cls, want === 1);
+    if (rig) redress(rig.geometry, cls, want === 1, this.looks.subarray(cls * PARTS.length, (cls + 1) * PARTS.length), [...rig.socket.keys()]); // alloc-ok: when something is put on
     this.second[cls] = want;
   }
+  /** By ClassId and PARTS: how what is worn looks on that body now; and for whom and at which count of changes it was last asked. */
+  private readonly looks = new Uint8Array(CLASS_COUNT * PARTS.length); private seen = -1; private dressed = -1;
+  /** The light in the hero's lantern, times the ordinary one (engine/worn.ts): for its panes here, and for the light it throws (main.ts). */
+  readonly lamp = uniform(new Color(1, 1, 1)) as N;
 
   private write(g: Game, e: number, row: number, alpha: number) {
     const { data } = this, rig = this.rigs[Model.id[e]!]!, o = row * WIDTH * 4, p = g.player;
