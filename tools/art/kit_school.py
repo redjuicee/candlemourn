@@ -794,10 +794,9 @@ HOUSES = ((-9.4, -1.8, 3.0, 1.9, 8), (-5.6, -2.6, 3.6, 2.2, -4), (-1.6, -1.7, 2.
 def bank(name, seed, half, houses, trees, stair=None):
     r = rng_of(seed)
     p = Piece(name, ground=False, ao_reach=0.8)
-    n, m = int(round(half * 1.08)), 7
-    deep = 1 if half > 7 else 0.75
+    n, m = int(round(half * 1.08)), 7 if half > 9 else 5
     # It widens as it goes back, and goes on past the edge of the picture.
-    zs, ys, wide = (1.6, 0.9, -1.2, -4.6, -9.0, -15.0, -24.0 * deep), (-0.25, 0.22, 0.32, 1.1, 1.5, 2.6, 3.4), (1.0, 1.0, 1.1, 1.3, 1.6, 1.9, 2.2)
+    zs, ys, wide = (1.6, 0.9, -1.2, -4.6, -9.0, -15.0, -24.0), (-0.25, 0.22, 0.32, 1.1, 1.5, 2.6, 3.4), (1.0, 1.0, 1.1, 1.3, 1.6, 1.9, 2.2)
     v = []
     for j in range(m):
         for i in range(n + 1):
@@ -821,8 +820,8 @@ def far_bank():
 
 
 def far_bank_b():
-    """Eleven metres of it, for where there is less room."""
-    return bank('far_bank_b', 3333, 5.6, ((-2.3, -1.9, 3.0, 1.9, 7), (1.9, -2.7, 3.2, 2.1, -5)), ((-4.4, -2.8, 0.9), (0.0, -5.4, 1.3), (4.5, -2.4, 1.0)))
+    """Sixteen metres of it and not so deep, for where there is less room."""
+    return bank('far_bank_b', 3333, 8.0, ((-3.9, -1.9, 3.0, 1.9, 7), (0.4, -2.7, 3.2, 2.1, -5), (4.3, -2.0, 2.4, 1.7, 9)), ((-6.4, -2.8, 0.9), (-1.6, -5.4, 1.3), (6.5, -2.4, 1.0), (2.6, -5.6, 1.1)))
 
 
 def far_window():
@@ -861,4 +860,4 @@ SCHOOL = [board_a, board_b, sett_a, sett_b, stage_a, stage_b, stage_new, kerb_bo
           pump, bell_post, landing_stage, ferry_boat, lamp_post, rushes, far_bank, far_bank_b, far_window, deck_lantern, hook_lamp]
 SCHOOL_LIMIT = dict(board_a=170, board_b=180, sett_a=160, sett_b=160, stage_a=120, stage_b=120, stage_new=140, kerb_board=60, hopscotch=260, lime_wall_a=360, lime_wall_b=560, window_wall=560, shed_wall=260, low_wall=260, quay_rail=300,
                     corner_post=200, stub_post=120, doorway=500, school_gate=700, form_desk=480, low_bench=180, high_desk=560, blackboard=560, globe=900, stove=700, coat_row_a=1550, coat_row_b=1550, pegs=800, mitten_line=1700, towel_line=460,
-                    school_cap=140, slate_pile=260, dinner=300, dog_dish=100, rest_mat=260, teacher_chair=460, boot_shelf=760, pump=520, bell_post=420, landing_stage=1000, ferry_boat=760, lamp_post=700, rushes=200, far_bank=760, far_bank_b=360, far_window=20, deck_lantern=360, hook_lamp=300)
+                    school_cap=140, slate_pile=260, dinner=300, dog_dish=100, rest_mat=260, teacher_chair=460, boot_shelf=760, pump=520, bell_post=420, landing_stage=1000, ferry_boat=760, lamp_post=700, rushes=200, far_bank=760, far_bank_b=440, far_window=20, deck_lantern=360, hook_lamp=300)

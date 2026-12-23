@@ -323,15 +323,15 @@ export class School extends Generator {
 
   private readonly banks: { x: number; z: number; half: number }[] = [];
   /** The other side of the river, `far` metres behind a lamp, square to whoever looks at it from there, if nothing of the school is in between. */
-  private bank(x: number, z: number, far: number, half = 14): { x: number; z: number } | null {
-    const X = x - far * Math.SQRT1_2, Z = z - far * Math.SQRT1_2;
-    for (let v = half > 7 ? -26 : -19; v <= 3; v++) for (let u = Math.floor(-half * (1 - Math.min(0, v) / 20)); u <= half * (1 - Math.min(0, v) / 20); u++) {
+  private bank(x: number, z: number, far: number, half = 14, along = 0): { x: number; z: number } | null {
+    const X = x + (along - far) * Math.SQRT1_2, Z = z - (along + far) * Math.SQRT1_2;
+    for (let v = half > 9 ? -26 : -11; v <= 3; v++) for (let u = Math.floor(-half * (1 - Math.min(0, v) / 20)); u <= half * (1 - Math.min(0, v) / 20); u++) {
       const a = X + (v + u) * Math.SQRT1_2, b = Z + (v - u) * Math.SQRT1_2;
       if (Math.max(Math.abs(a), Math.abs(b)) < MID - 1 && this.b.tile[this.b.at(a, b)] !== Tile.Void) return null;
     }
     for (const o of this.banks) if (Math.hypot(o.x - X, o.z - Z) < half + o.half) return null;
     this.banks.push({ x: X, z: Z, half });
-    this.b.put(half > 7 ? 'far_bank' : 'far_bank_b', X, RIVER, Z, Math.PI / 4, 1);
+    this.b.put(half > 9 ? 'far_bank' : 'far_bank_b', X, RIVER, Z, Math.PI / 4, 1);
     return { x: X, z: Z };
   }
   /** Nine windows on it, and the one at the ferry house last. The game lights them in this order, when everything is over. */
@@ -364,7 +364,7 @@ export class School extends Generator {
     }
     // The other bank: behind the lamp at the end, and behind each hall where there is only river.
     for (let far = 15; far < 30; far++) { const at = this.bank(this.arenaMid.x, this.arenaMid.z, far); if (at) { this.windows(at); break; } }
-    for (const l of this.lamps) { let done = false; for (let far = 11; !done && far < 15; far++) done = this.bank(l.x, l.z, far, 6) !== null; }
+    for (const l of this.lamps) { let done = false; for (let far = 11; !done && far < 15; far++) for (const along of [0, 4, -4, 8, -8, 11, -11]) if (!done) done = this.bank(l.x, l.z, far, 8, along) !== null; }
     // Reeds round the boards and the stage only: further up there is a school, and children pull them out.
     const wild = b.rooms.filter((r) => r.place === 'ninth' || r.place === 'keeping'), taken: number[] = [];
     const floor = (x: number, z: number) => { const t = b.tile[b.at(x, z)]; return t === Tile.Floor || t === Tile.Gate; };
