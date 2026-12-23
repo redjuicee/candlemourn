@@ -1,5 +1,5 @@
 // The Night of the Notice from the porch to the morning in the real game, with pictures on the way. Build first.
-//   node bench/notice.mjs <outdir> [views by commas: porch,feast,asks,gift,offer,beat,late,dark,road,over] [--dist dist] [--class ringer] [--w 1280 --h 720]
+//   node bench/noticenight.mjs <outdir> [views by commas: porch,feast,asks,gift,offer,beat,late,dark,road,over] [--dist dist] [--class ringer] [--w 1280 --h 720]
 import { launch, open, serve } from './browser.mjs';
 import fs from 'node:fs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, out = a[0], only = (a[1] && !a[1].startsWith('--') ? a[1] : '').split(',').filter(Boolean);

@@ -244,7 +244,7 @@ function night() {
   if (what === 'beat') { const k = n('beat', 5); notice.held[k] = 0; of(NoticeNews.Beat, k, 12); }
   if (what === 'dark') { of(NoticeNews.Dark); setTimeout(() => of(NoticeNews.Step, 0), 200); }
   if (what === 'over') { notice.kept = n('kept', 143); notice.was = 97; notice.best = notice.kept > 97; notice.longest = 0; lv.job!.gift = inSlot(3, 2); lv.state = 'ended'; }
-  // Everything is back as soon as that night is over (bench/notice.mjs looks).
+  // Everything is back as soon as that night is over (bench/noticepage.mjs looks).
   if (what === 'back') setTimeout(() => { notice.on = false; run.job = 0; lv.job = null; }, 2600);
 }
 function act(t: number) {

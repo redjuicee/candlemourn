@@ -21,8 +21,8 @@ import { Projector } from '../world.ts';
 import { faceOf, heldName, heldPicture, heldWas } from './noticebits.ts';
 
 const PART = 4096;
-/** Metres over a hat; seconds a line stands, the breath before the next, and how long nobody has spoken before somebody makes conversation. */
-const OVER_HEAD = 2.25, STANDS = 3.5, BREATH = 0.35, QUIET = 1.1, WAS_STANDS = 4.6;
+/** Metres over a hat; seconds a line stands at most (a short one less), the breath before the next, and how long nobody has spoken before somebody makes conversation. */
+const OVER_HEAD = 2.25, STANDS = 4, BREATH = 0.35, QUIET = 1.1, WAS_STANDS = 4.6;
 /** Beats after which he says something, once each. */
 const BUSY_AT = 4;
 
@@ -95,7 +95,7 @@ export class NoticeNight {
     const { stage, room } = notice; this.quiet += dt;
     if (this.stands > 0) { this.stands -= dt; this.quiet = 0; if (this.stands <= 0) { this.saysOn.set(false); this.breath = BREATH; } }
     else if (this.breath > 0) this.breath -= dt;
-    else if (this.queue.length > 0) { const q = this.queue[0]!; if ((q.wait -= dt) <= 0) { this.queue.shift(); this.place = q.place; this.x = q.x; this.z = q.z; this.saysText.set(q.text); this.stands = STANDS; this.saysOn.set(true); } }
+    else if (this.queue.length > 0) { const q = this.queue[0]!; if ((q.wait -= dt) <= 0) { this.queue.shift(); this.place = q.place; this.x = q.x; this.z = q.z; this.saysText.set(q.text); this.stands = Math.max(2.2, Math.min(STANDS, 1.3 + q.text.length * 0.04)); this.saysOn.set(true); } }
     else if (this.quiet > QUIET && notice.gone === 0 && (stage === Stage.Walk || stage === Stage.Breath || (stage === Stage.Gather && this.quiet > 1.6)) && room <= Room.Names) this.remarks();
     // In a fight nobody makes conversation, but they do say what they think of it.
     if (stage === Stage.Fight && notice.gone === 0 && this.queue.length === 0 && (this.feastIn -= dt) <= 0) {
