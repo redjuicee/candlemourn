@@ -167,11 +167,11 @@ export class WeatherAir {
   }
 }
 const min1 = (n: number) => (n > 1 ? 1 : n);
-/** Slow shadows of clouds over the Field, 1 in the sun: softer than the ones that are painted, and on their way. Nothing on any other night. */
+/** Slow shadows of clouds over the Field, 1 in the sun: as wide as half the picture, soft at the edge, and on their way, so that there is always one in sight and always sun beside it. Nothing on any other night. */
 export function cloudShadow(p: N, t: N): N {
   const u: N = p.x.mul(0.84).add(p.y.mul(0.54)).sub(t.mul(1.3)).toVar(), w: N = p.y.mul(0.84).sub(p.x.mul(0.54)).toVar();
-  const k: N = sin(u.mul(0.115).add(sin(w.mul(0.09)).mul(1.4))).mul(sin(w.mul(0.10).add(sin(u.mul(0.061).add(2)).mul(1.7))));
-  return smoothstep(0.02, 0.52, k).mul(0.62).oneMinus();
+  const k: N = sin(u.mul(0.21).add(sin(w.mul(0.16)).mul(1.4))).mul(sin(w.mul(0.18).add(sin(u.mul(0.11).add(2)).mul(1.7))));
+  return smoothstep(0, 0.36, k).mul(0.72).oneMinus().mul(1.08);
 }
 /** Northern light on the snow: curtains of it, low and slow, green with a little violet at their hem. Added to what the night gives. */
 export function northern(p: N, t: N): N {
