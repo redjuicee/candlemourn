@@ -83,12 +83,12 @@ export class Sky {
   }
 
   /** Out in the Long Field there is no vault: the sun is low, comes from the left, and reaches everywhere that is painted, past the edge of the plan as well. Before anything is built. */
-  evening() {
-    (this.direction.value as Vector3).set(-0.80, 0.50, 0.25).normalize(); // shader-ok: three fixed numbers
+  evening(moon: Vector3 | null = null) {
+    if (moon) (this.direction.value as Vector3).copy(moon); else (this.direction.value as Vector3).set(-0.80, 0.50, 0.25).normalize(); // shader-ok: three fixed numbers
     { const L = this.direction.value as Vector3; (this.slide.value as Vector2).set(L.x / L.y, L.z / L.y); }
-    this.open = true;
+    this.open = true; this.everywhere = moon !== null;
   }
-  private open = false;
+  private open = false; /** A moon over open fields: it falls on all of them, whatever the plan painted. */ private everywhere = false;
   /** The sun is low and there are rays in it (sunrays.ts). */ get rays() { return this.open && !this.white; }
   /** What the rays leave at a place of the ground, 0..1. */ lane(onFloor: N): N { return laneAt(onFloor, this.clock); }
   /** The Round lies open too, under a moon that stands low behind the roofs, so that every one of them, and whoever goes by, throws a long shadow over the snow. Before anything is built. */
@@ -106,6 +106,7 @@ export class Sky {
     this.till(d, data, n);
     if (this.vault) this.pierce(holes, d);
     else for (const h of holes) stamp(h, data, n, TEXELS, 4, 0);
+    if (this.everywhere) for (let i = 0; i < data.length; i += 4) data[i] = Math.max(data[i]!, 176);
     if (this.white) this.breaks(data, n, d); else if (this.open) this.clouds(data, n);
     this.tex.needsUpdate = true;
     // Nobody stands past the edge of the plan, and a long narrow one leaves most of the sheet empty.
@@ -192,7 +193,7 @@ export class Sky {
       const onFloor: N = pos.xz.sub(this.slide.mul(pos.y));
       if (this.vault) return this.falls(onFloor, 0);
       const open: N = (texture(this.tex, onFloor.div(this.size)) as N).level(0).r.mul(1.28);
-      const seen: N = this.rays ? open.mul(laneOnGround(onFloor, this.clock)) : open;
+      const seen: N = this.rays ? open.mul(this.everywhere ? laneAt(onFloor, this.clock).mul(1.10).add(0.22) : laneOnGround(onFloor, this.clock)) : open; // by night there is little else, so the lanes are deeper
       return tonight.area === AreaId.Field && tonight.id === 1 ? seen.mul(cloudShadow(onFloor, this.clock)) : seen;
     })();
   }

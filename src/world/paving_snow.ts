@@ -123,7 +123,7 @@ export function groundOf(d: DungeonData): SnowGround {
 export const UNDER = /^(snowbed|lane_[ab]$|yard_|ice_|brook_a|snowfield|snow_lip)/;
 
 /** Whether a plan has it: the Round itself, not a job done there. */
-export const isWhite = (d: DungeonData) => d.area === AreaId.Snow && !d.job && !d.notice && d.seed !== 0;
+export const isWhite = (d: DungeonData) => d.area === AreaId.Snow && !d.notice && d.seed !== 0;
 /** On its way from the worker that lays it to whoever draws it, as the abbey's floors are (paved.ts). */
 let seed = NaN, laid: SnowGround | null = null, coming: Promise<void> | null = null, came: (() => void) | null = null;
 export function expectWhite(d: DungeonData) { laid = null; coming = null; seed = NaN; if (isWhite(d)) coming = new Promise((ok) => { came = ok; }); }

@@ -14,7 +14,7 @@ import { solid } from './cheap.ts';
 import type { View } from './view.ts';
 import type { Sky } from './sky.ts';
 import { flooded, shores } from './river.ts';
-import { weirPaved } from '../world/paving_weir.ts';
+import { weirSunk } from '../world/paving_weir.ts';
 import { tonight, weatherNow } from '../game/weather.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -75,7 +75,7 @@ export class Water {
     this.people = g.world.query(Transform, Motion, Fighter, Model); this.rains = weatherNow()?.falls === 'rain' && v.quality.tier !== 'low';
     this.pond = new DataTexture(this.slopes, POND, POND, RGFormat, UnsignedByteType);
     this.pond.wrapS = this.pond.wrapT = RepeatWrapping; this.pond.magFilter = this.pond.minFilter = LinearFilter; this.slopes.fill(128); this.pond.needsUpdate = true;
-    this.sunk = weirPaved(d, d.area ?? 0); this.shore = this.sunk ? shores(d) : banks(d);
+    this.sunk = weirSunk(d, d.area ?? 0); this.shore = this.sunk ? shores(d) : banks(d);
     this.mesh = new Mesh(sheet(d, this.sunk), this.material(v, sky, waves(Math.min(4, v.quality.anisotropy)), d));
     this.mesh.name = 'water'; this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false;
     v.scene.add(this.mesh);

@@ -64,7 +64,8 @@ Loaded only when it is played; one night's files stay under 14 MB. `?notice` goe
 - `world/notice.ts` lays it (JobId.Notice, `?notice`), `world/hallnet.ts` says what is on it: rooms, gate `i` out of room `i`, spots, niches in the order they go out, shelves, bells, candles, the way down. The plan lies either way over the diagonal, by the seed.
 - `game/notice/hall.ts` says what burns: `hall.light[room]` 1 to 0 (its candles go out one by one, big lights and air sink with them), `hall.out(i)` for a name, `hall.bells`, `hall.beat`, `hall.taken`. Wishes only: `hall.now` is how it looks.
 - What is whole is made in code (`fx/places/hallart.ts`, `hall.ts`): no file was added. About 1,100 candles are one draw of wax and one of flames; 64 names are one draw; shelves, niches, banners, coping, carpet, bells, windows and the morning are one each.
-- The air is `DUSK_BLUE`, `GOLDEN`, `GONE` and `GREY` in `engine/mood.ts`.
+- The air is `DUSK_BLUE`, `GOLDEN`, `GONE` and `GREY` in `engine/mood.ts`. The gold is what burns, and the shadows between are nearly neutral: a gold wash over everything was one brown tone. Down each hall fall the windows' last blue (`engine/jobsky.ts`).
+- The floor is laid stone by stone (`world/paving_jobs.ts`, `whole`), and polished.
 - Pictures: `node bench/hall.mjs <dir> porch,pouring,names,belfry,ninth,keeping,alone,road`.
 
 ## Built: the rules

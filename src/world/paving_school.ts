@@ -18,7 +18,7 @@ export const SETT = 10, DEAL = 12, SHEETS = 13;
 export const WATER = { low: -0.030, span: 0.036 } as const;
 /** Nothing stands higher than this, but for a page that has curled. */
 const HIGHEST = -0.004;
-const PER = 20, COV = 25;
+const COV = 25;
 type P2 = readonly [number, number];
 type Kind = 0 | 1 | 2 | 3;
 const BOARD = 1, STAGE = 2, YARD = 3;
@@ -41,7 +41,7 @@ export function paveSchool(d: DungeonData): Paving[] {
 }
 
 function floorOf(d: DungeonData, place: string, list: readonly number[], kinds: Uint8Array, fresh: Uint8Array): Paving | null {
-  const { w: W, h: H, pieces: P, pieceNames } = d; let seed = 0; for (let i = 0; i < place.length; i++) seed = Math.imul(seed, 31) + place.charCodeAt(i);
+  const { w: W, h: H, pieces: P, pieceNames } = d, PER = d.road ? 8 : 20; let seed = 0; for (let i = 0; i < place.length; i++) seed = Math.imul(seed, 31) + place.charCodeAt(i);
   const rng = new Rng((Math.imul(d.seed, 2654435761) ^ 0x3c97 ^ seed) >>> 0), instead = new Uint8Array(P.count), on = new Uint8Array(W * H);
   let x0 = W, z0 = H, x1 = 0, z1 = 0;
   for (const i of list) { const x = Math.round(P.x[i]!), z = Math.round(P.z[i]!); instead[i] = 1; for (let b = -1; b < 1; b++) for (let a = -1; a < 1; a++) on[(z + b) * W + x + a] = 1; x0 = Math.min(x0, x - 1); x1 = Math.max(x1, x + 1); z0 = Math.min(z0, z - 1); z1 = Math.max(z1, z + 1); }

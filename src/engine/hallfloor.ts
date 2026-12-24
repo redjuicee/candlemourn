@@ -24,7 +24,9 @@ const DEEP = 0.016;
  * anywhere within reach, and where the stone is higher than that nothing of theirs is asked. In wax there are five more, seven with its rounded edge.
  */
 /** What each hall's stone is like beside the Pouring Hall's: its colour, and how much grows along its walls. */
-const STONE: Readonly<Record<string, readonly [number, number, number, number]>> = { pouring: [1, 1, 1, 0], stair: [0.90, 0.98, 1.06, 0.75], well: [0.84, 0.96, 1.10, 0.9], names: [1.14, 1.12, 1.10, 0.25], belfry: [1.02, 0.99, 0.95, 0.3], ninth: [1.10, 1.08, 1.05, 0.3], keeping: [1.0, 0.97, 0.95, 0] };
+const STONE: Readonly<Record<string, readonly [number, number, number, number]>> = { pouring: [1, 1, 1, 0], stair: [0.90, 0.98, 1.06, 0.75], well: [0.84, 0.96, 1.10, 0.9], names: [1.14, 1.12, 1.10, 0.25], belfry: [1.02, 0.99, 0.95, 0.3], ninth: [1.10, 1.08, 1.05, 0.3], keeping: [1.0, 0.97, 0.95, 0],
+  // The jobs' (world/paving_jobs.ts). Under 0 nothing grows: the floor has been swept and waxed, and shines by so much.
+  quarry: [1.34, 1.30, 1.22, 0.05], road: [0.92, 1.0, 1.06, 0.7], old_stair: [1.05, 1.02, 1.0, 0.15], old_pouring: [1.12, 1.04, 0.96, -0.45], old_names: [1.30, 1.20, 1.08, -0.8], old_belfry: [1.18, 1.08, 0.98, -0.5], old_ninth: [1.25, 1.18, 1.10, -0.8], old_keeping: [1.20, 1.12, 1.04, -0.8] };
 /** What a square of floor tells its material: where its hall lies in the sheet, and what its stone is like. */
 class Square extends Mesh { readonly frame = new Vector4(); readonly tone = new Vector4(); }
 /** Texels between two halls in the sheet. */
@@ -53,7 +55,7 @@ export class HallFloor {
     for (const [p, [X, Y]] of at) for (const s of p.parts) {
       const g = new BufferGeometry();
       g.setAttribute('position', new BufferAttribute(s.position, 3, true)); g.setAttribute('normal', new BufferAttribute(s.normal, 3, true)); g.setAttribute('uv', new BufferAttribute(s.uv, 2, true)); g.setAttribute('stone', new BufferAttribute(s.stone, 4, true));
-      g.setIndex(new BufferAttribute(s.index, 1)); g.boundingSphere = new Sphere(new Vector3(0, 0, 0), TILE * 0.85 / PACK.reach);
+      g.setIndex(new BufferAttribute(s.index, 1)); g.boundingSphere = new Sphere(new Vector3(0, 0, 0), (p.tile ?? TILE) * 0.85 / PACK.reach);
       const m = new Square(g, this.material), t = (river ? RIVER_STONE : STONE)[p.place] ?? STONE['pouring']!; m.name = 'hall floor'; m.receiveShadow = true; m.castShadow = false; m.matrixAutoUpdate = false;
       m.frame.set((X - p.x * p.per) / W, (Y - p.z * p.per) / H, p.per / W, p.per / H); m.tone.set(...t);
       m.position.set(s.x, 0, s.z); m.scale.setScalar(PACK.reach); m.updateMatrix(); m.updateMatrixWorld(true);
@@ -111,7 +113,7 @@ function floorMaterial(q: Quality, { albedo, normal, orm, soft }: Surfaces, sky:
       .mul(foot.mul(0.90).add(0.10)).mul(soot.mul(0.80).oneMinus()).mul(way.mul(0.20).add(0.92)).mul(damp.mul(0.45).oneMinus()).mul(wet.mul(0.35).oneMinus()).toVar();
     own.mulAssign(tone.xyz);
     // What is green along the foot of a wall, in the joints first (ground.ts).
-    const green: N = smoothstep(0.35, 0.95, been.y.sub(way.mul(0.5)).add(foot.oneMinus().mul(0.35)).add(rough.b.sub(0.6).mul(0.5))).mul(tone.w).toVar();
+    const green: N = smoothstep(0.35, 0.95, been.y.sub(way.mul(0.5)).add(foot.oneMinus().mul(0.35)).add(rough.b.sub(0.6).mul(0.5))).mul(tone.w.max(0)).toVar();
     own.assign(mix(own, vec3(0.50, 0.74, 0.30).mul(dot(own, vec3(0.30, 0.55, 0.15))).mul(1.15), green.mul(0.8)));
     kSkin.assign(vec3(0, 0, 1)); kSlope.assign(vec2(0));
     If(waxed.greaterThan(0), () => {
@@ -131,7 +133,8 @@ function floorMaterial(q: Quality, { albedo, normal, orm, soft }: Surfaces, sky:
     const colour: N = own.mul(open.mul(0.62).add(0.38)).mul(standing.mul(0.62).add(0.38)).toVar();
 
     // In the other halls the moon falls on the water itself: what is only damp there shines less, or it is a white hole in the picture.
-    const bare: N = mix(rough.g, saturate(tone.w.mul(4)).mul(0.26).add(0.30), damp.mul(0.75)).add(soot.mul(0.18));
+    const bare: N = mix(rough.g, saturate(tone.w.mul(4)).mul(0.26).add(0.30), damp.mul(0.75)).add(soot.mul(0.18)).toVar();
+    bare.mulAssign(saturate(tone.w.negate()).mul(0.52).oneMinus());
     const shine: N = float(0.13).toVar(); If(wet.greaterThan(0).and(tone.w.greaterThan(0)), () => { shine.assign(sky.opening(p).mul(0.42).add(0.13)); });
     const r: N = mix(mix(bare, wrough.g.mul(0.58).add(way.mul(0.12)).add(soot.mul(0.06)), waxed), shine, wet).clamp(0.12, 1).toVar();
     if (weather.wet) { const rain: N = weather.reaches(p).toVar(); colour.mulAssign(rain.mul(WET.dark).oneMinus()); r.assign(r.mul(rain.mul(WET.smooth).oneMinus()).clamp(0.09, 1)); }

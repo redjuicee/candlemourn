@@ -33,6 +33,7 @@ import { GpuClock } from './engine/gpuclock.ts';
 import { createRenderer, gpuIdle, gpuProbe, keyLight } from './engine/renderer.ts';
 import { Sky } from './engine/sky.ts';
 import { SCHOOL_SKY } from './engine/dawn_school.ts';
+import { jobMoon, jobSky } from './engine/jobsky.ts';
 import { trouble } from './engine/trouble.ts';
 import { uniform } from './engine/tsl.ts';
 import { CONTRACT } from './engine/verdict.ts';
@@ -154,10 +155,11 @@ async function boot() {
 
   const scene = new Scene(), fxScene = new Scene(), time = uniform(0), sky = new Sky(job?.id === JobId.Home ? ROAD_EDGE : job?.id === JobId.Notice ? HALL_EDGE : undefined), rig = new CameraRig(), camera = rig.camera;
   scene.matrixWorldAutoUpdate = true;
-  if (area === AreaId.Field && !job) sky.evening();
-  sky.river = area === AreaId.Weir && !job; sky.vault = (area === AreaId.Abbey || sky.river) && !job;
+  if (area === AreaId.Field) sky.evening(jobMoon(job?.id ?? 0));
+  sky.river = area === AreaId.Weir; sky.vault = area === AreaId.Abbey || sky.river;
   if (area === AreaId.School && !job) { sky.vault = true; sky.own = SCHOOL_SKY; }
-  if (area === AreaId.Snow && !job) sky.moonlit();
+  if (area === AreaId.Snow) sky.moonlit();
+  const jobs = jobSky(job?.id ?? 0, area as AreaId); if (jobs) { sky.vault = true; sky.own = jobs; }
   keyLight(scene, sky, quality);
   const pipeline = new Pipeline(renderer, quality, lights, sky, time);
   const flames = new Flames(fxScene, time, (d, z) => pipeline.softDepth(d, z)), crowd = new Characters(sky);

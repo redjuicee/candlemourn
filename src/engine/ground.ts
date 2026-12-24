@@ -2,6 +2,7 @@ import type { DungeonData } from '../world/types.ts';
 import { Tile } from '../world/types.ts';
 import { dishOf, wave } from '../world/dish.ts';
 import { clamp, smooth } from '../core/math.ts';
+import { jobSoil } from './ground_jobs.ts';
 
 /**
  * What feet, weather and the year have done to the ground, a byte per metre and kind: how trodden it is, how green, how pale.
@@ -78,6 +79,7 @@ export function soil(d: DungeonData): Uint8Array {
   // Nothing grows on the threshing floor, and it is one colour.
   const { pieces: P, pieceNames } = d;
   if (d.corn) for (let i = 0; i < P.count; i++) if (pieceNames[P.piece[i]!]!.startsWith('thresh')) for (let b = -1; b < 1; b++) for (let a = -1; a < 1; a++) { const o = (Math.round(P.z[i]! + b) * w + Math.round(P.x[i]! + a)) * SOIL; if (o >= 0 && o < out.length) { out[o] = out[o]! * 0.35; out[o + 1] = 0; out[o + 2] = 118; } }
+  if (d.job) jobSoil(d, out);
   return out;
 }
 

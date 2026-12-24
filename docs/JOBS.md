@@ -98,3 +98,22 @@ All nine stretches lie in one level of about 290 by 71 metres, as a net of 1, 2,
 - **The hill** goes up 13 cm every two metres (`Road.raise`). `hill.homes` are the doorsteps; `arenaLamps` are the windows, dark until somebody has gone in.
 - The sheet is bigger than any other level's (`ROAD_EDGE` in `world/roadnet.ts`), and so is the light cookie (`new Sky(side)` in `main.ts`).
 - Posts, arms, Tobit's cart and the houses are made in code (`fx/places/roadart.ts`); the lanterns, benches and hedges come from the kits.
+
+## The grounds in the new look (`world/paving_jobs.ts`, `engine/jobsky.ts`, `engine/ground_jobs.ts`, `world/clutter_jobs.ts`)
+Every one of them is laid by the hands of the place whose kit it borrows, with a sky and one strong light of its own. The plans, their seeds and the floor of the rules are as they were.
+
+| Ground | Floor | Light |
+| --- | --- | --- |
+| Quarry | `pave` with `QUARRY`: beds of stone twice a flag's size, broken in up to seven, spall in the gaps, rain in the low places | the moon over the lip in five strips, cut by the cranes' beams (`overTheLip`) |
+| Toll House | the Long Field's tilth and stubble; `jobSoil` lays the three roads, so `till` cuts ruts into them | a blue moon in lanes (`Sky.evening(jobMoon(job))`) |
+| Top Orchard | turf; the frost (`orchardart.ts`) is only what lies on it, and leaves the rest out | violet moon in lanes, a lantern in each tree |
+| Sea Gate | setts and long stones in rings, robbed here and there; the high stone is cut stone by stone | the river's own moon (`riverMoon`), seen again in every puddle |
+| Wake | a village green, four roads with water in their ruts | hardly any moon: the candle |
+| Long Way Home | the floor of whatever place it lies in, laid coarser, because all of it is one level | a torn sky (`torn`), the river's, the field's lanes, or the Round's moon |
+| Night of the Notice | the abbey's own patterns with `whole`: nothing broken, sunk or written on, waxed so that the candles stand in it, a small pool of wax under each that is on the floor | gold inside, and the last blue of the evening through the windows (`windows`) |
+
+- `jobFloors(d)` says which of `paving.ts`'s patterns are laid and what is different; `JobFloor.like` is the pattern, `of` the place in the plan, `as` its name in `STONE` (`hallfloor.ts`). The fourth number there is moss; under 0 it is polish.
+- By night a lane is deeper than by day (`Sky.opening`, `everywhere`), because there is little else.
+- The hill at the end of the long road goes up by `hillAt`: the steps of the rules with worn edges. Only under the snow do the kit's own pieces stay there (`onTheHill`).
+- Air and colours are in `mood.ts` by job; `Look.beam` is what hangs in the beams of a job with a sky of its own.
+- Pictures, always at the same spots: `node bench/jobground.mjs OUT --job quarry [--only mid,far,side,fight,near]`, `--job home --area snow --room 0,4`; `node bench/hall.mjs` for the Notice.

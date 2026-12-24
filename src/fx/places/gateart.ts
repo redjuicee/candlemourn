@@ -1,5 +1,5 @@
 /** What stands at the Sea Gate and is made in code: three great leaves of oak between stone piers, the capstans that lift them, the high stone, and the fish. */
-import { BoxGeometry, CylinderGeometry, SphereGeometry, TorusGeometry, type BufferGeometry } from 'three/webgpu';
+import { BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, SphereGeometry, TorusGeometry } from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Rng } from '../../core/math.ts';
 import { part, type Stuff } from '../nights/props.ts';
@@ -51,11 +51,25 @@ export function footGeometry(): BufferGeometry {
 /** The high stone: two steps, and a top worn hollow by whoever stood there and looked for boats. Its middle is at the origin. */
 export function stoneGeometry(): BufferGeometry {
   const rng = new Rng(33), list: BufferGeometry[] = [];
-  const course = (n: number, r: number, y: number, h: number, deep: number) => { for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * 6.283, w = 2 * r * Math.tan(Math.PI / n) * 0.97; list.push(part(rough(new BoxGeometry(w, h, deep, 2, 1, 1).translate(0, y + h / 2, r - deep / 2).rotateY(a), rng, 0.025), stone(rng, y))); } };
-  course(12, 2.42, -0.1, 0.56, 0.9); course(9, 1.72, 0.44, 0.5, 0.95);
-  list.push(part(rough(new CylinderGeometry(0.95, 1.0, 0.46, 9, 1).translate(0, 0.70, 0), rng, 0.02), stone(rng)));
+  /** A stone of a ring: its top and its outer face in a net of a hand's breadth, worn round along every edge, darker in the joints, weed as high as the tide goes. */
+  const course = (n: number, r0: number, r1: number, y0: number, y1: number, shift: number) => { let a = shift; for (let i = 0; i < n; i++) {
+    const wide = 6.2832 / n * (i === n - 1 ? (shift + 6.2832 - a) * n / 6.2832 : rng.range(0.78, 1.22)), a0 = a + 0.012 / r1, a1 = (a += wide) - 0.012 / r1, U = Math.max(4, Math.round((a1 - a0) * r1 / 0.10)), V = Math.max(2, Math.round((r1 - r0) / 0.11)), D = 4, sunk = rng.range(-0.022, 0.014), k = rng.range(0.72, 1.22), warm = rng.range(-0.008, 0.020), lean = rng.range(-0.02, 0.02), chip = rng.chance(0.4) ? rng.range(a0, a1) : 99;
+    const at: number[] = [], idx: number[] = [], g = new BufferGeometry(), W = V + D;
+    for (let v = 0; v <= W; v++) for (let u = 0; u <= U; u++) {
+      const t = a0 + (a1 - a0) * u / U, q = Math.min(1, v / V), side = Math.min(u, U - u) / U * (a1 - a0) * r1, out = v <= V ? (1 - q) * (r1 - r0) : 0, down = v > V ? (v - V) / D : 0, near = Math.min(side, v <= V ? Math.min(out, v / V * (r1 - r0)) : 9), wave = Math.sin(t * r1 * 7 + v * 1.9 + i) * 0.006 + Math.sin(t * r1 * 15 - v * 2.3) * 0.004, bite = Math.abs(t - chip) * r1 < 0.12 && out < 0.05 ? 0.045 : 0;
+      const r = r0 + (r1 - r0) * q - (out < 0.01 && down === 0 ? 0.022 : 0) - bite * (1 - down) + (down > 0 ? wave * 1.6 : 0), y = down > 0 ? y1 + sunk - 0.03 - (y1 - y0 - 0.03) * down : y1 + sunk + wave + lean * (t - a0) * r1 - 0.030 * Math.exp(-near / 0.035) - bite * 0.6;
+      at.push(Math.sin(t) * r, y, Math.cos(t) * r);
+    }
+    for (let v = 0; v < W; v++) for (let u = 0; u < U; u++) { const o = v * (U + 1) + u; idx.push(o, o + U + 1, o + 1, o + 1, o + U + 1, o + U + 2); }
+    g.setAttribute('position', new BufferAttribute(new Float32Array(at), 3)); g.setIndex(idx); g.computeVertexNormals();
+    list.push(part(g, (x, y, z) => {
+      const r = Math.hypot(x, z), t = Math.atan2(x, z), fold = (v: number) => { while (v < a0 - 1) v += 6.2832; while (v > a1 + 1) v -= 6.2832; return v; }, f = fold(t), edge = Math.min(Math.abs(f - a0) * r1, Math.abs(a1 - f) * r1, Math.abs(r - r0) + 0.02), joint = 1 - 0.55 * Math.exp(-edge / 0.045), grain = 0.86 + 0.16 * Math.sin(x * 23 + z * 9 + i) * Math.sin(z * 27 - x * 11) + 0.10 * Math.sin(x * 61 - z * 43);
+      const weed = Math.max(0, Math.min(1, (0.50 - y) * 2.2 + 0.32 * Math.sin(t * 9 + i) * Math.sin(t * 4.1) + (1 - joint) * 0.7)), wet = y < 0.5 ? 0.40 : 0.62, m = k * joint * grain; return { c: [(0.150 + warm) * m * (1 - weed) + 0.030 * weed * grain, 0.154 * m * (1 - weed) + 0.046 * weed * grain, (0.152 - warm) * m * (1 - weed) + 0.018 * weed * grain], rough: wet, metal: 0 };
+    }));
+  } };
+  course(11, 1.52, 2.42, -0.1, 0.47, 0.2); course(8, 0.72, 1.74, 0.40, 0.95, 0.55); course(5, 0.02, 0.73, 0.70, 0.93, 0.1);
   // Somebody cut nine strokes into it: one for every year she looked, and then did not go on.
-  for (let i = 0; i < 9; i++) list.push(part(new BoxGeometry(0.035, 0.012, 0.26).rotateY(0.1 * (i % 2)).translate((i - 4) * 0.11, 0.945, 1.2), { c: [0.05, 0.05, 0.05], rough: 1, metal: 0 }));
+  for (let i = 0; i < 9; i++) list.push(part(new BoxGeometry(0.035, 0.012, 0.26).rotateY(0.1 * (i % 2)).translate((i - 4) * 0.11, 0.972, 1.2), { c: [0.05, 0.05, 0.05], rough: 1, metal: 0 }));
   return all(list);
 }
 export function fishGeometry(): BufferGeometry {

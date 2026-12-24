@@ -1,4 +1,5 @@
 import { clamp, smooth } from '../core/math.ts';
+import { JobId } from '../game/data/jobs.ts';
 import { noise } from './paving.ts';
 import type { DungeonData } from './types.ts';
 
@@ -18,8 +19,8 @@ const TOP = -0.004;
 /** Half of what lies between the two wheels of a cart, and how wide a rut is, metres. */
 const GAUGE = 0.74;
 
-/** Out of doors on a night of its own: the jobs have grounds of theirs. */
-export const isTilled = (d: DungeonData, area: number) => area === 2 && !!d.corn && !d.job && !d.notice && d.seed !== 0;
+/** Out of doors on a night of its own, and on the jobs that are done in a field. */
+export const isTilled = (d: DungeonData, area: number) => area === 2 && (!!d.corn || !!d.job) && !d.notice && d.seed !== 0;
 
 /** Blurs a sheet of w by h in place, twice along each side with a box of 2r+1: close to a bell. */
 function soften(a: Float32Array, w: number, h: number, r: number) {
@@ -37,7 +38,8 @@ export function till(d: DungeonData, soil: Uint8Array): Tillage {
   const cell = (x: number, z: number) => clamp(z, 0, H - 1) * W + clamp(x, 0, W - 1);
   // Boards, by the metre, and the Late House, which is no part of this.
   const boards = new Uint8Array(W * H), yard = new Uint8Array(W * H), home = d.home ? d.home.room + 1 : -1;
-  for (let i = 0; i < P.count; i++) if (/^(thresh|track)/.test(pieceNames[P.piece[i]!]!)) for (let b = -1; b < 1; b++) for (let a = -1; a < 1; a++) (pieceNames[P.piece[i]!]!.startsWith('track') ? yard : boards)[cell(Math.round(P.x[i]!) + a, Math.round(P.z[i]!) + b)] = 1;
+  const lawn = d.job?.id === JobId.Orchard; // the plan has boards there for the steps to sound on, and nobody ever saw them
+  for (let i = 0; i < P.count; i++) if ((lawn ? /^track/ : /^(thresh|track)/).test(pieceNames[P.piece[i]!]!)) for (let b = -1; b < 1; b++) for (let a = -1; a < 1; a++) (pieceNames[P.piece[i]!]!.startsWith('track') ? yard : boards)[cell(Math.round(P.x[i]!) + a, Math.round(P.z[i]!) + b)] = 1;
   // The middle of every way, laid down as a line: each step of it as much as it is long.
   const way = new Float32Array(w * h), on = (x: number, z: number) => x >= 0 && z >= 0 && x < W && z < H && soil[(z * W + x) * 3]! >= 254;
   const drop = (x: number, z: number, k: number) => { const X = Math.round((x + MARGIN) * PER), Z = Math.round((z + MARGIN) * PER), o = Z * w + X; if (o >= 0 && o < way.length) way[o] = Math.max(way[o]!, k); };
@@ -65,7 +67,8 @@ export function till(d: DungeonData, soil: Uint8Array): Tillage {
     if (wood > 0.001) {
       y = lerpTo(y, TOP, smooth(0.2, 0.6, wood));
     }
-    const mud = clamp(Math.max(rut * 1.05, smooth(0.62, 0.95, line) * smooth(0.46, 0.66, noise(x * 0.5 + 3, z * 0.5 + seed)) * 0.9, smooth(0.63, 0.76, noise(x * 0.22 + 13 + seed, z * 0.22 + 41)) * (0.35 + 0.5 * trod)), 0, 1);
+    const mud = clamp(Math.max(rut * (d.job ? 0.38 + (d.road ? 0.40 : 0.72) * smooth(0.44, 0.62, noise(x * 0.55 + seed, z * 0.55 + 77)) : 1.05), // a job's roads are short: water stands here and there in their ruts
+      smooth(0.62, 0.95, line) * smooth(0.46, 0.66, noise(x * 0.5 + 3, z * 0.5 + seed)) * 0.9, smooth(0.63, 0.76, noise(x * 0.22 + 13 + seed, z * 0.22 + 41)) * (0.35 + 0.5 * trod)), 0, 1);
     // Straw lies in long heaps the way the rows go, where the mower dropped it, and is kicked aside where people walk.
     const row = noise(x * 0.10 + seed, z * 0.62 + 3), heap = smooth(0.42, 0.74, row + n2 * 0.30 + n3 * 0.16), straw = clamp((0.20 + heap * 0.85) * (1 - trod * 0.80) * (1 - green * 0.85) * (1 - rut * 0.9) * (1 - wood) + wood * (0.16 + heap * 0.55 + (1 - smooth(0.62, 0.97, wood + n2 * 0.5 + n3 * 0.35)) * 0.9), 0, 1), farm = inside ? yard[i]! * q0 + yard[Math.min(i + 1, W * H - 1)]! * q1 + yard[Math.min(i + W, W * H - 1)]! * q2 + yard[Math.min(i + W + 1, W * H - 1)]! * q3 : 0;
     data[o] = clamp((y - LIE.low) / LIE.span, 0, 1) * 255; data[o + 1] = clamp((1 - wood * 4) * (1 - rut) * (1 - smooth(0.55, 0.95, trod) * 0.93) * (1 - farm * (1 - green) * 0.86), 0, 1) * 255; data[o + 2] = Math.max(mud * MUD * (1 - wood), wood) * 255; data[o + 3] = straw * 255;

@@ -1,7 +1,9 @@
 import { Rng, clamp, smooth } from '../core/math.ts';
+import { JobId } from '../game/data/jobs.ts';
 import { solidDistance } from './build.ts';
 import { SUNK } from './kit.ts';
-import { PACK, TILE, noise, type Paving, type Square } from './paving.ts';
+import { PACK, noise, tileOf, type Paving, type Square } from './paving.ts';
+import { hillAt, jobAtTheRiver } from './paving_jobs.ts';
 import type { DungeonData } from './types.ts';
 
 /**
@@ -24,12 +26,15 @@ const NEAR = { weed: 0.010, water: 0.031 } as const;
 const BED = -0.062, HIGHEST = -0.004;
 export const WEIR_FLOORS = ['landing', 'towpath', 'nets', 'lane', 'eels', 'race', 'wheelhouse'] as const;
 /** How each is laid. `way`: setts in rows, in arches side by side, in rings round the middle. `flags`: how much of it is great slabs, 0..1. `track`: two lines of flat stones for cart wheels, so far off the middle. `wet`: from where to where of the clouds rain stands. */
-interface Style { per: number; way: 'rows' | 'arches' | 'rings'; flags: number; track: number | null; wet: readonly [number, number] }
+interface Style { per: number; way: 'rows' | 'arches' | 'rings'; flags: number; track: number | null; wet: readonly [number, number]; /** how much larger its setts are */ large?: number; /** rings of long stones that have been robbed here and there, and no two as far apart */ robbed?: boolean }
 const STYLES: Readonly<Record<string, Style>> = {
   landing: { per: 13, way: 'rows', flags: 0.24, track: null, wet: [0.50, 0.62] }, towpath: { per: 13, way: 'arches', flags: 0, track: 5.4, wet: [0.49, 0.61] }, nets: { per: 13, way: 'rows', flags: 0, track: null, wet: [0.56, 0.70] },
   lane: { per: 13, way: 'rows', flags: 0, track: 0, wet: [0.49, 0.61] }, eels: { per: 13, way: 'rows', flags: 0.92, track: null, wet: [0.50, 0.63] }, race: { per: 13, way: 'rows', flags: 0, track: null, wet: [0.54, 0.68] },
   wheelhouse: { per: 13, way: 'rings', flags: 0, track: null, wet: [0.52, 0.64] },
 };
+/** The Sea Gate is laid in rings, as the mole of a small harbour is, and never dry; the road home has a cart's track down its middle, where it has a middle. */
+const SEA_GATE: Style = { per: 14, way: 'rings', flags: 0, track: null, wet: [0.42, 0.56], robbed: true }, LONG_WAY: Style = { per: 8, way: 'arches', flags: 0.10, track: null, wet: [0.47, 0.60], large: 1.55 };
+const styleOf = (d: DungeonData, place: string): Style => (!d.job ? STYLES[place]! : d.road ? LONG_WAY : SEA_GATE);
 const SETTS = 1, WOOD = 2, SHINGLE = 3;
 
 type P2 = [number, number];
@@ -48,7 +53,7 @@ const FINE = 5;
 export class Low {
   private readonly deep: Float32Array; private readonly edge: Float32Array; private readonly w: number; private readonly h: number;
   constructor(d: DungeonData) {
-    const { w: W, h: H } = d, wet = d.water!, on = d.roomOf, w = (this.w = W * FINE + 1), h = (this.h = H * FINE + 1); this.deep = new Float32Array(w * h); this.edge = new Float32Array(w * h).fill(-2);
+    const { w: W, h: H } = d, wet = d.water ?? new Uint8Array(d.w * d.h), on = d.roomOf, w = (this.w = W * FINE + 1), h = (this.h = H * FINE + 1); this.deep = new Float32Array(w * h); this.edge = new Float32Array(w * h).fill(-2);
     const o = d.seed % 97;
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
       const x = i / FINE, z = j / FINE, X = Math.min(W - 1, Math.floor(x)), Z = Math.min(H - 1, Math.floor(z)), here = wet[Z * W + X]! > 0; if (!on[Z * W + X] && !(X && on[Z * W + X - 1]) && !(Z && on[(Z - 1) * W + X])) continue;
@@ -85,7 +90,7 @@ export function paveWeir(d: DungeonData): Paving[] {
 
   // ---- corners and triangles
   const pos: number[] = [], nor: number[] = [], tex: number[] = [], sto: number[] = [], idx: number[] = [];
-  const corner = (x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, v: number, l: number, shade: number, warm: number, wear: number) => { const k = 1 / Math.hypot(nx, ny, nz); pos.push(x, y, z); nor.push(nx * k, ny * k, nz * k); tex.push(u, v); sto.push(l, shade, warm, wear); return pos.length / 3 - 1; };
+  const hill = hillAt(d), corner = (x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, v: number, l: number, shade: number, warm: number, wear: number) => { if (hill) { const h = hill(x, z); y += h; if (ny > 0.5) { nx -= (hill(x + 0.1, z) - hill(x - 0.1, z)) * 5; nz -= (hill(x, z + 0.1) - hill(x, z - 0.1)) * 5; } } const k = 1 / Math.hypot(nx, ny, nz); pos.push(x, y, z); nor.push(nx * k, ny * k, nz * k); tex.push(u, v); sto.push(l, shade, warm, wear); return pos.length / 3 - 1; };
   const COV = 20, cw = W * COV, covered = new Uint8Array(cw * H * COV);
   const cover = (p: P2[]) => {
     let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (const [x, z] of p) { a0 = Math.min(a0, x); a1 = Math.max(a1, x); b0 = Math.min(b0, z); b1 = Math.max(b1, z); } const turn = area(p) < 0 ? -1 : 1;
@@ -127,7 +132,7 @@ export function paveWeir(d: DungeonData): Paving[] {
   const tone = (x: number, z: number) => clamp(0.46 + (clouds(x * 0.5 + 60, z * 0.5) - 0.5) * 0.9 + (rng.next() - 0.5) * 0.75, 0, 1);
 
   // ---- what still stands of the edges: long stones along the water, and a few that have gone in
-  const wet = d.water!;
+  const wet = d.water ?? new Uint8Array(W * H);
   for (const [dx, dz] of [[0, -1], [0, 1], [-1, 0], [1, 0]] as const) for (let line = 1; line < (dx ? W : H) - 1; line++) for (let i = 1, from = -1; i < (dx ? H : W); i++) {
     const c = dx ? i * W + line : line * W + i, side = wet[c]! > 0 && kind[c] && !wet[c + dz * W + dx] && kind[c + dz * W + dx];
     if (side) { if (from < 0) from = i; continue; } if (from < 0) continue;
@@ -142,7 +147,7 @@ export function paveWeir(d: DungeonData): Paving[] {
   function block(cx: number, cz: number, wx: number, wz: number, g = 0): P2[] { return [[cx - wx / 2 + g, cz - wz / 2 + g], [cx + wx / 2 - g, cz - wz / 2 + g], [cx + wx / 2 - g, cz + wz / 2 - g], [cx - wx / 2 + g, cz + wz / 2 - g]]; }
 
   names.forEach((place, no) => {
-    const look = STYLES[place]!, rooms = d.rooms.filter((r) => r.place === place); if (!rooms.length) return;
+    const look = styleOf(d, place), rooms = d.rooms.filter((r) => r.place === place); if (!rooms.length) return;
     const hall = rooms.reduce((a, r) => (r.w * r.d > a.w * a.d ? r : a)), alongX = hall.w >= hall.d, mine = (x: number, z: number, k: number) => at(x, z) === k && of(x, z) === no + 1, hx = hall.x + hall.w / 2, hz = hall.z + hall.d / 2, flip = (u: number, v: number): P2 => (alongX ? [u, v] : [v, u]);
     let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (const r of rooms) { const [p, q] = flip(r.x, r.z), [s, t] = flip(r.x + r.w, r.z + r.d); a0 = Math.min(a0, p); a1 = Math.max(a1, s); b0 = Math.min(b0, q); b1 = Math.max(b1, t); }
     const flagged = (x: number, z: number) => look.flags > 0 && clouds(x * 0.21 + 31 + no * 7, z * 0.21 + 17) + (toEdge(x, z) < 1.1 ? 0.05 : 0) < 0.30 + look.flags * 0.62;
@@ -193,18 +198,18 @@ export function paveWeir(d: DungeonData): Paving[] {
     }
     // ---- rings round the last floor: setts, and every fourth ring long stones
     if (look.way === 'rings') for (let r = 0.75, n = 0; r < 15; n++) {
-      const great = n % 5 === 4, deep = great ? 0.46 : 0.235 * rng.range(0.9, 1.1), size = great ? 1.1 : 0.31, many = Math.max(6, Math.round(6.2832 * (r + deep / 2) / size)), from = rng.range(0, 6.283); let a = from;
+      const great = look.robbed ? [3, 5, 11, 15, 22, 24, 33, 40].includes(n) : n % 5 === 4, deep = great ? 0.46 : 0.235 * rng.range(0.9, 1.1), size = great ? 1.1 : 0.31, many = Math.max(6, Math.round(6.2832 * (r + deep / 2) / size)), from = rng.range(0, 6.283); let a = from;
       for (let i = 0; i < many; i++) {
         const b = from + (i + 1 + (i < many - 1 ? rng.range(-0.18, 0.18) : 0)) / many * 6.2832, g = 0.009 / Math.max(r, 0.4), p: P2[] = [], arc = Math.max(1, Math.round((b - a) * r / 0.5)); for (let k = 0; k <= arc; k++) { const t = a + g + (b - a - g * 2) * k / arc; p.push([hx + Math.cos(t) * (r + 0.009), hz + Math.sin(t) * (r + 0.009)]); } for (let k = arc; k >= 0; k--) { const t = a + g + (b - a - g * 2) * k / arc; p.push([hx + Math.cos(t) * (r + deep - 0.009), hz + Math.sin(t) * (r + deep - 0.009)]); } a = b;
-        const [x, z] = middle(p), l = low.at(x, z); if (!mine(x, z, SETTS) || !free(x, z, deep * 0.36) || rng.chance(l < -0.1 ? 0.14 : 0.02)) continue; cover(p);
+        const [x, z] = middle(p), l = low.at(x, z); if (!mine(x, z, SETTS) || !free(x, z, deep * 0.36) || rng.chance(l < -0.1 ? 0.14 : 0.02)) continue; if (look.robbed && clouds(x * 0.24 + 11, z * 0.24 + 5) > (great ? 0.52 : 0.60)) continue; cover(p);
         settle(p, -noise(x * 0.8, z * 0.8) * 0.014 - rng.range(0, 0.010), great ? 0.4 : 1, great ? { round: 0.03, arris: 0.024, dish: 0.008, shade: clamp(tone(x, z) + 0.14, 0, 1), warm: rng.next() } : { round: 0.045, arris: 0.024, dish: -0.005, shade: tone(x, z), warm: rng.next(), scale: 0.62, plain: true });
       }
       r += deep;
     }
     // ---- setts wherever nothing else lies: rows that sag, or arches side by side as they are laid where carts turn
-    const ROW = 0.225, ARCH = 2.7, sagAt = (q: number, v: number) => (look.way === 'arches' ? 0.52 * (1 - (2 * (((q / ARCH) % 1 + 1) % 1) - 1) ** 2) : 0) + (noise(q * 0.45 + no * 9, v * 0.30) - 0.5) * 0.62 + (noise(q * 1.6 + 9, v * 1.2) - 0.5) * 0.08;
+    const big = look.large ?? 1, ROW = 0.225 * big, ARCH = 2.7, sagAt = (q: number, v: number) => (look.way === 'arches' ? 0.52 * (1 - (2 * (((q / ARCH) % 1 + 1) % 1) - 1) ** 2) : 0) + (noise(q * 0.45 + no * 9, v * 0.30) - 0.5) * 0.62 + (noise(q * 1.6 + 9, v * 1.2) - 0.5) * 0.08;
     for (let v = b0 - 1; v < b1 + 0.6; v += ROW) for (let u = a0 - rng.range(0, 0.3); u < a1;) {
-      const long = rng.range(0.20, 0.38), mu = u + long / 2, mv = v + ROW / 2 + sagAt(mu, v); u += long; const [x, z] = flip(mu, mv), k = of(x, z) === no + 1 ? at(x, z) : 0; if (k !== SETTS && k !== SHINGLE) continue;
+      const long = rng.range(0.20, 0.38) * big, mu = u + long / 2, mv = v + ROW / 2 + sagAt(mu, v); u += long; const [x, z] = flip(mu, mv), k = of(x, z) === no + 1 ? at(x, z) : 0; if (k !== SETTS && k !== SHINGLE) continue;
       const slope = (sagAt(mu + 0.08, v) - sagAt(mu - 0.08, v)) / 0.16, lean = Math.atan(slope), near = Math.cos(lean), l = low.at(x, z); if (!free(x, z, ROW * 0.34 * near)) continue;
       if (rng.chance(k === SHINGLE ? 0.35 : l < -0.1 ? 0.15 : l < -0.02 ? 0.20 : clouds(x * 0.33 + 5, z * 0.33 + 71) > 0.66 ? 0.32 : 0.022)) continue;
       const ha = long / 2 / near - rng.range(0.006, 0.011), hb = ROW / 2 * near - rng.range(0.005, 0.011), t = lean + rng.range(-0.06, 0.06) + (l < -0.02 ? rng.range(-0.12, 0.12) : 0), c = Math.cos(t), s = Math.sin(t), poly: P2[] = [];
@@ -230,7 +235,7 @@ export function paveWeir(d: DungeonData): Paving[] {
   // ---- each place its own share: triangles by where they lie, and the sheet
   const out: Paving[] = [], S = d.solids;
   names.forEach((place, no) => {
-    const look = STYLES[place]!, PER = look.per; let x0 = W, z0 = H, x1 = 0, z1 = 0; for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) if (placeAt[z * W + x] === no + 1) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); z0 = Math.min(z0, z); z1 = Math.max(z1, z + 1); } if (x0 >= x1) return; x0--; z0--; x1++; z1++;
+    const look = styleOf(d, place), PER = look.per; let x0 = W, z0 = H, x1 = 0, z1 = 0; for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) if (placeAt[z * W + x] === no + 1) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); z0 = Math.min(z0, z); z1 = Math.max(z1, z + 1); } if (x0 >= x1) return; x0--; z0--; x1++; z1++;
     const sw = Math.ceil((x1 - x0) * PER / 2) * 2, sh = Math.ceil((z1 - z0) * PER / 2) * 2, sheet = new Uint8Array(sw * sh * 4), dark = new Float32Array(sw * sh).fill(1), soot = new Float32Array(sw * sh);
     if (S) for (let k = 0; k < S.length; k += 5) { const r = Math.max(S[k + 2]!, S[k + 3]!) * 1.3 + 1.1, cx = S[k]!, cz = S[k + 1]!; if (cx < x0 - r || cx > x1 + r || cz < z0 - r || cz > z1 + r) continue; for (let b = Math.max(0, Math.floor((cz - r - z0) * PER)); b < Math.min(sh, (cz + r - z0) * PER); b++) for (let a = Math.max(0, Math.floor((cx - r - x0) * PER)); a < Math.min(sw, (cx + r - x0) * PER); a++) { const q = solidDistance(S, k, x0 + (a + 0.5) / PER, z0 + (b + 0.5) / PER), i = b * sw + a; dark[i] = dark[i]! * (1 - 0.72 * Math.exp(-Math.max(0, q) / 0.24)); soot[i] = Math.max(soot[i]!, 0.6 * Math.exp(-Math.max(0, q) / 0.3)); } }
     for (let b = 0; b < sh; b++) for (let a = 0; a < sw; a++) {
@@ -245,9 +250,9 @@ export function paveWeir(d: DungeonData): Paving[] {
     }
     const nearW = Math.ceil(sw / 2), nearH = Math.ceil(sh / 2), near = new Uint8Array(nearW * nearH), row = new Uint8Array(sw * sh), R = 4; for (let i = 0; i < row.length; i++) row[i] = Math.min(255, Math.max(sheet[i * 4]! + Math.ceil(NEAR.weed / DEPTH.span * 255), sheet[i * 4 + 1]! + Math.ceil(NEAR.water / DEPTH.span * 255)));
     const wide = new Uint8Array(nearW * sh); for (let b = 0; b < sh; b++) for (let a = 0; a < nearW; a++) { let m = 0; for (let k = Math.max(0, a * 2 - R); k <= Math.min(sw - 1, a * 2 + 1 + R); k++) m = Math.max(m, row[b * sw + k]!); wide[b * nearW + a] = m; } for (let b = 0; b < nearH; b++) for (let a = 0; a < nearW; a++) { let m = 0; for (let k = Math.max(0, b * 2 - R); k <= Math.min(sh - 1, b * 2 + 1 + R); k++) m = Math.max(m, wide[k * nearW + a]!); near[b * nearW + a] = m; }
-    out.push({ parts: [], x: x0, z: z0, w: sw / PER, d: sh / PER, sheet, sheetW: sw, sheetH: sh, near, nearW, nearH, instead: instead.slice(), place, per: PER }); // its own copy: each goes to the page by itself
+    out.push({ parts: [], x: x0, z: z0, w: sw / PER, d: sh / PER, sheet, sheetW: sw, sheetH: sh, near, nearW, nearH, instead: instead.slice(), place, per: PER, tile: tileOf(d) }); // its own copy: each goes to the page by itself
   });
-  const across = Math.ceil(W / TILE), rows = Math.ceil(H / TILE), squares = new Map<number, number[]>();
+  const TILE = tileOf(d), across = Math.ceil(W / TILE), rows = Math.ceil(H / TILE), squares = new Map<number, number[]>();
   for (let i = 0; i < idx.length; i += 3) {
     let x = 0, z = 0; for (let k = 0; k < 3; k++) { x += pos[idx[i + k]! * 3]! / 3; z += pos[idx[i + k]! * 3 + 2]! / 3; } let whose = of(x, z); if (!whose) for (const [a, b] of [[0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3], [0.3, 0.3], [-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3]] as const) if ((whose = of(x + a, z + b))) break; if (!whose) continue;
     const key = whose * 10000 + clamp(Math.floor(z / TILE), 0, rows - 1) * across + clamp(Math.floor(x / TILE), 0, across - 1); let q = squares.get(key); if (!q) squares.set(key, (q = [])); q.push(idx[i]!, idx[i + 1]!, idx[i + 2]!);
@@ -269,4 +274,6 @@ export function paveWeir(d: DungeonData): Paving[] {
   return out;
 }
 /** Whether tonight's place has such floors: the common night at the river. */
-export const weirPaved = (d: DungeonData, area: number) => area === 1 && !d.job && !d.notice && d.seed !== 0 && !!d.water;
+export const weirPaved = (d: DungeonData, area: number) => area === 1 && !d.notice && d.seed !== 0 && (d.job ? jobAtTheRiver(d) : !!d.water);
+/** Whether it has gone down to the water by itself: the tide at the Sea Gate comes over a floor that has not. */
+export const weirSunk = (d: DungeonData, area: number) => weirPaved(d, area) && !!d.water && d.job?.id !== JobId.Gate;
