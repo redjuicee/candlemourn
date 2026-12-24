@@ -1,5 +1,5 @@
 import { InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3, type Mesh, type MeshBasicNodeMaterial, type MeshStandardNodeMaterial } from 'three/webgpu';
-import { Fn, bool, cameraViewMatrix, cross, dFdx, dFdy, dot, float, interleavedGradientNoise, length, max, min, mix, normalView, output, positionLocal, positionView, positionWorld, saturate, screenCoordinate, select, sin, smoothstep, sqrt, texture, uniform, attribute, uv, varying, vec2, vec3, vec4 } from './tsl.ts';
+import { Fn, bool, int, cameraViewMatrix, cross, dFdx, dFdy, dot, float, interleavedGradientNoise, length, max, min, mix, normalView, output, positionLocal, positionView, positionWorld, saturate, screenCoordinate, select, sin, smoothstep, sqrt, texture, uniform, attribute, uv, varying, vec2, vec3, vec4 } from './tsl.ts';
 import type { Feet } from './feet.ts';
 import { deepMaterial, deeps } from './deeps.ts';
 import type { Game } from '../game/game.ts';
@@ -25,6 +25,7 @@ import { LINE } from './ground.ts';
 import { RIVER } from '../world/kit.ts';
 import { HallFloor } from './hallfloor.ts';
 import { pave } from '../world/paving.ts';
+import { clutter } from '../world/clutter.ts';
 import { Winter, drift, glint, trodden } from './snow.ts';
 import { Water } from './water.ts';
 import { WET, WeatherAir } from './weather.ts';
@@ -44,7 +45,7 @@ interface Wick { x: number; y: number; z: number; size: number; seed: number; la
 const LIGHT_LOOK: Record<LightSpec['kind'], readonly [gain: number, soft: number]> = { torch: [13, 0.8], candle: [7, 0.5], brazier: [14, 2], lamp: [15, 3], vat: [9, 0.8], cold: [2.6, 3] };
 /** What a vat of molten wax throws into the hall it is the one great light of (hallfloor.ts), in place of the common gain. */
 const BLAZE = [30, 25, 19] as const;
-const CANDLES = /^candle/;
+const CANDLES = /^(candle|heap|skirt|hoop|cap_wax)/;
 /** A wick on the shelf of the hearth. */
 const CANDLE = 0.15;
 /** What cloth was dipped in: madder, bottle green, indigo, mustard, plum, bleached linen, charcoal. Kit pieces name one in the fraction of their layer number (layer + n / 16). */
@@ -56,7 +57,7 @@ const BY_DAY = 0.62;
 /** Sky.night while the candle burns. */
 const NIGHT = 1.8;
 /** Too flat or too small to throw a shadow anybody would miss. */
-const STILL = /^(floor|candles|drip|shoes|bones|door_light|house|rug|beam|kettle|coat_pegs|notice_board|bundle|hanging_lamp|deck|cobble|shingle|bed|kerb|boy_cap|oars|hatch|reeds|wall_lantern|quay_rope|net_floats|stubble|track|thresh|poppies|grass_tuft|wall_lamp|plates|cider|straw_hat|straw_heap|grain_heap|board|sett|stage|hopscotch|quay_rail|pegs|school_cap|slate_pile|dinner|dog_dish|rest_mat|rushes|landing_stage|far_|hook_lamp|mitten_line|snowbed|lane_|yard_|ice_|brook|snow_lip|snow_heap|snowfield|last_lamp|eave_lamp|broom|far_cottage)/;
+const STILL = /^(floor|candles|drip|shoes|bones|door_light|house|rug|beam|kettle|coat_pegs|notice_board|bundle|hanging_lamp|deck|cobble|shingle|bed|kerb|boy_cap|oars|hatch|reeds|wall_lantern|quay_rope|net_floats|stubble|track|thresh|poppies|grass_tuft|wall_lamp|plates|cider|straw_hat|straw_heap|grain_heap|board|sett|stage|hopscotch|quay_rail|pegs|school_cap|slate_pile|dinner|dog_dish|rest_mat|rushes|landing_stage|far_|hook_lamp|mitten_line|snowbed|lane_|yard_|ice_|brook|snow_lip|snow_heap|snowfield|last_lamp|eave_lamp|broom|far_cottage|litter|stubs|moulds|rope|bucket|hoop|cap_wax)/;
 /** Flat on the ground, drawn after everything that may hide it, and never dissolved. */
 const FLOOR = /^(floor|house_floor|house_ragrug|rug|deck|cobble|shingle|bed|stubble|track|thresh|board|sett|stage|snowbed|lane_[ab]|yard|ice_|brook|snowfield)/;
 const FLAME_SIZE: Record<string, number> = { brazier: 0.8, vigil_lamp: 0.95, wall_torch: 0.6, great_candle: 2.3, candelabrum: 0.24, vat: 0.3, hearth: 0.68, dipping_pot: 0.26, hanging_lamp: 0.17, ferry_lantern: 0.2, wall_lantern: 0.18, gateway: 0.2, stake_lantern: 0.2, wall_lamp: 0.19, gateposts: 0.2, doorway: 0.2, stove: 0.34, deck_lantern: 0.2, hook_lamp: 0.19, lamp_post: 0.5, snow_lantern: 0.21, eave_lamp: 0.2, lane_arch: 0.21, forge: 0.42, last_lamp: 0.26 };
@@ -186,7 +187,7 @@ export class Dungeon implements Presenter {
     const p: N = positionWorld;
     const stain: N = saturate(sin(p.x.mul(0.61).add(sin(p.z.mul(0.43)).mul(1.7))).mul(sin(p.z.mul(0.53).add(sin(p.x.mul(0.37).add(p.y)).mul(1.9)))).mul(0.5).add(0.5)).toVar();
     const soot: N = saturate(paint.b), wear: N = saturate(paint.g);
-    const wax: N = saturate(extra.x.sub(4).abs().mul(4).oneMinus()).toVar();
+    const wax: N = (this.area === AreaId.Abbey ? max(saturate(extra.x.sub(4).abs().mul(4).oneMinus()), saturate(extra.x.sub(10).abs().mul(4).oneMinus())) : saturate(extra.x.sub(4).abs().mul(4).oneMinus())).toVar();
     const tone: N = mix(float(0.62), float(1.12), stain).mul(paint.a.mul(0.3).add(0.85));
     // Whatever stands between the camera and the Mourner dissolves around them, and darkens as it goes,
     // so its grain sinks into the night instead of sparkling.
@@ -208,7 +209,15 @@ export class Dungeon implements Presenter {
     if (wet) { m.colorNode = (m.colorNode as N).mul(wet.mul(WET.dark).oneMinus()); m.roughnessNode = (m.roughnessNode as N).mul(wet.mul(smoothstep(0.2, 0.75, stain).mul(0.6).add(0.4)).mul(WET.smooth).oneMinus()).clamp(0.12, 1); }
     m.metalnessNode = (this.area === AreaId.Abbey ? rough.b.mul(saturate(extra.x.sub(7.5).mul(4)).oneMinus()) : rough.b).mul(soot.mul(0.5).oneMinus()).mul(iron.mul(0.55).oneMinus());
     m.aoNode = min(rough.r, paint.r).mul(stood);
-    m.emissiveNode = vec3(1, 0.42, 0.12).mul(extra.y).mul(burn.x).mul(sin(p.x.mul(9).add(p.z.mul(7))).mul(0.15).add(0.9)).mul(1.1)
+    // Molten wax: a skin that has begun to set lies on it in rafts, and between them it is white hot. It turns slowly in its kettle.
+    const hot: N = this.area === AreaId.Abbey ? saturate(extra.x.sub(10).abs().mul(4).oneMinus()).mul(smoothstep(0.35, 0.8, extra.y)).toVar() : null; let melt: N = null;
+    if (hot) {
+      const at: N = p.xz.mul(0.62).add(vec2(time.mul(0.011), time.mul(-0.008))), far: N = p.xz.mul(1.7).add(vec2(time.mul(-0.02), time.mul(0.013))), a: N = texture(orm, at).depth(int(10)).bias(soft).b, b: N = texture(orm, far).depth(int(10)).bias(soft).b;
+      const seam: N = smoothstep(0.62, 0.30, a.mul(0.68).add(b.mul(0.32))).toVar();
+      melt = hot.mul(mix(vec3(0.62, 0.115, 0.010), vec3(2.6, 0.98, 0.17), seam));
+      m.colorNode = mix(m.colorNode as N, (m.colorNode as N).mul(0.16), saturate(extra.y.mul(1.4).sub(0.3))) as N;
+    }
+    m.emissiveNode = vec3(1, 0.42, 0.12).mul(extra.y).mul(burn.x).mul(hot ? hot.oneMinus() : 1).mul(sin(p.x.mul(9).add(p.z.mul(7))).mul(0.15).add(0.9)).mul(1.1).add(melt ? melt.mul(burn.x) : 0)
       // Iron that carries a flame is lit by it from close by, closer than any light of the grid.
       .add(vec3(1, 0.44, 0.13).mul(iron).mul(base.mul(1.4).add(0.02)).mul(burn.x).mul(float(0.55).div(burn.y.sub(p.y).mul(1.7).pow2().add(1))).mul(dim))
       // The panes of the Late House: night, with rain running down it. Below zero says window.
@@ -287,10 +296,10 @@ export class Dungeon implements Presenter {
   private build(v: View, d: DungeonData) {
     for (const b of this.batches) { v.scene.remove(b.mesh); b.mesh.dispose(); }
     this.batches = []; this.wicks = []; this.gateSlots = []; this.stoneSlots = []; this.stoneUp.fill(0); this.chestSlots = []; this.homeDoors.length = 0; this.lampLights = []; this.smallLights.length = 0; this.hallLights.length = 0; this.dirty = true;
-    const { pieces: P, pieceNames } = d, per = pieceNames.map(() => 0), slotOf = new Int32Array(P.count);
     if (this.floor) { v.scene.remove(this.floor.group); this.floor.dispose(); this.floor = null; }
-    const paved = this.area === AreaId.Abbey && !d.job && !d.notice && d.seed !== 0 && !this.surfaces.generated ? pave(d) : null;
+    const paved = this.area === AreaId.Abbey && !d.job && !d.notice && d.seed !== 0 && !this.surfaces.generated ? pave(d) : null, more = paved ? clutter(d) : null;
     if (paved) this.floor = new HallFloor(paved, v.quality, this.surfaces, this.sky, this.feet, this.weather);
+    const { pieces: P, pieceNames } = more ?? d, per = pieceNames.map(() => 0), slotOf = new Int32Array(P.count);
     for (let i = 0; i < P.count; i++) slotOf[i] = per[P.piece[i]!]!++;
     const batchOf: Batch[] = pieceNames.map((name, id) => {
       const n = Math.max(1, per[id]!), piece = this.kit(name), burns = new Float32Array(n * 2), burn = new InstancedBufferAttribute(new Float32Array(n * 2), 2);
@@ -389,7 +398,7 @@ export class Dungeon implements Presenter {
       const p = d.home!.doors[q.lamp]!, id = (q.light = v.lights.add(p.x + Math.sin(p.rot) * 0.55, 1.25, p.z + Math.cos(p.rot) * 0.55, ...DOOR_LIGHT, 6.5, LightFlag.CharacterShadows));
       if (id >= 0) { v.lights.level[id] = 0; v.lights.soft[id] = 1; this.ownLights.push(id); }
     }
-    this.sky.paint(d.skyHoles, d);
+    this.sky.paint(more ? [...d.skyHoles, ...more.holes] : d.skyHoles, d);
     // The moon only reaches the floor through a few holes, so only what stands around those pools has a shadow to throw.
     for (const b of this.batches) {
       for (let k = 0; k < b.count; k++) b.casts[k] = b.mesh.castShadow && this.sky.reaches(b.x[k]!, b.z[k]!, 1.4, 5) ? 1 : 0;
