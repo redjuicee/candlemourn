@@ -117,7 +117,7 @@ export class Sky {
     this.turn(true); this.survey(this.nearSun, d); this.turn(false); this.survey(this.nearMoon, d); this.turn(by > 0.5);
   }
   /** Out of doors there are more of them than anybody could pay a light for: those over the river throw nothing back at anyone, and wet setts would turn white under a broad one. */
-  private strongest(all: Pool[], d: DungeonData): Pool[] { return this.river ? all.filter((p) => d.roomOf[Math.floor(p.z) * d.w + Math.floor(p.x)]).sort((a, b) => b.share - a.share).slice(0, 34).map((p) => ({ ...p, share: Math.min(p.share, 2.4) })) : all; }
+  private strongest(all: Pool[], d: DungeonData): Pool[] { return this.river ? all.filter((p) => d.roomOf[Math.floor(p.z) * d.w + Math.floor(p.x)]).sort((a, b) => b.share - a.share).slice(0, 34).map((p) => ({ ...p, share: Math.min(p.share, 0.8) })) : all; }
   private survey(near: Uint8Array, d: DungeonData) {
     near.fill(0);
     for (let z = 0; z < Math.min(this.side, d.h); z++) for (let x = 0; x < Math.min(this.side, d.w); x++) near[z * this.side + x] = this.reaches(x + 0.5, z + 0.5, 1.1, 3.2) ? 1 : 0;
