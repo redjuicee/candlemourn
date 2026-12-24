@@ -5,7 +5,7 @@ const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`)
 fs.mkdirSync(out, { recursive: true });
 const site = await serve(opt('dist', 'dist')), browser = await launch(a.includes('--webgl')), t0 = Date.now();
 try {
-  const { page, log } = await open(browser, `${site.url}?still&ui&tier=${opt('tier', 'high')}&seed=1207&class=mourner${a.includes('--webgl') ? '&webgl' : ''}${opt('q', '') && '&' + opt('q', '')}`, +opt('w', 1920), +opt('h', 1080));
+  const { page, log } = await open(browser, `${site.url}?still&ui&tier=${opt('tier', 'high')}&seed=1207&class=${opt('class', 'mourner')}${a.includes('--webgl') ? '&webgl' : ''}${opt('q', '') && '&' + opt('q', '')}`, +opt('w', 1920), +opt('h', 1080));
   await page.evaluate(async ([x, z, crowd, js]) => {
     const cm = window.__cm, { g, T, H } = cm, p = g.player; g.ps.godMode = true; g.ps.level = 6;
     const o = new Float32Array(2); g.nav.nearestFree(x, z, 0.5, o); window.at = [o[0], o[1]];

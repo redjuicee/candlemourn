@@ -71,7 +71,18 @@ export function redress(body: Body, cls: number, second: boolean, looks: ArrayLi
  * A painted body (docs/LOOK.md) is dyed in the shader and not in its corners: every corner says which part it is (`_PART`, PARTS and one more), and
  * the texture gives folds, seams and dirt. By ClassId: how bright the wool of its own colour is on average in the picture, and each of PARTS.
  */
-export const PAINTED: readonly (readonly number[] | undefined)[] = [[0.0185, 0.0156, 0.0215, 0.0227, 0.0203, 0.0779]];
+export const PAINTED: readonly (readonly number[] | undefined)[] = [
+  [0.0185, 0.0156, 0.0215, 0.0227, 0.0203, 0.0779],
+  [0.0294, 0.0454, 0.0294, 0.0227, 0.0276, 0.0551],
+];
+/**
+ * How the shader finds the wool of her own colour in the picture (by ClassId, where it is not the Mourner's): the first three numbers times the colour, over the next three times the
+ * colour, from where to where; whether the hat is dyed whatever its colour (a leather cap has none of the cloth's); and between which heights the dye of a shroud climbs from the hem.
+ */
+export const OWN_WOOL: readonly (readonly number[] | undefined)[] = [
+  [1, 0, 0, 0, 1, 1, 1.7, 3.4, 0, 0.24, 0.5],
+  [0, 0.5, 0.5, 1, 0, 0, 2.2, 3.6, 1, 0.5, 0.64],
+];
 /** The colours of worn.ts were chosen for bodies three times as pale as the painted ones. */
 const DEEP = 0.36;
 /**

@@ -13,7 +13,7 @@ import { fromAll, JobId } from '../game/data/jobs.ts';
 import { STEP, type Game } from '../game/game.ts';
 import { ForPlayer, arrive } from './arrive.ts';
 import { fewer, solid } from './cheap.ts';
-import { dyeing, redress } from './dresses.ts';
+import { OWN_WOOL, dyeing, redress } from './dresses.ts';
 import { PARTS, lightOf, lookOf } from './worn.ts';
 import { letsThrough, sunThrough } from './thin.ts';
 import { loadPaint, type Paint } from './paint.ts';
@@ -123,7 +123,9 @@ const COLD: ReadonlySet<number> = new Set([ModelId.Guest, ModelId.Horse]);
 const HIS_LIGHT = 0.42;
 /** So does whoever comes along, a little more of it: a face she knows, and not one of the dead. */
 const THEIR_LIGHT = 0.6;
-const HEROES: ReadonlySet<number> = new Set([ModelId.Mourner, ModelId.Ringer, ModelId.Sexton, ModelId.Teller, ModelId.Bidder, ModelId.Eater]);
+/** By ClassId: whose body it is. */
+const OWNERS: readonly number[] = [ModelId.Mourner, ModelId.Ringer, ModelId.Sexton, ModelId.Teller, ModelId.Bidder, ModelId.Eater];
+const HEROES: ReadonlySet<number> = new Set(OWNERS);
 
 /** Somebody of the dead, who may move as he likes. Her company and their hounds keep to their clips. */
 const isMine = (g: Game, e: number) => Fighter.side[e] === Side.Dead || g.world.has(e, Corpse);
@@ -228,7 +230,7 @@ export class Characters implements Presenter {
       this.rigs[id] = rig;
       if (!rig.geometry.getAttribute('more')) rig.geometry.setAttribute('more', new BufferAttribute(new Uint8Array(rig.geometry.getAttribute('position').count * 4), 4, true));
       if (rig.painted) {
-        if (HEROES.has(id)) { const values = Array.from({ length: PARTS.length + 2 }, () => new Vector4(0, 0, 0, 0)); this.dyes[id] = { now: uniforms(values, 'vec4'), values, metres: rig.metres ?? [1, 0, 0, 0] }; }
+        if (HEROES.has(id)) { const values = Array.from({ length: PARTS.length + 5 }, () => new Vector4(0, 0, 0, 0)), w = OWN_WOOL[OWNERS.indexOf(id)] ?? OWN_WOOL[0]!, n = PARTS.length + 2; values[n]!.set(w[0]!, w[1]!, w[2]!, w[6]!); values[n + 1]!.set(w[3]!, w[4]!, w[5]!, w[7]!); values[n + 2]!.set(w[8]!, w[9]!, w[10]!, 0); this.dyes[id] = { now: uniforms(values, 'vec4'), values, metres: rig.metres ?? [1, 0, 0, 0] }; }
         this.painted[id] = this.material(solid(v.quality), await loadPaint(v.renderer, file!, v.quality.anisotropy), this.dyes[id]);
       }
       dye(rig.geometry, id); this.bodies.lies[id] = liesOf(rig);
@@ -330,10 +332,10 @@ export class Characters implements Presenter {
     let own: N = color.rgb, loved: N = float(0);
     if (paint && dyes) {
       // What she has on: her second coat takes the place of madder wherever it is, and what is dyed takes that of its own part; folds, seams and dirt are the picture's.
-      const more: N = attribute('more', 'vec4'), part: N = int(more.x.mul(255).add(0.5)), hem: N = smoothstep(0.24, 0.5, positionGeometry.y.mul(dyes.metres[0]).add(dyes.metres[2])).oneMinus();
-      const dye: N = varying(Fn(() => { const d: N = (dyes.now as N).element(part).toVar(), some: N = part.greaterThan(0).select(1, 0), low: N = part.equal(2).select(hem, 1); return vec4(d.rgb, min(d.a, 1).mul(some).mul(low)); })(), 'vDye'), cloth: N = varying(part.lessThan(3).select(float(1), float(0)), 'vDyeCloth');
+      const more: N = attribute('more', 'vec4'), part: N = int(more.x.mul(255).add(0.5)), own1: N = (dyes.now as N).element(int(PARTS.length + 2)), own2: N = (dyes.now as N).element(int(PARTS.length + 3)), own3: N = (dyes.now as N).element(int(PARTS.length + 4)), hem: N = smoothstep(own3.y, own3.z, positionGeometry.y.mul(dyes.metres[0]).add(dyes.metres[2])).oneMinus();
+      const dye: N = varying(Fn(() => { const d: N = (dyes.now as N).element(part).toVar(), some: N = part.greaterThan(0).select(1, 0), low: N = part.equal(2).select(hem, 1); return vec4(d.rgb, min(d.a, 1).mul(some).mul(low)); })(), 'vDye'), cloth: N = varying(part.lessThan(3).select(part.equal(1).select(own3.x.oneMinus(), 1), float(0)), 'vDyeCloth');
       loved = varying(Fn(() => saturate((dyes.now as N).element(part).a.sub(1)).mul(part.greaterThan(0).select(1, 0)))(), 'vLoved');
-      const madder: N = smoothstep(1.7, 3.4, color.r.div(max(color.g.add(color.b), 0.002))).toVar(), coat: N = (dyes.now as N).element(int(0));
+      const madder: N = smoothstep(own1.w, own2.w, dot(color.rgb, own1.xyz).div(max(dot(color.rgb, own2.xyz), 0.002))).toVar(), coat: N = (dyes.now as N).element(int(0));
       own = mix(own, coat.rgb.mul(bright), madder.mul(coat.a)); own = mix(own, dye.rgb.mul(bright), dye.a.mul(mix(float(1), madder, saturate(cloth)))).toVar();
     }
     const surface: N = paint ? vec4(told.x, told.y, seen.w, told.z).toVar() : attribute('surface', 'vec4');

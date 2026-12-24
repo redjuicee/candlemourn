@@ -16,7 +16,7 @@ try {
       const cm = window.__cm, C = window.candlemourn.components, A = C.Anim, T = cm.T, p = cm.g.player; cm.rig.eye = 1; const k = Number.isFinite(+name) ? +name : n; if (k !== undefined) { A.clip[p] = A.prevClip[p] = k; A.time[p] = A.prevTime[p] = +(sec ?? 0); A.rate[p] = 0; A.blend[p] = 1; }
       T.rot[p] = T.prot[p] = face; await cm.advance(0.0001);
     }, [name, sec, f, CLIPS[name]]);
-    const file = `/tmp/turn_${pics.length}.png`; await page.screenshot({ path: file, timeout: 120000, clip: { x: 0, y: Math.round(h * 0.38), width: w, height: Math.round(h * 0.62) }, style: '#loading,#ui{display:none!important}' }); pics.push(file); console.log(c, f, ((Date.now() - t0) / 1000).toFixed(0), 's');
+    const file = `/tmp/turn_${process.pid}_${pics.length}.png`; await page.screenshot({ path: file, timeout: 120000, clip: { x: 0, y: Math.round(h * 0.38), width: w, height: Math.round(h * 0.62) }, style: '#loading,#ui{display:none!important}' }); pics.push(file); console.log(c, f, ((Date.now() - t0) / 1000).toFixed(0), 's');
   }
   if (log.length) console.log([...new Set(log)].slice(0, 5).join('\n'));
 } finally { await browser.close(); site.close(); }
