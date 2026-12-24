@@ -103,7 +103,7 @@ class Piece:
                 continue
             cn = p.n[f] if p.n is not None else corner_normals(p.v, f, fn, fa, p.angle)
             uv = uv_in if uv_in is not None else box_uv(p.v[f], fn, p)
-            wear = np.clip(edge_wear(p.v, f, fn, fa) * p.wear, 0, 1)
+            wear = np.clip(edge_wear(p.v, f, fn, fa) * p.wear + getattr(p, 'pale', 0), 0, 1)     # pale: worn all over
             P.append(p.v[f]), NN.append(cn), UV.append(uv), W.append(wear)
             k = len(f)
             L.append(np.full((k, 3), layer_index(p.layer) + p.dye / 16, np.float32))   # see DYES in src/engine/dungeon.ts

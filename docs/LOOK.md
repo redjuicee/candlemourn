@@ -47,3 +47,15 @@ The Tallowed (`tallowed_a.py`, `tallowed_b.py`; steps `sculpt bake paint poses`,
 - Weights are functions of place (`w_robe`, `w_arm`, `chain`), not the nearest old skin: nothing tears where limbs lie close together.
 - `Piece`s whose cloth comes from a sheet need `<piece>_sheet.npz` beside them: `split` and the trims read it.
 - What did not work: Blender's cloth for a stiff apron over deep folds (it falls through; a height field over the crests is better and takes a second), xatlas on lumpy wax, wax as pale as the noise allows (at 150 pixels it turns into zebra stripes: few heavy runs, dark cloth between them).
+
+## Walls, pillars and timber (`tools/art/masonry.py`, `tools/art/kit_masonry.py`)
+
+The old pieces were modelled stone by stone and wore one tile. Now one relief in metres is painted first (stones in uneven courses, chips, cracks, holes with the rubble behind them, a patch of brick, plaster in sheets, damp, moss, soot), and both the pictures and the model come out of it.
+
+- `lay_stones` gives each stone its own crooked outline; `courses` deals them out. The stones over the left and right edge of a layer are the same in all walls, and a course ends at its top and bottom: any foot goes under any head, any length beside any other. Nothing else may touch an edge.
+- `terra` puts corners where they are missed most (error of the relief) and stops at a number: a wall of 2 by 4 m takes about 200 corners. All normals of a face look straight out, the picture does the rest. `standing` says which stones of the upper half are left, `crown` lays rubble between the faces, `dirt` what gathers at the foot.
+- `board` is a box without a bevel: a length of one strip of `timber`, whose worn edges, nails and end grain are painted. A table is 330 triangles, a crate 86.
+- A low wall was 1500 to 1900 triangles and is 480; a barrel 253 and 242, but no longer the same barrel.
+- To see a layer: `python3 tools/art/textures.py --abbey NAME`, then light its `albedo_N`, `normal_N` and `orm_N` in `tools/art/out`. `--encode` ships all ten (2 minutes); `python3 tools/art/kit.py --abbey PIECE ... --pack` builds pieces again. `node bench/spots.mjs OUT --pieces --rooms --at "44,84;39,20"` shows places and lists what every piece costs there.
+- What was learnt: from this camera one sees the tops of walls more than their faces, so the top is the piece; paint joints softer than looks right up close, or a wall turns into crazy paving; stones 25 to 40 cm high read as an abbey, 17 cm ones as a garden wall.
+- A trap: `kit.py` with names keeps pieces from the last run that finished. If a build stopped halfway, a new piece may be missing without a word, and the game shows the old one of the same name.

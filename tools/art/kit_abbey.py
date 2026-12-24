@@ -8,12 +8,13 @@ textures (layout.ABBEY_LAYERS)."""
 import math
 
 import numpy as np
+from kit_masonry import MASONRY, MASONRY_LIMIT
 from kit_props import candle, face_of, glow, wick, wood
 from kit_stone import cluster, orient, quad, rings, rubble_stones
 from mesh import A, PI, Field, Part, Piece, lathe, rng_of, stone, sweep, tube, xf
 
 ABBEY_LIMIT = dict(vat=5000, drip_a=2200, drip_b=3000, heap_a=2200, heap_b=2400, skirt=3000, dip_frame=3300, cakes=1400, bucket_full=700, bucket_spilt=800, sacks_tallow=900,
-                   masonry_a=1500, masonry_b=800, hoop=2100, litter_a=700, litter_b=700, stubs=900, moulds=900, rope=500, cap_wax=2000, wall_low=1900, wall_low_b=1700, wall_low_c=1700, rafter=400)
+                   masonry_a=1500, masonry_b=800, hoop=2100, litter_a=700, litter_b=700, stubs=900, moulds=900, rope=500, cap_wax=2000, rafter=400, **MASONRY_LIMIT)
 
 ground = lambda v: v[:, 1] < 0.004
 
@@ -105,7 +106,7 @@ def vat():
             continue
         b = r.uniform(0.18, 0.32)
         F.ellipsoid((math.sin(a) * 1.08, 0, math.cos(a) * 1.08), (b, r.uniform(0.05, 0.13), b), 0.12)
-    p.add(F.mesh(1900, layer='pour', tint=0.55, cut=ground, emit=lambda v: 0.55 * np.clip((v[:, 1] - 0.88) / 0.10, 0, 1) * np.clip((0.95 - np.hypot(v[:, 0], v[:, 2])) / 0.12, 0, 1), soot=lambda v: 0.25 * np.clip(0.3 - v[:, 1], 0, 0.3) / 0.3))
+    p.add(F.mesh(1300, layer='pour', tint=0.55, cut=ground, emit=lambda v: 0.55 * np.clip((v[:, 1] - 0.88) / 0.10, 0, 1) * np.clip((0.95 - np.hypot(v[:, 0], v[:, 2])) / 0.12, 0, 1), soot=lambda v: 0.25 * np.clip(0.3 - v[:, 1], 0, 0.3) / 0.3))
     settle(p)
     return p
 
@@ -149,11 +150,11 @@ def curtain(name, seed, w, n, tris, reach):
 
 
 def drip_a():
-    return curtain('drip_a', 709, 0.58, 8, 1900, 0.36)
+    return curtain('drip_a', 709, 0.58, 8, 1150, 0.36)
 
 
 def drip_b():
-    return curtain('drip_b', 719, 0.97, 13, 2800, 0.46)
+    return curtain('drip_b', 719, 0.97, 13, 1700, 0.46)
 
 
 def bank(name, seed, spots, mound, tris, lit, size, vox=0.0145, cut=ground):
@@ -191,13 +192,13 @@ def crowd_of(r, n, a, b, h0, h1, back=0.0):
 def heap_a():
     r = rng_of(727)
     s = crowd_of(r, 15, 0.52, 0.26, 0.08, 0.52, 0.35)
-    return bank('heap_a', 728, s, [(0, 0, 0.72, 0.40, 0.13), (-0.42, 0.18, 0.30, 0.24, 0.07), (0.45, 0.16, 0.32, 0.26, 0.06), (0.1, 0.34, 0.26, 0.18, 0.04)], 1900, (1, 4, 7, 11), (0.95, 0.85, 0.66))
+    return bank('heap_a', 728, s, [(0, 0, 0.72, 0.40, 0.13), (-0.42, 0.18, 0.30, 0.24, 0.07), (0.45, 0.16, 0.32, 0.26, 0.06), (0.1, 0.34, 0.26, 0.18, 0.04)], 1200, (1, 4, 7, 11), (0.95, 0.85, 0.66))
 
 
 def heap_b():
     r = rng_of(733)
     s = crowd_of(r, 20, 0.40, 0.38, 0.10, 0.70, 0.45)
-    return bank('heap_b', 734, s, [(0, 0, 0.56, 0.52, 0.20), (0.34, 0.30, 0.30, 0.30, 0.07), (-0.34, 0.28, 0.32, 0.26, 0.08)], 2100, (0, 3, 6, 9, 14), (0.82, 1.05, 0.82))
+    return bank('heap_b', 734, s, [(0, 0, 0.56, 0.52, 0.20), (0.34, 0.30, 0.30, 0.30, 0.07), (-0.34, 0.28, 0.32, 0.26, 0.08)], 1350, (0, 3, 6, 9, 14), (0.82, 1.05, 0.82))
 
 
 def skirt():
@@ -213,7 +214,7 @@ def skirt():
         d = r.uniform(0.62, 0.82)
         b = r.uniform(0.18, 0.32)
         mound.append((math.sin(a) * d, math.cos(a) * d, b, b, r.uniform(0.06, 0.24)))
-    return bank('skirt', 740, spots, mound, 2600, (0, 5, 9, 16, 22), (1.15, 0.75, 1.15), vox=0.019, cut=lambda v: (v[:, 1] < 0.004) | (np.hypot(v[:, 0], v[:, 2]) < 0.44))
+    return bank('skirt', 740, spots, mound, 2000, (0, 5, 9, 16, 22), (1.15, 0.75, 1.15), vox=0.019, cut=lambda v: (v[:, 1] < 0.004) | (np.hypot(v[:, 0], v[:, 2]) < 0.44))
 
 
 def cap_wax():
@@ -231,78 +232,12 @@ def cap_wax():
         z0 = 0.055 if s > 0 else -0.555
         F.run([(x, 0.88, -0.25 + s * 0.12), (x, 0.90, z0 - s * 0.09), (x + 0.005, 0.85, z0), (x + 0.012, 0.80 - L * 0.4, z0 - s * 0.012), (x + 0.02, 0.82 - L, z0 - s * 0.012)], k * 0.75, k, 1.4, 0.05)
     tips = [candle(F, r, x, z, h, k, y0=0.90, drips=4, k=0.02) for x, z, h, k in spots]
-    p.add(F.mesh(1700, layer='wax', tint=0.45, emit=glow([tips[0], tips[3], tips[7]], 0.6, 0.12), soot=lambda v: 0.42 + 0.25 * np.clip(0.8 - v[:, 1], 0, 0.6)))
+    p.add(F.mesh(1500, layer='wax', tint=0.45, emit=glow([tips[0], tips[3], tips[7]], 0.6, 0.12), soot=lambda v: 0.42 + 0.25 * np.clip(0.8 - v[:, 1], 0, 0.6)))
     for i, (x, y, z) in enumerate(tips):
         p.add(wick(x, y, z))
         if i in (0, 3, 7):
             p.flame(x, y + 0.045, z)
     return p
-
-
-def ruin(name, seed, gone):
-    """A length of wall that came down: two faces of dressed stone and rubble between them, broken off in steps. The ends stand alike, so that lengths meet.
-    gone(course, x): how likely a stone of the upper courses is missing there."""
-    r = rng_of(seed)
-    p = Piece(name, tile='wall', ao_reach=0.6)
-    hs = [0.27, 0.23, 0.22, 0.20]
-    tops = np.full(41, 0.0)
-    xs = np.linspace(-1, 1, 41)
-    for sz, z0, th in ((1, 0.02, 0.24), (-1, -0.52, 0.22)):
-        y = 0.0
-        stand = np.full(41, True)
-        for c, h in enumerate(hs):
-            x = -1.0
-            cuts = [-1.0]
-            while x < 1:
-                x += r.uniform(0.30, 0.62)
-                cuts.append(x)
-            if 1 - cuts[-2] < 0.2:
-                cuts.pop(-2)
-            cuts[-1] = 1.0
-            for a, b in zip(cuts, cuts[1:]):
-                m = (xs >= a) & (xs <= b)
-                if not stand[m].all() and c or c and r.random() < gone(c, (a + b) / 2) and a > -0.98 and b < 0.98:
-                    stand[m] = False
-                    continue
-                w = b - a
-                q = stone((w - 0.012, h - 0.004, th), r, bevel=0.022, chips=2 if c > 1 else 1, chipsize=0.13, jitter=0.008, drop=('-y',), layer='flag', uvoff=(r.random(), r.random()), uvscale=0.9, soot=0.05, tint=r.random())
-                q.v[:, 0] = np.clip(q.v[:, 0], -w / 2, w / 2)
-                loose = c >= 2 and r.random() < 0.3
-                p.add(q, m=xf(((a + b) / 2, y + h / 2, z0 - sz * th / 2 + r.uniform(-0.012, 0.012)), ry=r.uniform(-7, 7) if loose else r.uniform(-1.2, 1.2), rz=r.uniform(-3, 3) if loose else 0))
-                tops[m] = np.maximum(tops[m], y + h)
-            y += h
-    # the core, and what lies loose on it
-    v, f = [], []
-    n = 15
-    for i in range(n):
-        x = -1 + 2 * i / (n - 1)
-        t = float(np.interp(x, xs, np.convolve(np.pad(tops, 3, mode='edge'), np.ones(7) / 7, 'valid'))) - 0.05
-        for z in (-0.02, -0.17, -0.33, -0.48):
-            v.append((x, t + (r.uniform(-0.05, 0.05) if 0 < i < n - 1 else 0) - (0.06 if z in (-0.02, -0.48) else 0), z))
-    for i in range(n - 1):
-        for j in range(3):
-            a = i * 4 + j
-            f += [(a, a + 1, a + 5), (a, a + 5, a + 4)]
-    p.add(orient(Part(v, f, 'grit', angle=30, tint=0.4), (0, 1, 0)))
-    spots = []
-    for i in range(9):
-        x = r.uniform(-0.85, 0.85)
-        spots.append((x, float(np.interp(x, xs, tops)) - 0.04, r.uniform(-0.38, -0.10), r.uniform(0.09, 0.19)))
-    p.add(rubble_stones(r, spots, layer='flag'))
-    p.add(rubble_stones(r, [(r.uniform(-0.8, 0.8), 0.02, 0.10 + r.uniform(0, 0.12), r.uniform(0.08, 0.17)) for _ in range(4)], layer='flag'))
-    return p
-
-
-def wall_low():
-    return ruin('wall_low', 853, lambda c, x: (0, 0, 0.12, 0.55)[c])
-
-
-def wall_low_b():
-    return ruin('wall_low_b', 857, lambda c, x: (0, 0.35, 0.75, 1.0)[c] if -0.35 < x < 0.6 else (0, 0, 0.1, 0.4)[c])
-
-
-def wall_low_c():
-    return ruin('wall_low_c', 859, lambda c, x: (0, 0.1, 0.3, 0.8)[c] if x < 0.1 else (0, 0, 0.05, 0.25)[c])
 
 
 def dip_frame():
@@ -483,7 +418,7 @@ def hoop():
             u = t + r.uniform(-0.2, 0.2)
             x, z, L = math.sin(u) * R, math.cos(u) * R, r.uniform(0.10, 0.46)
             F.run([(x, Y + 0.06, z), (x, Y - 0.05, z), (x, Y - 0.05 - L * 0.5, z), (x, Y - 0.05 - L, z)], 0.030, 0.012, 1.2, 0.03)
-    p.add(F.mesh(1150, tint=0.6, soot=0.12, emit=glow([tips[i] for i in (1, 4, 7)], 0.6, 0.1)))
+    p.add(F.mesh(800, tint=0.6, soot=0.12, emit=glow([tips[i] for i in (1, 4, 7)], 0.6, 0.1)))
     for i, (x, y, z) in enumerate(tips):
         p.add(wick(x, y, z, 0.035))
         if i in (1, 4, 7):
@@ -513,7 +448,7 @@ def orient_all(p):
 def litter(name, seed, shards):
     r = rng_of(seed)
     p = Piece(name, ao_reach=0.12)
-    p.add(orient_all(straw(r, 0, 0, 70, 0.26)))
+    p.add(orient_all(straw(r, 0, 0, 44, 0.28)))
     for i in range(shards):                                 # crocks, and what stubs are left
         a, d = r.uniform(0, 6.28), 0.55 * math.sqrt(r.random())
         x, z = math.cos(a) * d, math.sin(a) * d
@@ -527,11 +462,11 @@ def litter(name, seed, shards):
 
 
 def litter_a():
-    return litter('litter_a', 811, 15)
+    return litter('litter_a', 811, 8)
 
 
 def litter_b():
-    return litter('litter_b', 821, 22)
+    return litter('litter_b', 821, 11)
 
 
 def stubs():
@@ -586,4 +521,4 @@ def rafter():
     return p
 
 
-ABBEY = [vat, drip_a, drip_b, heap_a, heap_b, skirt, dip_frame, cakes, bucket_full, bucket_spilt, sacks_tallow, masonry_a, masonry_b, hoop, litter_a, litter_b, stubs, moulds, rope, cap_wax, rafter, wall_low, wall_low_b, wall_low_c]
+ABBEY = [vat, drip_a, drip_b, heap_a, heap_b, skirt, dip_frame, cakes, bucket_full, bucket_spilt, sacks_tallow, masonry_a, masonry_b, hoop, litter_a, litter_b, stubs, moulds, rope, cap_wax, rafter] + MASONRY
