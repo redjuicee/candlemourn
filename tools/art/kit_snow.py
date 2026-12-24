@@ -687,7 +687,7 @@ def wash_row(name, seed, things):
             piece(lambda t: -w * (0.50 + 0.05 * t), lambda t: w * (0.50 + 0.05 * t), 0.0, -l * 0.52, 7, 3)
             for sg in (-1, 1):
                 a, b = (lambda t, sg=sg: sg * w * 0.16 * t), (lambda t, sg=sg: sg * w * (0.55 + 0.05 * t))
-                piece(*((a, b) if sg > 0 else (b, a)), -l * 0.52, -l, 3, 3)
+                piece(*((a, b) if sg > 0 else (b, a)), -l * 0.52 + 0.045, -l, 3, 3)
         else:
             piece(lambda t: -w * 0.5, lambda t: w * 0.5, 0.0, -l, 10, 5)
         for q in out:

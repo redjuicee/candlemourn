@@ -190,6 +190,8 @@ export class Characters implements Presenter {
   /** By ClassId: whose body is here, or on its way. */
   private readonly here: (Promise<void> | undefined)[] = [];
 
+  /** In the Ferry School every body has more of the crowd's two lights. */
+  private lifted = false;
   /** Set before `init`: whoever is met further in (ids.ts, BEHIND) is left for `rest`. */
   behind = false;
   rest(v: View, area: number): Promise<void> { return this.fetch(v, modelsBehind(area)); }
@@ -198,7 +200,7 @@ export class Characters implements Presenter {
     this.clock = v.time; this.wax = this.material(solid(v.quality)); this.line = this.outline(v);
     this.hers = isHers(g.home.candles);
     // Dark wool on dark boards under a grey window: the School's stand in more of the two lights that only bodies have (looks_school.ts).
-    if (g.run.area === AreaId.School) { this.crowdKey.value.multiplyScalar(SCHOOL_LIFT.key); this.crowdRim.value.copy(SCHOOL_LIFT.rim); }
+    if ((this.lifted = g.run.area === AreaId.School)) { this.crowdKey.value.multiplyScalar(SCHOOL_LIFT.key); this.crowdRim.value.copy(SCHOOL_LIFT.rim); }
     await Promise.all([this.fetch(v, fromAll(g.run.job, g.run.area) ? modelsOfAll(this.hers) : modelsOfPlace(g.run.area, this.hers).filter((id) => !this.behind || !modelsBehind(g.run.area).includes(id))), this.hero(v, g.ps.cls), g.run.with >= 0 ? this.hero(v, (this.along = g.run.with)) : null,
       // The Night of the Notice: all six are in the abbey, whoever is played, and none of them brings their things.
       g.run.job === JobId.Notice ? this.fetch(v, BODY_OF.filter((_, c) => c !== g.ps.cls)) : null]);
@@ -238,7 +240,7 @@ export class Characters implements Presenter {
       if (!rig.geometry.getAttribute('more')) rig.geometry.setAttribute('more', new BufferAttribute(new Uint8Array(rig.geometry.getAttribute('position').count * 4), 4, true));
       if (rig.painted) {
         if (HEROES.has(id)) { const values = Array.from({ length: PARTS.length + 4 }, () => new Vector4(0, 0, 0, 0)); this.dyes[id] = { cls: [...HEROES].indexOf(id), now: uniforms(values, 'vec4'), values, metres: rig.metres ?? [1, 0, 0, 0] }; }
-        this.painted[id] = this.material(solid(v.quality), await loadPaint(v.renderer, file!, v.quality.anisotropy), this.dyes[id]);
+        this.painted[id] = this.material(solid(v.quality), await loadPaint(v.renderer, file!, v.quality.anisotropy), this.dyes[id], this.lifted ? SCHOOL_LIFT.own[file!] ?? 1 : 0);
       }
       dye(rig.geometry, id); this.bodies.lies[id] = liesOf(rig);
       if (id === ModelId.FerryDog && rig.socket.has('bowl')) this.dog = new DogParts(rig);
@@ -323,7 +325,7 @@ export class Characters implements Presenter {
     }, v);
   }
 
-  private material(m: MeshStandardNodeMaterial, paint?: Paint, dyes?: Dyes): MeshStandardNodeMaterial {
+  private material(m: MeshStandardNodeMaterial, paint?: Paint, dyes?: Dyes, share = 0): MeshStandardNodeMaterial {
     m.userData['character'] = true;
     const base: N = (uniform(0, 'int') as N).onObjectUpdate((f: { object: Crowd }) => f.object.base), height: N = (uniform(1) as N).onObjectUpdate((f: { object: Crowd }) => f.object.tall);
     const { at, axis, position, normal } = this.posing(int(instanceIndex).add(base));
@@ -392,10 +394,12 @@ export class Characters implements Presenter {
     // Two lights only characters see, so they read against any floor: one from beside the camera that
     // shows their own colours, one from behind that draws their outline. No shadow, no texture read.
     const front: N = saturate(dot(nw, vec3(0.74, 0.60, 0.30)).mul(0.75).add(0.25));
-    const key: N = mix(this.crowdKey, this.heroKey.mul(this.apart).mul(paint ? smoothstep(0.35, 1.25, on.y).oneMinus().mul(1.0).add(1.55) : 1), hero).mul(front.mul(front)).mul(color.a);
+    // What share of the School's lift is this body's (looks_school.ts); a number of its own and not a shader of its own.
+    const lift: N = share ? uniform(share) : null, crowdKey: N = lift ? this.crowdKey.mul(lift) : this.crowdKey, crowdRim: N = lift ? this.crowdRim.mul(lift) : this.crowdRim;
+    const key: N = mix(crowdKey, this.heroKey.mul(this.apart).mul(paint ? smoothstep(0.35, 1.25, on.y).oneMinus().mul(1.0).add(1.55) : 1), hero).mul(front.mul(front)).mul(color.a);
     const behind: N = saturate(dot(nw, vec3(-0.62, 0.50, -0.60)).mul(0.6).add(0.4));
     // A painted hero has edges of her own in every fold: the light behind her takes the colour of what it falls on, or red wool goes tan.
-    const edgeLight: N = mix(this.crowdRim, this.heroRim.mul(this.apart), hero).mul(rim.mul(rim).mul(behind)).mul(color.a.mul(0.6).add(0.4)).mul(paint ? mix(vec3(1), skinColor.mul(9).add(0.13).min(1), hero) : 1);
+    const edgeLight: N = mix(crowdRim, this.heroRim.mul(this.apart), hero).mul(rim.mul(rim).mul(behind)).mul(color.a.mul(0.6).add(0.4)).mul(paint ? mix(vec3(1), skinColor.mul(9).add(0.13).min(1), hero) : 1);
     m.emissiveNode = this.glowColor.mul(mix(vec3(1), this.lamp, hero)).mul(surface.z.add(loved.mul(0.085)).mul(heat.mul(0.85).add(0.15)).add(inner))
       // White gloves and gaiters give back less of it than their colour says, or they burn out beside red wool.
       .add(key.mul(paint ? mix(skinColor, skinColor.div(max(skinColor.mul(2.2).add(1), 1)), hero) : skinColor)).add(edgeLight.mul(back))

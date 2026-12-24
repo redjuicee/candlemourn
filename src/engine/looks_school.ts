@@ -4,7 +4,9 @@ import type { Coat, Looks } from './looks.ts';
 
 /** The dead of the Ferry School (looks.ts has what it all means): the coats they were buried in, and who has a cap, a cape, a shawl over the head or somebody's muffler. */
 /** What only bodies get here: times the crowd's light from beside the camera, and the edge from behind, as pale as the fog in the windows. */
-export const SCHOOL_LIFT = { key: 2.4, rim: new Color(0.92, 0.96, 1.0) } as const;
+export const SCHOOL_LIFT = { key: 2.4, rim: new Color(0.92, 0.96, 1.0),
+  /** Miss Allbright's share of it: she is pale enough to be found without, and her mourning has to stay black. */
+  own: { allbright: 0.45 } as Readonly<Record<string, number>> } as const;
 type Three = readonly [number, number, number];
 /** All their cloth a step lighter than it was painted: it was matched to the abbey's lantern, and here the floor is as dark as they are. */
 const STEP = 1.65;

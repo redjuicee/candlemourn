@@ -65,4 +65,4 @@ export const SCHOOL_SKY: OwnSky = { first: WHITE_SUN, second: LOW_SUN, early: (d
 /** What is left of the white sun, how much of the gold one there is, and how far it is between them. The abbey is dark in its middle, on purpose; a school in the afternoon is not. */
 export const whiteLeft = (d: number) => 1 - smooth(SCHOOL_DAY.goes, TURN, d);
 export const goldUp = (d: number) => smooth(TURN, SCHOOL_DAY.there, d) * lerp(0.55, 1, smooth(SCHOOL_DAY.there, 0.92, d));
-export const between = (d: number) => smooth(0.14, TURN, d) * (1 - smooth(TURN, 0.60, d));
+export const between = (d: number) => smooth(SCHOOL_DAY.goes, TURN, d) * (1 - smooth(TURN, 0.60, d));
