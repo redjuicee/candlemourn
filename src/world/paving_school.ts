@@ -2,7 +2,7 @@ import { Rng, clamp, smooth } from '../core/math.ts';
 import { solidDistance } from './build.ts';
 import { write } from './handwriting.ts';
 import { onTheHill } from './paving_jobs.ts';
-import { PACK, noise, tileOf, type Paving, type Square } from './paving.ts';
+import { PACK, TILE, noise, type Paving, type Square } from './paving.ts';
 import type { DungeonData } from './types.ts';
 
 /**
@@ -211,7 +211,7 @@ function floorOf(d: DungeonData, place: string, list: readonly number[], kinds: 
     sheet[o + 3] = clamp(dark[i]! * (1 - (open ? 0.35 : 0.62) * foot), 0.05, 1) * 255;
   }
 
-  const TILE = tileOf(d), wide = Math.ceil((x1 - x0) / TILE), rows = Math.ceil((z1 - z0) / TILE), squares: number[][] = Array.from({ length: wide * rows }, () => []);
+  const wide = Math.ceil((x1 - x0) / TILE), rows = Math.ceil((z1 - z0) / TILE), squares: number[][] = Array.from({ length: wide * rows }, () => []);
   // A board belongs to the square its first corner lies in, and reaches out of it: so the squares are asked by the middle of each triangle, and long ones are cut.
   for (let i = 0; i < idx.length; i += 3) split(idx[i]!, idx[i + 1]!, idx[i + 2]!, 0);
   function split(a: number, b: number, c: number, deep: number) {
@@ -235,7 +235,7 @@ function floorOf(d: DungeonData, place: string, list: readonly number[], kinds: 
     });
     parts.push({ x: cx, z: cz, position, normal, uv, stone: st, index });
   });
-  return { parts, x: x0, z: z0, w: sw / PER, d: sh / PER, sheet, sheetW: sw, sheetH: sh, near: new Uint8Array(4), nearW: 2, nearH: 2, instead, place, per: PER, tile: TILE };
+  return { parts, x: x0, z: z0, w: sw / PER, d: sh / PER, sheet, sheetW: sw, sheetH: sh, near: new Uint8Array(4), nearW: 2, nearH: 2, instead, place, per: PER };
 }
 /** Corners in order round a middle. */
 const around = (p: readonly P2[], cx: number, cz: number): P2[] => [...p].sort((a, b) => Math.atan2(a[1] - cz, a[0] - cx) - Math.atan2(b[1] - cz, b[0] - cx));

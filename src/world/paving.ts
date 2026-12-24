@@ -43,7 +43,7 @@ export const PACK = { uv: 32, /** how far from its middle a square may reach, me
 /** Side of a square that is drawn or not, metres. */
 export const TILE = 9;
 /** The jobs' grounds, which have more small things lying about, are cut into fewer. */
-export const tileOf = (d: DungeonData) => (d.job || d.notice ? 10.5 : TILE);
+export const tileOf = (d: DungeonData) => (d.job || d.notice ? 9.8 : TILE);
 /**
  * What makes the halls differ. `per`: texels of the sheet to a metre. `patch`: how much of the floor somebody mended with cobbles (the smaller the more). `wet`: from
  * where to where of the clouds rain has gathered. `crack`: how often a flag has broken. `gone`: how often one is missing.
@@ -457,7 +457,7 @@ export function pave(d: DungeonData, place = 'pouring', job?: JobFloor): Paving 
   for (let b = 0; b < sh; b++) for (let a = 0; a < nearW; a++) { let m = 0; for (let k = Math.max(0, a * 2 - R); k <= Math.min(sw - 1, a * 2 + 1 + R); k++) m = Math.max(m, row[b * sw + k]!); wide[b * nearW + a] = m; }
   for (let b = 0; b < nearH; b++) for (let a = 0; a < nearW; a++) { let m = 0; for (let k = Math.max(0, b * 2 - R); k <= Math.min(sh - 1, b * 2 + 1 + R); k++) m = Math.max(m, wide[k * nearW + a]!); near[b * nearW + a] = m; }
 
-  const tile = tileOf(d), across = Math.ceil((x1 - x0) / tile), rows = Math.ceil((z1 - z0) / tile), squares: number[][] = Array.from({ length: across * rows }, () => []);
+  const tile = place === 'belfry' ? TILE : tileOf(d) /* a board may be five metres long */, across = Math.ceil((x1 - x0) / tile), rows = Math.ceil((z1 - z0) / tile), squares: number[][] = Array.from({ length: across * rows }, () => []);
   for (let i = 0; i < idx.length; i += 3) { const a = idx[i]! * 3, b = idx[i + 1]! * 3, c = idx[i + 2]! * 3, X = job ? (pos[a]! + pos[b]! + pos[c]!) / 3 : pos[a]!, Z = job ? (pos[a + 2]! + pos[b + 2]! + pos[c + 2]!) / 3 : pos[a + 2]!; squares[clamp(Math.floor((Z - z0) / tile), 0, rows - 1) * across + clamp(Math.floor((X - x0) / tile), 0, across - 1)]!.push(idx[i]!, idx[i + 1]!, idx[i + 2]!); }
   const parts: Square[] = [], mine = new Int32Array(pos.length / 3).fill(-1);
   squares.forEach((q, i) => {
