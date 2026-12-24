@@ -87,7 +87,7 @@ export class FieldFloor {
       // What lies on top: the more there is of it the deeper it fills, over the clods last.
       const k: N = smoothstep(-0.10, 0.10, much.mul(1.9).sub(0.95).add(o1.b.sub(0.42).mul(0.95)).sub(o0.b.mul(0.40))).toVar();
       const strip: N = smoothstep(0.30, 0.62, been.z).toVar(), way: N = smoothstep(0.25, 0.85, been.x).toVar(), wet: N = saturate(mud.sub(0.45).mul(1.6)).mul(oak.oneMinus()).mul(saturate(float(0.62).sub(o0.b).mul(1.7))).toVar();
-      c0.mulAssign(mix(vec3(0.80, 0.80, 0.84), vec3(1.30, 1.20, 1.06), big).mul(way.mul(0.24).add(1)).mul(wet.mul(0.50).oneMinus()));
+      c0.mulAssign(mix(vec3(0.70, 0.76, 0.86), vec3(1.16, 1.18, 1.14), big).mul(way.mul(0.24).add(1)).mul(wet.mul(0.50).oneMinus()));
       c0.mulAssign(mix(vec3(1), mix(vec3(0.50, 0.44, 0.40), vec3(1.22, 1.05, 0.88), r2).mul(seam.mul(0.92).add(0.08)).mul(mid.mul(0.12).add(big.mul(0.25)).add(0.72)), oak));
       c1.assign(select(isTurf, mix(c1.mul(vec3(0.95, 0.92, 0.85)), dot(c1, vec3(0.30, 0.55, 0.15)).mul(vec3(1.75, 1.25, 0.42)), smoothstep(0.25, 0.8, big.add(mid.mul(0.25))).mul(0.55).add(0.12)), c1.mul(mix(vec3(0.74, 0.70, 0.68), vec3(1.12, 1.05, 0.92), strip))));
       const n0: N = from(normal, soilL, uv0).xyz.mul(2).sub(1).toVar(), n1: N = from(normal, overL, at2).xyz.mul(2).sub(1).toVar(), n: N = mix(n0, n1, k).toVar();
