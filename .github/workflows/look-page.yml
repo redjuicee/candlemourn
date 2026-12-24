@@ -1,0 +1,68 @@
+# Puts the branch `look` up as a second page beside the live game, at <live address>look/. The live game's own files are taken from the live
+# page itself, byte for byte, and nothing goes up unless every one of them is there. The next push to main puts up the live game alone
+# again (test-page.yml), and then this has to be run once more.
+name: Look page
+on:
+  push:
+    branches: [look-page]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: test-page
+  cancel-in-progress: false
+env:
+  LOOK: dc3a3e81
+  LIVE: https://redjuicee.github.io/candlemourn/
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with: { path: tools }
+      - id: live
+        run: echo "sha=$(curl -fsS "${LIVE}version.txt?$RANDOM" | tr -d '[:space:]')" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v6
+        with: { path: live, ref: "${{ steps.live.outputs.sha }}" }
+      - uses: actions/checkout@v6
+        with: { path: look, ref: look }
+      - name: The new look, with names of its own
+        working-directory: look
+        run: |
+          case "$(git rev-parse HEAD)" in "$LOOK"*) ;; *) echo "look has moved on to $(git rev-parse HEAD)"; exit 1;; esac
+          SHA=$(git rev-parse HEAD)
+          bash ../tools/tools/look-page/own-names.sh
+          npm ci
+          npx vite build
+          bash ../tools/tools/look-page/own-names.sh check dist
+          echo "$SHA" > dist/version.txt
+      - name: The live game, from the live page
+        working-directory: live
+        run: |
+          npm ci
+          npx vite build
+          echo "${{ steps.live.outputs.sha }}" > dist/version.txt
+          mkdir ../site; cd dist; other=0
+          while IFS= read -r f; do
+            f="${f#./}"; mkdir -p "../../site/$(dirname "$f")"
+            curl -fsS --retry 4 "${LIVE}$f" -o "../../site/$f" || { echo "the live page has no $f"; exit 1; }
+            cmp -s "$f" "../../site/$f" || { other=$((other + 1)); echo "built otherwise here, the live one is kept: $f"; }
+          done < <(find . -type f)
+          echo "$(find . -type f | wc -l) files of the live game, $other of them built otherwise here"
+      - run: test ! -e site/look && mv look/dist site/look && du -sh site site/look
+      - name: The live page has not changed meanwhile
+        run: test "$(curl -fsS "${LIVE}version.txt?$RANDOM" | tr -d '[:space:]')" = "${{ steps.live.outputs.sha }}"
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.up.outputs.page_url }}
+    steps:
+      - id: up
+        uses: actions/deploy-pages@v4
