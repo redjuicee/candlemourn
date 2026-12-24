@@ -49,7 +49,7 @@ IRON = tone(0, (.008, .008, .009), .5, (.024, .023, .025), .8, (.060, .055, .052
 def numbers(L, tags, part, loose):
     from pour import numbers as f
     return f(L, tags, part, loose)
-def fitted(name, T, old, make, put, get, pieces, paint, clips, tall, size=1024, grey={}, ship_size=None, part=None, loose=None):
+def fitted(name, T, old, make, put, get, pieces, paint, clips, tall, size=1024, grey={}, ship_size=None, part=None, loose=None, some=()):
     """sculpt [piece,piece] | grey [tilt] | bake | paint | film [yaw] | all. TIGHT=1: packs the texture slowly and well. LOOK=0: no picture. SIZE: of the texture."""
     what = sys.argv[1] if len(sys.argv) > 1 else 'all'; more = sys.argv[2] if len(sys.argv) > 2 else None
     if what in ('all', 'sculpt'):
@@ -58,7 +58,7 @@ def fitted(name, T, old, make, put, get, pieces, paint, clips, tall, size=1024, 
         import pose; P = [get(k) for k in make if os.path.exists(f'{T}/{k}.pkl')]; v, f, c, n = [], [], [], 0
         for p in P: a, b = fewer(p.v, p.f, p.tris * 8); v.append(a); f.append(b + n); n += len(a); c.append(np.tile(grey.get(p.tag, (.13, .12, .13)), (len(a), 1)))
         v, f, c = map(np.concatenate, (v, f, c)); h = np.zeros((len(v), 2), int); pose.film(old, v, f, h, h, [(None, 0, a) for a in (20, 110, 200, 290)], f'{T}/grey.png', c, (460, 620), 12, tilt=float(more or 52), tall=tall * .82)
-    if what in ('all', 'bake'): P = pieces(); L = charts.low(P, size, tight=os.environ.get('TIGHT', '0') == '1'); M = bake(L, P, size); pickle.dump((L, M, [p.tag for p in P], weights(L, P, old)), open(f'{T}/bake.pkl', 'wb')); print([(p.tag, int((L.piece[L.f[:, 0]] == k).sum())) for k, p in enumerate(P)])
+    if what in ('all', 'bake'): P = pieces(); L = charts.low(P, size, tight=os.environ.get('TIGHT', '0') == '1'); M = bake(L, P, size, some=some); pickle.dump((L, M, [p.tag for p in P], weights(L, P, old)), open(f'{T}/bake.pkl', 'wb')); print([(p.tag, int((L.piece[L.f[:, 0]] == k).sum())) for k, p in enumerate(P)])
     if what in ('all', 'bake', 'paint'):
         L, M, tags, (jj, ww) = pickle.load(open(f'{T}/bake.pkl', 'rb')); jj = np.c_[jj, numbers(L, tags, part, loose)] if part else jj; ship(name, L, jj, ww, M, paint(M, tags), old, size=ship_size)
         if os.environ.get('LOOK', '1') == '1': look(name, L, f'{T}/look.png', w=620, h=860, views=(20, 135, 250), tall=tall, zoom=1.12, spp=14)

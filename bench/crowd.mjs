@@ -29,7 +29,7 @@ try {
         for (let i = 0; i < 12; i++) { const k = i * 0.52 + 0.2, r = i < 5 ? 2 : 4.4 + (i % 3) * 0.7, e = cm.spawnEnemy(g, kinds[i % 8], x + Math.sin(k) * r, z + Math.cos(k) * r, k + Math.PI, -1, 'idle', 3); if (e >= 0) { cm.wake(g, e, 0); C.Health.hp[e] = C.Health.max[e] = i < 5 ? 14 : 1e4; window.them.push(e); } }
         g.input.aimX = x + 1.6; g.input.aimZ = z + 1.2; for (let i = 0; i < 14; i++) await cm.tick(false, false);
       });
-      for (let f = 0; f < 8; f++) { await page.evaluate(async (f) => { const cm = window.__cm; for (let i = 0; i < 6; i++) { cm.g.input.held |= 256; if (i === 0) cm.g.input.pressed |= 256; await cm.tick(false, false); } await cm.advance(0.001); }, f); await page.screenshot({ path: `${out}/film-${f}.png`, timeout: 180000, style: '#loading,#ui{display:none!important}' }); }
+      for (let f = 0; f < 8; f++) { await page.evaluate(async (f) => { const cm = window.__cm; for (let i = 0; i < 6; i++) { cm.g.input.held |= 257; if (i === 0) cm.g.input.pressed |= 257; await cm.tick(false, false); } await cm.advance(0.001); }, f); await page.screenshot({ path: `${out}/film-${f}.png`, timeout: 180000, style: '#loading,#ui{display:none!important}' }); }
       console.log('film', ((Date.now() - t0) / 1000).toFixed(0), 's'); continue;
     }
     if (name.startsWith('row-')) {
@@ -43,7 +43,7 @@ try {
       await page.evaluate(async ([many, seconds, eye]) => {
         const cm = window.__cm, { g } = cm, C = window.candlemourn.components, [x, z] = window.at, o = new Float32Array(2), kinds = [1, 1, 2, 1, 2, 1, 4, 1, 2, 1]; window.clear(); window.put(x, z); cm.rig.snap(x, z); cm.rig.eye = eye;
         for (let i = 0; i < many; i++) { const k = i * 2.4 + 0.6, r = 2.4 + Math.sqrt(i) * 0.95; g.nav.nearestFree(x + Math.sin(k) * r, z + Math.cos(k) * r, 0.45, o); const e = cm.spawnEnemy(g, kinds[i % 10], o[0], o[1], Math.atan2(x - o[0], z - o[1]), -1, 'idle', 3); if (e >= 0) { cm.wake(g, e, 0); C.Health.hp[e] = C.Health.max[e] = 1e4; } }
-        g.input.aimX = x + 1.6; g.input.aimZ = z + 1.2; for (let i = 0; i < seconds * 60; i++) { if (i > seconds * 60 - 40) { g.input.held |= 256; if (i % 20 === 0) g.input.pressed |= 256; } await cm.tick(false, false); if (i % 20 === 0) await new Promise((f) => setTimeout(f, 0)); }
+        g.input.aimX = x + 1.6; g.input.aimZ = z + 1.2; for (let i = 0; i < seconds * 60; i++) { if (i > seconds * 60 - 40) { g.input.held |= 257; if (i % 20 === 0) g.input.pressed |= 257; } await cm.tick(false, false); if (i % 20 === 0) await new Promise((f) => setTimeout(f, 0)); }
         await cm.advance(0.001);
       }, [name === 'sixty' ? 60 : 20, +opt('seconds', 1.2), name === 'close' ? 0.494 : 1]); await shot(name, name !== 'close');
     }

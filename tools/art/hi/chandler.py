@@ -295,4 +295,4 @@ def paint(M, tags):
     return dict(colour=col, rough=np.clip(rough, .10, 1), metal=metal, glow=np.clip(glow, 0, 1), thin=np.clip(thin, 0, 1), normal=bump(M, h), ao=np.clip(ao * lerp(.72, 1, smooth(-.6, .1, broad)), 0, 1))
 
 CLIPS = [('idle', 0), ('walk', .15), ('walk', .45), ('run', .1), ('run', .3), ('hit', .12), ('alert', .3), ('attack', .3), ('attack', .5), ('attack', .62), ('attack', .8), ('attack2', .2), ('attack2', .4), ('attack2', .55), ('death', .5), ('death', 1.4)]
-if __name__ == '__main__': fitted(NAME, T, OLD, MAKE, put, get, pieces, paint, CLIPS, tall=1.95, size=int(os.environ.get('SIZE', 1024)), part=PART, loose=loose, grey=dict(head=(.5, .47, .42), handL=(.6, .55, .5), handR=(.6, .55, .5), pot=(.25, .2, .18), ladle=(.4, .4, .42), apron=(.35, .22, .14), dips=(.6, .52, .4)))
+if __name__ == '__main__': fitted(NAME, T, OLD, MAKE, put, get, pieces, paint, CLIPS, tall=1.95, size=int(os.environ.get('SIZE', 1024)), part=PART, loose=loose, some=('frame', 'candles'), grey=dict(head=(.5, .47, .42), handL=(.6, .55, .5), handR=(.6, .55, .5), pot=(.25, .2, .18), ladle=(.4, .4, .42), apron=(.35, .22, .14), dips=(.6, .52, .4)))

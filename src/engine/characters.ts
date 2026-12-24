@@ -434,7 +434,7 @@ export class Characters implements Presenter {
       const n = counts[id]!, mesh = this.meshes[id];
       if (!mesh) continue;
       mesh.base = row; mesh.count = Math.max(1, n); mesh.visible = n > 0; mesh.casters = casters[id]!; mesh.castShadow = casters[id]! > 0; mesh.use(this.levelOf(id, n));
-      for (let k = 0; k < n; k++, row++) { const e = lists[id]![k]!; if (this.limbs[id] || e === g.player) this.gaits.step(g, e, clipLength[id]![Anim.clip[e]!]!); this.write(g, e, row, alpha); if (e !== g.player && g.world.has(e, Corpse)) this.fall(e, row); }
+      for (let k = 0; k < n; k++, row++) { const e = lists[id]![k]!; if (this.limbs[id] || e === g.player) { this.gaits.long[0] = clipLength[id]![Anim.clip[e]!]!; this.gaits.step(g, e); } this.write(g, e, row, alpha); if (e !== g.player && g.world.has(e, Corpse)) this.fall(e, row); }
     }
     // Then those on the floor. The longest dead make room, and fade before their place is gone.
     for (let i = 1; i < down; i++) { const e = fallen[i]!, t = Corpse.t[e]!; let k = i - 1; while (k >= 0 && Corpse.t[fallen[k]!]! > t) { fallen[k + 1] = fallen[k]!; k--; } fallen[k + 1] = e; }
@@ -444,7 +444,7 @@ export class Characters implements Presenter {
     for (let id = 0; id < rigs.length; id++) {
       const mesh = this.lying[id], from = row;
       if (!mesh) continue;
-      for (let i = 0; i < down; i++) { const e = fallen[i]!; if (Model.id[e] === id && gone[e]! < 1 && Model.dissolve[e]! < 1) { if (this.limbs[id]) this.gaits.step(g, e, 1); this.write(g, e, row, alpha); if (e !== g.player) this.fall(e, row); row++; } }
+      for (let i = 0; i < down; i++) { const e = fallen[i]!; if (Model.id[e] === id && gone[e]! < 1 && Model.dissolve[e]! < 1) { if (this.limbs[id]) this.gaits.step(g, e); this.write(g, e, row, alpha); if (e !== g.player) this.fall(e, row); row++; } }
       mesh.base = from; mesh.count = Math.max(1, row - from); mesh.visible = row > from; mesh.casters = 0;
     }
     this.visible = row;
@@ -564,7 +564,7 @@ export class Characters implements Presenter {
     if (own) this.gaits.clock(e, false, at);
     this.sample(rig.clips[Anim.clip[e]!]!, Anim.loop[e]!, rig.bones, o + HEAD * 4);
     if (w < 1) { at[0] = Anim.prevTime[e]!; if (own) this.gaits.clock(e, true, at); at[1] = 1 - w * w * (3 - 2 * w); this.sample(rig.clips[Anim.prevClip[e]!]!, 0, rig.bones, o + HEAD * 4); }
-    if (own) this.gaits.write(limbs, data, o + HEAD * 4, g, e, clipLength[Model.id[e]!]![Anim.clip[e]!]!);
+    if (own) { this.gaits.long[0] = clipLength[Model.id[e]!]![Anim.clip[e]!]!; this.gaits.write(limbs, data, o + HEAD * 4, g, e); }
     else if (Model.id[e] === ModelId.FerryDog) this.dog?.fold(g, e, data, o + HEAD * 4);
     else if (e === p && farthing.lean > 0) { const him = g.world.deref(farthing.ref), pet = this.petting[Model.id[e]!]; if (him >= 0 && pet) { headOf(him, e, s, this.his); pet.bend(data, o + HEAD * 4, farthing.lean, g.time, this.his[0]!, this.his[1]!, this.his[2]!); } }
     else if (e === p) { const pet = this.petting[Model.id[e]!]; if (pet) this.manners.write(pet, data, o + HEAD * 4); }

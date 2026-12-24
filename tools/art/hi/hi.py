@@ -182,8 +182,8 @@ def occlusion(P, N, solids, cell=.012, far=.34, rays=28):
         acc[on] += see * c[on]; tot[on] += c[on]
     return acc / np.maximum(tot, 1e-6)
 
-def bake(L, pieces, size=1024, near=10, rays=28):
-    """From the fine pieces into the square. Every texel takes the fine surface closest to it that faces the same way; only its own piece's, but everything darkens everything. P, N: metres and unit vectors in bind space. mask: the pieces' four numbers. piece: number."""
+def bake(L, pieces, size=1024, near=10, rays=28, some=()):
+    """From the fine pieces into the square. Every texel takes the fine surface closest to it that faces the same way; only its own piece's, but everything darkens everything, except that `some` (tags of pieces that only some bodies wear) darken nothing but themselves. P, N: metres and unit vectors in bind space. mask: the pieces' four numbers. piece: number."""
     t0 = time.time(); M = Maps(); M.size = size; px = size * size; tri, bar = raster(L, size); on = np.where(tri >= 0)[0]; c = L.f[tri[on]]; b = bar[on][..., None]; pl = (L.v[c] * b).sum(1); nl = norm((L.n[c] * b).sum(1)); pc = L.piece[c[:, 0]]
     M.P = np.zeros((px, 3), np.float32); M.N = np.zeros((px, 3), np.float32); M.mask = np.zeros((px, 4), np.float32); M.ao = np.ones(px, np.float32); M.piece = np.full(px, -1, np.int16); M.inside = tri >= 0; M.piece[on] = pc; far = 0
     for k, p in enumerate(pieces):
@@ -191,7 +191,9 @@ def bake(L, pieces, size=1024, near=10, rays=28):
         if not len(m): continue
         hn = p.normals(); d, i = cKDTree(p.v).query(pl[m], k=near, workers=3); s = np.median(d[:, 0]) * .5 + 5e-4; g = np.einsum('ijk,ik->ij', hn[i], nl[m]); d2 = d + np.where(g < .15, .05, 0); best = d2.min(1, keepdims=True); w = np.exp(-((d2 - best) / s) ** 2) * (g > -.2) + 1e-9; w /= w.sum(1, keepdims=True); far = max(far, np.quantile(best, .99))
         M.P[on[m]] = np.einsum('ij,ijk->ik', w, p.v[i]); M.N[on[m]] = norm(np.einsum('ij,ijk->ik', w, hn[i])); M.mask[on[m]] = np.einsum('ij,ijk->ik', w, p.mask[i])
-    M.ao[on] = occlusion(M.P[on], M.N[on], [p.v for p in pieces], rays=rays)
+    base = [p.v for p in pieces if p.tag not in some]; extra = np.isin(pc, [k for k, p in enumerate(pieces) if p.tag in some]); M.ao[on[~extra]] = occlusion(M.P[on[~extra]], M.N[on[~extra]], base, rays=rays)
+    for k, p in enumerate(pieces):
+        if p.tag in some and (pc == k).any(): m = on[pc == k]; M.ao[m] = occlusion(M.P[m], M.N[m], base + [p.v], rays=rays)
     s = (size, size); a = ndi.distance_transform_edt(~M.inside.reshape(s), return_distances=False, return_indices=True); M.at = (a[0] * size + a[1]).ravel()
     for a in ('P', 'N', 'mask', 'ao', 'piece'): setattr(M, a, getattr(M, a)[M.at])
     print(f'bake: {time.time() - t0:.0f} s, the low skin lies within {far * 1000:.0f} mm of the fine one, a texel is {texel(M) * 1000:.1f} mm'); return M

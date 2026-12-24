@@ -57,7 +57,7 @@ def run(NAME, OLD, T, make, clay, paint, WEIGHTS, SHOTS, tall=1.75, wide=None, t
     what = sys.argv[1:] or ['sculpt', 'bake', 'paint', 'poses']; S = int(os.environ.get('SIZE', 1024))
     if 'sculpt' in what: posed.clay(make(), f'{T}/clay.png', clay, w=520 if wide else 430)
     if ('sculpt' in what or 'extras' in what) and extras: X = extras(); pickle.dump(X, open(f'{T}/extras.pkl', 'wb')); posed.clay(X, f'{T}/clay_extras.png', lambda p: (.35, .30, .24), w=520 if wide else 430)
-    if 'bake' in what: P = pickle.load(open(f'{T}/pieces.pkl', 'rb')) + (pickle.load(open(f'{T}/extras.pkl', 'rb')) if extras else []); L = low(P, S, 2); M = bake(L, P, S); pickle.dump((L, M, [p.tag for p in P], [p.bones for p in P]), open(f'{T}/bake.pkl', 'wb'))
+    if 'bake' in what: P = pickle.load(open(f'{T}/pieces.pkl', 'rb')) + (pickle.load(open(f'{T}/extras.pkl', 'rb')) if extras else []); L = low(P, S, 2); M = bake(L, P, S, some={p.tag for p in (pickle.load(open(f'{T}/extras.pkl', 'rb')) if extras else [])}); pickle.dump((L, M, [p.tag for p in P], [p.bones for p in P]), open(f'{T}/bake.pkl', 'wb'))
     if 'paint' in what or 'poses' in what:
         L, M, tags, bones = pickle.load(open(f'{T}/bake.pkl', 'rb')); all_ = twin(L, tags) if twin else tags; P = [Piece(np.zeros((0, 3)), np.zeros((0, 3)), t, b) for t, b in zip(all_, bones + [None] * len(all_))]
         for p in P: p.weights = WEIGHTS.get(p.tag)
