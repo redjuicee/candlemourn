@@ -4,6 +4,7 @@ import { dishOf } from './dish.ts';
 import { solidDistance } from './build.ts';
 import { write } from './handwriting.ts';
 import { paveWeir, weirPaved } from './paving_weir.ts';
+import { paveSchool } from './paving_school.ts';
 import type { DungeonData } from './types.ts';
 
 /**
@@ -463,9 +464,13 @@ export function pave(d: DungeonData, place = 'pouring'): Paving | null {
   return { parts, x: x0, z: z0, w: sw / PER, d: sh / PER, sheet, sheetW: sw, sheetH: sh, near, nearW, nearH, instead, place, per: PER };
 }
 /** Every hall's floor, in the order of PLACES. */
-export const paveAll = (d: DungeonData): Paving[] => weirPaved(d, d.area ?? 0) ? paveWeir(d) : PLACES.map((p) => pave(d, p)).filter((p): p is Paving => p !== null);
+/** Whose floors are laid otherwise, by AreaId. */
+const OWN: Readonly<Record<number, (d: DungeonData) => Paving[]>> = {
+  3: paveSchool,
+};
+export const paveAll = (d: DungeonData): Paving[] => (weirPaved(d, d.area ?? 0) ? paveWeir(d) : OWN[d.area ?? 0]?.(d)) ?? PLACES.map((p) => pave(d, p)).filter((p): p is Paving => p !== null);
 
 /** Every part of it that can go from the worker to the page without being copied. */
 export const pavingBuffers = (p: Paving): ArrayBufferLike[] => [...p.parts.flatMap((q) => [q.position, q.normal, q.uv, q.stone, q.index]), p.sheet, p.near, p.instead].map((a) => a.buffer);
-/** Whether tonight's place has such floors: the common night in the abbey. */
-export const isPaved = (d: DungeonData, area: number) => (area === 0 && !d.job && !d.notice && d.seed !== 0) || weirPaved(d, area);
+/** Whether tonight's place has such floors: a common night in the abbey, or where OWN says so. */
+export const isPaved = (d: DungeonData, area: number) => ((area === 0 || OWN[area] !== undefined) && !d.job && !d.notice && d.seed !== 0) || weirPaved(d, area);

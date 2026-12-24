@@ -32,6 +32,7 @@ import { QUALITY, remembered, tierFromProbe, tooMuch, lostCard, type Tier } from
 import { GpuClock } from './engine/gpuclock.ts';
 import { createRenderer, gpuIdle, gpuProbe, keyLight } from './engine/renderer.ts';
 import { Sky } from './engine/sky.ts';
+import { SCHOOL_SKY } from './engine/dawn_school.ts';
 import { trouble } from './engine/trouble.ts';
 import { uniform } from './engine/tsl.ts';
 import { CONTRACT } from './engine/verdict.ts';
@@ -155,6 +156,7 @@ async function boot() {
   scene.matrixWorldAutoUpdate = true;
   if (area === AreaId.Field && !job) sky.evening();
   sky.river = area === AreaId.Weir && !job; sky.vault = (area === AreaId.Abbey || sky.river) && !job;
+  if (area === AreaId.School && !job) { sky.vault = true; sky.own = SCHOOL_SKY; }
   keyLight(scene, sky, quality);
   const pipeline = new Pipeline(renderer, quality, lights, sky, time);
   const flames = new Flames(fxScene, time, (d, z) => pipeline.softDepth(d, z)), crowd = new Characters(sky);

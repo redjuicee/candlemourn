@@ -41,3 +41,10 @@ Its evening has not changed. `BEAMS.field` in `mood.ts` cuts lanes into its ligh
 `src/engine/river.ts` has the Weir's own numbers. There is no vault, so the sheet of light that the abbey pierces for its broken roof is used for what comes between clouds and willows: lanes two or three abreast along the moon's own direction (`riverMoon`), broader ones out on the water, and in the morning long rose ones along the bank (`riverMorning`). The plan's broad pools stay for what they show, weaker: on wet setts they turn white. There is always more air to see a beam in than in the abbey (`AIR`).
 
 The water is nearly black. What it shows it mirrors (`Pipeline.mirrorNode` with `sky.river`: the same picture-space mirror as the puddles, broken by `ripple`), or it is moonlight on the shoulder of a ripple. `shores` draws a finer edge of it than the plan's squares; `flooded` is where it stands on a floor. On WebGL 2 without ambient occlusion there is no mirror, and it is plain dark water.
+
+## The Ferry School
+
+- It has a sky of its own (`Sky.own`, `dawn_school.ts`): a high white sun through river fog that comes in at the tall windows, one patch of panes (`shape` 6) for every `window_wall` that looks towards it, and lights in the roof for the rooms that have too few. Outside the fog has long rents.
+- Its morning is the end of an afternoon: with the second lamp the sun has gone round, low and gold along the river (`SCHOOL_DAY.lamps`). The change takes as long as the abbey's, and in the middle of it there is only what burns.
+- Walls there throw no shadow of the key light: the panes are painted where the light comes through them, and a wall would close them again (`SCHOOL_WALL` in `dungeon.ts`).
+- Boards need a larger shadow bias than flagstones, or they throw shadows on themselves (`renderer.ts`).

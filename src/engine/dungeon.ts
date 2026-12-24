@@ -24,6 +24,7 @@ import { Crop } from './crop.ts';
 import { LINE } from './ground.ts';
 import { RIVER } from '../world/kit.ts';
 import { HallFloor } from './hallfloor.ts';
+import { SchoolFloor } from './schoolfloor.ts';
 import { isPaved, paveAll } from '../world/paving.ts';
 import { pavingCame, takePaving } from '../world/paved.ts';
 import { clutter } from '../world/clutter.ts';
@@ -48,6 +49,8 @@ const LIGHT_LOOK: Record<LightSpec['kind'], readonly [gain: number, soft: number
 /** What a vat of molten wax throws into the hall it is the one great light of (hallfloor.ts), in place of the common gain. */
 const BLAZE = [30, 25, 19] as const;
 const CANDLES = /^(candle|heap|skirt|hoop|cap_wax|memorial)/;
+/** At the Ferry School lamps burn in the afternoon, and have to be seen all the same. */
+const BY_DAY_TOO = 1.75;
 /** A wick on the shelf of the hearth. */
 const CANDLE = 0.15;
 /** What cloth was dipped in: madder, bottle green, indigo, mustard, plum, bleached linen, charcoal. Kit pieces name one in the fraction of their layer number (layer + n / 16). */
@@ -66,6 +69,8 @@ const BOUNCE = 0.045;
 const NIGHT = 1.8;
 /** Too flat or too small to throw a shadow anybody would miss. */
 const STILL = /^(floor|tread|candles|drip|shoes|bones|door_light|house|rug|beam|kettle|coat_pegs|notice_board|bundle|hanging_lamp|deck|cobble|shingle|bed|kerb|boy_cap|oars|hatch|reeds|wall_lantern|quay_rope|net_floats|stubble|track|thresh|poppies|grass_tuft|wall_lamp|plates|cider|straw_hat|straw_heap|grain_heap|board|sett|stage|hopscotch|quay_rail|pegs|school_cap|slate_pile|dinner|dog_dish|rest_mat|rushes|landing_stage|far_|hook_lamp|mitten_line|snowbed|lane_|yard_|ice_|brook|snow_lip|snow_heap|snowfield|last_lamp|eave_lamp|broom|far_cottage|litter|stubs|moulds|rope|bucket|hoop|cap_wax)/;
+/** The walls of the school: its light comes in through their windows (dawn_school.ts), so they stand in its way nowhere. */
+const SCHOOL_WALL = /^(lime_wall|window_wall|shed_wall|doorway|corner_post|stub_post|low_wall)/;
 /** Flat on the ground, drawn after everything that may hide it, and never dissolved. */
 const FLOOR = /^(floor|tread|house_floor|house_ragrug|rug|deck|cobble|shingle|bed|stubble|track|thresh|board|sett|stage|snowbed|lane_[ab]|yard|ice_|brook|snowfield)/;
 const FLAME_SIZE: Record<string, number> = { brazier: 0.8, vigil_lamp: 0.95, wall_torch: 0.6, great_candle: 2.3, candelabrum: 0.24, vat: 0.3, hearth: 0.68, dipping_pot: 0.26, hanging_lamp: 0.17, ferry_lantern: 0.2, wall_lantern: 0.18, gateway: 0.2, stake_lantern: 0.2, wall_lamp: 0.19, gateposts: 0.2, doorway: 0.2, stove: 0.34, deck_lantern: 0.2, hook_lamp: 0.19, lamp_post: 0.5, snow_lantern: 0.21, eave_lamp: 0.2, lane_arch: 0.21, forge: 0.42, last_lamp: 0.26 };
@@ -102,6 +107,7 @@ function standing(d: DungeonData): Float32Array {
     const n = d.pieceNames[P.piece[i]!]!, x = P.x[i]!, z = P.z[i]!, k = P.scale[i] || 1, c = Math.cos(P.rot[i]!), s = Math.sin(P.rot[i]!);
     if (P.y[i]! > 0.1 || P.y[i]! < -0.1) continue;
     if (n === 'mould_rack' || n === 'table') for (const u of [-0.5, 0, 0.5]) out.push(x + c * u * k, z - s * u * k, 0.24 * k); else if (n === 'crate' || n === 'chest') out.push(x, z, 0.42 * k); else if (n === 'barrel') out.push(x, z, 0.33 * k); else if (n === 'lectern') out.push(x, z, 0.2 * k); else if (n === 'vat') out.push(x, z, 0.82);
+    else if (n === 'form_desk') for (const u of [-0.5, 0, 0.5]) out.push(x + c * u * k, z - s * u * k, 0.2); else if (n === 'stove') out.push(x, z, 0.42); else if (n === 'cupboard' || n === 'high_desk') out.push(x, z, 0.45);
   }
   return new Float32Array(out);
 }
@@ -110,7 +116,7 @@ export class Dungeon implements Presenter {
   readonly name = 'dungeon';
   private batches: Batch[] = [];
   /** The halls' own floors (hallfloor.ts), on a common night in the abbey. */
-  private floor: HallFloor | null = null;
+  private floor: HallFloor | SchoolFloor | null = null;
   private wicks: Wick[] = [];
   /** Per wick what `Flames.put` reads: x, y, z, size, seed, brightness. */
   private wickData = new Float32Array(0);
@@ -231,7 +237,7 @@ export class Dungeon implements Presenter {
     m.colorNode = base.mul(iron.mul(0.9).add(1)).mul(tone).mul(wear.mul(0.9).add(1)).mul(soot.mul(0.62).oneMinus()).mul(dim).mul(stood.mul(0.6).add(0.4));
     m.roughnessNode = mix(rough.g.mul(mix(float(0.62), float(1.08), stain)).sub(wear.mul(0.18)).add(soot.mul(0.25)), rough.g.mul(0.5).add(0.16), floor && this.area === AreaId.Abbey ? this.poured(rough, been) : wax).clamp(0.1, 1);
     if (wet) { m.colorNode = (m.colorNode as N).mul(wet.mul(WET.dark).oneMinus()); m.roughnessNode = (m.roughnessNode as N).mul(wet.mul(smoothstep(0.2, 0.75, stain).mul(0.6).add(0.4)).mul(WET.smooth).oneMinus()).clamp(0.12, 1); }
-    m.metalnessNode = (this.area === AreaId.Abbey ? rough.b.mul(saturate(extra.x.sub(7.5).mul(4)).oneMinus()) : rough.b).mul(soot.mul(0.5).oneMinus()).mul(iron.mul(0.55).oneMinus());
+    m.metalnessNode = (this.area === AreaId.Abbey ? rough.b.mul(saturate(extra.x.sub(7.5).mul(4)).oneMinus()) : this.area === AreaId.School ? rough.b.mul(saturate(extra.x.sub(11.5).mul(4)).oneMinus()) : rough.b).mul(soot.mul(0.5).oneMinus()).mul(iron.mul(0.55).oneMinus());
     m.aoNode = min(rough.r, paint.r).mul(stood);
     // Molten wax: a skin that has begun to set lies on it in rafts, and between them it is white hot. It turns slowly in its kettle.
     const hot: N = this.area === AreaId.Abbey ? saturate(extra.x.sub(10).abs().mul(4).oneMinus()).mul(smoothstep(0.35, 0.8, extra.y)).toVar() : null; let melt: N = null;
@@ -321,8 +327,8 @@ export class Dungeon implements Presenter {
     for (const b of this.batches) { v.scene.remove(b.mesh); b.mesh.dispose(); }
     this.batches = []; this.wicks = []; this.gateSlots = []; this.stoneSlots = []; this.stoneUp.fill(0); this.chestSlots = []; this.homeDoors.length = 0; this.lampLights = []; this.smallLights.length = 0; this.hallLights.length = 0; this.dirty = true;
     if (this.floor) { v.scene.remove(this.floor.group); this.floor.dispose(); this.floor = null; }
-    const paved = isPaved(d, this.area) && !this.surfaces.generated ? takePaving(d) ?? paveAll(d) : null, more = paved ? (this.area === AreaId.Weir ? weirClutter(d) : clutter(d)) : null;
-    if (paved) this.floor = new HallFloor(paved, v.quality, this.surfaces, this.sky, this.feet, this.weather);
+    const paved = isPaved(d, this.area) && !this.surfaces.generated ? takePaving(d) ?? paveAll(d) : null, more = paved ? (this.area === AreaId.Weir ? weirClutter(d) : this.area === AreaId.Abbey ? clutter(d) : null) : null;
+    if (paved) this.floor = new (this.area === AreaId.School ? SchoolFloor : HallFloor)(paved, v.quality, this.surfaces, this.sky, this.feet, this.weather);
     const { pieces: P, pieceNames } = more ?? d, per = pieceNames.map(() => 0), slotOf = new Int32Array(P.count);
     for (let i = 0; i < P.count; i++) slotOf[i] = per[P.piece[i]!]!++;
     const batchOf: Batch[] = pieceNames.map((name, id) => {
@@ -331,7 +337,7 @@ export class Dungeon implements Presenter {
       if (!piece.flames.length) for (let k = 0; k < n; k++) burns[k * 2] = name === 'house_wall_window' ? -1 : 1;
       piece.geometry.setAttribute('burn', burn);
       const mesh = new InstancedMesh(piece.geometry, FLOOR.test(name) ? this.ground : this.reeds && name.startsWith('reeds') ? this.reeds : this.material, n);
-      mesh.name = `kit ${name}`; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true; mesh.castShadow = !STILL.test(name); mesh.count = 0; mesh.visible = false;
+      mesh.name = `kit ${name}`; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true; mesh.castShadow = !STILL.test(name) && !(this.area === AreaId.School && SCHOOL_WALL.test(name)); mesh.count = 0; mesh.visible = false;
       return { name, margin: BROAD[name] ?? 5, piece, mesh, count: per[id]!, matrices: new Float32Array(n * 16), x: new Float32Array(n), y: new Float32Array(n), z: new Float32Array(n), shown: new Float32Array(n).fill(1), casts: new Uint8Array(n), byMoon: new Uint8Array(n), bySun: new Uint8Array(n), casters: 0, burns, burn };
     });
     const m = new Matrix4(), q = new Quaternion(), up = new Vector3(0, 1, 0), pos = new Vector3(), s = new Vector3();
@@ -385,7 +391,7 @@ export class Dungeon implements Presenter {
       const id = v.lights.add(l.x, l.y, l.z, l.r, l.g, l.b, l.radius, this.flagsFor(l));
       if (id >= 0) this.ownLights.push(id); else console.warn('too many lights in the level');
       // The built-in hall (seed 0) already speaks in final brightness.
-      if (id >= 0 && d.seed !== 0) { const [gain, soft] = LIGHT_LOOK[l.kind]; v.lights.r[id] = l.r * gain; v.lights.g[id] = l.g * gain; v.lights.b[id] = l.b * gain; v.lights.soft[id] = soft; }
+      if (id >= 0 && d.seed !== 0) { const [much, soft] = LIGHT_LOOK[l.kind], gain = this.area === AreaId.School && l.kind !== 'cold' ? much * BY_DAY_TOO : much; v.lights.r[id] = l.r * gain; v.lights.g[id] = l.g * gain; v.lights.b[id] = l.b * gain; v.lights.soft[id] = soft; }
       if (id >= 0 && this.floor && l.kind === 'vat') { v.lights.r[id] = l.r * BLAZE[0]; v.lights.g[id] = l.g * BLAZE[1]; v.lights.b[id] = l.b * BLAZE[2]; v.lights.radius[id] = 11.5; v.lights.soft[id] = 1.7; v.lights.y[id] = 1.65; v.lights.flags[id] = LightFlag.Flicker | LightFlag.CharacterShadows; }
       if (id >= 0 && d.notice) this.eveningLights.push({ id, room: roomBy(l.x, l.z) });
       const lamp = l.kind === 'lamp' || l.kind === 'brazier' ? nearest(lamps, l.x, l.z, 1.6) : -1;
@@ -611,5 +617,5 @@ export class Dungeon implements Presenter {
     }
   }
   /** Shows at least one of everything, so the loading screen can compile and upload it all. */
-  showAll() { for (const b of this.batches) { (b.mesh.instanceMatrix.array as Float32Array).set(b.matrices.subarray(0, 16)); b.mesh.count = b.casters = 1; b.mesh.castShadow = !STILL.test(b.name); b.mesh.visible = true; b.mesh.instanceMatrix.needsUpdate = true; } this.crop?.showAll(); this.floor?.show(true); this.dirty = true; }
+  showAll() { for (const b of this.batches) { (b.mesh.instanceMatrix.array as Float32Array).set(b.matrices.subarray(0, 16)); b.mesh.count = b.casters = 1; b.mesh.castShadow = !STILL.test(b.name) && !(this.area === AreaId.School && SCHOOL_WALL.test(b.name)); b.mesh.visible = true; b.mesh.instanceMatrix.needsUpdate = true; } this.crop?.showAll(); this.floor?.show(true); this.dirty = true; }
 }

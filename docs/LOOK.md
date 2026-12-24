@@ -126,3 +126,18 @@ The table, headstone, skep, bell frame and grave keep their colours in the corne
 ## The Weir's floors (`src/world/paving_weir.ts`, `src/engine/weirfloor.ts`, layers from `tools/art/weirstone.py`)
 
 Laid like the abbey's, by its own hands: setts in arches or courses, rings round the wheelhouse, two lines of flat stone where the horses went, boards at the nets, slabs at the landing. `Low` says how far a place has sunk: stones lean into it, some are gone, the puddle sheet stands in it, weed grows round it. What stands about for the eye alone is `src/world/clutter_weir.ts`: gear at the foot of walls, reeds where water has come in.
+
+## The Ferry School (`paving_school.ts`, `schoolfloor.ts`, `schoolroom.py`, `slate.py`, `monitor.py`, `allbright.py`)
+
+- **The floors** are laid board by board (`paveSchool`): boards of three widths that end where a joist is, some mended with new deal, some gone; planks out of doors; setts in sagging rows with a way of flags through the yard and a ring round the pump. Layers 12 to 14 of the place's textures (`deal`, `sheets`, `desk`) come from `schoolroom.py` and carry height in the third channel, as the abbey's do. Nothing lies higher than 4 mm under the floor of the rules, and `test/world/paving.school.test.ts` watches that.
+- **What is written on them** (nine names in a ring, *Nine gone home*, the hopscotch, ink) is one number a texel in the room's sheet: 0 to 127 ink, 129 to 255 chalk. Boots have rubbed it out where everybody walks. Pages, leaves and dust are laid on top (`leaf`, `page`).
+- A flag may lean by 1 cm in a metre and no more: the bed is 3.6 cm down, and a corner under it looks like a hole.
+- **Slate and Monitor** are swept coats (`swept`: a profile, then pleats, folds and an edge that turns in under the hem) with parts of their own by `_PART`. A Slate's sum is a plate a hair before the stone, one of three; their charts must not be of one size, or `charts.py` lays them over each other.
+- **Miss Allbright** has the pointer, the register, its cover, the lamp and her watch chain on bones. Book and lamp are modelled where the rig keeps them, a metre to her side: move them and every clip misses them. Her apron follows the skirt's own folds (`gores`), so it needs no cloth and cannot sink into it.
+- `node bench/school.mjs OUT --only "43,97;66,24;fight;near;keeper;row-30,29,32" [--q dawn=0.82]` shows places, a fight, her deck and the bodies in a row, on one page.
+
+| | triangles | pictures | file |
+| --- | --- | --- | --- |
+| `slate` | 9 323 (was 2 500) | 390 kB | 199 KB |
+| `monitor` | 12 325 (was 8 000) | 419 kB | 260 KB |
+| `allbright` | 23 725 (was 13 179) | 462 kB | 504 KB, behind the title with the Monitor |
