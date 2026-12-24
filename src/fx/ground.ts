@@ -101,7 +101,7 @@ export function poured(c: Ctx) {
   const slope: N = vec2(gx, gy).mul(-3.4).add(out.mul(lip).mul(0.85)).toVar(), high: N = f.z.mul(0.7).add(0.3).mul(ramp(0, 0.07, sd).mul(0.5).add(0.5));
   const hot: N = c.t.oneMinus().toVar();
   // Dark where it has just begun to set, bone where it has set.
-  const crust: N = mix(vec3(0.17, 0.115, 0.062), WAX, ramp(0.35, 0.95, c.t));
+  const crust: N = mix(vec3(0.085, 0.064, 0.047), WAX.mul(0.62), ramp(0.45, 1.0, c.t));
   c.rgb.assign(skin(c, crust, high, slope).mul(e).mul(c.cover));
   const low: N = f.z.oneMinus().toVar(), inner: N = ramp(0.02, 0.34, sd);
   const heat: N = saturate(low.mul(1.25).add(hot.mul(0.95)).sub(1.02).add(c.n.x.sub(0.5).mul(0.5))).mul(inner.mul(0.65).add(0.35)).toVar(), seams: N = ramp(0.72, 1, f.y).mul(hot).mul(0.35);

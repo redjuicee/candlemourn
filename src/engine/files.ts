@@ -4,7 +4,7 @@ import { AREA_KEYS, PLACE_KEYS, MODEL_FILES, modelsBehind, modelsOfAll, modelsOf
  * Which files under public/assets a night in each place needs. The loaders, the page's first lines (vite.config.ts) and the quiet
  * fetching ahead all read it here, so that nothing is fetched that is not used, and nothing twice.
  */
-export const kitFiles = (area: number): readonly string[] => ['kit', `kit_${PLACE_KEYS[area]!}`];
+export const kitFiles = (area: number): readonly string[] => ['kit', ...(area === 0 ? [] : ['kit_elder']), `kit_${PLACE_KEYS[area]!}`];
 /** What can be bought for the Late House. Loaded once something has been, and not before: nobody waits for a quilt that is not there. */
 export const MENDED_KIT = 'kit_mended';
 /** What the texture files of a place start with, behind the ones that all places share. */

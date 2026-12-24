@@ -163,6 +163,8 @@ Every hall has a floor of its own (`STYLES` and what follows it in `paving.ts`; 
 
 ## Dungeon kit: `public/assets/kit.glb`
 
+What the abbey has a newer piece of stands in `kit_elder.glb`, which every other place reads as well and the abbey never fetches. After `tools/art/kit.py` has written `kit.glb` or `kit_abbey.glb` anew: `node tools/split_kit.mjs`.
+
 One file, one mesh per piece, node names as below, all pieces sharing one material. Origin at the piece's floor centre unless noted. Pieces are drawn instanced.
 
 | Attribute | Content |

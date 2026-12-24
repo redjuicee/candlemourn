@@ -392,9 +392,10 @@ export class Characters implements Presenter {
     const key: N = mix(this.crowdKey, this.heroKey.mul(this.apart).mul(paint ? smoothstep(0.35, 1.25, on.y).oneMinus().mul(1.0).add(1.55) : 1), hero).mul(front.mul(front)).mul(color.a);
     const behind: N = saturate(dot(nw, vec3(-0.62, 0.50, -0.60)).mul(0.6).add(0.4));
     // A painted hero has edges of her own in every fold: the light behind her takes the colour of what it falls on, or red wool goes tan.
-    const edgeLight: N = mix(this.crowdRim, this.heroRim.mul(this.apart), hero).mul(rim.mul(rim).mul(behind)).mul(color.a.mul(0.6).add(0.4)).mul(paint ? mix(vec3(1), skinColor.mul(9).add(0.13), hero) : 1);
+    const edgeLight: N = mix(this.crowdRim, this.heroRim.mul(this.apart), hero).mul(rim.mul(rim).mul(behind)).mul(color.a.mul(0.6).add(0.4)).mul(paint ? mix(vec3(1), skinColor.mul(9).add(0.13).min(1), hero) : 1);
     m.emissiveNode = this.glowColor.mul(mix(vec3(1), this.lamp, hero)).mul(surface.z.add(loved.mul(0.085)).mul(heat.mul(0.85).add(0.15)).add(inner))
-      .add(key.mul(skinColor)).add(edgeLight.mul(back))
+      // White gloves and gaiters give back less of it than their colour says, or they burn out beside red wool.
+      .add(key.mul(paint ? mix(skinColor, skinColor.div(max(skinColor.mul(2.2).add(1), 1)), hero) : skinColor)).add(edgeLight.mul(back))
       // A blow lights the edge of the body for a moment, as if the wax were struck like a match. Never the whole of it.
       .add(mix(vec3(1, 0.46, 0.13), vec3(0.5, 0.6, 0.72), cold).mul(flash).mul(rim.mul(rim).mul(paint ? 0.75 : 1.9).add(skinColor.g.mul(0.5))).mul(mix(float(1), 0.4, hero)))
       .add(mix(vec3(1, 0.30, 0.05), vec3(0.24, 0.34, 0.5), cold).mul(edge.mul(edge)).mul(1.5));

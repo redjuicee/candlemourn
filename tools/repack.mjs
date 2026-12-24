@@ -20,6 +20,8 @@ export function lighten(doc) {
     if (still && a.listChannels()[0] !== c) { c.dispose(); s.dispose(); gone++; continue; }
     if (path === 'rotation' && o.getArray() instanceof Float32Array) o.setArray(Int16Array.from(o.getArray(), (v) => Math.round(Math.max(-1, Math.min(1, v)) * 32767))).setNormalized(true);
   }
+  // What a kit's stone reads its picture at may run past 0..1, so it stays a float; but nobody sees a millimetre of it, and round numbers pack to half.
+  for (const m of doc.getRoot().listMeshes()) for (const p of m.listPrimitives()) for (const k of ['TEXCOORD_0', 'TEXCOORD_1']) { const a = p.getAttribute(k), v = a?.getArray(); if (v instanceof Float32Array) a.setArray(v.map((x) => Math.round(x * 1024) / 1024)); }
   return gone;
 }
 

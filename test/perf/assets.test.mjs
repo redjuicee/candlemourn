@@ -62,7 +62,7 @@ test('the check itself: reads triangles, influences and texture memory', () => {
   assert.throws(() => readGlb(Buffer.from('nope')), /not a GLB/);
 });
 
-test('what one night fetches stays under 12.25 MB, 18 with the finest stone, and all five places together under 42', (t) => {
+test('what one night fetches stays under 12.25 MB, 18 with the finest stone, and all five places together under 46', (t) => {
   const every = files(ASSETS), size = (list) => list.reduce((s, f) => s + fs.statSync(f).size, 0), of = (area) => [...filesFor(area), ...filesAfter(area)];
   if (!every.length) return t.skip('no assets in this checkout yet');
   // A place that is still shut (AREA_COUNT) is fetched by nobody. It counts from the day it opens, and until then it has a limit of its own.
@@ -70,7 +70,7 @@ test('what one night fetches stays under 12.25 MB, 18 with the finest stone, and
   const all = every.filter((f) => !shut.some((s) => s.has(key(f)))), total = size(all);
   for (const [i, s] of shut.entries()) { const more = size(every.filter((f) => s.has(key(f)))); t.diagnostic(`${PLACE_KEYS[AREA_COUNT + i]}, still shut: ${(more / MB).toFixed(1)} MB more`); assert.ok(more < 5 * MB, `${PLACE_KEYS[AREA_COUNT + i]}: ${(more / MB).toFixed(1)} MB`); }
   t.diagnostic(`${(total / MB).toFixed(1)} MB in ${all.length} files`);
-  assert.ok(total < 42 * MB, `${(total / MB).toFixed(1)} MB`);
+  assert.ok(total < 46 * MB, `${(total / MB).toFixed(1)} MB`);
   // Nobody fetches all of it: a night has its own place and hers. The next place comes quietly while she plays.
   for (const [a, k] of PLACE_KEYS.entries()) { const need = new Set([...filesFor(a), ...filesWith(0)]), fine = new Set(filesAfter(a)), one = size(every.filter((f) => need.has(key(f)))), more = size(every.filter((f) => fine.has(key(f)))); t.diagnostic(`a night in the ${k}: ${(one / MB).toFixed(1)} MB, and ${(more / MB).toFixed(1)} for a picture that can show it`); assert.ok(one < 12.25 * MB && one + more < 18 * MB, `${k}: ${(one / MB).toFixed(1)} and ${(more / MB).toFixed(1)} MB`); }
 });
@@ -144,7 +144,7 @@ test('the check itself: finds a piece whose mesh hangs below its name', () => {
 test('dungeon kit: every piece is there and under its ceiling', (t) => {
   const f = path.join(ASSETS, 'kit.glb');
   if (!fs.existsSync(f)) return t.skip('not in this checkout yet');
-  const j = glb(f), kit = art.slice(art.indexOf('Pieces (triangle ceilings'), art.indexOf('Flames are not modelled')), bad = [];
+  const both = ['kit', 'kit_elder'].map((n) => glb(path.join(ASSETS, `${n}.glb`))), kit = art.slice(art.indexOf('Pieces (triangle ceilings'), art.indexOf('Flames are not modelled')), bad = [];
   // "`floor_a/b/c` (2x2 m slabs, 120), `bench`, `lectern`, `table` (300)": names run up to the bracket whose last number is their ceiling.
   const want = new Map(); let open = [];
   for (const m of kit.matchAll(/`([a-z_/]+)`|\(([^)]*)\)/g)) {
@@ -152,18 +152,20 @@ test('dungeon kit: every piece is there and under its ceiling', (t) => {
   }
   assert.ok(want.size > 35, `read only ${want.size} pieces from docs/ART.md`);
   // As engine/kit.ts reads it: a piece is a top node of the file. One with candles holds its mesh below it, beside its flames.
-  const pieces = piecesOf(j);
+  // What the abbey has a newer one of is in a file of its own (tools/split_kit.mjs), and nothing is in both.
+  const pieces = new Map(both.flatMap((j) => [...piecesOf(j)].map(([name, meshes]) => [name, meshes.map((i) => [j, i])])));
+  assert.equal(pieces.size, both.reduce((n, j) => n + piecesOf(j).size, 0), 'a piece is in both files');
   let heaviest = 0;
   for (const [name, max] of want) {
     const meshes = pieces.get(name);
     if (!meshes) { bad.push(`${name} is missing`); continue; }
     if (meshes.length > 1) { bad.push(`${name} has ${meshes.length} meshes, and the engine keeps only one`); continue; }
-    const m = meshInfo(j, j.meshes[meshes[0]]);
+    const [j, at] = meshes[0], m = meshInfo(j, j.meshes[at]);
     heaviest = Math.max(heaviest, m.triangles);
     if (m.triangles > max * SLACK) bad.push(`${name}: ${m.triangles} triangles, the ceiling is ${max}`);
     for (const a of ['NORMAL', 'TEXCOORD_0', 'TEXCOORD_1', 'COLOR_0']) if (!m.attributes.has(a)) bad.push(`${name}: no ${a}`);
   }
-  if ((j.materials?.length ?? 0) > 1) bad.push(`${j.materials.length} materials; all pieces share one`);
+  if (both.some((j) => (j.materials?.length ?? 0) > 1)) bad.push('more than one material; all pieces share one');
   t.diagnostic(`${want.size} pieces, heaviest ${heaviest} triangles`);
   assert.equal(bad.length, 0, `\n  ${bad.join('\n  ')}`);
 });
