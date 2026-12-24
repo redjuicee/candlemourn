@@ -126,7 +126,9 @@ export function undercroftMaterial(albedo: Texture, sky: Sky, time: N, foot: num
     const treads: N = smoothstep(0.05, 0.5, fract(v)).mul(0.75).add(0.35), stair: N = stone.mul(smoothstep(-0.9, -0.5, s).oneMinus());
 
     // ---- the water: black, the sky in long broken streaks on it, and the windows
-    const wave: N = sin(p.x.mul(1.9).add(p.z.mul(0.7)).add(time.mul(0.5)).add(tone.mul(9))).mul(sin(p.z.mul(2.3).sub(p.x.mul(0.6)).sub(time.mul(0.4)).add(tone.mul(7)))).toVar();
+    // Ripples lie across the picture, bent by slower ones, so that they never fall into rows.
+    const U: N = p.x.sub(p.z).mul(Math.SQRT1_2).toVar(), D: N = p.x.add(p.z).mul(Math.SQRT1_2).toVar(), bent: N = sin(U.mul(0.53).add(time.mul(0.21)).add(sin(D.mul(0.23)).mul(2.1))).mul(1.9).add(sin(U.mul(1.37).sub(D.mul(0.41)).sub(time.mul(0.33))).mul(0.8)).toVar();
+    const wave: N = sin(D.mul(2.7).add(bent).add(time.mul(0.5)).add(tone.mul(6))).mul(sin(U.mul(0.37).add(sin(D.mul(0.61).add(U.mul(0.19))).mul(2.3))).mul(0.45).add(0.55)).toVar();
     const sheen: N = smoothstep(0.0, 1.0, wave).mul(0.42).add(0.20), streak: N = exp(wx.mul(wx).mul(-9)).mul(smoothstep(0, 0.4, v)).mul(smoothstep(0.6, 4.4, v).oneMinus()).mul(wave.mul(0.45).add(0.55)).mul(smoothstep(0.55, 0.60, chance(floor(u.div(2.1).add(0.5)).add(s.add(1).mul(13)))));
     const pool: N = vec3(0.020, 0.032, 0.046).mul(night).mul(sheen).add(vec3(1, 0.42, 0.12).mul(streak).mul(glow).mul(0.10));
 

@@ -5,9 +5,9 @@ import math
 import numpy as np
 from scipy.ndimage import gaussian_filter
 
-from kit_masonry import CARVED, SMOKE, STRING, along, behind, crown, dirt, face, line_of, loose, moulding, standing
+from kit_masonry import CARVED, SMOKE, STRING, TIMBER, along, behind, board, crown, dirt, face, line_of, loose, moulding, standing
 from kit_stone import AW, ARAD, ASPR, arch_x, course, orient, pointed, quad
-from mesh import A, PI, Field, Part, Piece, panel_stone, rng_of, stone, xf
+from mesh import A, PI, Field, Part, Piece, lathe, panel_stone, rng_of, stone, tube, xf
 
 
 def ragged(seed, high, low, x0, x1, n=9, wob=0.05):
@@ -303,5 +303,164 @@ def tread_b():
     return tread_of('tread_b', 2407)
 
 
-HALLS = [arch, sarcophagus, sarcophagus_open, wall_niches, tread_a, tread_b]
-HALLS_LIMIT = dict(arch=2850, sarcophagus=1500, sarcophagus_open=1300, wall_niches=2000, tread_a=60, tread_b=60)
+# ---- iron and wood ---------------------------------------------------------------------------------------------------------------------
+
+def link(l, w, t):
+    """One link of a chain: two straight sides and two bows, square in section and rounded by its normals."""
+    path = [(w, 0.28 * l), (w, 0.72 * l), (w * 0.55, l * 0.95), (-w * 0.55, l * 0.95), (-w, 0.72 * l), (-w, 0.28 * l), (-w * 0.55, l * 0.05), (w * 0.55, l * 0.05)]
+    return tube([(x, y, 0) for x, y in path], t, 3, 'iron', closed=True, up=(0, 0, 1), angle=80, tint=0.5)
+
+
+def chain():
+    """Hangs from 4 m to the floor: forged links, a quarter turned each, and a pull ring worn bright."""
+    r = rng_of(2501)
+    p = Piece('chain', ao_reach=0.25)
+    y, i = 0.30, 0
+    while y < 4.0:
+        q = link(0.235, 0.062, 0.0205)
+        q.soot = 0
+        p.add(q, m=xf((r.normal(0, 0.004), y, r.normal(0, 0.004)), ry=90 * (i % 2) + r.uniform(-11, 11), rz=r.uniform(-3, 3)))
+        y += 0.235 - 0.048
+        i += 1
+    a = np.arange(10) * PI / 5
+    p.add(tube([(0.135 * math.cos(t), 0.165 + 0.135 * math.sin(t), 0) for t in a], 0.024, 5, 'iron', closed=True, up=(0, 0, 1), angle=80, tint=1.0, wear=1.0))
+    return p
+
+
+def coffer(p, r):
+    """Its box: three boards to a side, let into posts, iron over the edges with a nail to every hand's breadth."""
+    W, D, H = 0.90, 0.52, 0.38
+    for k, (a, w, d) in enumerate(((0, W, D), (180, W, D), (90, D, W), (270, D, W))):
+        rows = [(0.03, 0.150, 'plank0'), (0.150, 0.265, 'plank3'), (0.265, 0.38, 'plank1')]
+        for y0, y1, st in rows:
+            p.add(board((-w / 2, (y0 + y1) / 2, 0), (w / 2, (y0 + y1) / 2, 0), y1 - y0 - 0.004, 0.030, r, st, 'rail0', up=(0, 0, 1), ends=False, drop=True, tint=r.uniform(0.3, 0.8)), m=xf(ry=a) @ xf((0, 0, d / 2 - 0.015)))
+        for x in ((-w / 2 + 0.035, w / 2 - 0.035) if k > 1 else (-w / 2 + 0.035, -0.20, 0.20, w / 2 - 0.035)):
+            p.add(board((x, 0.0, 0), (x, H + 0.006, 0), 0.062, 0.014, r, 'band0', side=None, up=(0, 0, 1)), m=xf(ry=a) @ xf((0, 0, d / 2 + 0.006)))
+        p.add(board((-w / 2 - 0.01, 0.034, 0), (w / 2 + 0.01, 0.034, 0), 0.058, 0.014, r, 'band1', side=None, up=(0, 0, 1)), m=xf(ry=a) @ xf((0, 0, d / 2 + 0.004)))
+    return W, D, H
+
+
+def coffer_lid(r, lock=True):
+    """Hinge along x at the origin, the lid towards +z, y = 0 on the box: five boards in a round, held by four straps."""
+    W, D = 0.93, 0.55
+    out = []
+    a = np.radians(np.linspace(-90, 90, 6))
+    P = [(D / 2 + math.sin(t) * D / 2, 0.035 + math.cos(t) * 0.20) for t in a]
+    for i, st in zip(range(5), ('plank1', 'plank0', 'plank2', 'plank3', 'plank1')):
+        (z0, y0), (z1, y1) = P[i], P[i + 1]
+        n = A([0, z1 - z0, y0 - y1])
+        L = float(np.hypot(z1 - z0, y1 - y0))
+        out.append(board((-W / 2, (y0 + y1) / 2, (z0 + z1) / 2), (W / 2, (y0 + y1) / 2, (z0 + z1) / 2), L, 0.024, r, st, 'rail0', up=n, ends=False, tint=r.uniform(0.3, 0.85)))
+        for x, st2 in ((-W / 2 + 0.034, 'band0'), (-0.20, 'band1'), (0.20, 'band0'), (W / 2 - 0.034, 'band1')):
+            o = n / np.linalg.norm(n) * 0.015
+            out.append(board((x, y0 + o[1], z0 + o[2]), (x, y1 + o[1], z1 + o[2]), 0.062, 0.012, r, st2, side=None, up=n))
+    for sx in (-1, 1):
+        q = [(sx * (W / 2 - 0.008), y, z) for z, y in P]
+        y0, y1 = TIMBER['plank2']
+        uv = A([((z + 0.2) / 2, (y0 + 0.012 + y * 0.8) / 2) for _, y, z in q])
+        f = A([(0, i, i + 1) for i in range(1, 5)])
+        out.append(orient(Part(A(q), f, 'timber', uv=uv[f], tint=0.4), (sx, 0, 0)))
+    for z in (0.0, D):
+        out.append(board((-W / 2, 0.022, z), (W / 2, 0.022, z), 0.05, 0.016, r, 'band1', side=None, up=(0, 0, 1)))
+    if lock:                                                    # a plate with a keyhole, and the hasp over it
+        out.append(stone((0.15, 0.17, 0.030), r, bevel=0.010, chips=0, drop=('-z',), layer='iron', tint=1.0, wear=1.0).moved(xf((0, -0.03, D + 0.012))))
+        out.append(lathe([(0.026, 0), (0.030, 0.012), (0.016, 0.020), (0, 0.016)], 8, 'iron', tint=0.9, angle=40).moved(xf((0, -0.045, D + 0.026), rx=90)))
+        out.append(board((0, 0.09, D + 0.020), (0, -0.05, D + 0.034), 0.045, 0.014, r, 'band0', side=None, up=(0, 0, 1)))
+    return out
+
+
+def chest():
+    r = rng_of(2511)
+    p = Piece('chest', ao_reach=0.4)
+    W, D, H = coffer(p, r)
+    p.add(coffer_lid(r), m=xf((0, H + 0.01, -D / 2 - 0.015)))
+    return p
+
+
+def chest_open():
+    r = rng_of(2511)
+    p = Piece('chest_open', ao_reach=0.5)
+    W, D, H = coffer(p, r)
+    p.add(coffer_lid(r, lock=False), m=xf((0, H + 0.02, -D / 2 - 0.015), rx=-102))
+    i, k = W / 2 - 0.035, D / 2 - 0.035
+    dark = lambda v: np.clip((H - v[:, 1]) * 2.6, 0, 0.85)
+    for a, w, d in ((0, W, D), (180, W, D), (90, D, W), (270, D, W)):  # the boards from inside, and their upper edge
+        p.add(board((-w / 2, H - 0.13, 0), (w / 2, H - 0.13, 0), 0.26, 0.004, r, 'plank0', 'rail0', up=(0, 0, 1), ends=False, soot=0.45, tint=0.2), m=xf(ry=a) @ xf((0, 0, -d / 2 + 0.034)))
+        p.add(board((-w / 2, H - 0.002, 0), (w / 2, H - 0.002, 0), 0.036, 0.006, r, 'rail0', 'rail1', up=(0, 1, 0), ends=False, tint=0.8), m=xf(ry=a) @ xf((0, 0, -d / 2 + 0.017)))
+    p.add(quad((-i, 0.12, k), (i, 0.12, k), (i, 0.12, -k), (-i, 0.12, -k), 'timber', soot=0.8, tint=0.1))
+    c = stone((0.54, 0.13, 0.32), r, bevel=0.035, chips=0, jitter=0.12, drop=('-y',), layer='cloth_bone', half=0, tint=0.8, angle=60, wear=0)      # what people kept: folded cloth, and a little sealed tin
+    p.add(c, m=xf((-0.10, 0.21, 0.0), ry=6))
+    p.add(lathe([(0.07, 0.14), (0.07, 0.29), (0.076, 0.292), (0.076, 0.31), (0.05, 0.325), (0, 0.325)], 9, 'iron', tint=1.0, angle=40, wear=1.0), m=xf((0.28, 0, 0.05)))
+    return p
+
+
+def gate():
+    """Forged bars let into bands, nailed where they cross, points below; in the middle a snuffer over a flame, in a ring."""
+    r = rng_of(2521)
+    p = Piece('gate', ao_reach=0.4)
+    c = ARAD - AW
+    crownline = lambda x: ASPR + math.sqrt(max(0, ARAD ** 2 - (abs(x) + c) ** 2))
+    for i in range(13):
+        x = -1.5 + i * 0.25
+        big = i % 3 == 0
+        t = crownline(x) - 0.02
+        k = 0.072 if big else 0.050
+        p.add(board((x, 0.16, 0), (x + r.normal(0, 0.008), t, 0), k, k * 0.9, r, 'band0' if big else 'band1', side=None, up=(0, 0, 1), seg=1, tint=r.uniform(0.2, 0.8)))
+        p.add(lathe([(k * 0.62, 0.17), (k * 0.80, 0.13), (0.0, 0.0)], 4, 'iron', start=45, tint=0.9, wear=1.0).moved(xf((x, 0, 0))))
+    for y, h, st in ((0.30, 0.105, 'band0'), (1.22, 0.092, 'band1'), (ASPR + 0.05, 0.110, 'band0'), (2.75, 0.085, 'band1')):
+        w = arch_x(AW, ASPR, ARAD, y) - 0.01
+        for z in (-0.045, 0.045):
+            p.add(board((-w, y, z), (w, y, z), h, 0.022, r, st, side=None, up=(0, 0, 1), tint=0.6))
+    rim = pointed(AW - 0.03, ASPR, ARAD - 0.03, 6)
+    for a, b in zip(rim, rim[1:]):
+        d = A([b[0] - a[0], b[1] - a[1], 0])
+        e = d / np.linalg.norm(d) * 0.02
+        p.add(board((a[0] - e[0], a[1] - e[1], 0), (b[0] + e[0], b[1] + e[1], 0), 0.105, 0.090, r, 'band0', side=None, up=(0, 0, 1), tint=0.5))
+    a = np.arange(16) * PI / 8
+    p.add(tube([(0.42 * math.cos(t), 2.02 + 0.42 * math.sin(t), 0.02) for t in a], 0.048, 5, 'iron', closed=True, up=(0, 0, 1), angle=60, wear=0.8))
+    p.add(lathe([(0.215, 1.90), (0.235, 1.92), (0.225, 1.97), (0.19, 2.02), (0.05, 2.30), (0.062, 2.32), (0.0, 2.38)], 10, 'iron', squash=(1, 0.45), angle=35, wear=0.8, tint=0.8).moved(xf((0, 0, 0.03))))
+    return p
+
+
+def bell_fallen():
+    """One of the bells he had stopped: it went through the floor crown first, cracked, and somebody has used it for a crucible since."""
+    r = rng_of(2531)
+    p = Piece('bell_fallen', ao_reach=0.9)
+    H = 1.32
+    prof = [(0.30, 0.0), (0.40, 0.09), (0.445, 0.22), (0.450, 0.30), (0.482, 0.325), (0.486, 0.36), (0.458, 0.385), (0.462, 0.46), (0.482, 0.475), (0.480, 0.505), (0.468, 0.52), (0.515, 0.74), (0.60, 0.96), (0.636, 0.975), (0.640, 1.01), (0.652, 1.03), (0.66, 1.07), (0.74, 1.19), (0.815, H - 0.05), (0.820, H - 0.01),
+            (0.795, H + 0.005), (0.745, H - 0.01), (0.62, 1.15), (0.56, 0.98)]
+    lean = xf((0.02, -0.10, -0.02), ry=20) @ xf(rx=11)
+    ph = r.uniform(0, 6, 3)
+    p.add(lathe(prof, 22, 'iron', angle=30, tint=0.75, soot=lambda v: np.clip(0.42 - v[:, 1] * 0.36, 0, 0.4), wear=0.6, wobble=lambda a, y: 1 + 0.006 * np.sin(3 * a + ph[0]) + 0.004 * np.sin(7 * a + ph[1])), m=lean)
+    # what is in it has a skin with a hollow where they ladled, and has run over where the lip is lowest
+    F = Field((-1.0, -0.04, -0.7), (1.0, 1.45, 1.40), 0.026)
+    for k in range(9):
+        a = k * 0.70
+        F.ellipsoid((math.sin(a) * 0.42 + 0.02, 1.075 + 0.02 * math.sin(a * 2 + ph[2]) - 0.035 * math.cos(a), math.cos(a) * 0.42 - 0.06), (0.30, 0.055, 0.30), 0.05)
+    F.ellipsoid((0.02, 1.065, -0.05), (0.42, 0.055, 0.42), 0.05)
+    F.sub_ellipsoid((0.10, 1.17, 0.02), (0.26, 0.085, 0.22), 0.05)
+    front = A([0.36, 0, 0.93]) / np.linalg.norm([0.36, 0, 0.93])
+    for a, L, k in ((-0.62, 0.35, 0.036), (-0.40, 0.75, 0.048), (-0.16, 1.3, 0.062), (0.06, 0.50, 0.040), (0.22, 1.3, 0.056), (0.47, 0.62, 0.044), (0.72, 0.30, 0.034)):
+        t = 0.37 + a
+        pts = [(math.sin(t) * d * 1.03, y, math.cos(t) * d * 1.03) for d, y in ((0.62, 1.09), (0.80, 1.10), (0.850, 1.02), (0.79, 0.88), (0.69, 0.66), (0.63, 0.42), (0.62, 0.05)) if 1.12 - y <= L]
+        F.run(pts, k * 0.85, k, 1.35, 0.06)
+    F.ellipsoid((0.28, 0, 0.80), (0.40, 0.055, 0.30), 0.07)
+    F.ellipsoid((0.00, 0, 0.92), (0.26, 0.045, 0.24), 0.07)
+    p.add(F.mesh(620, layer='pour', tint=0.6, cut=lambda v: v[:, 1] < 0.004, soot=0.05))
+    # the crack, and the stones it drove up
+    t0 = -1.05
+    for y0, y1, b in ((0.50, 0.70, 0.03), (0.70, 0.94, -0.03), (0.94, 1.20, 0.035)):
+        rad = lambda y: float(np.interp(y, [q[1] for q in prof[:19]], [q[0] for q in prof[:19]])) + 0.004
+        t1 = t0 + b
+        P4 = [(math.sin(t0 - 0.012) * rad(y0), y0, math.cos(t0 - 0.012) * rad(y0)), (math.sin(t0 + 0.012) * rad(y0), y0, math.cos(t0 + 0.012) * rad(y0)), (math.sin(t1 + 0.020) * rad(y1), y1, math.cos(t1 + 0.020) * rad(y1)), (math.sin(t1 - 0.020) * rad(y1), y1, math.cos(t1 - 0.020) * rad(y1))]
+        p.add(orient(quad(*P4, 'core', soot=0.95, tint=0.0, wear=0), (math.sin(t0), 0, math.cos(t0))), m=lean)
+        t0 = t1
+    for i, a in enumerate((0.9, 1.7, 2.5, 3.3, 4.2, 5.2, 5.9)):
+        q = stone((r.uniform(0.34, 0.50), 0.10, r.uniform(0.26, 0.38)), r, bevel=0.018, chips=2, chipsize=0.16, jitter=0.08, drop=('-y',), layer='flag', uvoff=(r.random(), r.random()), tint=r.random())
+        p.add(q, m=xf((math.sin(a) * 0.62, 0.05, math.cos(a) * 0.62), ry=math.degrees(a)) @ xf(rx=-20 - 9 * (i % 2)))
+    p.add(loose(r, [(0.92, 0.02, 0.10, 0.14), (-0.88, 0.02, 0.35, 0.17), (-0.40, 0.02, -0.92, 0.15), (0.60, 0.02, -0.78, 0.12)]))
+    return p
+
+
+HALLS = [arch, sarcophagus, sarcophagus_open, wall_niches, tread_a, tread_b, chain, chest, chest_open, gate, bell_fallen]
+HALLS_LIMIT = dict(arch=2850, sarcophagus=1500, sarcophagus_open=1300, wall_niches=2000, tread_a=60, tread_b=60, chain=1500, chest=1100, chest_open=1200, gate=1100, bell_fallen=2100)

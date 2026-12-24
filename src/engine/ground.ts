@@ -1,5 +1,6 @@
 import type { DungeonData } from '../world/types.ts';
 import { Tile } from '../world/types.ts';
+import { dishOf, wave } from '../world/dish.ts';
 import { clamp, smooth } from '../core/math.ts';
 
 /**
@@ -82,7 +83,6 @@ export function soil(d: DungeonData): Uint8Array {
 
 /** Whether the Keeping's floor has its dish of wax. It is cold and pale, and what he pours is hot: nobody takes the one for the other. ?dish=0 is without it. */
 export const DISH = { on: true as boolean };
-const wave = (x: number, z: number) => Math.sin(x * 1.31 + Math.sin(z * 0.83) * 1.7) * Math.sin(z * 1.17 + Math.sin(x * 0.71) * 1.9);
 /**
  * What each of the abbey's halls has on its floor to be known by, all of it wax. In the Pouring Hall it ran out of the vats and down the
  * room. In the Belfry somebody drew the face of a clock with a candle, for want of a bell, and one hand on it. In the Row of Names the wall
@@ -130,16 +130,4 @@ export function wax(d: DungeonData, data: Uint8Array, n: number, per: number, pa
   }
   // The Keeping is the dish the great candle stands in: tongues of wax from its foot, and a rim right round, broken where they walk in. The middle stays stone, for the fight.
   const dish = DISH.on ? dishOf(d) : null, hall = d.rooms.find((r) => r.place === 'keeping'); if (dish && hall) lay(hall.x, hall.z, hall.x + hall.w, hall.z + hall.d, dish);
-}
-/** How much of that wax there is at a point of the Keeping, a little under a half being its edge. */
-export function dishOf(d: DungeonData): ((x: number, z: number) => number) | null {
-  const hall = d.rooms.find((r) => r.place === 'keeping'), id = d.pieceNames.indexOf('great_candle'), at = id < 0 ? -1 : d.pieces.piece.indexOf(id);
-  if (!hall || at < 0 || at >= d.pieces.count) return null;
-  const mx = hall.x + hall.w / 2, mz = hall.z + hall.d / 2, cx = d.pieces.x[at]!, cz = d.pieces.z[at]!;
-  return (X, Z) => {
-    const q = Math.hypot(X - cx, Z - cz), a = Math.atan2(X - cx, Z - cz), out = Math.hypot(X - mx, Z - mz), round = Math.atan2(X - mx, Z - mz), rough = wave(X * 1.7, Z * 1.7);
-    const far = 4.5 + 1.1 * Math.sin(a * 5 + 0.8 + Math.sin(a * 2)) + 0.7 * Math.sin(a * 11 + 2) + rough * 0.25, pool = Math.min((far - q) / 1.1 + 0.4, (out - 5.2 - rough * 0.3) / 1.2);
-    const wide = 0.62 + 0.42 * Math.sin(round * 4 + 1) + 0.16 * Math.sin(round * 13), rim = (wide - Math.abs(out - 10.2 - 0.3 * Math.sin(round * 6))) / 0.8 + 0.45 + rough * 0.06, worn = smooth(0.3, 0.8, wave(X * 0.4 + 7, Z * 0.4));
-    return Math.max(pool, rim - worn * 0.9);
-  };
 }

@@ -1,6 +1,6 @@
 import { Rng, clamp, smooth } from '../core/math.ts';
 import { MORE_ABBEY } from '../game/words/names.ts';
-import { dishOf } from '../engine/ground.ts';
+import { dishOf } from './dish.ts';
 import { solidDistance } from './build.ts';
 import { write } from './handwriting.ts';
 import type { DungeonData } from './types.ts';
@@ -408,7 +408,7 @@ export function pave(d: DungeonData, place = 'pouring'): Paving | null {
       line(x, z, i, Math.min(ring, s1, s2) * 0.7, 0.036, 0.055);
     });
   } else if (place === 'keeping') {
-    // The dish the great candle stands in (engine/ground.ts): thick at its foot, a rim right round, and tongues that ran out over the stones.
+    // The dish the great candle stands in (dish.ts): thick at its foot, a rim right round, and tongues that ran out over the stones.
     const dish = dishOf(d);
     if (dish) for (let b = 0; b < sh; b++) for (let a = 0; a < sw; a++) { const x = x0 + (a + 0.5) / PER, z = z0 + (b + 0.5) / PER, k = dish(x, z) + (noise(x * 3.1, z * 3.1) - 0.5) * 0.22; if (k > 0.1) join(b * sw + a, -0.030 + clamp(k - 0.40, -0.4, 0.9) * 0.075); }
     const n = P.piece.indexOf(pieceNames.indexOf('great_candle'));

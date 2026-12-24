@@ -22,8 +22,8 @@ test('every floor of the abbey: whole numbers, nothing above the floor of the ru
       p.instead.forEach((v, i) => { if (v) { assert.equal(seen[i], 0, `${say}: two floors in one place`); seen[i] = 1; } });
     }
     assert.ok(triangles < 950000, `seed ${s}: ${triangles}`);
-    // Nothing of the old floor is left over but for the house and what has another height.
-    let left = 0; for (let i = 0; i < d.pieces.count; i++) if (/^floor_[abc]$/.test(d.pieceNames[d.pieces.piece[i]!]!) && !seen[i]) left++; assert.ok(left < 12, `seed ${s}: ${left} old floors left`);
+    // Nothing of the old floor is left over but for the steps of the Ninth Stair, which are half as large.
+    let left = 0; for (let i = 0; i < d.pieces.count; i++) if (/^floor_[abc]$/.test(d.pieceNames[d.pieces.piece[i]!]!) && d.pieces.scale[i] === 1 && !seen[i]) left++; assert.ok(left === 0, `seed ${s}: ${left} old floors left`);
   }
 });
 test('the same seed lays the same floors, and the plan is left as it was', () => {

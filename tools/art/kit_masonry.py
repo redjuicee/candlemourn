@@ -822,10 +822,14 @@ def pillar():
     out = lambda i: (math.sin(2 * PI * i / 8 + PI / 8), 0, math.cos(2 * PI * i / 8 + PI / 8))
     p.add(moulding('frieze', [(0.20, 0.34), (0.16, 0.20), (0.05, 0.06), (0.0, 0.0)], [(x, 4.02, z) for x, z in ring(0.47)], None, normal=out, angle=70, soot=0.35, tint=0.6))
     p.add(moulding('string', [(-0.30, 0.15), (0.0, 0.14), (0.02, 0.04), (-0.02, -0.02)], [(x, 4.37, z) for x, z in ring(0.70)], None, normal=out, angle=40, soot=0.05, tint=0.8))
-    p.add(orient(Part([(x, 4.50, z) for x, z in ring(0.52)[:8]] + [(0, 4.62, 0)], [(i, (i + 1) % 8, 8) for i in range(8)], 'core', angle=20, soot=0.0, tint=1.0, wear=0.8), (0, 1, 0)))
+    top = orient(Part([(x, 4.51, z) for x, z in ring(0.66)[:8]] + [(0, 4.60, 0)], [(i, (i + 1) % 8, 8) for i in range(8)], 'core', angle=20, tint=1.0, wear=0.8), (0, 1, 0))
+    top.pale = 0.9
+    p.add(top)
+    p.add(loose(r, [(0.10, 4.55, 0.05, 0.26), (-0.22, 4.54, 0.10, 0.18), (0.02, 4.54, -0.24, 0.16)]))
     for i, h in enumerate((0.50, 0.26, 0.42, 0.18)):                               # what is left of the ribs
         b = stone((0.20, h, 0.24), r, bevel=0, chips=2, chipsize=0.18, drop=('-y',), layer='flag', soot=0.12, uvoff=(r.random(), 0))
         b.v[:, 2] += (b.v[:, 1] + h / 2) ** 2 * 0.6
+        b.pale = 0.45
         p.add(b, m=xf((0, 4.50 + h / 2, 0), ry=90 * i + 8) @ xf((0, 0, 0.38)))
     return p
 
@@ -1093,5 +1097,5 @@ def floor_board():
 
 MASONRY = [floor_a, floor_b, floor_c, wall_a, wall_b, wall_c, wall_arch, wall_low, wall_low_b, wall_low_c, corner, corner_low, pillar, pillar_broken, table, table_b, bench, crate, crate_b, crate_c, barrel, barrel_b, barrel_c, mould_rack, mould_rack_b,
            ladder, hoist, memorial_a, memorial_b]
-MASONRY_LIMIT = dict(floor_a=230, floor_b=200, floor_c=230, wall_a=700, wall_b=700, wall_c=800, wall_arch=1500, wall_low=640, wall_low_b=640, wall_low_c=640, corner=420, corner_low=380, pillar=1450, pillar_broken=1550, table=340, table_b=300, bench=140, crate=200, crate_b=330, crate_c=220,
+MASONRY_LIMIT = dict(floor_a=230, floor_b=200, floor_c=230, wall_a=700, wall_b=700, wall_c=800, wall_arch=1500, wall_low=640, wall_low_b=640, wall_low_c=640, corner=420, corner_low=380, pillar=1500, pillar_broken=1550, table=340, table_b=300, bench=140, crate=200, crate_b=330, crate_c=220,
                      barrel=280, barrel_b=400, barrel_c=400, mould_rack=1150, mould_rack_b=1150, ladder=140, hoist=520, memorial_a=720, memorial_b=720)

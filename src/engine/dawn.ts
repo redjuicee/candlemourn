@@ -93,7 +93,7 @@ export function moonHoles(holes: readonly SkyHole[], moon: Vector3, d: DungeonDa
   };
   holes.forEach((h, n) => {
     const r = d.rooms.find((q) => h.x >= q.x && h.z >= q.z && h.x < q.x + q.w && h.z < q.z + q.d);
-    if (!r || (r.place !== 'pouring' && (!common || r.place === 'house')) || h.shape > 1) { out.push(h); return; }
+    if (!r || (r.place !== 'pouring' && (!common || r.place === 'house')) || h.shape > 1) { out.push(h.shape === 3 && r?.place === 'well' ? { ...h, strength: h.strength * 0.62 } : h); return; }
     chinks(h.x, h.z, Math.max(h.w, h.d) * (r.place === 'pouring' ? h.d / Math.max(h.w, h.d) : 0.8), h.strength * (r.place === 'pouring' ? 1.5 : 1.35), n, h.shape === 1);
   });
   if (!common) return out;
@@ -105,7 +105,7 @@ export function moonHoles(holes: readonly SkyHole[], moon: Vector3, d: DungeonDa
       // Nothing where there is one already, and round the last fight only along the walls.
       if (rnd(k + 70) < 0.30 || holes.some((h) => Math.hypot(h.x - px, h.z - pz) < 4.4) || (keep && Math.hypot(px - r.x - r.w / 2, pz - r.z - r.d / 2) < 10.5)) continue;
       if (r.place === 'belfry') for (let i = -2; i <= 2; i++) out.push({ x: px - grain.y * i * 0.46, z: pz + grain.x * i * 0.46, w: 0.20, d: 3.4 - Math.abs(i) * 0.3, rot: along, shape: 5, strength: 0.95 });
-      else chinks(px, pz, 2.6 + rnd(k + 100) * 1.6, 0.62 + rnd(k + 130) * 0.3, k + r.id * 9, rnd(k + 160) < 0.4);
+      else chinks(px, pz, 2.6 + rnd(k + 100) * 1.6, 0.46 + rnd(k + 130) * 0.28, k + r.id * 9, rnd(k + 160) < 0.4);
     }
   }
   return out;
