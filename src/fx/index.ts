@@ -1,3 +1,4 @@
+import { lieAt } from '../engine/lie.ts';
 import { Fate, type Bodies } from '../engine/bodies.ts';
 import { MAX_ENTITIES, type Query } from '../core/ecs.ts';
 import { Ev, HitFlag, type EventReader } from '../core/events.ts';
@@ -990,7 +991,7 @@ export class Fx implements Presenter {
   private showLoot(v: View, g: Game, alpha: number) {
     const q = this.loot, p = this.parts, wanted = g.input.hover ? g.world.deref(g.input.hover) : -1;
     for (let i = 0; i < q.count; i++) {
-      const e = q.ids[i]!, x = lerp(Transform.px[e]!, Transform.x[e]!, alpha), y = Transform.y[e]!, z = lerp(Transform.pz[e]!, Transform.z[e]!, alpha);
+      const e = q.ids[i]!, x = lerp(Transform.px[e]!, Transform.x[e]!, alpha), z = lerp(Transform.pz[e]!, Transform.z[e]!, alpha), y = Transform.y[e]! + lieAt(x, z) * 0.85;
       if (Math.abs(x - v.focusX) > 17 || Math.abs(z - v.focusZ) > 17) continue;
       const rare = Loot.rarity[e]!, theirs = g.ps.floorItems[Loot.item[e]!]?.of != null, dear = rare === Rarity.Beloved, c = theirs ? THEIRS : RARITY[rare] ?? RARITY[0]!, age = Loot.age[e]!, hop = age < 0.45 ? 3.2 * age * (1 - age / 0.45) * 2 : 0, id = (e * 0.271) % 1, slot = Loot.slot[e]!, on = smooth(0.3, 0.9, age);
       const w = slot === 0 ? 0.12 : slot === 3 ? 0.13 : 0.23, d = slot === 0 ? 0.46 : slot === 3 ? 0.13 : 0.19, tall = slot === 2 ? 0.24 : slot === 1 ? 0.1 : 0.11;

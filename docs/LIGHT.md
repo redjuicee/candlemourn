@@ -35,3 +35,7 @@ Shadows in the morning are cool on purpose (`DAY.tint`), so that the vats stay t
 ## The Long Field
 
 Its evening has not changed. `BEAMS.field` in `mood.ts` cuts lanes into its light where scarecrows, trees and barns stand; at 0 the picture is the old one.
+
+## The Round
+- One moon, low behind the roofs (`Sky.moonlit`), blue, with shadows; and whatever burns in windows, lamps and hands, yellow. Nothing else has a colour.
+- The village has no sunrise: they go to bed. `morningOf` clears the clouds a step with each lamp that is lit (`CLEARS`), and when it has ended the sky is open. `?dawn=0..1` holds it anywhere between.

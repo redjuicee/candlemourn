@@ -115,3 +115,16 @@ The table, headstone, skep, bell frame and grave keep their colours in the corne
 - **The Wickhound** is a dark dog under a pale ridge: at sixty pixels only those two are left of it, and the glowing wicks. Its ribs are a wave in the field (`rib`). Two sets of stubs are parts of their own, so four dogs are four outlines.
 - Trap: a closed shell that `charts.py` starts as a single patch cannot be opened and lies over itself in the texture. `Piece.charts` has to be more than the number of closed shells in a piece (`CHARTS`).
 - `node bench/keeping.mjs OUT [--dawn 0,0.5,1] [--only alone,sweep,floor,reach,snuff,frenzy] [--eye 0.5]` finds a moment of his fight and shows it at any hour of the morning.
+
+## The Round: snow, and whoever goes about in it (`src/engine/snowground.ts`, `src/world/paving_snow.ts`, `tools/art/ground_snow.py`, `tools/art/hi/snowkin.py`)
+
+- **The ground is one net that goes along with the picture**, 0.17 m from corner to corner, and no pieces of floor any more. `groundOf` (0.7 s, in the worker that makes the place) lays down two sheets for the whole village: how high the snow would stand, how high the bare ground, where ice and setts are, how open a place is to the sky and how dirty. The corners add what the rules know about how deep it lies tonight (`Winter.lies`), so ways are cut into it, feet are in it and it leans against walls. The rules' floor is flat as before.
+- **Five pictures in one array** (`tex/snow_ground.ktx2`, 1.2 MB: crust, trodden, ice, setts, mud), each over its own number of metres. None has an edge anywhere: which of them is seen is decided by height and by the crust's own grain.
+- **Footprints** (`footprints.ts`): a sheet of 40 by 40 metres that goes round, 20 dots to a metre; a print is there for about a hundred seconds.
+- **What the rules lay on the floor lies on the snow**: ask `lieAt(x, z)` (`lie.ts`). Letters and what the dead drop do. It is 0 in every other place. Warnings follow the picture's depth and need nothing.
+- **The moon** (`Sky.moonlit`, `docs/LIGHT.md`) stands low behind the roofs, so everything has a long shadow. Houses are open towards the camera, and light would come through the gaps: `shades.ts` puts a box in each that is only ever drawn into the shadows.
+- **The five bodies** come out of one kit, `snowkin.py`: `robe` turns a profile round a body and folds it, `sheet` takes any grid of points, `Palette` has wool, wax, leather, snow and rime. Every body is one file with its pieces, its weights and its paint. A new one is `sculpt`, `grey`, `bake`, `film`, about three minutes in all.
+- **Snow lies on whoever goes slowly**, thick on hats (a shape of its own) and in few whole patches on shoulders. Many small patches are a zebra from the game's camera. It goes with the wax for coats (`thin`), or a brown coat would have brown snow.
+- Weights of one bone only: `Kin.two` adds a second with nothing on it. Without it a scarf went to the lamp at the end of the pole.
+- The Neighbour has seven looks and six coats, the Lamplighter four and four, the Coalman four and three, geese two and four (`looks_snow.ts`). Perrin comes behind the title (`BEHIND` in `ids.ts`).
+- `node bench/round.mjs OUT [--at x,z] [--kinds 35,36] [--only quiet,wide,near]` stages a fight there.

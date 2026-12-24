@@ -9,6 +9,7 @@ import { SNOW_CELL } from '../world/snow.ts';
 import type { View } from './view.ts';
 import { tonight } from '../game/weather.ts';
 import type { Snowground } from './snowground.ts';
+import { liesOn } from './lie.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
@@ -91,6 +92,7 @@ export class Winter {
     return m;
   }
 
+  /** What stands on it asks how high (lie.ts). */ stood(g: Parameters<typeof liesOn>[0]) { liesOn(g, g ? this.data : null, SIDE); }
   /** On a new level. */
   lay() { this.version = -1; this.wait = 0; this.at.value.w = clear() ? 0 : 1; }
   /** Each cell with a little of those round it (1 4 1 both ways), and so one cell further than what has changed: the rules know squares, and nobody is to see them. */
@@ -118,7 +120,7 @@ export class Winter {
     if (snow.version !== this.version) { this.version = snow.version; this.data.fill(255); this.copy(snow.deep, w, h, 0, 0, w - 1, h - 1); snowDrawn(); }
     else if (b.x1 >= b.x0) { this.copy(snow.deep, w, h, b.x0, b.z0, b.x1, b.z1); snowDrawn(); }
   }
-  dispose(v: View) { v.fxScene.remove(this.flakes); this.flakes.geometry.dispose(); (this.flakes.material as MeshBasicNodeMaterial).dispose(); this.tex.dispose(); }
+  dispose(v: View) { this.stood(null); v.fxScene.remove(this.flakes); this.flakes.geometry.dispose(); (this.flakes.material as MeshBasicNodeMaterial).dispose(); this.tex.dispose(); }
 }
 
 /** Snow and what has been trodden into it. `c` the bare colour, `grain` a little noise, `lies` how deep it is (Winter.depth), `way` where people went before, `white` 1 where the piece is snow at all, `lane` 1 where it is a lane, over which it has blown. */

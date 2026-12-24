@@ -328,7 +328,7 @@ export class Dungeon implements Presenter {
     if (paved) this.floor = new HallFloor(paved, v.quality, this.surfaces, this.sky, this.feet, this.weather);
     // The Round's is one net over all of it, and what the plan laid there is not drawn.
     const W = this.winter; if (W?.ground) { v.scene.remove(W.ground.mesh); W.ground.dispose(); W.ground = null; } if (this.houses) { v.scene.remove(this.houses); this.houses.geometry.dispose(); this.houses = null; }
-    const white = W && this.white && isWhite(d); if (white) W.ground = new Snowground(takeWhite(d), this.white!, v.quality, W, this.feet);
+    const white = W && this.white && isWhite(d); W?.stood(null); if (white) { const s = takeWhite(d); W.stood(s); W.ground = new Snowground(s, this.white!, v.quality, W, this.feet); }
     const { pieces: P, pieceNames } = more ?? d, per = pieceNames.map(() => 0), slotOf = new Int32Array(P.count);
     for (let i = 0; i < P.count; i++) slotOf[i] = per[P.piece[i]!]!++;
     const batchOf: Batch[] = pieceNames.map((name, id) => {

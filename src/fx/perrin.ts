@@ -4,6 +4,7 @@
  */
 import { type EventReader, Ev } from '../core/events.ts';
 import { smooth } from '../core/math.ts';
+import { lieAt } from '../engine/lie.ts';
 import { LightFlag } from '../engine/lights.ts';
 import type { View } from '../engine/view.ts';
 import { Anim, Model, Transform } from '../game/components.ts';
@@ -132,7 +133,7 @@ export class PerrinFx {
       const k = Math.min(1, t / (slide + q[o + 8]! * 0.12)), m = 1 - (1 - k) ** 3, left = q[o + 6]! - t, x = q[o]! + (q[o + 2]! - q[o]!) * m, z = q[o + 1]! + (q[o + 3]! - q[o + 1]!) * m;
       // Read out, it stirs.
       const up = left < 0.25 ? (0.25 - left) * 1.6 : 0;
-      const wide = q[o + 9]! * 0.46, high = q[o + 7]! + 0.05 + 0.35 * (1 - m) + up, a = q[o + 4]! + (q[o + 8]! - 0.5) * 0.7 + (1 - m) * 9;
+      const wide = q[o + 9]! * 0.46, high = q[o + 7]! + 0.05 + lieAt(x, z) + 0.35 * (1 - m) + up, a = q[o + 4]! + (q[o + 8]! - 0.5) * 0.7 + (1 - m) * 9;
       // As large as its square will take, and sealed: from up here it has to be a letter.
       solids.show(S.Plank, LETTER, 1.35, 0.2, x, high, z, wide, 0.018, wide * 0.66, 0, 1, 0, a, q[o + 8]!);
       this.many++;

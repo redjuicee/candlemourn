@@ -18,7 +18,7 @@ def turn_to(p, o): return np.arctan2(p[:, 0], p[:, 2] - o)
 class Kin:
     def __init__(s, name): s.name = name; s.old = glb.load(os.path.join(HERE, 'rigs', name + '.glb')); s.T = f'/tmp/hi_{name}'; os.makedirs(s.T, exist_ok=True); s.J = {k: V(*s.old.rest[i]) for i, k in enumerate(s.old.names)}; s.make, s.W = {}, {}
     def piece(s, fn): s.make[fn.__name__] = fn; return fn
-    def two(s, m): return body.two(s.old.index, m)
+    def two(s, m): return body.two(s.old.index, m if len(m) > 1 else {**m, 'root' if 'root' not in m else 'hips': 0 * next(iter(m.values()))})          # always two
     def arm(s, n, a=.09, b=.05):
         A, B_, C = s.J['arm' + n], s.J['fore' + n], s.J['hand' + n]; d1, d2 = norm(B_ - A), norm(C - B_)
         def f(v): e = smooth(-a, a, (v - B_) @ norm(d1 + d2)); h = smooth(-b, .02, (v - C) @ d2); return s.two({'arm' + n: 1 - e, 'fore' + n: e * (1 - h), 'hand' + n: e * h})
