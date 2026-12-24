@@ -1,12 +1,14 @@
 import { BufferAttribute, BufferGeometry, Mesh, MeshBasicNodeMaterial, type DataTexture } from 'three/webgpu';
 import { Discard, Fn, If, abs, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cross, dFdx, dFdy, dot, float, floor, fract, max, min, mix, mod, saturate, select, sign, sin, sqrt, step, texture, uniform, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
 import { ramp } from './ramp.ts';
+import { FLOOR, levelOf, type Art } from './art.ts';
 import type { LightGrid } from '../engine/lights.ts';
 import { Instances } from './buffer.ts';
 import { notHero, sceneDistance } from './depth.ts';
 import type { Rgb } from './palette.ts';
 import { ARC_DEPTH } from '../game/ids.ts';
 import { premultiplied } from './particles.ts';
+import { broken, held, kindled, lifeLeft, poured, raked, scorched, shaken, splattered, warned, type Ctx } from './ground.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
@@ -31,7 +33,11 @@ export const D = {
   /** Wet hands round somebody's hem. len: how many pairs, t: how far they have closed, 0..1. */ Grip: 19,
   /** A wet foot on dry ground, r long, along dir. */ Print: 20,
   /** A square in chalk, r from its middle to its sides, with `len` strokes in it (one to ten). t: how fresh, 0..1. */ Chalk: 21,
+  /** Wax that was thrown and lies there: hot, then set. len: which splash of `marks`, 0..3 fell straight down, 4..7 flew along dir. t: age 0..1. */ Splat: 22,
+  /** What a swing leaves in the stone: a band of scratches and soot round x, z, out to r, len: half its angle. t: age 0..1. */ Rake: 23,
 } as const;
+/** How a warning shows in the floor: breaks that open, the bow of a sweep, wax that rises through the joints, scratches along a rush. Goes whole into a warning's seed. */
+export const Manner = { Breaks: 0, Bow: 1, Seeps: 2, Rush: 3 } as const;
 export type D = (typeof D)[keyof typeof D];
 
 const NAMES = ['d0', 'd1', 'd2', 'd3'] as const, F = NAMES.length * 4;
@@ -52,7 +58,8 @@ export class Decals {
   private n = 0;
   get count() { return this.n; }
 
-  constructor(lights: LightGrid, noise: DataTexture, hero: N, cap = 224, like: Decals | null = null) {
+  /** `forged`: the floor itself cracks, seeps and burns. Without it (the other places) warnings are drawn on it as lines. */
+  constructor(lights: LightGrid, noise: DataTexture, hero: N, art: Art, forged: boolean, fine: boolean, cap = 224, like: Decals | null = null) {
     this.cap = cap; this.now = like ? like.now : uniform(0) as N;
     const quad = new BufferGeometry();
     // Eight corners for whatever is round, a sixth less of the floor to work out; for the rest they fold back into four.
@@ -60,7 +67,7 @@ export class Decals {
     quad.setAttribute('position', new BufferAttribute(new Float32Array([-1, 0, -k, -1, 0, k, -k, 0, 1, k, 0, 1, 1, 0, k, 1, 0, -k, k, 0, -1, -k, 0, -1]), 3));
     quad.setIndex([0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5, 0, 5, 6, 0, 6, 7]);
     this.inst = new Instances(quad, cap, NAMES);
-    this.mesh = new Mesh(this.inst.geometry, like ? like.mesh.material : this.material(lights, noise, hero));
+    this.mesh = new Mesh(this.inst.geometry, like ? like.mesh.material : this.material(lights, noise, hero, art, forged, fine));
     this.mesh.name = like ? 'fx warnings' : 'fx floor'; this.mesh.frustumCulled = false; this.mesh.renderOrder = like ? 24 : 10; this.mesh.matrixAutoUpdate = false;
   }
 
@@ -99,7 +106,7 @@ export class Decals {
     this.mesh.visible = warm || this.n > 0;
   }
 
-  private material(lights: LightGrid, noiseTex: DataTexture, hero: N) {
+  private material(lights: LightGrid, noiseTex: DataTexture, hero: N, art: Art, forged: boolean, fine: boolean) {
     const m = new MeshBasicNodeMaterial();
     m.name = 'fx floor';
     premultiplied(m);
@@ -116,7 +123,7 @@ export class Decals {
       vWorld.assign(vec4(p, view.z.negate()));
       v0.assign(d0); v1.assign(d1); v2.assign(d2); v3.assign(d3);
       vLit.assign(vec3(0));
-      If(d1.w.equal(D.Puddle).or(d1.w.greaterThan(D.WarnArc + 0.5)), () => { const lit: N = lights.irradianceAt(p.add(vec3(0, 0.25, 0)), 4).toVar(); vLit.assign(lit.div(max(lit.x, max(lit.y, lit.z)).mul(0.75).add(1)).add(vec3(0.012, 0.014, 0.02))); }); // shader-ok: at least 1
+      If(d1.w.equal(D.Puddle).or(d1.w.greaterThan(D.WarnArc + 0.5)).or(fine ? d1.w.equal(D.Scorch).or(d1.w.equal(D.Cracks)).or(d1.w.equal(D.Vigil)).or(d1.w.equal(D.Shock)).or(d1.w.equal(D.Progress)) : d1.w.lessThan(-1)), () => { const lit: N = lights.irradianceAt(p.add(vec3(0, 0.25, 0)), 4).toVar(); vLit.assign(lit.div(max(lit.x, max(lit.y, lit.z)).mul(0.75).add(1)).add(vec3(0.012, 0.014, 0.02))); }); // shader-ok: at least 1
       return select(d0.w.greaterThan(0), cameraProjectionMatrix.mul(view), vec4(0, 0, 2, 1));
     })();
 
@@ -128,13 +135,16 @@ export class Decals {
       const hit: N = select(known, cameraPosition.add(ray.mul(reach)), vWorld.xyz).toVar();
       const rise: N = hit.y.sub(v0.y).toVar();
       // Only what faces up: steps and rubble yes, walls, pillars and legs no.
-      const face: N = (cross(dFdx(hit) as N, dFdy(hit) as N) as N).toVar(), level: N = abs(face.y).div(max(sqrt(max(dot(face, face) as N, 1e-20)), 1e-10));
+      const hx: N = (dFdx(hit) as N).toVar(), hy: N = (dFdy(hit) as N).toVar(), face: N = (cross(hx, hy) as N).toVar(), level: N = abs(face.y).div(max(sqrt(max(dot(face, face) as N, 1e-20)), 1e-10));
       const life: N = floor(v1.w.add(0.5)).equal(D.Life).toVar();
-      const ground: N = ramp(0.62, 0.4, rise).mul(ramp(-0.9, -0.5, rise)).mul(select(known, ramp(0.45, 0.65, level), float(1))).toVar();
+      // Nothing of it lies on her own hem or on the knees of those who stand in it.
+      const ground: N = ramp(fine ? 0.34 : 0.62, fine ? 0.20 : 0.4, rise).mul(ramp(-0.9, -0.5, rise)).mul(select(known, ramp(0.45, 0.65, level), float(1))).mul(fine ? notHero() : float(1)).toVar();
       // Her health shows, dimly, through whoever stands on it, but never on herself.
       const over: N = select(life.and(scene.lessThan(vWorld.w)), notHero().mul(v1.z.mul(0.3).add(0.5)), float(0)).toVar();
       hit.assign(select(over.greaterThan(ground), vWorld.xyz, hit));
       ground.assign(max(ground, over));
+      // Metres of floor under one pixel, for picking the level of a picture. At the foot of a wall it jumps, so it is held.
+      const foot: N = sqrt(max(min(dot(hx.xz, hx.xz) as N, dot(hy.xz, hy.xz) as N), 1e-8)).clamp(0.001, 0.08).toVar();
       Discard(ground.lessThan(0.01));
       const rel: N = hit.xz.sub(v0.xz), R: N = max(v0.w, 1e-3), dir: N = v1.xy, kind: N = floor(v1.w.add(0.5)).toVar(), t: N = v3.x, seed: N = v3.y, len: N = v1.z;
       const lx: N = rel.x.mul(dir.y).sub(rel.y.mul(dir.x)).toVar(), lz: N = rel.x.mul(dir.x).add(rel.y.mul(dir.y)).toVar();
@@ -143,6 +153,11 @@ export class Decals {
       const rgb: N = vec3(0).toVar(), a: N = float(0).toVar();
       const off: N = vec2(seed.mul(3.7), seed.mul(8.3));
       const n: N = (texture(noiseTex, hit.xz.mul(0.23).add(off)) as N).level(0).toVar();
+
+      /** What lies in the floor here: breaks, fine breaks, the skin of wax, soot. */
+      const inFloor = (at: N): N => (texture(art.floor, at.div(FLOOR)) as N).level(levelOf(foot.mul(1024 / FLOOR))); // shader-ok: a constant
+      const from: N = cameraPosition.xz.sub(v0.xz), eye: N = from.div(max(sqrt(max(dot(from, from) as N, 1e-6)), 1e-3)).toVar(); // the side the camera sees, on the floor
+      const ctx: Ctx = { art, now, base, cover, rgb, a, rel, dist, rn, R, lx, lz, len, t, seed, hit, n, foot, eye, lit: vLit, share: v3.z, inFloor, noise: noiseTex, off };
 
       If(kind.lessThan(0.5), () => { // Glow
         const g: N = saturate(rn.mul(rn).oneMinus());
@@ -163,6 +178,7 @@ export class Decals {
           edge.assign(min(edge, dist.sub(inner)));
           fill.assign(dist.sub(inner).div(max(R.sub(inner), 0.05)));
         });
+        if (forged) { warned(ctx, edge, flank, fill); return; }
         const sdf: N = min(edge, flank).toVar(), inside: N = ramp(0, 0.03, sdf).toVar(), urgent: N = t.mul(t).toVar();
         // The far edge says how far it reaches and is drawn whole. The flanks fade towards whoever strikes,
         // so that four blows at once are four arcs and not a tangle of crossing lines.
@@ -179,7 +195,8 @@ export class Decals {
         // On snow a glow comes to nothing: there the line has a bed of its own, as dark as stone, and so has the hem.
         const bed: N = max(max(far, beside).mul(inside), hem).mul(pale).mul(0.96);
         a.assign(max(max(inside.mul(mix(mix(0.6, 0.85, front), float(0.9), pale)), hem.mul(0.8)).mul(cover), bed.mul(ramp(0, 0.5, cover))));
-      }).ElseIf(kind.lessThan(5.5), () => { // Scorch
+      }).ElseIf(kind.equal(D.Puddle).and(v3.z.lessThan(fine ? 1.5 : -1)), () => { if (fine) poured(ctx);
+      }).ElseIf(kind.lessThan(5.5), () => { if (fine) { scorched(ctx); return; } // Scorch
         const e: N = ramp(1, 0.35, rn.add(n.x.sub(0.5).mul(0.75))).toVar();
         const live: N = saturate(t.mul(2.6).oneMinus()).toVar();
         a.assign(e.mul(cover).mul(ramp(1, 0.6, t)));
@@ -211,7 +228,7 @@ export class Decals {
         const molten: N = ramp(0.62, 0.3, crust.x.add(rn.mul(0.35)).sub(hot.mul(0.28))).mul(body), seam: N = ramp(0.5, 1, crust.z).mul(body);
         rgb.addAssign(base.mul(mix(molten.mul(0.15).add(seam.mul(0.40)), wall.mul(0.2).add(lip.mul(0.22)).add(body.mul(0.035)), honey)).mul(melt.mul(-0.6).add(1)).mul(hot).mul(e));
         a.assign(e.mul(cover));
-      }).ElseIf(kind.lessThan(8.5), () => { // Vigil
+      }).ElseIf(kind.lessThan(8.5), () => { if (fine) { held(ctx); return; } // Vigil
         const g: N = saturate(rn.oneMinus()), edge: N = ramp(0.09, 0, abs(dist.sub(R.mul(0.965)))).toVar();
         const crawl: N = (texture(noiseTex, vec2(rn.mul(0.6).add(now.mul(0.11)), lx.mul(0.05).add(lz.mul(0.07))).add(off)) as N).level(0).toVar();
         const inside: N = ramp(1, 0.94, rn);
@@ -220,14 +237,14 @@ export class Decals {
         const line: N = edge.mul(ramp(0.3, 0.62, n.y.mul(0.6).add(crawl.x.mul(0.5)))).toVar();
         rgb.assign(base.mul(line.mul(0.55).add(inside.mul(g.mul(g).mul(0.2).add(0.006)).mul(crawl.x.mul(0.8).add(0.3))).add(inside.mul(wave.mul(wave)).mul(rn.mul(0.06).add(0.02)).mul(n.x))).mul(t));
         a.assign(inside.mul(cover).mul(t));
-      }).ElseIf(kind.lessThan(9.5), () => { // Shock
+      }).ElseIf(kind.lessThan(9.5), () => { if (fine) { shaken(ctx); return; } // Shock
         const at: N = t.oneMinus().mul(t.oneMinus()).oneMinus().toVar(), w: N = max(len, 0.05);
         const x: N = rn.sub(at.mul(0.95)).add(n.x.sub(0.5).mul(0.05)).toVar();
         const wake: N = ramp(0.02, 0, x).mul(ramp(w.negate(), 0, x)).toVar(), m: N = x.mul(R), lip: N = ramp(0.03, 0, m).mul(ramp(-0.2, -0.03, m)); // the lip is as wide on a big ring as on a small one
         const fade: N = t.oneMinus();
         rgb.assign(base.mul(lip.mul(n.y.mul(0.6).add(0.5)).add(wake.mul(wake).mul(wake).mul(0.2))).mul(fade));
         a.assign(wake.mul(wake).mul(cover).mul(fade));
-      }).ElseIf(kind.lessThan(10.5), () => { // Cracks
+      }).ElseIf(kind.lessThan(10.5), () => { if (fine) { broken(ctx); return; } // Cracks
         const web: N = (texture(noiseTex, hit.xz.mul(0.29).add(off)) as N).level(0).toVar();
         // Breaks running out from the blow, each of its own length, tapering, with fine ones between.
         const s: N = max(abs(lx).add(abs(lz)), 1e-4), k: N = lz.div(s);
@@ -240,7 +257,7 @@ export class Decals {
         const live: N = saturate(t.mul(3).oneMinus());
         a.assign(max(line.mul(cover), ramp(0.6, 0, rn.add(n.x.sub(0.5).mul(0.4))).mul(cover).mul(0.5)).mul(ramp(1, 0.7, t)));
         rgb.assign(base.mul(line.mul(line)).mul(live.mul(live)).mul(ramp(1, 0.3, rn)));
-      }).ElseIf(kind.lessThan(11.5), () => { // Progress
+      }).ElseIf(kind.lessThan(11.5), () => { if (fine) { kindled(ctx); return; } // Progress
         const band: N = ramp(0.05, 0.015, abs(dist.sub(R.mul(0.93)))).toVar();
         // Angle without atan: a full turn as a smooth 0..1 ramp from the diamond angle.
         const s: N = max(abs(lx).add(abs(lz)), 1e-4), k: N = lz.div(s);
@@ -252,6 +269,8 @@ export class Decals {
       }).ElseIf(kind.lessThan(12.5), () => { // Dark
         const g: N = saturate(rn.oneMinus());
         a.assign(ramp(0, 0.6, g).mul(cover));
+      }).ElseIf(kind.greaterThan(22.5), () => { raked(ctx);
+      }).ElseIf(kind.greaterThan(21.5), () => { splattered(ctx);
       }).ElseIf(kind.greaterThan(20.5), () => { // Chalk: four lines a hand has drawn, and strokes to be counted, in fives
         const rough: N = (texture(noiseTex, hit.xz.mul(1.9).add(off)) as N).level(0).toVar(), sway: N = n.x.sub(0.5).mul(0.05).toVar();
         const side: N = abs(max(abs(lx.add(sway)), abs(lz.sub(sway))).sub(R)).toVar();
@@ -272,9 +291,9 @@ export class Decals {
         const q4: N = fract(turn.mul(4)).sub(0.5).toVar(), even: N = turn.add(q4.mul(q4.mul(q4).sub(0.25)).mul(-0.241)).add(seed).add(1).toVar();
         // Hands from all sides, one more than there are arms, so that some are always in front of her. Each is a palm at the rim and what it closes: four fingers and a thumb.
         const hands: N = max(len, 1).mul(2).add(1).toVar(), one: N = fract(even.mul(hands)).sub(0.5).mul(6.2832).div(hands).toVar(); // shader-ok: at least 3
-        const hx: N = sin(one).mul(rn).toVar(), hy: N = sin(one.add(1.5708)).mul(rn).oneMinus().sub(t.mul(0.30)).add(0.20).add(sin(now.mul(7).add(floor(even.mul(hands)).mul(2.1))).mul(0.012)).toVar();
+        const gx: N = sin(one).mul(rn).toVar(), gy: N = sin(one.add(1.5708)).mul(rn).oneMinus().sub(t.mul(0.30)).add(0.20).add(sin(now.mul(7).add(floor(even.mul(hands)).mul(2.1))).mul(0.012)).toVar();
         const bone = (x0: number, y0: number, x1: number, y1: number, thick: number): N => {
-          const ex: number = x1 - x0, ey: number = y1 - y0, k: N = saturate(hx.sub(x0).mul(ex).add(hy.sub(y0).mul(ey)).mul(1 / (ex * ex + ey * ey))).toVar(), u: N = hx.sub(k.mul(ex)).sub(x0), w: N = hy.sub(k.mul(ey)).sub(y0);
+          const ex: number = x1 - x0, ey: number = y1 - y0, k: N = saturate(gx.sub(x0).mul(ex).add(gy.sub(y0).mul(ey)).mul(1 / (ex * ex + ey * ey))).toVar(), u: N = gx.sub(k.mul(ex)).sub(x0), w: N = gy.sub(k.mul(ey)).sub(y0);
           return sqrt(max(u.mul(u).add(w.mul(w)), 1e-8)).sub(k.mul(-0.014).add(thick));
         };
         const near: N = min(min(min(bone(-0.09, 0.12, -0.19, 0.36, 0.043), bone(-0.03, 0.15, -0.065, 0.45, 0.045)), min(bone(0.035, 0.15, 0.06, 0.44, 0.045), bone(0.095, 0.12, 0.17, 0.35, 0.041))), min(bone(-0.05, 0.05, 0.05, 0.05, 0.105), bone(0.10, 0.02, 0.25, 0.16, 0.042))).toVar();
@@ -307,7 +326,7 @@ export class Decals {
         const bars: N = ramp(0.03, blur.mul(0.6).add(0.05), abs(u)).mul(ramp(0.03, blur.mul(0.6).add(0.05), abs(w))).mul(0.8).add(0.2);
         rgb.assign(base.mul(frame.mul(bars)).mul(n.x.mul(0.4).add(0.8)));
         a.assign(frame.mul(cover));
-      }).ElseIf(kind.greaterThan(13.5), () => { // Life
+      }).ElseIf(kind.greaterThan(13.5), () => { if (fine) { lifeLeft(ctx); return; } // Life
         const share: N = lz.div(max(abs(lx).add(abs(lz)), 1e-4)).oneMinus().mul(0.5).toVar(), away: N = abs(dist.sub(R.mul(0.92))).toVar();
         const lit: N = ramp(t.add(0.004), t.sub(0.004), share).toVar(), was: N = ramp(v3.z.add(0.004), v3.z.sub(0.004), share).mul(lit.oneMinus()).toVar();
         const line: N = ramp(v1.z.mul(0.026).add(0.036), v1.z.mul(0.026).add(0.018), away).toVar(), hair: N = ramp(0.018, 0.006, away), bead: N = ramp(t.sub(0.045), t, share).mul(lit).mul(step(t, 0.995));

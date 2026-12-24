@@ -1,7 +1,7 @@
 import { IcosahedronGeometry, Mesh, MeshStandardNodeMaterial, type DataTexture } from 'three/webgpu';
 import { Fn, If, abs, attribute, cos, cross, dot, float, max, min, mix, normalFlat, positionWorld, saturate, select, sign, sin, sqrt, step, texture, transformNormalToView, uniform, varyingProperty, vec3, vec4 } from 'three/tsl';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ramp } from './ramp.ts';
+import { blaze, ramp } from './ramp.ts';
 import { Instances } from './buffer.ts';
 import type { Rgb } from './palette.ts';
 import { rnd, spread } from './particles.ts';
@@ -16,6 +16,7 @@ export const S = {
   /** A keepsake tied up in cloth and sealed: loot on the floor. */ Parcel: 3,
   /** A plate off somebody's good service, with a rim: scale z is how thick it is. */ Plate: 4,
   /** A board, sawn square. */ Plank: 5,
+  /** Molten wax in the air, drawn out along its flight: turn its z onto the way it goes. Heavy in front, torn into a tail behind. */ Slung: 6,
 } as const;
 export type S = (typeof S)[keyof typeof S];
 
@@ -35,11 +36,11 @@ export class Solids {
   private n = 0; private before = 0;
   private head = 0; private fresh = 0; private until = 0;
 
-  constructor(noise: DataTexture) {
+  constructor(noise: DataTexture, fine: boolean) {
     const ball = new IcosahedronGeometry(1, 2);
     ball.deleteAttribute('uv'); ball.deleteAttribute('normal');
     this.inst = new Instances(mergeVertices(ball, 1e-4), TOTAL, NAMES);
-    this.mesh = new Mesh(this.inst.geometry, this.material(noise));
+    this.mesh = new Mesh(this.inst.geometry, this.material(noise, fine));
     this.mesh.name = 'fx solids'; this.mesh.frustumCulled = false; this.mesh.castShadow = false; this.mesh.receiveShadow = true; this.mesh.matrixAutoUpdate = false;
   }
 
@@ -111,7 +112,7 @@ export class Solids {
 
   clear() { this.inst.data.fill(0); this.until = 0; this.head = 0; this.fresh = RING; this.n = this.before = 0; this.inst.upload(0, FRAME); }
 
-  private material(noiseTex: DataTexture) {
+  private material(noiseTex: DataTexture, fine: boolean) {
     const m = new MeshStandardNodeMaterial();
     m.name = 'fx solids'; m.metalness = 0;
     const vNormal: N = varyingProperty('vec3', 'fsNormal'), vInfo: N = varyingProperty('vec4', 'fsInfo'), vCol: N = varyingProperty('vec4', 'fsCol');
@@ -143,6 +144,11 @@ export class Solids {
         const box: N = mix(p, p.div(top), 0.8).toVar();
         box.y.mulAssign(float(1).sub(ramp(0.35, 0, abs(p.x)).mul(0.16)).sub(ramp(0.35, 0, abs(p.z)).mul(0.12)));
         local.assign(box.mul(s2.xyz));
+      }).ElseIf(kind.greaterThanEqual(6), () => { // Slung
+        const back: N = saturate(p.z.mul(-0.5).add(0.5)).toVar(), thin: N = ramp(0.0, 0.42, back.oneMinus()).mul(0.88).add(0.10);
+        const run: N = sin(p.z.mul(5).add(now.mul(23)).add(seed.mul(30))).mul(0.22).mul(back), bump: N = sin(dot(p, vec3(2.9, 3.7, 4.3)).add(now.mul(17)).add(seed.mul(20))).mul(0.16).add(1).toVar();
+        local.assign(vec3(p.x.mul(thin).mul(bump).add(run), p.y.mul(thin).mul(bump).add(run.mul(0.6)), p.z.sub(back.mul(back).mul(1.5))).mul(s2.xyz));
+        nrm.assign(vec3(p.x, p.y, p.z.mul(0.5)));
       }).ElseIf(kind.greaterThanEqual(5), () => { // Plank
         local.assign(p.div(max(max(abs(p.x), abs(p.y)), max(abs(p.z), 0.05))).mul(s2.xyz));
       }).Else(() => { // Plate: flat, with a well in the middle and a turned-up edge
@@ -171,13 +177,17 @@ export class Solids {
     })();
 
     const grain: N = texture(noiseTex, positionWorld.xz.add(positionWorld.yy.mul(0.7)).mul(0.9));
-    const smoothKind: N = vInfo.y.greaterThanEqual(1).and(vInfo.y.lessThan(3)).or(vInfo.y.greaterThanEqual(4).and(vInfo.y.lessThan(5)));
+    const smoothKind: N = vInfo.y.greaterThanEqual(1).and(vInfo.y.lessThan(3)).or(vInfo.y.greaterThanEqual(4).and(vInfo.y.lessThan(5))).or(vInfo.y.greaterThanEqual(6));
     const len: N = max(sqrt(max(dot(vNormal, vNormal), 1e-6)), 1e-3);
     m.normalNode = select(smoothKind, transformNormalToView(vNormal.div(len)), normalFlat);
     m.colorNode = vCol.xyz.mul(grain.x.mul(0.5).add(0.72));
     m.roughnessNode = select(smoothKind, float(0.38), float(0.62));
     // Fresh breaks and molten wax glow, hottest in the seams.
-    m.emissiveNode = vec3(3.0, 0.8, 0.12).mul(vCol.w).mul(vInfo.x).mul(ramp(0.35, 0.95, grain.z).mul(0.8).add(0.35));
+    if (fine) {
+      const crust: N = texture(noiseTex, vNormal.xy.mul(0.31).add(vNormal.zx.mul(0.17)).add(vInfo.z.mul(3.7)).add(now.mul(0.35)));
+      const slung: N = vInfo.y.greaterThanEqual(6), heat: N = select(slung, crust.x.mul(0.62).add(crust.z.mul(0.30)).add(0.30), ramp(0.35, 0.95, grain.z).mul(0.35).add(0.42)).mul(vCol.w).mul(vInfo.x);
+      m.emissiveNode = blaze(vec3(2.4, 0.62, 0.085), heat);
+    } else m.emissiveNode = vec3(3.0, 0.8, 0.12).mul(vCol.w).mul(vInfo.x).mul(ramp(0.35, 0.95, grain.z).mul(0.8).add(0.35));
     return m;
   }
 }

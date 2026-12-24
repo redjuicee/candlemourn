@@ -9,6 +9,8 @@ export const EMBER: Rgb = [3.0, 0.62, 0.07];
 export const DANGER: Rgb = [2.5, 0.24, 0.035];
 /** The lines of a warning: between ember and wax, brighter than any puddle. */
 export const WARN: Rgb = [2.9, 0.5, 0.075];
+/** The same where it comes up through the floor: it is seen at every heat, so its own is a little yellower. */
+export const WARN_DEEP: Rgb = [2.7, 0.66, 0.085];
 /** Round a thing that is pointed at: paler than any fire. */
 export const HEARTH: Rgb = [1.5, 0.86, 0.36];
 /** Health in the ring at the hero's feet: cold and pale, the one colour no fire, wax or warning has. White once there is little left. */

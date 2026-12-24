@@ -1,6 +1,7 @@
 import { AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, Mesh, MeshBasicNodeMaterial, OneFactor, OneMinusSrcAlphaFactor, Vector3, Vector4, type DataTexture } from 'three/webgpu';
-import { Fn, If, abs, attribute, cameraProjectionMatrix, cameraViewMatrix, dot, exp, float, fract, max, min, mix, saturate, select, sign, sin, sqrt, texture, uniform, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
-import { ramp } from './ramp.ts';
+import { Fn, If, abs, attribute, cameraProjectionMatrix, cameraViewMatrix, dot, exp, float, floor, fract, max, min, mix, saturate, select, sign, sin, sqrt, texture, uniform, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
+import { blaze, ramp } from './ramp.ts';
+import { levelOf, M, mark, type Art } from './art.ts';
 import type { LightGrid } from '../engine/lights.ts';
 import { Instances } from './buffer.ts';
 import { sceneDistance } from './depth.ts';
@@ -22,6 +23,7 @@ export const P = {
   /** A thread of light from the position to the end of the velocity vector, slack and alive, with beads running along it. Only for `show`: h is its length, cover its slack. */ Thread: 8,
   /** A stalk, a feather, a splinter: a thin thing that tumbles. `cover` is how solid it is. */ Straw: 9,
   /** A dark bird, wings going. */ Bird: 10,
+  /** The flash of a blow, thrown forward from the position along the velocity vector, `end` long at the last. */ Burst: 11,
 } as const;
 export type P = (typeof P)[keyof typeof P];
 
@@ -76,14 +78,15 @@ export class Particles {
   private hotHead = 0; private hotNew = 0;
   private frameCount = 0; private frameBefore = 0;
 
-  constructor(lights: LightGrid, noise: DataTexture, puffs: DataTexture) {
+  /** `fine`: fire and smoke are pictures of a real fluid (art.ts); without it they are drawn from noise, as the Long Field has them. */
+  constructor(lights: LightGrid, noise: DataTexture, puffs: DataTexture, art: Art, fine: boolean) {
     const quad = new BufferGeometry();
     // Eight corners: whatever is round is drawn without the empty ones of its square, a sixth of its pixels. For the rest they fold back into four.
     const k = Math.SQRT2 - 1;
     quad.setAttribute('position', new BufferAttribute(new Float32Array([-k, -1, 0, k, -1, 0, 1, -k, 0, 1, k, 0, k, 1, 0, -k, 1, 0, -1, k, 0, -1, -k, 0]), 3));
     quad.setIndex([0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5, 0, 5, 6, 0, 6, 7]);
     this.inst = new Instances(quad, TOTAL, NAMES);
-    this.mesh = new Mesh(this.inst.geometry, this.material(lights, noise, puffs));
+    this.mesh = new Mesh(this.inst.geometry, this.material(lights, noise, puffs, art, fine));
     this.mesh.name = 'fx particles'; this.mesh.frustumCulled = false; this.mesh.renderOrder = 20; this.mesh.matrixAutoUpdate = false;
   }
 
@@ -209,11 +212,11 @@ export class Particles {
   /** Live counts, for the overlay and tests. */
   get flames() { return this.frameCount; }
 
-  private material(lights: LightGrid, noiseTex: DataTexture, puffTex: DataTexture) {
+  private material(lights: LightGrid, noiseTex: DataTexture, puffTex: DataTexture, art: Art, fine: boolean) {
     const m = new MeshBasicNodeMaterial();
     m.name = 'fx particles';
     premultiplied(m);
-    const vUv: N = varyingProperty('vec4', 'fxUv'), vCol: N = varyingProperty('vec4', 'fxCol'), vInfo: N = varyingProperty('vec4', 'fxInfo'), vDepth: N = varyingProperty('vec2', 'fxDepth');
+    const vUv: N = varyingProperty('vec4', 'fxUv'), vCol: N = varyingProperty('vec4', 'fxCol'), vInfo: N = varyingProperty('vec4', 'fxInfo'), vDepth: N = varyingProperty('vec4', 'fxDepth');
     const now: N = this.now, player: N = this.player, boss: N = this.boss, hero: N = this.hero;
 
     m.vertexNode = Fn(() => {
@@ -223,13 +226,13 @@ export class Particles {
       const standing: N = a1.w.lessThanEqual(0).toVar();
       const age: N = select(standing, now, now.sub(a0.w)).toVar();
       const life: N = max(a1.w, 1e-3);
-      vUv.assign(vec4(0)); vCol.assign(vec4(0)); vInfo.assign(vec4(0)); vDepth.assign(vec2(1, 1));
+      vUv.assign(vec4(0)); vCol.assign(vec4(0)); vInfo.assign(vec4(0)); vDepth.assign(vec4(1, 1, 0, 0));
       If(a2.x.greaterThan(0).and(standing.or(age.greaterThanEqual(0).and(age.lessThan(a1.w)))), () => {
         const kind: N = a4.x.toVar(), sd: N = a5.y.toVar();
         const t: N = select(standing, float(0.3), saturate(age.div(life))).toVar();
         const pos: N = a0.xyz.toVar(), vel: N = a1.xyz.toVar();
         // Flames and beams use their vector as a direction and stay where they are.
-        const upright: N = kind.greaterThan(P.Flame - 0.5).and(kind.lessThan(P.Beam + 0.5)).or(kind.greaterThan(P.Thread - 0.5).and(kind.lessThan(P.Thread + 0.5))).toVar();
+        const upright: N = kind.greaterThan(P.Flame - 0.5).and(kind.lessThan(P.Beam + 0.5)).or(kind.greaterThan(P.Thread - 0.5).and(kind.lessThan(P.Thread + 0.5))).or(kind.greaterThan(P.Burst - 0.5)).toVar();
         If(standing.or(upright).not(), () => {
           const k: N = max(a4.z, 1e-3), fall: N = exp(k.mul(age).negate()).toVar();
           pos.addAssign(a1.xyz.mul(fall.oneMinus().div(k)));
@@ -257,13 +260,15 @@ export class Particles {
           const side: N = vec3(axis.y.negate().div(flat), axis.x.div(flat), 0);
           If(upright, () => {
             const along: N = corner.y.mul(0.56).add(0.44);
-            view.addAssign(axis.mul(along.mul(a2.y)).add(side.mul(corner.x.mul(a2.x))));
+            // A burst grows out of its place: what it is drawn on starts behind it, so that its heart lies on the contact.
+            const burst: N = kind.greaterThan(P.Burst - 0.5), long: N = a2.y.mul(eased.mul(0.45).add(0.55));
+            view.addAssign(select(burst, axis.mul(corner.y.mul(0.5).add(0.36).mul(long)).add(side.mul(corner.x.mul(a2.x).mul(eased.mul(0.3).add(0.7)))), axis.mul(along.mul(a2.y)).add(side.mul(corner.x.mul(a2.x)))));
           }).Else(() => {
             const len: N = size.add(min(speed.mul(a5.x), 1.4));
             view.addAssign(axis.mul(corner.y.mul(len)).add(side.mul(corner.x.mul(size))));
           });
         }).Else(() => {
-          const r: N = a2.z.add(a2.w.mul(age)), c: N = sin(r.add(1.5708)), s: N = sin(r);
+          const round: N = a2.z.add(a2.w.mul(age)), r: N = fine ? select(kind.greaterThan(P.Fire - 0.5).and(kind.lessThan(P.Smoke + 0.5)), a2.z.sub(3.14).mul(0.28).add(a2.w.mul(age).mul(0.3)), round) : round, c: N = sin(r.add(1.5708)), s: N = sin(r);
           view.xy.addAssign(vec2(corner.x.mul(c).sub(corner.y.mul(s)), corner.x.mul(s).add(corner.y.mul(c))).mul(size));
         });
 
@@ -282,7 +287,9 @@ export class Particles {
         // The last of a puff is its largest and nobody sees it: it is not drawn at all.
         If(kind.equal(P.Smoke).not().or(a3.w.mul(thin).mul(fade).greaterThan(0.012)), () => { clip.assign(cameraProjectionMatrix.mul(vec4(view, 1))); });
         vInfo.assign(vec4(kind, t, fade, sd));
-        vDepth.assign(vec2(view.z.negate(), max(a5.w, 0.02)));
+        vDepth.assign(vec4(view.z.negate(), max(a5.w, 0.02), 0, 0));
+        // How many texels of its picture lie under a pixel, at 1080 lines; and which way round it is.
+        if (fine) vDepth.zw.assign(vec2(levelOf(max(view.z.negate(), 1).div(max(select(upright, a2.x, size), 0.01)).mul(select(kind.lessThan(P.Smoke + 0.5), 0.034, 0.068))), sign(fract(sd.mul(91.7)).sub(0.5).add(1e-4)))); // shader-ok: at least 0.01
       });
       return clip;
     })();
@@ -290,16 +297,36 @@ export class Particles {
     m.fragmentNode = Fn(() => {
       const q: N = vUv.xy, kind: N = vInfo.x, t: N = vInfo.y, sd: N = vInfo.w;
       const n: N = (texture(noiseTex, vUv.zw) as N).toVar();
-      const puff4: N = (texture(puffTex, q.mul(0.5).add(0.5).add(n.xy.sub(0.5).mul(t.mul(0.12)))) as N).toVar();
-      const pick: N = fract(sd.mul(17.31)).mul(4);
-      const puff: N = select(pick.lessThan(1), puff4.r, select(pick.lessThan(2), puff4.g, select(pick.lessThan(3), puff4.b, puff4.a))).toVar();
+      let puff: N = float(0);
+      if (!fine) {
+        const puff4: N = (texture(puffTex, q.mul(0.5).add(0.5).add(n.xy.sub(0.5).mul(t.mul(0.12)))) as N).toVar();
+        const pick: N = fract(sd.mul(17.31)).mul(4);
+        puff = select(pick.lessThan(1), puff4.r, select(pick.lessThan(2), puff4.g, select(pick.lessThan(3), puff4.b, puff4.a))).toVar();
+      }
       const r2: N = dot(q, q).toVar();
       const rgb: N = vec3(0).toVar(), a: N = float(0).toVar();
       const base: N = vCol.xyz;
 
       If(kind.lessThan(0.5), () => { // Glow
         const g: N = saturate(r2.oneMinus());
-        rgb.assign(base.mul(g.mul(g).mul(g)));
+        rgb.assign(fine ? blaze(base, g.mul(g).mul(0.96)) : base.mul(g.mul(g).mul(g)));
+      }).ElseIf(kind.greaterThan(P.Burst - 0.5), () => { // Burst
+        const m: N = mark(art.marks, vec2(q.x.mul(vDepth.w), q.y), M.Burst, vDepth.z).toVar(), burn: N = m.z.sub(t.mul(m.y).mul(0.75)).sub(t.mul(0.12)).toVar();
+        rgb.assign(blaze(base, burn.mul(1.05)).mul(ramp(0, 0.10, burn)));
+        a.assign(ramp(0.05, 0.5, burn).mul(vCol.w));
+      }).ElseIf(kind.lessThan(fine ? 2.5 : -1), () => { // Fire and smoke, photographed: a frame, the next, and what lies between
+        const smoke: N = kind.greaterThan(1.5), at: N = select(smoke, mix(23, 58, t), mix(8, 32, t.mul(0.5).add(t.mul(t).mul(0.5)))).toVar(), one: N = floor(at).toVar();
+        const p: N = vec2(q.x.mul(vDepth.w), q.y.negate()).mul(0.485).add(0.5).toVar(), see = (i: N): N => (texture(art.fire, p.add(vec2(i.mod(8), floor(i.div(8)))).div(8)) as N).level(vDepth.z);
+        const f: N = mix(see(one), see(one.add(1)), at.sub(one)).toVar();
+        If(smoke, () => {
+          a.assign(f.y.mul(vCol.w));
+          rgb.assign(base.mul(f.z.mul(1.15).add(0.22)).mul(a));
+        }).Else(() => {
+          // Cools from what it shows and with its age; what no longer glows hides what is behind it.
+          const heat: N = saturate(f.x.mul(1.42).add(f.w.mul(0.16)).sub(t.mul(0.10)).add(n.y.sub(0.5).mul(0.10))).toVar();
+          rgb.assign(blaze(base, heat).add(vec3(0.020, 0.017, 0.016).mul(f.z.mul(2).add(0.3))).mul(f.y));
+          a.assign(f.y.mul(heat.oneMinus().mul(0.55).add(vCol.w).min(1)));
+        });
       }).ElseIf(kind.lessThan(1.5), () => { // Fire
         const cut: N = mix(0.06, 0.62, t);
         const e: N = ramp(cut, cut.add(0.26), puff.add(n.y.sub(0.5).mul(0.22))).toVar();
@@ -315,7 +342,8 @@ export class Particles {
       }).ElseIf(kind.lessThan(3.5), () => { // Spark
         const w: N = saturate(abs(q.x).oneMinus()), l: N = saturate(q.y.mul(q.y).oneMinus());
         const line: N = w.mul(w).mul(l).toVar();
-        rgb.assign(mix(base, vec3(1, 0.75, 0.45).mul(base.r), line.mul(line)).mul(line).mul(mix(1.3, 0.5, t)));
+        if (fine) { const heat: N = line.mul(q.y.mul(0.28).add(0.80)).mul(mix(1.12, 0.45, t)); rgb.assign(blaze(base, heat)); a.assign(line.mul(0.35)); } // hottest in front, red before it is out
+        else rgb.assign(mix(base, vec3(1, 0.75, 0.45).mul(base.r), line.mul(line)).mul(line).mul(mix(1.3, 0.5, t)));
       }).ElseIf(kind.lessThan(4.5), () => { // Flame
         const y: N = q.y.mul(0.56).add(0.44).toVar(); // 0 at the wick, 1 at the tip
         const up: N = saturate(y);
@@ -326,6 +354,8 @@ export class Particles {
         const core: N = ramp(0.35, 0.95, d).mul(ramp(0.75, 0.1, y)).toVar();
         const blue: N = body.mul(ramp(0.16, 0, y)).mul(0.25);
         rgb.assign(mix(base.mul(vec3(0.75, 0.42, 0.25)), base, core).mul(body).add(vec3(1, 0.64, 0.26).mul(base.r).mul(core).mul(0.8)).mul(blue.oneMinus()).add(vec3(0.12, 0.2, 0.55).mul(base.r).mul(blue)));
+        // Red where it licks out, orange in the body, white only just above the wick.
+        if (fine) rgb.assign(blaze(base.mul(1.15), body.mul(core.mul(0.50).add(0.44)).mul(ramp(1.15, 0.45, y).mul(0.35).add(0.68))).mul(ramp(0, 0.25, body)).add(vec3(0.06, 0.10, 0.30).mul(base.r).mul(blue)));
         const halo: N = saturate(q.x.mul(q.x).add(y.sub(0.32).mul(y.sub(0.32)).mul(2.6)).oneMinus());
         rgb.addAssign(base.mul(halo.mul(halo).mul(halo).mul(0.055)));
         a.assign(body.mul(vCol.w));
@@ -354,6 +384,7 @@ export class Particles {
         const line: N = saturate(abs(x).mul(7).oneMinus()).toVar(), glow: N = saturate(abs(x).oneMinus()).toVar(), bead: N = ramp(0.62, 0.95, n.w);
         rgb.assign(base.mul(line.mul(line).mul(bead.mul(1.6).add(0.75)).add(glow.mul(glow).mul(glow).mul(0.16))).mul(ends));
       }).Else(() => { // Flare
+        if (fine) { const m: N = mark(art.marks, q, M.Star, vDepth.z).toVar(); rgb.assign(blaze(base, m.z.sub(t.mul(m.y).mul(0.6)))); return; }
         const c: N = saturate(abs(q.x).oneMinus()).mul(saturate(abs(q.y).mul(9).oneMinus())).add(saturate(abs(q.y).oneMinus()).mul(saturate(abs(q.x).mul(9).oneMinus())));
         const g: N = saturate(r2.mul(3).oneMinus());
         rgb.assign(base.mul(c.mul(c).mul(0.8).add(g.mul(g).mul(1.6))));

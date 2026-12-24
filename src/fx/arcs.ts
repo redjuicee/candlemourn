@@ -1,6 +1,7 @@
 import { BufferAttribute, BufferGeometry, Mesh, MeshBasicNodeMaterial, type DataTexture } from 'three/webgpu';
-import { Fn, If, abs, attribute, cameraProjectionMatrix, cameraViewMatrix, cos, float, max, mix, saturate, select, sin, texture, uniform, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
-import { ramp } from './ramp.ts';
+import { Fn, If, abs, attribute, cameraProjectionMatrix, cameraViewMatrix, cos, float, max, mix, saturate, select, sin, step, texture, uniform, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
+import { blaze, ramp } from './ramp.ts';
+import type { Art } from './art.ts';
 import type { World } from '../core/ecs.ts';
 import { lerp } from '../core/math.ts';
 import { Transform } from '../game/components.ts';
@@ -19,6 +20,8 @@ export const A = {
   /** Hot wax thrown or pushed: covers, lit by the room. */ Wax: 2,
   /** A standing wall of flame, v = height. */ Wall: 3,
   /** River water thrown up: dark and clear at its foot, torn white at its edge, lit by the room. */ Water: 4,
+  /** A heavy blade through burning wax: a white-hot edge, a body in strands that tears off behind it, soot. v = 1 at the edge. */ Slash: 5,
+  /** Wax slung by a hand or a ladle: a sheet that breaks into threads and drops, hot where it is thick, lit by the room. */ Slung: 6,
 } as const;
 export type A = (typeof A)[keyof typeof A];
 
@@ -36,6 +39,10 @@ export interface Swing {
   tail: number;
   /** How much the radius grows over its life. */
   grow?: number;
+  /** The light its front carries over floor and bodies: how strong. */
+  light?: number;
+  /** What flies off its front, sparks and drops a second. */
+  sheds?: number;
 }
 
 const SEG = 48, CAP = 160, NAMES = ['c0', 'c1', 'c2', 'c3', 'c4'] as const, F = NAMES.length * 4;
@@ -56,13 +63,13 @@ export class Arcs {
   private next = 0;
   get count() { return this.n; }
 
-  constructor(lights: LightGrid, noise: DataTexture) {
+  constructor(lights: LightGrid, noise: DataTexture, art: Art, fine: boolean) {
     const strip = new BufferGeometry(), pos = new Float32Array((SEG + 1) * 2 * 3), idx = new Uint16Array(SEG * 6);
     for (let i = 0; i <= SEG; i++) for (let j = 0; j < 2; j++) { pos[(i * 2 + j) * 3] = i / SEG; pos[(i * 2 + j) * 3 + 1] = j; }
     for (let i = 0; i < SEG; i++) idx.set([i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2], i * 6);
     strip.setAttribute('position', new BufferAttribute(pos, 3)); strip.setIndex(new BufferAttribute(idx, 1));
     this.inst = new Instances(strip, CAP, NAMES);
-    this.mesh = new Mesh(this.inst.geometry, this.material(lights, noise));
+    this.mesh = new Mesh(this.inst.geometry, this.material(lights, noise, art, fine));
     this.mesh.name = 'fx arcs'; this.mesh.frustumCulled = false; this.mesh.renderOrder = 15; this.mesh.matrixAutoUpdate = false;
   }
 
@@ -88,6 +95,19 @@ export class Arcs {
   }
 
   begin(time: number) { this.now.value = time; this.n = 0; }
+
+  /** Where the front of swing `i` is now: x, y, z of its edge, and the way it goes (x, z), into `front`. False if it carries nothing or is not on its way. */
+  readonly front = new Float32Array(5);
+  leading(i: number): Swing | null {
+    const s = this.swing[i]; if (!s || (!s.light && !s.sheds)) return null;
+    const age = this.now.value - this.start[i]!; if (age < 0 || age > s.sweep * 1.15) return null;
+    const head = Math.min(1, age / s.sweep), rel = s.from + (s.to - s.from) * head * head * (3 - 2 * head), a = this.yaw[i]! + rel, k = this.scale[i]!, r = s.r1 * k * 0.94, f = this.front, way = s.to > s.from ? 1 : -1;
+    f[0] = this.x[i]! + Math.sin(a) * r; f[2] = this.z[i]! + Math.cos(a) * r; f[1] = this.y[i]! + s.h1 + r * (Math.cos(rel) * (s.pitch ?? 0) + Math.sin(rel) * ((s.roll ?? 0) > 50 ? 0 : s.roll ?? 0));
+    if ((s.roll ?? 0) > 50) { const out = Math.cos(rel) * r; f[0] = this.x[i]! + Math.sin(this.yaw[i]!) * out; f[2] = this.z[i]! + Math.cos(this.yaw[i]!) * out; f[1] = this.y[i]! + Math.max(0.1, s.h1 + Math.sin(rel) * r * 0.9); f[3] = Math.sin(this.yaw[i]!); f[4] = Math.cos(this.yaw[i]!); return s; }
+    f[3] = Math.cos(a) * way; f[4] = -Math.sin(a) * way;
+    return s;
+  }
+  readonly swings = LIVE;
 
   /** A ribbon for this frame only. head: where the front is, 0..1 along the arc. */
   show(kind: A, color: Rgb, gain: number, cover: number, x: number, y: number, z: number, yaw: number, from: number, span: number, r0: number, h0: number, r1: number, h1: number, pitch: number, roll: number, head: number, tail: number, fade: number, seed: number) {
@@ -143,7 +163,7 @@ export class Arcs {
 
   clear() { this.swing.fill(null); this.owner.fill(0); }
 
-  private material(lights: LightGrid, noiseTex: DataTexture) {
+  private material(lights: LightGrid, noiseTex: DataTexture, art: Art, fine: boolean) {
     const m = new MeshBasicNodeMaterial();
     m.name = 'fx arcs';
     premultiplied(m);
@@ -189,7 +209,7 @@ export class Arcs {
       }).ElseIf(kind.lessThan(2), () => { // Fire
         const body: N = ramp(0, 0.7, v).mul(ramp(1, 0.86, v)).mul(lead.mul(0.8).add(0.2)).toVar();
         const heat: N = saturate(body.mul(trail).mul(w.x.mul(1.1).add(0.35)).sub(trail.oneMinus().mul(n.y).mul(0.55))).toVar();
-        rgb.assign(mix(base.mul(vec3(0.45, 0.2, 0.1)), base, heat).mul(heat).add(vec3(1, 0.62, 0.26).mul(base.r).mul(ramp(0.7, 1, heat)).mul(0.6)));
+        if (fine) rgb.assign(blaze(base, heat.mul(0.88)).mul(ramp(0, 0.1, heat))); else rgb.assign(mix(base.mul(vec3(0.45, 0.2, 0.1)), base, heat).mul(heat).add(vec3(1, 0.62, 0.26).mul(base.r).mul(ramp(0.7, 1, heat)).mul(0.6)));
         a.assign(heat.mul(vCol.w));
       }).ElseIf(kind.lessThan(3), () => { // Wax
         const lip: N = ramp(1, 0.72, v.add(n.y.sub(0.5).mul(0.5))), foot: N = ramp(0, 0.12, v.add(n.x.sub(0.5).mul(0.2)));
@@ -197,6 +217,29 @@ export class Arcs {
         const fold: N = n.w.mul(0.75).add(0.35);
         rgb.assign(vec3(0.46, 0.37, 0.24).mul(vLit).mul(fold).mul(e).add(base.mul(e).mul(ramp(0.55, 1, n.z).mul(0.7).add(ramp(0.6, 0.1, v).mul(0.35))).mul(trail)));
         a.assign(e.mul(vCol.w));
+      }).ElseIf(kind.greaterThanEqual(6), () => { // Slung
+        const L: N = vUv.z, s1: N = (texture(art.strand, vec2(u.mul(L).mul(0.13).add(seed), v.mul(0.34).add(seed))) as N).level(0).toVar(), old: N = saturate(back.div(tail)).toVar(), f: N = saturate(vInfo.z).toVar();
+        // Thick at the front, threads behind it, and holes that open as it goes.
+        const wide: N = ramp(-0.01, 0.10, back).mul(old.oneMinus().mul(0.85).add(0.15)).mul(ramp(1, 0.9, u)).toVar(), q: N = v.oneMinus().sub(0.22).div(max(wide.mul(0.78), 0.02)).toVar();
+        const holes: N = s1.y.mul(0.65).add(s1.x.mul(0.55)).sub(old.mul(0.42)).sub(f.oneMinus().mul(0.62)).add(0.10).toVar();
+        const e: N = ramp(0.34, 0.44, holes).mul(ramp(1.05, 0.85, abs(q.sub(0.35)).mul(1.5).add(s1.x.sub(0.5).mul(0.7)))).mul(step(-0.003, back)).toVar();
+        const thick: N = ramp(0.36, 0.80, holes).mul(ramp(1, 0.2, abs(q.sub(0.35)).mul(1.5))).toVar();
+        const heat: N = thick.mul(0.42).add(ramp(0.10, 0, back).mul(0.30)).add(s1.w.mul(0.15)).mul(f.mul(0.65).add(0.35));
+        rgb.assign(vec3(0.36, 0.27, 0.16).mul(vLit).mul(s1.z.mul(0.5).add(ramp(0.40, 0.62, holes).mul(0.5)).add(0.15)).mul(e).add(vLit.mul(ramp(0.62, 0.9, s1.x)).mul(0.16).mul(e)).add(blaze(base, heat).mul(e)).div(max(f, 0.05)));
+        a.assign(e.mul(vCol.w).div(max(f, 0.05)));
+      }).ElseIf(kind.greaterThanEqual(5), () => { // Slash
+        const L: N = vUv.z, old: N = saturate(back.div(tail)).toVar(), f: N = saturate(vInfo.z).toVar();
+        const s1: N = (texture(art.strand, vec2(u.mul(L).mul(0.085).add(seed), v.mul(0.40).add(seed.mul(0.7)))) as N).level(0).toVar(), s2: N = (texture(art.strand, vec2(u.mul(L).mul(0.21).add(seed).sub(now.mul(0.9)), v.mul(0.85).add(old.mul(0.10)))) as N).level(0).toVar();
+        // A crescent: a point in front, broad right behind it, thinning to threads. The inner side is torn.
+        const wide: N = ramp(-0.005, 0.13, back).mul(old.oneMinus().mul(old.oneMinus()).mul(0.62).add(0.36)).mul(ramp(1.0, 0.90, u)).mul(ramp(-0.02, 0.12, u)).add(0.02).toVar(), q: N = v.oneMinus().div(wide).toVar();
+        const lip: N = ramp(1.0, 0.972, v.add(s2.y.sub(0.5).mul(0.035).mul(old.add(0.25)))).mul(step(0, back)).toVar();
+        const die: N = f.oneMinus().mul(0.95).add(old.mul(0.34)).toVar(), fibre: N = s1.x.mul(0.55).add(s2.y.mul(0.50)).toVar();
+        const body: N = ramp(1.05, 0.30, q.add(fibre.sub(0.5).mul(-1.1))).mul(ramp(die.sub(0.08), die.add(0.30), fibre.add(0.12))).mul(lip).toVar();
+        const edge: N = ramp(0.13, 0.0, q.mul(wide)).mul(lip).mul(ramp(1, 0.25, old.add(f.oneMinus()))).toVar();
+        const heat: N = body.mul(ramp(0.95, 0.0, q).mul(0.40).add(s1.x.mul(0.30)).add(s2.w.mul(0.16))).mul(old.mul(-0.62).add(1)).mul(f.mul(0.6).add(0.4)).add(edge.mul(0.42)).add(ramp(0.07, 0, back).mul(body).mul(0.35)).toVar();
+        rgb.assign(blaze(base, heat).mul(ramp(0, 0.12, body.add(edge))).div(max(f, 0.05)));
+        // It covers what is behind it, more where it has begun to smoke.
+        a.assign(max(body.mul(old.mul(0.45).add(0.30)), edge.mul(0.7)).mul(vCol.w).mul(ramp(0, 0.35, f)).div(max(f, 0.05)));
       }).ElseIf(kind.greaterThanEqual(4), () => { // Water
         const along: N = trail.mul(select(vUv.z.greaterThan(20), float(1), lead)).toVar();
         const teeth: N = (texture(noiseTex, vec2(u.mul(vUv.z).mul(0.95).add(seed), now.mul(0.2))) as N).x.sub(0.45).mul(1.5);
@@ -208,11 +251,12 @@ export class Arcs {
       }).Else(() => { // Wall
         const up: N = v.add(w.x.sub(0.5).mul(0.75)).add(w.y.sub(0.5).mul(0.25)).toVar();
         const heat: N = ramp(0.95, 0.05, up).mul(ramp(0, 0.06, v)).mul(ramp(0, 0.03, trail)).toVar();
-        rgb.assign(mix(base.mul(vec3(0.4, 0.17, 0.09)), base, heat).mul(heat).add(vec3(1, 0.6, 0.25).mul(base.r).mul(ramp(0.72, 1, heat)).mul(0.4)));
+        if (fine) { const s1: N = (texture(art.strand, vec2(v.mul(0.22).sub(now.mul(0.5)), u.mul(vUv.z).mul(0.21).add(seed))) as N).level(0).toVar(); heat.mulAssign(s1.x.mul(0.8).add(s1.y.mul(0.5)).add(0.1)); rgb.assign(blaze(base, heat.mul(0.95))); }
+        else rgb.assign(mix(base.mul(vec3(0.4, 0.17, 0.09)), base, heat).mul(heat).add(vec3(1, 0.6, 0.25).mul(base.r).mul(ramp(0.72, 1, heat)).mul(0.4)));
         a.assign(heat.mul(vCol.w));
       });
       const soft: N = saturate(sceneDistance().sub(vUv.w).div(0.3).add(0.2));
-      const k: N = saturate(vInfo.z).mul(soft);
+      const k: N = saturate(vInfo.z).mul(soft); // the two new ones take their own fading out again: they come apart, they do not pale
       return vec4(max(rgb, vec3(0)).mul(k), saturate(a.mul(k)));
     })();
     return m;

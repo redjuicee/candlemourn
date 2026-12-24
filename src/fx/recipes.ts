@@ -48,6 +48,29 @@ export const breath: Spec = { kind: P.Glow, color: gain(HOME, 0.5), life: 0.65, 
 export const doorLine: Spec = { kind: P.Beam, color: gain(HOME, 1.3), life: 0.75, size: 0.3, end: 2.5, vary: 0 };
 export const column: Spec = { kind: P.Beam, color: gain(DAWN, 0.5), life: 0.8, size: 0.5, end: 4, vary: 0 };
 
+// Blows as they are everywhere but in the Long Field -----------------------------------------------
+/** The flash of a blow in the direction it went, `size` wide, `end` long. */
+export const burst: Spec = { kind: P.Burst, color: gain(FLAME_HOT, 0.85), life: 0.13, size: 0.34, end: 1.15, vary: 0.25, cover: 0.25, soft: 0.25 };
+export const palerBurst: Spec = { ...burst, color: [2.6, 2.0, 1.35], life: 0.11, size: 0.26, end: 0.9 };
+/** Soft wax knocked off: glows as it goes, sets as it lies. */
+export const gob: Spec = { ...moltenDrop, color: [2.5, 0.60, 0.08], life: 0.75, size: 0.05, end: 0.034, stretch: 0.03, drag: 0.9, vary: 0.55 };
+/** Off the front of a swing. */
+export const flung: Spec = { ...spark, color: [3.2, 0.95, 0.14], life: 0.5, size: 0.026, end: 0.010, stretch: 0.05, gravity: 7, drag: 2.6, vary: 0.6 };
+/** Out of the floor, towards the middle of what is coming. */
+export const kindle: Spec = { ...ember, color: gain(EMBER, 1.3), life: 0.6, size: 0.034, end: 0.012, gravity: -0.6, drag: 0.6, wobble: 0.18, vary: 0.5 };
+export const tatter: Spec = { ...fireSmall, life: 0.42, size: 0.20, end: 0.42, drag: 4, cover: 0.2, gravity: -2 };
+const HOT: Rgb = [2.7, 0.80, 0.125];
+export const slash1: Swing = { kind: A.Slash, color: HOT, gain: 1.05, cover: 0.85, from: 1.35, to: -1.35, r0: 0.34, h0: 1.18, r1: 1, h1: 0.92, roll: 0.1, sweep: 0.12, linger: 0.24, tail: 0.95, light: 3.4, sheds: 260 };
+export const slash2: Swing = { ...slash1, from: -1.35, to: 1.35, roll: -0.12 };
+export const slash3: Swing = { ...slash1, gain: 1.25, from: 1.75, to: -1.75, r0: 0.26, h0: 1.3, h1: 0.72, roll: 0.22, sweep: 0.14, linger: 0.34, tail: 1.1, grow: 0.05, light: 4.6, sheds: 420 };
+/** What hangs from the edge of it: the same sheet, seen from the side, so that a swing has a thickness. */
+export const slash1Hem: Swing = { ...slash1, gain: 0.8, cover: 0.6, r0: 0.90, h0: 0.42, h1: 0.90, tail: 0.6, linger: 0.18, light: 0, sheds: 0 };
+export const slash2Hem: Swing = { ...slash1Hem, from: -1.35, to: 1.35, roll: -0.12 };
+export const slash3Hem: Swing = { ...slash3, gain: 0.95, cover: 0.6, r0: 0.90, h0: 0.12, h1: 0.70, tail: 0.75, linger: 0.26, light: 0, sheds: 0 };
+export const slashDown: Swing = { ...slash1, gain: 1.3, from: 2.5, to: -0.42, r0: 0.36, h0: 1.15, h1: 1.15, roll: 99, sweep: 0.13, linger: 0.28, light: 4, sheds: 300 };
+export const slung: Swing = { kind: A.Slung, color: [2.2, 0.50, 0.07], gain: 0.75, cover: 0.9, from: 1.0, to: -1.0, r0: 0.52, h0: 1.2, r1: 1.0, h1: 0.82, sweep: 0.13, linger: 0.26, tail: 0.9, light: 0.8, sheds: 60 };
+export const slungLadle: Swing = { ...slung, gain: 1.25, from: -1.2, to: 1.1, r0: 0.42, h0: 1.15, h1: 0.66, sweep: 0.15, linger: 0.32, tail: 1, light: 2.4, sheds: 150 };
+
 // Swings. Radii are shares of the skill's reach, heights in metres. -------------------------------
 export const reap1: Swing = { kind: A.Blade, color: BLADE, gain: 1.5, cover: 0.1, from: 1.25, to: -1.25, r0: 0.38, h0: 1.12, r1: 1, h1: 0.92, roll: 0.1, sweep: 0.12, linger: 0.17, tail: 0.95 };
 export const reap2: Swing = { ...reap1, from: -1.25, to: 1.25, roll: -0.12 };

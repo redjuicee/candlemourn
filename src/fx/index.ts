@@ -14,7 +14,8 @@ import { isBig } from '../game/foes.ts';
 import { clipLength } from '../game/anim.ts';
 import { anchor, anchorTo, at, Bone } from './anchors.ts';
 import { A, Arcs, type Swing } from './arcs.ts';
-import { D, Decals } from './decals.ts';
+import { fetchArt, loadArt } from './art.ts';
+import { D, Decals, Manner } from './decals.ts';
 import { setNotHero } from './depth.ts';
 import { forAllbright, type AllbrightFx } from './allbright.ts';
 import { forPerrin, type PerrinFx } from './perrin.ts';
@@ -42,7 +43,7 @@ import { sexton } from './kits/sexton.ts';
 import { teller } from './kits/teller.ts';
 import { FxLights } from './lights.ts';
 import { Numbers } from './numbers.ts';
-import { BLADE, DANGER, DAWN, DUST, EMBER, WARN, HEARTH, LIFE, LIFE_LOW, FLAME, FLAME_HOT, HEAL, MOLTEN, WICK_B, WICK_CHANDLER, WICK_HOUND, WICK_TOLLMAN, RARITY, SOUL, THEIRS, WAX, type Rgb } from './palette.ts';
+import { BLADE, DANGER, DAWN, DUST, EMBER, WARN, WARN_DEEP, HEARTH, LIFE, LIFE_LOW, FLAME, FLAME_HOT, HEAL, MOLTEN, WICK_B, WICK_CHANDLER, WICK_HOUND, WICK_TOLLMAN, RARITY, SOUL, THEIRS, WAX, type Rgb } from './palette.ts';
 import { P, Particles, rnd, spread, type Spec } from './particles.ts';
 import * as R from './recipes.ts';
 import { S, Solids } from './solids.ts';
@@ -71,7 +72,7 @@ export function setWicks(data: Float32Array, count: number) { wicks = data; wick
 /** A line of fire wider than this is where she has walked (Hot Cobbles), not where she stepped through. */
 const COBBLES = 0.6;
 const blueMote: Spec = { ...R.paleMote, color: THEIRS }, dearMote: Spec = { ...R.paleMote, color: RARITY[3]! };
-const STAMPS = 72, WARNINGS = 64, KEEP = 24;
+const STAMPS = 160, WARNINGS = 64, KEEP = 24;
 /** Height of the wick above the floor: the kit's vigil lamp, and its brazier at the size the arena uses. */
 const LAMP_WICK = 1.57, ARENA_WICK = 1.54;
 /** Seconds from the start of a clip to the frame that hits, from docs/ART.md. */
@@ -87,6 +88,8 @@ const CONTACT_BY_MODEL: Partial<Record<number, readonly [number, number]>> = {
 const NUMBER: Rgb = [0.95, 0.88, 0.72], NUMBER_CRIT: Rgb = [1.5, 0.95, 0.3], NUMBER_HURT: Rgb = [1.3, 0.12, 0.07], NUMBER_BURN: Rgb = [1.25, 0.5, 0.14], NUMBER_HEAL: Rgb = [0.95, 1.05, 0.55];
 const CROWN = ['flame', 'flame1', 'flame2', 'flame3', 'flame4'] as const;
 const spreadOf = (seed: number, i: number) => ((seed * 7.7 + i * 0.618) % 1) * 2 - 1;
+/** Undyed cloth that has lain about: a thing on the floor must not outshine whoever stands there. */
+const BUNDLE: Rgb = [0.17, 0.12, 0.075];
 const STONE: Rgb = [0.13, 0.125, 0.12], EARTH: Rgb = [0.16, 0.1, 0.055], BLACK: Rgb = [0, 0, 0];
 
 /** How the other classes look when they do something, by ClassId. The Mourner's own are in this file. */
@@ -155,15 +158,19 @@ export class Fx implements Presenter {
   px = 0; py = 0; pz = 0;
 
   /** Where bones are, for what somebody wears on them. */ crowd!: View['crowd'];
-  init(v: View, g: Game) {
-    this.crowd = v.crowd;
+  /** The new pictures of fire, wax and stone (art.ts): everywhere but in the Long Field, which has a look of its own. */ fine = true;
+  /** Warnings come up through the floor itself: in the abbey, whose floors are of stone. */ private forged = true;
+  async init(v: View, g: Game) {
+    this.crowd = v.crowd; this.fine = g.run.area !== AreaId.Field; this.forged = g.run.area === AreaId.Abbey;
+    if (this.forged) this.warn = WARN_DEEP;
+    const art = await loadArt(v.renderer), { fine, forged } = this;
     const noise = makeNoise(), puffs = makePuffs();
     if (v.pipeline) setNotHero(() => v.pipeline.notHero()); // the test room has no pipeline
-    this.parts = new Particles(v.lights, noise, puffs);
-    this.decals = new Decals(v.lights, noise, this.parts.hero);
-    this.over = new Decals(v.lights, noise, this.parts.hero, 104, this.decals);
-    this.arcs = new Arcs(v.lights, noise);
-    this.solids = new Solids(noise);
+    this.parts = new Particles(v.lights, noise, puffs, art, fine);
+    this.decals = new Decals(v.lights, noise, this.parts.hero, art, forged, fine, 320);
+    this.over = new Decals(v.lights, noise, this.parts.hero, art, forged, fine, 104, this.decals);
+    this.arcs = new Arcs(v.lights, noise, art, fine);
+    this.solids = new Solids(noise, fine);
     this.numbers = new Numbers();
     this.parts.share = this.solids.share = v.quality.particles;
     v.fxScene.add(this.decals.mesh, this.over.mesh, this.arcs.mesh, this.parts.mesh, this.numbers.mesh);
@@ -273,14 +280,16 @@ export class Fx implements Presenter {
     const heavy = (f & HitFlag.Heavy) !== 0, crit = (f & HitFlag.Crit) !== 0, k = heavy ? 1.7 : 1;
     const hx = x - dx * 0.25, hz = z - dz * 0.25;
     if (onPlayer) {
+      if (this.fine) p.spawn(R.palerBurst, hx - dx * 0.1, y, hz - dz * 0.1, dx, 0.15, dz, 0.9 * k);
       p.burst(R.blood, 7 * k, hx, y, hz, 0.05, 1.6, 1.4, dx * 2.4, dz * 2.4);
       p.burst(R.drop, 4 * k, hx, y, hz, 0.08, 1.5, 1.2, dx, dz);
-      p.spawn(R.paleFlare, hx, y, hz, 0, 0, 0, 0.8 * k);
+      if (!this.fine) p.spawn(R.paleFlare, hx, y, hz, 0, 0, 0, 0.8 * k);
     } else if (f & HitFlag.Blocked || model === ModelId.Tollman) {
       p.spawn(R.flare, hx, y, hz, 0, 0, 0, 0.75 * k);
       p.burst(R.ironSpark, 11 * k, hx, y, hz, 0.05, 5, 2, dx * 1.5, dz * 1.5);
       if (heavy) this.solids.chips(WAX, 0.1, 3, hx, y, hz, Transform.y[e]!, dx * 2, dz * 2, 2, 2.5, 0.07);
-    } else {
+    } else if (this.fine) this.struck(e, i, k, crit || heavy);
+    else {
       // Set wax breaks: a pale crack of light, chips along the blow, and what is still soft inside.
       p.spawn(R.flare, hx, y, hz, 0, 0, 0, (crit ? 1.05 : 0.7) * k);
       p.burst(R.spark, 7 * k, hx, y, hz, 0.06, 3.4, 1.6, dx * 3.2, dz * 3.2);
@@ -293,6 +302,17 @@ export class Fx implements Presenter {
     if (fxOptions.numbers) this.numbers.add(n, x, y + 0.7, z, onPlayer ? NUMBER_HURT : crit ? NUMBER_CRIT : NUMBER, crit ? 0.5 : heavy ? 0.42 : 0.34, crit ? 0.9 : 0.35);
   }
 
+  /** Set wax breaks along the blow: a flash thrown the way it went, splinters, what is still soft inside, dust off the floor, and all of it comes down beyond. */
+  private struck(e: number, i: number, k: number, hard: boolean) {
+    const b = this.on!, p = this.parts, x = b.x[i]!, y = b.y[i]!, z = b.z[i]!, dx = b.dx[i]!, dz = b.dz[i]!, floor = Transform.y[e]!, hx = x - dx * 0.25, hz = z - dz * 0.25;
+    p.spawn(R.burst, hx - dx * 0.08, y, hz - dz * 0.08, dx, 0.10 + rnd() * 0.25, dz, (hard ? 1.2 : 0.85) * (0.8 + 0.2 * k));
+    p.burst(R.spark, 6 * k, hx, y, hz, 0.06, 2.6, 1.8, dx * 5, dz * 5);
+    p.burst(R.gob, 5 * k, hx, y, hz, 0.07, 1.4, 2.1, dx * 3.4, dz * 3.4);
+    p.spawn(R.dust, x + dx * 0.2, floor + 0.12, z + dz * 0.2, dx * 1.1, 0.25, dz * 1.1, 0.55 * k);
+    this.solids.chips(WAX, 0.55, hard ? 6 : 3, hx, y, hz, floor, dx * 4.6, dz * 4.6, 1.5, 2.9, hard ? 0.10 : 0.075, 2.6);
+    if (hard || rnd() < 0.55) this.stamp(D.Splat, x + dx * (0.45 + 0.35 * rnd()), floor, z + dz * (0.45 + 0.35 * rnd()), (hard ? 0.72 : 0.5) * (0.75 + 0.5 * rnd()), dx, dz, 4 + Math.floor(rnd() * 3.99), MOLTEN, 0.85, 0.95, 9 + rnd() * 5, 0.07);
+  }
+
   private onDeath(g: Game, i: number) {
     const b = g.events, p = this.parts, e = b.a[i]!, model = b.c[i]!, x = b.x[i]!, z = b.z[i]!, dx = b.dx[i]!, dz = b.dz[i]!;
     if (isBoss(model)) return;
@@ -301,8 +321,9 @@ export class Fx implements Presenter {
     const how = e >= 0 && this.how !== null ? this.how.fate[e]! : Fate.Cut;
     if (how === Fate.Burnt) this.burntUp(i, k, y, mid);
     else {
+      if (this.fine) this.burstOpen(i, k, y, mid);
       this.solids.chips(WAX, 0.7, 7 * k, x, mid, z, y, dx * 3.5, dz * 3.5, 2.2, 3.4, big ? 0.17 : 0.11, 2.8);
-      p.burst(R.moltenDrop, 8 * k, x, mid, z, 0.2, 2.2, 2.6, dx * 2, dz * 2);
+      p.burst(this.fine ? R.gob : R.moltenDrop, 8 * k, x, mid, z, 0.2, 2.2, 2.6, dx * 2, dz * 2);
       p.burst(R.dust, 3 * k, x, y + 0.35, z, 0.25, 0.9, 0.3, dx, dz, k);
       p.burst(R.paleMote, 5 * k, x, mid, z, 0.3, 0.7, 0.8);
       // Rung: the dust jumps off them all round before they know it.
@@ -311,6 +332,15 @@ export class Fx implements Presenter {
     }
     this.goesOut(e, i, g, k, y);
     if (big) { this.stamp(D.Shock, x, y, z, 2.6, 0, 1, 0.3, DUST, 0.35, 0.35, 0.6); p.ring(R.dust, 14, x, y + 0.2, z, 0.5, 2.6, 0.4); }
+  }
+  /** What was soft inside goes out over the floor, most of it the way the blow went, and lies there. */
+  private burstOpen(i: number, k: number, y: number, mid: number) {
+    const b = this.on!, p = this.parts, x = b.x[i]!, z = b.z[i]!, dx = b.dx[i]!, dz = b.dz[i]!, l = Math.sqrt(dx * dx + dz * dz), ux = l > 0.01 ? dx / l : 0, uz = l > 0.01 ? dz / l : 1;
+    p.spawn(R.burst, x - ux * 0.2, mid, z - uz * 0.2, ux, 0.35, uz, 1.5 * k); p.spawn(R.tatter, x, mid, z, ux * 1.5, 0.6, uz * 1.5, 1.1 * k);
+    p.burst(R.gob, 9 * k, x, mid, z, 0.18, 2.1, 3.0, ux * 2.6, uz * 2.6, 1.25);
+    this.stamp(D.Splat, x + ux * 0.15, y, z + uz * 0.15, 0.95 * k, ux, uz, Math.floor(rnd() * 3.99), MOLTEN, 0.9, 0.97, 13, 0.10);
+    this.stamp(D.Splat, x + ux * 1.0 * k, y, z + uz * 1.0 * k, 0.85 * k, ux, uz, 4 + Math.floor(rnd() * 3.99), MOLTEN, 0.95, 0.97, 13, 0.16);
+    this.lights.flash(x, mid + 0.2, z, MOLTEN, 1.8, 4, 0.22);
   }
   /** Fire finished them: no chips and no crack, but soot, a last lick of flame, and embers that go on for a while. */
   private burntUp(i: number, k: number, y: number, mid: number) {
@@ -338,7 +368,7 @@ export class Fx implements Presenter {
     const o = p.o; o[0] = ax; o[1] = ay; o[2] = az; o[3] = o[4] = o[5] = o[7] = 0; o[6] = 0.7 + 0.2 * k; p.go(R.paleFlare);
     o[4] = 0.4; o[6] = 1; for (let n = 0; n < 5; n++) { o[3] = spread(0.06); o[5] = spread(0.06); o[7] = 0.08 + n * 0.09; p.go(R.wisp); }
     this.leave(R.soul, ax, ay, az);
-    this.stamp(D.Puddle, x + dx * 0.4, y, z + dz * 0.4, 0.55 * k, 0, 1, 0, MOLTEN, 0.2, 0.8, 5);
+    if (!this.fine) this.stamp(D.Puddle, x + dx * 0.4, y, z + dz * 0.4, 0.55 * k, 0, 1, 0, MOLTEN, 0.2, 0.8, 5);
   }
 
   private onCast(g: Game, i: number) {
@@ -349,6 +379,12 @@ export class Fx implements Presenter {
     switch (b.c[i]) {
       case SkillId.Reap: {
         const clip = e >= 0 ? Anim.clip[e]! : Clip.reap1, r = reach > 0 ? reach : 2.6;
+        if (this.fine) {
+          const third = clip === Clip.reap3, back = clip === Clip.reap2;
+          this.swing(g, third ? R.slash3Hem : back ? R.slash2Hem : R.slash1Hem, e, x, floor, z, yaw, r); this.swing(g, third ? R.slash3 : back ? R.slash2 : R.slash1, e, x, floor, z, yaw, r);
+          this.stamp(D.Rake, x, floor, z, r * 1.02, dx, dz, third ? 1.7 : 1.3, EMBER, third ? 1 : 0.8, third ? 0.85 : 0.62, third ? 6 : 3.6, wait + 0.03);
+          break;
+        }
         if (clip === Clip.reap3) {
           this.swing(g, R.reap3Fire, e, x, floor, z, yaw, r); this.swing(g, R.reap3, e, x, floor, z, yaw, r);
           for (let s = 0; s < 12 * p.share; s++) { const a = yaw + spread(1.2), c = Math.cos(a), q = Math.sin(a); p.spawn(R.ember, x + q * r * 0.85, floor + 0.9, z + c * r * 0.85, q * 1.5 - c * 2, 0.6, c * 1.5 + q * 2, 1, wait + rnd() * 0.08); }
@@ -366,7 +402,7 @@ export class Fx implements Presenter {
       case SkillId.Censer: if (reach > 0) this.censerReach = reach; break;
       case SkillId.Vigil: p.burst(R.ember, 6, x + dx * 0.6, floor + 0.8, z + dz * 0.6, 0.15, 0.6, 0.5); break;
       case SkillId.Snuff:
-        this.swing(g, R.snuffDown, e, x, floor, z, yaw, reach > 0 ? reach : 2.2);
+        this.swing(g, this.fine ? R.slashDown : R.snuffDown, e, x, floor, z, yaw, reach > 0 ? reach : 2.2);
         break;
       case SkillId.Dawnfall:
         // Everything in the lantern is drawn in first.
@@ -449,6 +485,13 @@ export class Fx implements Presenter {
 
   splash(x: number, y: number, z: number, r: number) {
     const p = this.parts;
+    if (this.fine) {
+      this.stamp(D.Splat, x, y, z, r * 1.55, 0, 1, Math.floor(rnd() * 3.99), MOLTEN, 1.05, 0.97, 11);
+      for (let s = 0; s < 5; s++) { const a = s * 1.2566 + rnd(), q = Math.sin(a), c = Math.cos(a); p.spawn(R.burst, x + q * 0.1, y + 0.15, z + c * 0.1, q, 0.75, c, 0.9 + rnd() * 0.4); }
+      p.ring(R.gob, 20, x, y + 0.15, z, 0.2, r * 2.0, 5, 1.35); p.ring(R.dust, 8, x, y + 0.15, z, 0.4, r * 1.6, 0.4, 0.9); p.spawn(R.fire, x, y + 0.35, z, 0, 0.8, 0, 2.1);
+      p.burst(R.smoke, 3, x, y + 0.4, z, r * 0.35, 0.4, 0.8); this.solids.chips(WAX, 0.9, 7, x, y + 0.15, z, y, 0, 0, 2.6, 3.4, 0.10); this.lights.flash(x, y + 0.9, z, MOLTEN, 4, 5.5, 0.35);
+      return;
+    }
     this.stamp(D.Shock, x, y, z, r * 1.5, 0, 1, 0.3, MOLTEN, 0.7, 0.2, 0.35);
     p.ring(R.moltenDrop, 16, x, y + 0.12, z, 0.15, r * 2.2, 3.6, 1.2); p.burst(R.drop, 9, x, y + 0.2, z, 0.15, 2.2, 3.2);
     p.burst(R.fireSmall, 6, x, y + 0.25, z, r * 0.4, 0.8, 0.6); p.burst(R.smoke, 3, x, y + 0.3, z, r * 0.35, 0.4, 0.7);
@@ -538,11 +581,13 @@ export class Fx implements Presenter {
     if (this.round !== null && this.round.blow(skill, who, x, floor, z, dx, dz, r)) return;
     if (this.school !== null && this.school.blow(skill, who, x, floor, z, dx, dz, r)) return;
     switch (skill) {
-      case SkillId.TallowSwipe: case SkillId.DrownedSlap: case SkillId.DrownedHold: this.smear(R.tallow, x, floor, z, yaw, r, who); break;
-      case SkillId.TallowLunge: this.smear(R.tallow, x + dx * r * 0.35, floor, z + dz * r * 0.35, yaw, r * 0.7, 0); p.burst(R.dust, 2, x, floor + 0.12, z, 0.2, 0.7, 0.2, dx, dz, 0.8); break;
+      case SkillId.TallowSwipe: case SkillId.DrownedSlap: case SkillId.DrownedHold: if (this.fine && skill === SkillId.TallowSwipe) { this.smear(R.slung, x, floor, z, yaw, r, who); this.stamp(D.Splat, x + dx * r * 0.8, floor, z + dz * r * 0.8, 0.62, dx, dz, 4 + Math.floor(rnd() * 3.99), MOLTEN, 0.5, 0.95, 8, 0.08); p.burst(R.gob, 4, x + dx * r * 0.7, floor + 0.8, z + dz * r * 0.7, 0.25, 1.1, 0.8, dx * 2.4, dz * 2.4); break; }
+        this.smear(R.tallow, x, floor, z, yaw, r, who); break;
+      case SkillId.TallowLunge: this.smear(this.fine ? R.slung : R.tallow, x + dx * r * 0.35, floor, z + dz * r * 0.35, yaw, r * 0.7, 0); p.burst(R.dust, 2, x, floor + 0.12, z, 0.2, 0.7, 0.2, dx, dz, 0.8); break;
       case SkillId.HoundLeap: this.smear(R.claw, x + dx * Math.max(0, r - 1.6), floor, z + dz * Math.max(0, r - 1.6), yaw, 1.6, 0); break;
       case SkillId.LadleSwipe:
-        this.smear(R.ladle, x, floor, z, yaw, r, who);
+        this.smear(this.fine ? R.slungLadle : R.ladle, x, floor, z, yaw, r, who);
+        if (this.fine) for (let s = -1; s <= 1; s++) { const a = yaw + s * 0.55 + spread(0.15), q = Math.sin(a), c = Math.cos(a); this.stamp(D.Splat, x + q * r * 0.85, floor, z + c * r * 0.85, 0.7 + rnd() * 0.25, q, c, 4 + Math.floor(rnd() * 3.99), MOLTEN, 1, 0.97, 9, 0.08 + 0.04 * (s + 1)); }
         for (let s = 0; s < 10 * p.share; s++) { const a = yaw + spread(1), q = Math.sin(a), c = Math.cos(a); p.spawn(R.moltenDrop, x + q * 1.4, floor + 0.9, z + c * 1.4, q * 2.5, 1.2, c * 2.5, 1, rnd() * 0.06); }
         break;
       case SkillId.TollSlam: if (this.wShape[k] === TelegraphShape.Circle && e >= 0) this.smear(R.tollSlam, Transform.x[e]!, floor, Transform.z[e]!, yaw, 3, who); break;
@@ -791,9 +836,13 @@ export class Fx implements Presenter {
     const lx = x + s * r, lz = z + c * r;
     p.player.value.set(lx, h, lz);
     // The chain's turning light: a comet, its trail round the circle, and what is flung off it.
-    p.show(P.Glow, FLAME_HOT, 0.75, lx, h, lz, 0, 1, 0, 0.62, 0.62, 0.3, 0.5);
+    p.show(P.Glow, FLAME_HOT, this.fine ? 0.34 : 0.75, lx, h, lz, 0, 1, 0, 0.62, 0.62, 0.3, 0.5);
     p.show(P.Flame, FLAME_HOT, 0.9, lx, h, lz, -c * 0.95, 0.25, s * 0.95, 0.3, 1.1, 0.71, 0.3, 0.2);
-    this.arcs.show(A.Fire, FLAME, 1.15, 0.18, x, y, z, a - TAU, 0, TAU, r * 0.72, 0.98, r * 1.14, 0.86, 0, 0.05, 1, 0.8, 1, 0.37);
+    if (this.fine) {
+      // Round behind it, and once more hanging from it: a chain of fire with a thickness.
+      this.arcs.show(A.Slash, FLAME, 1.05, 0.75, x, y, z, a - TAU * 0.99, 0, TAU * 1.1, r * 0.62, 1.06, r * 1.10, 0.88, 0, 0.05, 0.9, 0.72, 1, 0.37);
+      this.arcs.show(A.Slash, FLAME, 0.75, 0.5, x, y, z, a - TAU * 0.99, 0, TAU * 1.1, r * 1.0, 0.45, r * 1.10, 0.90, 0, 0.05, 0.9, 0.42, 1, 0.71);
+    } else this.arcs.show(A.Fire, FLAME, 1.15, 0.18, x, y, z, a - TAU, 0, TAU, r * 0.72, 0.98, r * 1.14, 0.86, 0, 0.05, 1, 0.8, 1, 0.37);
     this.owed[e] = this.owed[e]! + this.dt * 95 * p.share;
     while (this.owed[e]! >= 1) {
       this.owed[e] = this.owed[e]! - 1;
@@ -824,6 +873,7 @@ export class Fx implements Presenter {
       this.lastX[e] = x; this.lastY[e] = y; this.lastZ[e] = z; this.lastVx[e] = vx; this.lastVz[e] = vz;
       const own = KITS[classOfSkill(Projectile.skill[e]!)];
       if (own?.shot) { this.lastY[e] = ty; own.shot(this, e, x, ty, z, dx, dz, speed); continue; }
+      if (wax && this.fine) { this.slung(e, x, y, z, vx, (Transform.y[e]! - Transform.py[e]!) * 60, vz); continue; }
       if (wax) {
         const spin = this.time * 7 + e;
         this.solids.show(S.Glob, WAX, 1, 0.75, x, y, z, 0.17, 0.15, 0.2, 0.71, 0, 0.71, spin, (e * 0.137) % 1);
@@ -848,6 +898,18 @@ export class Fx implements Presenter {
       this.lights.hold(key, x, y + 0.25, z, FLAME_HOT, 3.4, 8, LightFlag.Dynamic);
       this.decals.push(D.Glow, x, 0, z, 1.5, 0, 1, 0, FLAME, 0.12, 0, 0);
     }
+  }
+
+  /** A ladleful in the air: a lump drawn out along its flight, crust and seams, with threads and drops coming off behind it. */
+  private slung(e: number, x: number, y: number, z: number, vx: number, vy: number, vz: number) {
+    const p = this.parts, speed = Math.max(0.5, Math.sqrt(vx * vx + vy * vy + vz * vz)), dx = vx / speed, dy = vy / speed, dz = vz / speed, flat = Math.sqrt(dx * dx + dy * dy);
+    const b = this.solids.q, long = 0.19 + Math.min(0.09, speed * 0.009);
+    b[0] = x; b[1] = y; b[2] = z; b[3] = 0.15; b[4] = 0.135; b[5] = long; b[6] = flat > 1e-3 ? -dy / flat : 0; b[7] = flat > 1e-3 ? dx / flat : 1; b[8] = 0; b[9] = 0.62; b[10] = 0.8; b[11] = Math.acos(Math.max(-1, Math.min(1, dz))); b[12] = (e * 0.137) % 1; this.solids.put(S.Slung, WAX);
+    p.show(P.Flame, MOLTEN, 0.5, x - dx * 0.16, y - dy * 0.16, z - dz * 0.16, -dx, -dy + 0.12, -dz, 0.15, 0.95, (e * 0.31) % 1, 0.3, 0.35);
+    p.show(P.Glow, MOLTEN, 0.16, x, y, z, 0, 1, 0, 0.62, 0.62, 0.2, 0.4);
+    this.owed[e] = this.owed[e]! + this.dt * 60 * p.share;
+    while (this.owed[e]! >= 1) { this.owed[e] = this.owed[e]! - 1; const back = rnd() * 0.3, o = p.o; o[0] = x - dx * back + spread(0.08); o[1] = y - dy * back + spread(0.08); o[2] = z - dz * back + spread(0.08); o[3] = vx * 0.45 + spread(0.5); o[4] = vy * 0.35 + spread(0.4); o[5] = vz * 0.45 + spread(0.5); o[6] = 0.95; o[7] = 0; const kind = rnd(); p.go(kind < 0.62 ? R.gob : kind < 0.9 ? R.tatter : R.wisp); }
+    this.lights.hold(e + 1025, x, y + 0.2, z, MOLTEN, 1.7, 5, LightFlag.NoShadow);
   }
 
   /** Where the patch is that a kit draws now, how old it is and how long it has left (`Kit.patch`). */
@@ -914,7 +976,7 @@ export class Fx implements Presenter {
       if (Math.abs(x - v.focusX) > 17 || Math.abs(z - v.focusZ) > 17) continue;
       const rare = Loot.rarity[e]!, theirs = g.ps.floorItems[Loot.item[e]!]?.of != null, dear = rare === Rarity.Beloved, c = theirs ? THEIRS : RARITY[rare] ?? RARITY[0]!, age = Loot.age[e]!, hop = age < 0.45 ? 3.2 * age * (1 - age / 0.45) * 2 : 0, id = (e * 0.271) % 1, slot = Loot.slot[e]!, on = smooth(0.3, 0.9, age);
       const w = slot === 0 ? 0.12 : slot === 3 ? 0.13 : 0.23, d = slot === 0 ? 0.46 : slot === 3 ? 0.13 : 0.19, tall = slot === 2 ? 0.24 : slot === 1 ? 0.1 : 0.11;
-      const b = this.solids.q; b[0] = x; b[1] = y + tall + hop; b[2] = z; b[3] = w; b[4] = tall; b[5] = d; b[6] = 0; b[7] = 1; b[8] = 0; b[9] = rare === Rarity.Plain ? 0.6 : 0.95; b[10] = rare >= Rarity.Cherished ? 0.12 : 0; b[11] = id * 6 + (age < 0.45 ? age * 9 : 4); b[12] = id; this.solids.put(S.Parcel, WAX);
+      const b = this.solids.q; b[0] = x; b[1] = y + tall + hop; b[2] = z; b[3] = w; b[4] = tall; b[5] = d; b[6] = 0; b[7] = 1; b[8] = 0; b[9] = rare === Rarity.Plain ? 0.6 : 0.95; b[10] = rare >= Rarity.Cherished ? 0.12 : 0; b[11] = id * 6 + (age < 0.45 ? age * 9 : 4); b[12] = id; this.solids.put(S.Parcel, this.fine ? BUNDLE : WAX);
       const breath = 0.85 + 0.15 * Math.sin(this.time * 2.4 + id * 6);
       const l = this.decals.q; l[0] = x; l[1] = y; l[2] = z; l[3] = 0.5 + rare * 0.3; l[4] = 0; l[5] = 1; l[6] = 0; l[7] = (0.05 + 0.06 * (dear ? 1.4 : rare)) * on * breath; l[8] = l[9] = 0; l[10] = id; l[11] = 1; this.decals.lay(D.Glow, c);
       if (e === wanted) { this.over.push(D.Hearth, x, y, z, 0.62, 0, 1, 0, HEARTH, 1.25, 0.3, 0, id); p.show(P.Glow, c, 0.45, x, y + tall, z, 0, 1, 0, 0.6, 0.6, id, 0.4); }
@@ -959,9 +1021,10 @@ export class Fx implements Presenter {
       // The dark of it lies on the floor, over wax and scorch; its lines are drawn over whatever burns there.
       // Numbers go through `q`: thirty handed over one by one for each of twenty warnings would be a third of all the garbage here.
       const a = d.q, b = this.over.q;
-      a[0] = b[0] = this.wX[i]!; a[1] = b[1] = this.wY[i]!; a[2] = b[2] = this.wZ[i]!; a[3] = b[3] = this.wR[i]!; a[4] = b[4] = this.wDx[i]!; a[5] = b[5] = this.wDz[i]!; a[6] = b[6] = this.wLen[i]!; a[10] = b[10] = i * 0.13;
+      a[0] = b[0] = this.wX[i]!; a[1] = b[1] = this.wY[i]!; a[2] = b[2] = this.wZ[i]!; a[3] = b[3] = this.wR[i]!; a[4] = b[4] = this.wDx[i]!; a[5] = b[5] = this.wDz[i]!; a[6] = b[6] = this.wLen[i]!; a[10] = b[10] = this.forged ? this.manner(i) + 0.05 + ((i * 0.137) % 0.9) : i * 0.13;
       const pale = this.wPale[i]!;
-      a[7] = 0; a[8] = (this.field !== null ? 0.84 : 0.7 + 0.2 * pale) * on; a[9] = t; a[11] = 1; a[12] = pale; d.lay(kind, BLACK);
+      a[7] = 0; a[8] = (this.field !== null ? 0.84 : this.forged ? 0.95 : 0.7 + 0.2 * pale) * on; a[9] = t; a[11] = 1; a[12] = pale; d.lay(kind, BLACK);
+      if (this.forged && this.wOn[i] === 1) this.draws(i, t);
       b[7] = show; b[8] = 0; b[9] = landed ? 1 : t; b[11] = this.alone(i); b[12] = pale; this.over.lay(kind, this.warn); a[12] = b[12] = 0;
     }
     // In a crowd the floor under the hero goes dark and quiet, and everything that burns there keeps low.
@@ -969,6 +1032,23 @@ export class Fx implements Presenter {
     if (this.press > 0.12) this.decals.push(D.Dark, this.px, this.py, this.pz, 1.35, 0, 1, 0, BLACK, 0, 0.6 * this.press, 0);
     this.life(g);
     if (g.input.pad) this.aimedAt(g);
+  }
+  /** How the floor gives way under a blow, by what the blow is. */
+  private manner(i: number): number {
+    const skill = likeOf(this.wSkill[i]!), shape = this.wShape[i]!;
+    if (skill === SkillId.WaxLob || skill === SkillId.WaxPuddle) return Manner.Seeps;
+    return shape === TelegraphShape.Cone ? Manner.Bow : shape === TelegraphShape.Line ? Manner.Rush : Manner.Breaks;
+  }
+  /** Embers come up at the edge of it and are drawn towards its middle, more of them the nearer the blow. */
+  private draws(i: number, t: number) {
+    const p = this.parts, r = this.wR[i]!, line = this.wShape[i] === TelegraphShape.Line, size = line ? this.wLen[i]! : r;
+    if (rnd() > this.dt * (5 + 26 * t) * Math.min(2.5, size) * 0.6 * p.share) return;
+    const dx = this.wDx[i]!, dz = this.wDz[i]!, o = p.o; let along = 0, aside = 0;
+    if (line) { along = spread(this.wLen[i]!); aside = r * (rnd() < 0.5 ? -0.92 : 0.92); }
+    else { const half = this.wShape[i] === TelegraphShape.Cone || this.wShape[i] === TelegraphShape.Arc ? this.wLen[i]! : Math.PI, q = spread(half * 0.96), far = r * (0.70 + 0.25 * rnd()); along = Math.cos(q) * far; aside = Math.sin(q) * far; }
+    o[0] = this.wX[i]! + dx * along + dz * aside; o[1] = this.wY[i]! + 0.05; o[2] = this.wZ[i]! + dz * along - dx * aside;
+    const in_ = line ? 0 : -0.9; o[3] = (dx * along + dz * aside) * in_ + spread(0.2); o[4] = 0.55 + 0.6 * t; o[5] = (dz * along - dx * aside) * in_ + spread(0.2); o[6] = 0.8 + 0.5 * t; o[7] = 0;
+    p.go(R.kindle);
   }
   /** With a controller there is no pointer to see: whoever her next blow is meant for has a thin pale ring underfoot, with four points on it. It swells a little when it goes to somebody else. */
   private aimedAt(g: Game) {
@@ -1026,6 +1106,21 @@ export class Fx implements Presenter {
     while (this.airOwed[0]! >= 1) { this.airOwed[0] = this.airOwed[0]! - 1; this.parts.spawn(R.airDust, v.focusX + spread(9), 0.3 + rnd() * 2.6, v.focusZ + spread(9), spread(0.12), spread(0.05), spread(0.12)); }
   }
 
+  /** What the front of a heavy swing takes along: its light over floor and bodies, and what flies off it. */
+  private fronts() {
+    const { arcs, parts: p } = this, f = arcs.front, o = p.o;
+    for (let i = 0; i < arcs.swings; i++) {
+      const s = arcs.leading(i); if (s === null) continue;
+      if (s.light) { const h = this.lights.q; h[0] = f[0]!; h[1] = Math.max(0.5, f[1]! + 0.1); h[2] = f[2]!; h[3] = s.light; h[4] = 4.6; this.lights.keep(7001 + i, s.color, LightFlag.NoShadow); }
+      for (let n = (s.sheds ?? 0) * this.dt * p.share + rnd(); n >= 1; n--) {
+        const in_ = rnd() * 0.45, back = rnd() * 0.35, fast = 5 + rnd() * 8, kind = rnd();
+        o[0] = f[0]! - f[3]! * back + spread(0.12) + (this.px - f[0]!) * in_ * 0.6; o[1] = f[1]! + spread(0.12); o[2] = f[2]! - f[4]! * back + spread(0.12) + (this.pz - f[2]!) * in_ * 0.6;
+        o[3] = f[3]! * fast + spread(1.2); o[4] = 0.4 + rnd() * 2.2; o[5] = f[4]! * fast + spread(1.2); o[6] = 0.7 + rnd() * 0.7; o[7] = 0;
+        if (s.kind === A.Slung) { o[3]! *= 0.5; o[5]! *= 0.5; p.go(R.gob); } else { p.go(kind < 0.68 ? R.flung : kind < 0.88 ? R.gob : R.emberFall); }
+      }
+    }
+  }
+
   /** Many at once: from each of them a small ring of embers goes up. */
   private goodnight(x: number, y: number, z: number) { this.parts.ring(R.goodnight, 12, x, y + 0.25, z, 0.55, 0.35, 1.5, 1, 0.1 + rnd() * 0.15); }
 
@@ -1045,6 +1140,7 @@ export class Fx implements Presenter {
     KITS[g.ps.cls]?.frame?.(this, g, alpha);
     this.showBodies(v, g, alpha);
     this.showWarnings(g);
+    if (this.fine) this.fronts();
     this.allbright?.frame(g); this.more.frame(g); this.perrin?.frame(g, warm);
     this.showShots(alpha);
     this.showLoot(v, g, alpha);
@@ -1060,6 +1156,7 @@ export class Fx implements Presenter {
 }
 
 const fx = new Fx();
+if (typeof document !== 'undefined') void Promise.allSettled(fetchArt()); // asked for at once, so that they come with the rest
 /** The effects presenter. Add it to the engine's list after the characters. */
 export const fxPresenter: Presenter = fx;
 /** Lights the effects ask for, as data; `frame` has already put them into `View.lights`. */
