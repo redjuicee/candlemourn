@@ -46,9 +46,9 @@ interface Style { per: number; patch: number; wet: readonly [number, number]; cr
 const STYLES: Readonly<Record<string, Style>> = {
   pouring: { per: 20, patch: 0.63, wet: [0.545, 0.68], crack: 0.17, gone: 1 },
   /** Out of doors half the year: broken, sunk, green along its walls. */
-  stair: { per: 13, patch: 0.70, wet: [0.52, 0.66], crack: 0.30, gone: 1.5 },
+  stair: { per: 13, patch: 0.70, wet: [0.52, 0.66], crack: 0.20, gone: 1.5 },
   /** The court of the well: setts in rings round it, and water standing on all of it. */
-  well: { per: 14, patch: 0.68, wet: [0.485, 0.60], crack: 0.22, gone: 1.2 },
+  well: { per: 14, patch: 0.68, wet: [0.485, 0.60], crack: 0.17, gone: 1.2 },
   /** Graves under the nave, and between them the names, by hand. */
   names: { per: 20, patch: 0.80, wet: [0.60, 0.74], crack: 0.10, gone: 0.5 },
   /** The ringers stood on boards. */
@@ -143,7 +143,7 @@ export function pave(d: DungeonData, place = 'pouring'): Paving | null {
     if (area(poly) < 0) poly.reverse();
     const top = Math.min(want, HIGHEST - tilt); // what the effects paint on the floor lies a hair above it
     if (area(poly) < 0.0012) return;
-    const { layer = FLAG, round = 0.05, arris = 0.022, dish = 0.006, shade = 0.5, warm = 0.5, scale = 0.5, plain = false, face } = o, ring: P2[] = [];
+    const { layer = FLAG, round = 0.05, arris = 0.022, dish = 0.006, shade = 0.5, warm = 0.5, scale = 0.5, plain = false, face } = o, ring: P2[] = [], lean = common ? 0.16 : 0.05; // where a stone has fewer corners its rim leans less, or one sees them when the moon glints on it
     // Corners go first.
     if (round === 0) ring.push(...poly); else for (let i = 0; i < poly.length; i++) {
       const a = poly[(i + poly.length - 1) % poly.length]!, b = poly[i]!, c = poly[(i + 1) % poly.length]!, la = Math.hypot(a[0] - b[0], a[1] - b[1]), lc = Math.hypot(c[0] - b[0], c[1] - b[1]);
@@ -164,7 +164,7 @@ export function pave(d: DungeonData, place = 'pouring'): Paving | null {
       // A cobble or a brick is a dozen pixels wide: one shoulder in place of an arris and a rim, and what is round about it is in its normals.
       if (plain) { const sx = (x + inX) / 2, sz = (z + inZ) / 2; corner(sx, h - arris * 0.30, sz, nx0 + ox * 0.62, 0.78, nz0 + oz * 0.62, Uo(sx, sz), Vo(sx, sz), layer, shade, warm, 0.7); continue; }
       corner(x, h - arris * 0.62, z, ox * 0.9, 0.62, oz * 0.9, Uo(x, z), Vo(x, z), layer, shade, warm, 0.35);
-      corner(inX, h, inZ, nx0 + ox * 0.16, 1, nz0 + oz * 0.16, Uo(inX, inZ), Vo(inX, inZ), layer, shade, warm, 1);
+      corner(inX, h, inZ, nx0 + ox * lean, 1, nz0 + oz * lean, Uo(inX, inZ), Vo(inX, inZ), layer, shade, warm, 1);
     }
     const m = corner(cx, y(cx, cz) - dish, cz, nx0, 1, nz0, Uo(cx, cz), Vo(cx, cz), layer, shade, warm, 0);
     if (plain) { for (let i = 0; i < n; i++) { const a = base + i * 2, b = base + ((i + 1) % n) * 2; idx.push(a, a + 1, b + 1, a, b + 1, b, a + 1, m, b + 1); } return; }
@@ -261,7 +261,7 @@ export function pave(d: DungeonData, place = 'pouring'): Paving | null {
   /** A stone in pieces. */
   function broken(poly: P2[], times: number): P2[][] {
     let parts: P2[][] = [poly];
-    for (let k = times; k > 0; k--) { const a = rng.range(0, 3.14159), g = rng.range(0.004, 0.011), next: P2[][] = [], big = parts.reduce((m, p) => (Math.abs(area(p)) > Math.abs(area(m)) ? p : m)), [mx, mz] = middle(big), q: P2 = [mx + rng.range(-0.14, 0.14), mz + rng.range(-0.14, 0.14)]; for (const p of parts) { if (p !== big) { next.push(p); continue; } const l = cut(p, q[0], q[1], Math.cos(a), Math.sin(a), g), r = cut(p, q[0], q[1], -Math.cos(a), -Math.sin(a), g); if (l.length > 2) next.push(l); if (r.length > 2) next.push(r); } parts = next; }
+    for (let k = times; k > 0; k--) { const a = rng.range(0, 3.14159), g = rng.range(0.004, 0.011), next: P2[][] = [], big = parts.reduce((m, p) => (Math.abs(area(p)) > Math.abs(area(m)) ? p : m)), [mx, mz] = middle(big), off = common ? 0.14 : 0.30, q: P2 = [mx + rng.range(-off, off), mz + rng.range(-off, off)]; for (const p of parts) { if (p !== big) { next.push(p); continue; } const l = cut(p, q[0], q[1], Math.cos(a), Math.sin(a), g), r = cut(p, q[0], q[1], -Math.cos(a), -Math.sin(a), g); if (l.length > 2) next.push(l); if (r.length > 2) next.push(r); } parts = next; }
     return parts;
   }
   const flagstone = (whole: P2[]) => {
