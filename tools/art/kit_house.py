@@ -747,21 +747,29 @@ def firewood():
     return p
 
 
-def coat(p, r, x, w, l, soot, dye, seed, pale=False, tint=0.5, top=1.76):
-    """A coat on a peg by its collar, still heavy with rain."""
-    n, m = 8, 4
+def coat(p, r, x, w, l, soot, dye, seed, pale=False, tint=0.5, top=1.76, fine=False):
+    """A coat on a peg by its collar, still heavy with rain. fine: with folds, a collar, an opening down the front and pockets, for where one walks close by."""
+    n, m = (16, 6) if fine else (8, 4)
     ph = seed * 1.7
 
     def fn(s, t):
         a = (s - 0.5) * PI * 1.06
         rx = (0.07 + (w - 0.07) * min(1, t * 3.2) ** 0.6) * (1 + 0.12 * t)
         rz = 0.05 + 0.12 * min(1, t * 2.5) + 0.03 * t
-        k = 1 + 0.13 * t * math.sin(s * 19 + ph)
+        k = 1 + (0.20 if fine else 0.13) * t * math.sin(s * 19 + ph) + (0.09 * t * math.sin(s * 43 + ph * 2) - 0.14 * t * math.exp(-((s - 0.52) / 0.05) ** 2) if fine else 0)
         return (x + math.sin(a) * rx * k, top - 0.03 * abs(s - 0.5) - l * t + 0.02 * math.sin(s * 13 + ph) * t, 0.045 + math.cos(a) * rz * k)
-    so = lambda v: np.clip(soot + 0.35 * np.clip((top - v[:, 1]) / l - 0.45, 0, 1), 0, 1)
+    so = lambda v: np.clip(soot + 0.35 * np.clip((top - v[:, 1]) / l - 0.45, 0, 1) + (0.16 * np.sin(v[:, 0] * 37 + ph) * np.sin(v[:, 1] * 9) + 0.55 * np.exp(-((v[:, 0] - x - 0.006) / 0.010) ** 2) * (v[:, 2] > 0.09) if fine else 0), 0, 1)
     p.add(sheet(fn, n, m, (0, 0.2, 1), half=1 if pale else 0, soot=so, dye=dye, tint=tint))
+    if fine:
+        p.add(sheet(lambda s, t: (x + math.sin((s - 0.5) * PI * 1.1) * (0.072 + 0.035 * t), top + 0.012 - 0.070 * t - 0.03 * abs(s - 0.5), 0.045 + math.cos((s - 0.5) * PI * 1.1) * (0.055 + 0.040 * t)), 8, 1, (0, 0.2, 1), half=1 if pale else 0, soot=soot + 0.12, dye=dye, tint=min(1, tint + 0.2)))
+        for s in (-1, 1):                                      # flaps of its pockets, and buttons
+            y = top - 0.60 * l
+            p.add(sheet(lambda a, t, s=s: (x + s * w * (0.42 + 0.34 * (a - 0.5)), y - 0.055 * t, 0.045 + (0.165 + 0.03 * 0.6) * 1.10 * math.cos(math.asin(min(0.95, 0.42 + 0.34 * (a - 0.5)))) + 0.012), 2, 1, (0, 0.2, 1), half=1 if pale else 0, soot=soot + 0.22, dye=dye, tint=tint))
+        for i in range(4):
+            y = top - 0.14 - 0.11 * i
+            p.add(lathe([(0.012, 0), (0.010, 0.006), (0, 0.007)], 5, 'iron', tint=1.0, wear=1.0).moved(xf((x + 0.022, y, fn(0.53, (top - y) / l)[2] + 0.004), rx=90)))
     for s in (-1, 1):                                          # sleeves
-        p.add(tube([(x + s * w * 0.80, top - 0.16, 0.09), (x + s * (w + 0.04), top - 0.38, 0.12), (x + s * (w + 0.02), top - 0.64, 0.14)], [0.055, 0.062, 0.050], 5, 'cloth_bone', half=1 if pale else 0, soot=soot + 0.1, dye=dye, wear=0, tint=tint, angle=80))
+        p.add(tube([(x + s * w * 0.80, top - 0.16, 0.09), (x + s * (w + 0.04), top - 0.38, 0.12), (x + s * (w + 0.02), top - 0.64, 0.14)], [0.055, 0.062, 0.050], 7 if fine else 5, 'cloth_bone', half=1 if pale else 0, soot=soot + 0.1, dye=dye, wear=0, tint=tint, angle=80))
 
 
 def coat_pegs():

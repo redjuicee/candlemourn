@@ -668,14 +668,30 @@ def wash_row(name, seed, things):
     p.add(rope([(x, line(x), 0) for x in np.linspace(-1.92, 1.92, 8)], 0.013, 3))
     for x, w, l, dye, kind in things:
         y = line(x) - 0.01
+        ph = r.uniform(0, 6, 4)
+        # Frozen as the wind had it: broad folds from the pegs down, a hem that has curled, and stiff all the same.
+        bend = lambda u, t: 0.012 + (0.045 * math.sin(u * 5.2 + ph[0]) + 0.022 * math.sin(u * 11.7 + ph[1] + 1.5 * t)) * min(1.0, 0.15 + t * 1.3) * w ** 0.5 + 0.05 * math.sin(ph[2]) * t * t
+        dirt = lambda v, y=y, l=l: np.clip(0.10 + 0.30 * np.clip((y - v[:, 1]) / l - 0.72, 0, 1) + 0.16 * np.sin(v[:, 0] * 31 + ph[3]) * np.sin(v[:, 1] * 7 + ph[1]), 0, 0.7)
+        def piece(left, right, y0, y1, n, m, fall=0.0):           # left(t), right(t): its two edges on the way down
+            def at(s, t):
+                X = left(t) + (right(t) - left(t)) * s
+                return (X, y0 + (y1 - y0) * t + fall * abs(s) * (1 - t) + 0.012 * math.sin(X * 9 + ph[1]) * t - 0.018 * math.sin(s * PI * 2) ** 2 * (1 - t), bend(X, t if y0 >= 0 else 1 + (y1 - y0) * t / -l * 0.4))
+            out.append(sheet(at, n, m, (0, 0, 1), two=True, half=1 if dye == LINEN else 0, dye=dye, tint=0.7, soot=dirt))
+        out = []
         if kind == 'shirt':                                       # both arms out, and pleased to see you
-            o = [(-w * 0.30, 0), (w * 0.30, 0), (w * 0.5, -0.03), (w * 1.02, -0.02 + 0.10), (w * 1.05, -0.12), (w * 0.52, -0.26), (w * 0.46, -l), (-w * 0.46, -l), (-w * 0.52, -0.26), (-w * 1.05, -0.12), (-w * 1.02, 0.08), (-w * 0.5, -0.03)]
+            piece(lambda t: -w * (0.50 - 0.05 * t), lambda t: w * (0.50 - 0.05 * t), 0.0, -l, 9, 5)
+            for sg in (-1, 1):
+                a, b = (lambda t, sg=sg: sg * w * (0.48 + 0.02 * t)), (lambda t, sg=sg: sg * w * (1.05 + 0.02 * t))
+                piece(*((a, b) if sg > 0 else (b, a)), -0.01, -0.21, 4, 2, 0.10 if sg > 0 else 0)
         elif kind == 'long':                                      # combinations, legs and all
-            o = [(-w * 0.5, 0), (w * 0.5, 0), (w * 0.55, -l * 0.5), (w * 0.6, -l), (w * 0.16, -l), (0.0, -l * 0.52), (-w * 0.16, -l), (-w * 0.6, -l), (-w * 0.55, -l * 0.5)]
+            piece(lambda t: -w * (0.50 + 0.05 * t), lambda t: w * (0.50 + 0.05 * t), 0.0, -l * 0.52, 7, 3)
+            for sg in (-1, 1):
+                a, b = (lambda t, sg=sg: sg * w * 0.16 * t), (lambda t, sg=sg: sg * w * (0.55 + 0.05 * t))
+                piece(*((a, b) if sg > 0 else (b, a)), -l * 0.52, -l, 3, 3)
         else:
-            o = [(-w * 0.5, 0), (w * 0.5, 0), (w * 0.5, -l), (-w * 0.5, -l)]
-        q = slab_cut(o[::-1], -0.012, 0.012, 'cloth_bone', bevel=0.0, half=1 if dye == LINEN else 0, dye=dye, tint=0.8, wear=0, soot=lambda v: 0.04 + 0.10 * (v[:, 1] < -0.9))
-        p.add(q, m=xf((x, y, 0), ry=r.uniform(-5, 5), rx=r.uniform(-3, 3)))
+            piece(lambda t: -w * 0.5, lambda t: w * 0.5, 0.0, -l, 10, 5)
+        for q in out:
+            p.add(q, m=xf((x, y, 0), ry=r.uniform(-3, 3)))
         for s in (-0.42, 0.42):
             p.add(brown(0.03, 0.10, 0.03, r, bevel=0.0), m=xf((x + s * w * (0.6 if kind == 'shirt' else 1), y + 0.02, 0)))
         p.add(cap(r, w * (0.6 if kind == 'shirt' else 0.98), 0.03, 0.04, 3, 2, hang=0.01), m=xf((x, y + 0.004, 0)))
@@ -966,7 +982,7 @@ SNOW = [snowbed_a, snowbed_b, lane_a, lane_b, yard_a, yard_b, ice_a, brook_a, br
         garden_wall, garden_gate, log_pile, sledge, snow_heap, snow_lip, holly, broom, snow_lantern, eave_lamp, snow_tree, far_cottage, snowfield, last_house, last_lamp, cot_hip_l, cot_hip_r, cot_nook_l, cot_nook_r]
 SNOW_LIMIT = dict(snowbed_a=140, snowbed_b=140, lane_a=80, lane_b=260, yard_a=160, yard_b=140, ice_a=20, brook_a=340, brook_step=380, brook_swept=460, cot_wall_a=300, cot_wall_b=420, cot_wall_c=1060,
                   holly_hedge=360, snow_wall=280, snow_corner=300, snow_stub=140, lane_arch=940, snow_gate=740, cot_door_a=600, cot_door_b=580, cot_door_c=440, cot_door_d=500, cot_door_e=440,
-                  cot_door_f=400, stile=540, finger_post=340, post_box=240, snow_seat=320, snowman=1680, forge=1080, anvil=260, cart_blocks=960, horseshoes=1380, wash_row_a=740, wash_row_b=760,
+                  cot_door_f=400, stile=540, finger_post=340, post_box=240, snow_seat=320, snowman=1680, forge=1080, anvil=260, cart_blocks=960, horseshoes=1380, wash_row_a=1450, wash_row_b=1450,
                   cabbages=840, privy=480, dog_stone=320, garden_wall=280, garden_gate=580, log_pile=1020, sledge=240, snow_heap=220, snow_lip=60, holly=500, broom=100, snow_lantern=340, eave_lamp=300,
                   snow_tree=1000, far_cottage=920, snowfield=220, last_house=1560, last_lamp=220, cot_hip_l=300, cot_hip_r=300, cot_nook_l=300, cot_nook_r=300)
 

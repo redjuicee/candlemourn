@@ -579,7 +579,7 @@ def coat_row(name, seed, list_):
     for i, (x, w, l, dye, soot, tint) in enumerate(list_):
         back = i % 2 == 1
         q = Piece('coat')
-        coat(q, r, 0, w, l, soot, dye, seed + i, tint=tint, top=1.82)
+        coat(q, r, 0, w, l, soot, dye, seed + i, tint=tint, top=1.82, fine=True)
         p.add(q.parts, m=xf((x, 0, -0.01 if back else 0.01), ry=180 if back else 0))
         if i % 3 == 0:                                            # a cap over it, on the shelf
             p.add(cap_parts(dye if dye != LINEN else CHARCOAL), m=xf((x, 2.02, 0), ry=40 * i))
@@ -917,7 +917,7 @@ SCHOOL = [board_a, board_b, sett_a, sett_b, stage_a, stage_b, stage_new, kerb_bo
           form_desk, low_bench, high_desk, blackboard, globe, stove, coat_row_a, coat_row_b, pegs, mitten_line, towel_line, school_cap, slate_pile, dinner, dog_dish, rest_mat, teacher_chair, boot_shelf,
           pump, bell_post, landing_stage, ferry_boat, lamp_post, rushes, far_bank, far_bank_b, far_window, deck_lantern, hook_lamp]
 SCHOOL_LIMIT = dict(board_a=170, board_b=180, sett_a=160, sett_b=160, stage_a=120, stage_b=120, stage_new=140, kerb_board=60, hopscotch=260, lime_wall_a=360, lime_wall_b=560, window_wall=560, shed_wall=260, low_wall=260, quay_rail=300,
-                    corner_post=200, stub_post=120, doorway=500, school_gate=700, form_desk=760, low_bench=240, high_desk=600, blackboard=1000, globe=2000, stove=1600, coat_row_a=1550, coat_row_b=1550, pegs=800, mitten_line=1700, towel_line=460,
+                    corner_post=200, stub_post=120, doorway=500, school_gate=700, form_desk=760, low_bench=240, high_desk=600, blackboard=1000, globe=2000, stove=1600, coat_row_a=3700, coat_row_b=3700, pegs=800, mitten_line=1700, towel_line=460,
                     school_cap=140, slate_pile=260, dinner=300, dog_dish=100, rest_mat=260, teacher_chair=460, boot_shelf=760, pump=520, bell_post=420, landing_stage=1000, ferry_boat=760, lamp_post=700, rushes=200, far_bank=760, far_bank_b=440, far_window=20, deck_lantern=360, hook_lamp=300)
 
 from kit_yard import YARD_LIMIT, yard as stands  # noqa: E402
