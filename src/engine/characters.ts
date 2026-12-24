@@ -141,12 +141,12 @@ export class Characters implements Presenter {
   private readonly second = new Uint8Array(CLASS_COUNT);
   /** Warm light of head flames and glowing wax. */
   readonly glowColor = uniform(new Color(1.0, 0.27, 0.035).multiplyScalar(1.5)) as N;
-  readonly heroKey = uniform(new Color(0.5, 0.44, 0.42)) as N;
-  readonly crowdKey = uniform(new Color(0.16, 0.20, 0.27)) as N;
-  readonly heroRim = uniform(new Color(1.15, 0.62, 0.24)) as N;
+  readonly heroKey = uniform(new Color(1.25, 1.02, 0.92)) as N;
+  readonly crowdKey = uniform(new Color(0.26, 0.29, 0.36)) as N;
+  readonly heroRim = uniform(new Color(0.6, 0.92, 1.6)) as N;
   /** Her own two lights in the thick of it: more of them round her, more light on her. */
   private readonly apart = uniform(1) as N;
-  readonly crowdRim = uniform(new Color(0.10, 0.15, 0.25)) as N;
+  readonly crowdRim = uniform(new Color(0.24, 0.36, 0.60)) as N;
 
   /** How the finished fall, and what weight the hero has. */
   readonly bodies = new Bodies();

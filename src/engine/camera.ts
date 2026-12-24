@@ -6,12 +6,12 @@ import { AreaId } from '../game/ids.ts';
 import type { View } from './view.ts';
 
 /** Fixed-angle camera: yaw 45 degrees, 52 degrees down, a long lens so the view stays close to isometric. */
-const PITCH = (52 * Math.PI) / 180, DEFAULT = 20;
+const PITCH = (52 * Math.PI) / 180, DEFAULT = 17;
 /** How far towards the last house of the Round the picture goes at the end, from the middle of the floor. */
 const HOUSE_AT = 0.72;
 
 export class CameraRig {
-  readonly camera = new PerspectiveCamera(32, 16 / 9, 7, 64);
+  readonly camera = new PerspectiveCamera(32, 16 / 9, 4.5, 64);
   distance = DEFAULT;
   wanted = DEFAULT;
   private x = 0; private z = 0; private lead = 0; private leadZ = 0;
@@ -34,7 +34,7 @@ export class CameraRig {
   /** A blow that lands takes the picture with it: a hand's breadth the way it went, and back. `far` in metres; a smaller one during a larger is dropped. */
   nudge(dx: number, dz: number, far: number) { if (far * far > this.nudgeX * this.nudgeX + this.nudgeZ * this.nudgeZ) { this.nudgeX = dx * far; this.nudgeZ = dz * far; } }
   private nudgeX = 0; private nudgeZ = 0;
-  zoom(delta: number) { this.wanted = clamp(this.wanted + delta, 14, 24); }
+  zoom(delta: number) { this.wanted = clamp(this.wanted + delta, 12, 23); }
 
   frame(v: View, g: Game, alpha: number, dt: number, time: number) {
     const e = g.player;
