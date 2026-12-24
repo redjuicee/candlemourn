@@ -1,7 +1,7 @@
 import { CompressedArrayTexture, DataArrayTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat, SRGBColorSpace, NoColorSpace, UnsignedByteType, type Texture, type WebGPURenderer } from 'three/webgpu';
-import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { ForPlayer, arrive } from './arrive.ts';
 import { ownTextures } from './files.ts';
+import { unpack } from './ktx.ts';
 import { uniform } from './tsl.ts';
 import { Rng, clamp, smooth } from '../core/math.ts';
 
@@ -23,40 +23,35 @@ const SPARE = 0.1;
 
 /** Which files come in two parts: tools/splitktx.mjs. */
 export async function loadSurfaces(renderer: WebGPURenderer, anisotropy: number, area: number): Promise<Surfaces> {
-  const loader = () => new KTX2Loader().setTranscoderPath('./basis/').detectSupport(renderer as never), ktx = loader(), soft = uniform(0) as unknown as { value: number };
-  const read = async (k: KTX2Loader, n: string) => {
-    const buf = await arrive(`./assets/tex/${n}.ktx2`);
-    if (!buf || new Uint8Array(buf, 0, 4)[1] !== 0x4b) throw new Error('missing');
-    return new Promise<Texture>((ok, bad) => (k as unknown as { parse(b: ArrayBuffer, ok: (t: Texture) => void, bad: (e: unknown) => void): void }).parse(buf, ok, bad));
-  };
+  const soft = uniform(0) as unknown as { value: number };
+  const read = async (n: string) => unpack(renderer, await arrive(`./assets/tex/${n}.ktx2`), n);
   const own = ownTextures(area); // layers of the place's own, behind the eight that all of them share
-  const both = async (k: KTX2Loader, n: string) => {
-    if (!own) return read(k, n);
-    const [all, more] = await Promise.all([read(k, n), read(k, own + n)]);
+  const both = async (n: string) => {
+    if (!own) return read(n);
+    const [all, more] = await Promise.all([read(n), read(own + n)]);
     return behind(all!, more!);
   };
   try {
-    const [albedo, normal, orm] = await Promise.all(['albedo', 'normal', 'orm'].map((n) => both(ktx, n)));
+    const [albedo, normal, orm] = await Promise.all(['albedo', 'normal', 'orm'].map(both));
     const [n, o] = [room(normal!, albedo!), room(orm!, albedo!)];
     for (const t of [albedo!, n, o]) { t.wrapS = t.wrapT = RepeatWrapping; t.anisotropy = anisotropy; t.needsUpdate = true; }
     albedo!.colorSpace = SRGBColorSpace; n.colorSpace = o.colorSpace = NoColorSpace;
     soft.value = SPARE; let has = false, coming: Promise<void> | null = null;
     const seenFrom = (pixels: number) => { if (has) return false; const lacks = 1 - Math.log2(FINEST / Math.max(1, pixels)); soft.value = clamp(lacks + SPARE, 0, 3); return lacks > 0.15; };
     const bring = async () => {
-      const later = loader();
       try {
-        const fine = await Promise.all([both(later, 'normal_fine'), both(later, 'orm_fine')]);
+        const fine = await Promise.all([both('normal_fine'), both('orm_fine')]);
         // One a frame. Only the level that was empty is sent: nothing on the card is made anew.
         for (const [i, t] of [n, o].entries()) { t.mipmaps = [fine[i]!.mipmaps![0]!] as never; t.needsUpdate = true; await turn(); }
         has = true; const from = soft.value; for (let k = 1; k >= 0; k -= 0.1) { soft.value = from * k * k; await turn(); }
         soft.value = 0;
-      } catch (e) { console.warn('the finest stone did not arrive, and the night goes on without it', e); } finally { later.dispose(); }
+      } catch (e) { console.warn('the finest stone did not arrive, and the night goes on without it', e); }
     };
     return { albedo: albedo!, normal: n, orm: o, generated: false, soft, sharpen: () => (coming ??= bring()), seenFrom };
   } catch (e) {
     if (e instanceof ForPlayer) throw e;
     return { ...generate(anisotropy), generated: true, soft, sharpen: async () => {}, seenFrom: () => false };
-  } finally { ktx.dispose(); }
+  }
 }
 const turn = () => new Promise<void>((ok) => { const t = setTimeout(ok, 200); requestAnimationFrame(() => { clearTimeout(t); ok(); }); });
 

@@ -1,7 +1,7 @@
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat, UnsignedByteType, type Texture, type WebGPURenderer } from 'three/webgpu';
-import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { float, floor, log2, max, texture, vec2 } from 'three/tsl';
 import { arrive } from '../engine/arrive.ts';
+import { unpack } from '../engine/ktx.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
@@ -25,17 +25,14 @@ let coming: Promise<ArrayBuffer | null>[] | null = null;
 export function fetchArt() { return (coming ??= NAMES.map((n) => arrive(`${HERE}assets/fx/${n}.ktx2`))); }
 
 export async function loadArt(renderer: WebGPURenderer): Promise<Art> {
-  const files = await Promise.all(fetchArt()), ktx = new KTX2Loader().setTranscoderPath(`${HERE}basis/`).detectSupport(renderer as never), out = {} as Record<string, Texture>;
+  const files = await Promise.all(fetchArt()), out = {} as Record<string, Texture>;
   coming = null;
-  try {
-    for (const [i, n] of NAMES.entries()) {
-      const buf = files[i];
-      const t = buf && new Uint8Array(buf, 0, 4)[1] === 0x4b ? await new Promise<Texture>((ok, bad) => (ktx as unknown as { parse(b: ArrayBuffer, ok: (t: Texture) => void, bad: (e: unknown) => void): void }).parse(buf, ok, bad)) : grey();
-      if (n === 'floor' || n === 'strand') t.wrapS = t.wrapT = RepeatWrapping;
-      t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.needsUpdate = true;
-      out[n] = t;
-    }
-  } finally { ktx.dispose(); }
+  for (const [i, t] of (await Promise.all(files.map((b, i) => unpack(renderer, b, NAMES[i]!).catch(grey)))).entries()) {
+    const n = NAMES[i]!;
+    if (n === 'floor' || n === 'strand') t.wrapS = t.wrapT = RepeatWrapping;
+    t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.needsUpdate = true;
+    out[n] = t;
+  }
   return out as unknown as Art;
 }
 /** For a developer who has not made them yet. */
