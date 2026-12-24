@@ -467,7 +467,9 @@ export class Pipeline {
         const under: N = z.sub(this.metres(this.depthAt(at))).toVar();
         If(under.greaterThan(0.03).and(under.lessThan(s.mul(0.24).add(0.07))), () => {
           const cut: N = mix(at, was, saturate(under.div(max(under.sub(min(before, 0)), 0.01)))).toVar();
-          c.assign(mix(c, min(this.sceneBuf.at(cut).rgb.add(this.fxBuf.at(cut).rgb), 6), wet.mul(this.mirrored).mul(smoothstep(0.7, 1, s).oneMinus())));
+          // Water sees things from below, and the picture only knows them from above: what lies flat, like a table's top, is not what would stand in it.
+          const foot: N = this.viewPos(cut).toVar(), rise: N = this.viewPos(cut.sub(vec2(0, float(3).div(this.sceneBuf.px.y)))).sub(foot).toVar(), steep: N = smoothstep(0.25, 0.55, dot(rise, this.up_).div(max(length(rise), 1e-3)));
+          c.assign(mix(c, min(this.sceneBuf.at(cut).rgb.add(this.fxBuf.at(cut).rgb), 6), wet.mul(this.mirrored).mul(steep).mul(smoothstep(0.7, 1, s).oneMinus())));
           Break();
         });
         before.assign(under); was.assign(at);
