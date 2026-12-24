@@ -157,12 +157,12 @@ What stood out and what became of it:
 | --- | --- | --- |
 | Pouring Hall, staged fight (1280x720) | 105 / 105 | 641 / 638 k |
 | First stair, by the tombs | 67 / 84 | 154 / 239 k |
-| Well | 69 / 95 | 202 / 387 k |
-| Well, behind a pillar | 69 / 96 | 241 / 411 k |
-| Belfry | 74 / 97 | 202 / 301 k |
+| Well | 69 / 94 | 202 / 386 k |
+| Well, behind a pillar | 69 / 95 | 241 / 365 k |
+| Belfry | 74 / 97 | 202 / 312 k |
 | Row of Names | 67 / 90 | 277 / 399 k |
-| Before the Ninth Stair | 74 / 97 | 171 / 260 k |
-| Keeping | 55 / 68 | 174 / 229 k |
+| Before the Ninth Stair | 74 / 97 | 171 / 303 k |
+| Keeping | 55 / 67 | 174 / 229 k |
 
 - **Memory** by three.js's count: 153 to 169 MB, in every hall alike, because everything is there before the door opens. Six more floors are about 10 MB of corners and 6 of the sheet that says how high wax and water stand. A corner has 20 bytes and not 24, and its number 2 and not 4.
 - **Before the door opens** 11.5 MB come instead of 12.9 (`bench/load.mjs`, low, first visit): the Chandler, the Tollman and Osmer (1.7 MB) are fetched while the title is up, drawn once out of sight and awaited before anybody goes in, so nothing of them is made in play. The new pieces add 0.4 MB to `kit_abbey.glb`.

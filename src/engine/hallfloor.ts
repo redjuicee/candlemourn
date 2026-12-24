@@ -130,7 +130,8 @@ function floorMaterial(q: Quality, { albedo, normal, orm, soft }: Surfaces, sky:
 
     // In the other halls the moon falls on the water itself: what is only damp there shines less, or it is a white hole in the picture.
     const bare: N = mix(rough.g, saturate(tone.w.mul(4)).mul(0.26).add(0.30), damp.mul(0.75)).add(soot.mul(0.18));
-    const r: N = mix(mix(bare, wrough.g.mul(0.58).add(way.mul(0.12)).add(soot.mul(0.06)), waxed), 0.13, wet).clamp(0.12, 1).toVar();
+    const shine: N = float(0.13).toVar(); If(wet.greaterThan(0).and(tone.w.greaterThan(0)), () => { shine.assign(sky.opening(p).mul(0.42).add(0.13)); });
+    const r: N = mix(mix(bare, wrough.g.mul(0.58).add(way.mul(0.12)).add(soot.mul(0.06)), waxed), shine, wet).clamp(0.12, 1).toVar();
     if (weather.wet) { const rain: N = weather.reaches(p).toVar(); colour.mulAssign(rain.mul(WET.dark).oneMinus()); r.assign(r.mul(rain.mul(WET.smooth).oneMinus()).clamp(0.09, 1)); }
     kRough.assign(r); kWaxed.assign(waxed); kWet.assign(wet); kDamp.assign(damp);
     kOpen.assign(min(mix(rough.r, wrough.r, waxed), foot.mul(0.85).add(0.15)).mul(open).mul(standing));
