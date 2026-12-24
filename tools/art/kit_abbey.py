@@ -8,12 +8,13 @@ textures (layout.ABBEY_LAYERS)."""
 import math
 
 import numpy as np
+from kit_masonry import MASONRY, MASONRY_LIMIT
 from kit_props import candle, face_of, glow, wick, wood
 from kit_stone import cluster, orient, quad, rings, rubble_stones
 from mesh import A, PI, Field, Part, Piece, lathe, rng_of, stone, sweep, tube, xf
 
 ABBEY_LIMIT = dict(vat=5000, drip_a=2200, drip_b=3000, heap_a=2200, heap_b=2400, skirt=3000, dip_frame=3300, cakes=1400, bucket_full=700, bucket_spilt=800, sacks_tallow=900,
-                   masonry_a=1500, masonry_b=800, hoop=2100, litter_a=700, litter_b=700, stubs=900, moulds=900, rope=500, cap_wax=2000, wall_low=1900, wall_low_b=1700, wall_low_c=1700, rafter=400)
+                   masonry_a=1500, masonry_b=800, hoop=2100, litter_a=700, litter_b=700, stubs=900, moulds=900, rope=500, cap_wax=2000, rafter=400, **MASONRY_LIMIT)
 
 ground = lambda v: v[:, 1] < 0.004
 
@@ -237,72 +238,6 @@ def cap_wax():
         if i in (0, 3, 7):
             p.flame(x, y + 0.045, z)
     return p
-
-
-def ruin(name, seed, gone):
-    """A length of wall that came down: two faces of dressed stone and rubble between them, broken off in steps. The ends stand alike, so that lengths meet.
-    gone(course, x): how likely a stone of the upper courses is missing there."""
-    r = rng_of(seed)
-    p = Piece(name, tile='wall', ao_reach=0.6)
-    hs = [0.27, 0.23, 0.22, 0.20]
-    tops = np.full(41, 0.0)
-    xs = np.linspace(-1, 1, 41)
-    for sz, z0, th in ((1, 0.02, 0.24), (-1, -0.52, 0.22)):
-        y = 0.0
-        stand = np.full(41, True)
-        for c, h in enumerate(hs):
-            x = -1.0
-            cuts = [-1.0]
-            while x < 1:
-                x += r.uniform(0.30, 0.62)
-                cuts.append(x)
-            if 1 - cuts[-2] < 0.2:
-                cuts.pop(-2)
-            cuts[-1] = 1.0
-            for a, b in zip(cuts, cuts[1:]):
-                m = (xs >= a) & (xs <= b)
-                if not stand[m].all() and c or c and r.random() < gone(c, (a + b) / 2) and a > -0.98 and b < 0.98:
-                    stand[m] = False
-                    continue
-                w = b - a
-                q = stone((w - 0.012, h - 0.004, th), r, bevel=0.022, chips=2 if c > 1 else 1, chipsize=0.13, jitter=0.008, drop=('-y',), layer='flag', uvoff=(r.random(), r.random()), uvscale=0.9, soot=0.05, tint=r.random())
-                q.v[:, 0] = np.clip(q.v[:, 0], -w / 2, w / 2)
-                loose = c >= 2 and r.random() < 0.3
-                p.add(q, m=xf(((a + b) / 2, y + h / 2, z0 - sz * th / 2 + r.uniform(-0.012, 0.012)), ry=r.uniform(-7, 7) if loose else r.uniform(-1.2, 1.2), rz=r.uniform(-3, 3) if loose else 0))
-                tops[m] = np.maximum(tops[m], y + h)
-            y += h
-    # the core, and what lies loose on it
-    v, f = [], []
-    n = 15
-    for i in range(n):
-        x = -1 + 2 * i / (n - 1)
-        t = float(np.interp(x, xs, np.convolve(np.pad(tops, 3, mode='edge'), np.ones(7) / 7, 'valid'))) - 0.05
-        for z in (-0.02, -0.17, -0.33, -0.48):
-            v.append((x, t + (r.uniform(-0.05, 0.05) if 0 < i < n - 1 else 0) - (0.06 if z in (-0.02, -0.48) else 0), z))
-    for i in range(n - 1):
-        for j in range(3):
-            a = i * 4 + j
-            f += [(a, a + 1, a + 5), (a, a + 5, a + 4)]
-    p.add(orient(Part(v, f, 'grit', angle=30, tint=0.4), (0, 1, 0)))
-    spots = []
-    for i in range(9):
-        x = r.uniform(-0.85, 0.85)
-        spots.append((x, float(np.interp(x, xs, tops)) - 0.04, r.uniform(-0.38, -0.10), r.uniform(0.09, 0.19)))
-    p.add(rubble_stones(r, spots, layer='flag'))
-    p.add(rubble_stones(r, [(r.uniform(-0.8, 0.8), 0.02, 0.10 + r.uniform(0, 0.12), r.uniform(0.08, 0.17)) for _ in range(4)], layer='flag'))
-    return p
-
-
-def wall_low():
-    return ruin('wall_low', 853, lambda c, x: (0, 0, 0.12, 0.55)[c])
-
-
-def wall_low_b():
-    return ruin('wall_low_b', 857, lambda c, x: (0, 0.35, 0.75, 1.0)[c] if -0.35 < x < 0.6 else (0, 0, 0.1, 0.4)[c])
-
-
-def wall_low_c():
-    return ruin('wall_low_c', 859, lambda c, x: (0, 0.1, 0.3, 0.8)[c] if x < 0.1 else (0, 0, 0.05, 0.25)[c])
 
 
 def dip_frame():
@@ -586,4 +521,4 @@ def rafter():
     return p
 
 
-ABBEY = [vat, drip_a, drip_b, heap_a, heap_b, skirt, dip_frame, cakes, bucket_full, bucket_spilt, sacks_tallow, masonry_a, masonry_b, hoop, litter_a, litter_b, stubs, moulds, rope, cap_wax, rafter, wall_low, wall_low_b, wall_low_c]
+ABBEY = [vat, drip_a, drip_b, heap_a, heap_b, skirt, dip_frame, cakes, bucket_full, bucket_spilt, sacks_tallow, masonry_a, masonry_b, hoop, litter_a, litter_b, stubs, moulds, rope, cap_wax, rafter] + MASONRY

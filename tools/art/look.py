@@ -66,7 +66,7 @@ def material(i):
 
     def tex(k, space):
         q = n.new('ShaderNodeTexImage')
-        q.image = bpy.data.images.load(f'{OUT}/{k}_{i + (4 if FIELD else 8 if SCHOOL else 0) if i > 7 else i}.png')
+        q.image = bpy.data.images.load(f'{OUT}/{k}_{i + (16 if ABBEY else 12 if SNOW else 4 if FIELD else 8 if SCHOOL else 0) if i > 7 else i}.png')
         q.image.colorspace_settings.name = space
         l.new(uv.outputs[0], q.inputs[0])
         return q

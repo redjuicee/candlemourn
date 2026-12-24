@@ -1025,11 +1025,12 @@ def brick_field(rects, seed):
     return dist, ids, lx, ly
 
 
-STRENGTH = {'flag': 1.35, 'grit': 1.2, 'pour': 1.25, 'furnace': 1.2, 'snow': 0.9, 'cob': 1.1, 'trodden': 1.1, 'ice': 1.0, 'lime': 1.2, 'tarred': 1.3, 'sett': 1.15, 'slate': 1.1, 'straw': 1.0, 'earth': 1.15, 'redbrick': 1.2, 'board': 1.4, 'wet': 1.4, 'tar': 1.3, 'moss': 1.15, 'mud': 1.1, 'slab': 1.25, 'brick': 1.2, 'trim': 1.35, 'rough': 1.0, 'wax': 1.0, 'iron': 1.4, 'wood': 1.4, 'cloth_bone': 1.2}
+STRENGTH = {'wall_foot': 1.0, 'wall_foot2': 1.0, 'wall_head': 1.0, 'core': 1.0, 'timber': 1.3, 'carved': 1.0, 'flag': 1.35, 'grit': 1.2, 'pour': 1.25, 'furnace': 1.2, 'snow': 0.9, 'cob': 1.1, 'trodden': 1.1, 'ice': 1.0, 'lime': 1.2, 'tarred': 1.3, 'sett': 1.15, 'slate': 1.1, 'straw': 1.0, 'earth': 1.15, 'redbrick': 1.2, 'board': 1.4, 'wet': 1.4, 'tar': 1.3, 'moss': 1.15, 'mud': 1.1, 'slab': 1.25, 'brick': 1.2, 'trim': 1.35, 'rough': 1.0, 'wax': 1.0, 'iron': 1.4, 'wood': 1.4, 'cloth_bone': 1.2}
 
 
 def save(name):
-    c, h, r, m, _ = globals()[name]()
+    import masonry
+    c, h, r, m, _ = (globals().get(name) or getattr(masonry, name))()
     ao = occlusion(h) ** 1.25
     n = normal(h, STRENGTH[name])
     c = np.clip(c, 0.004, 0.75)
@@ -1038,6 +1039,8 @@ def save(name):
     i = LAYERS.index(name)
     Image.fromarray(to8(s)).save(f'{OUT}/albedo_{i}.png')
     Image.fromarray(to8(n * 0.5 + 0.5)).save(f'{OUT}/normal_{i}.png')
+    if hasattr(masonry, name):                                # the models are cut out of the same relief
+        np.save(f'{OUT}/height_{i}.npy', h.astype(np.float16))
     orm = np.stack([ao, np.clip(r, 0.05, 1), np.broadcast_to(np.float32(m), (N, N))], -1)
     Image.fromarray(to8(orm)).save(f'{OUT}/orm_{i}.png')
     print(f'{i} {name}: albedo {c.mean():.3f} ({np.percentile(c, 2):.3f}..{np.percentile(c, 98):.3f})  rough {np.percentile(r, 5):.2f}..{np.percentile(r, 95):.2f}  height {(h.max() - h.min()) * 1000:.0f} mm', flush=True)
