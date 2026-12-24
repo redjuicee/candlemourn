@@ -110,48 +110,49 @@ def vat():
     return p
 
 
-def curtain(name, seed, w, top, n, tris, reach):
-    """Wax down a wall: a sheet that began as many small runs, folded where they met, and a slope of it at the foot that has crept out over the floor."""
+def curtain(name, seed, w, n, tris, reach):
+    """Wax over a ledge and down a wall: it came over the string course along its whole length, hangs from it in folds that end each at its own
+    height, and here and there one has got to the floor and stands there on a foot of its own."""
     r = rng_of(seed)
-    p = Piece(name, wall=True, ao_reach=0.7)
-    F = Field((-w - 0.45, -0.06, -0.06), (w + 0.45, top + 0.25, reach + 0.35), 0.026)
-    ph = r.uniform(0, 6, 5)
-    # the sheet: folds that wander and part, its upper edge fraying into single runs
-    wx = F.X + 0.07 * np.sin(F.Y * 1.7 + ph[1]) + 0.035 * np.sin(F.Y * 4.1 + ph[2] + F.X * 3)
-    fold = 0.026 + 0.020 * np.sin(wx * 8.5 + ph[0]) + 0.013 * np.sin(wx * 19 + ph[2]) * np.sin(F.Y * 1.9 + wx * 4 + ph[3])
-    side = w * (0.97 - 0.30 * np.clip(F.Y / top, 0, 1) ** 1.4 + 0.08 * np.sin(3.1 * F.Y + ph[3]) + 0.05 * np.sin(7 * F.Y + ph[4]))
-    head = top * (0.72 + 0.13 * np.sin(F.X * 4.2 + ph[2]) + 0.07 * np.sin(F.X * 11 + ph[0]))
-    fade = np.clip((side - np.abs(F.X)) / 0.20, 0, 1) ** 0.5 * np.clip((head - F.Y) / 0.8, 0, 1) ** 0.6
-    flare = 0.34 * np.exp(-np.maximum(F.Y, 0) / 0.22)
-    d = np.maximum(np.maximum(F.Z - face_of(F.Y) - np.maximum(fold, 0.004) * fade - flare * fade, np.abs(F.X) - side), F.Y - head) * 0.75
+    top = 3.12
+    p = Piece(name, wall=True, ao_reach=0.6)
+    F = Field((-w - 0.35, -0.06, -0.06), (w + 0.35, top + 0.15, reach + 0.30), 0.026)
+    ph = r.uniform(0, 6, 6)
+    face = lambda y: float(face_of(A([y]))[0])
+    # how far down the sheet has come, along the wall
+    hang = lambda x: 1.45 + 0.42 * np.sin(x * 3.1 + ph[0]) + 0.30 * np.sin(x * 7.3 + ph[1]) + 0.9 * (np.abs(x) / w) ** 2.2
+    wx = F.X + 0.05 * np.sin(F.Y * 1.9 + ph[2])
+    fold = 0.040 + 0.020 * np.sin(wx * 11 + ph[3]) + 0.012 * np.sin(wx * 23 + ph[4])
+    low = (F.Y - hang(F.X))
+    thick = fold * np.clip(low / 0.5, 0, 1) ** 0.5 + 0.03 * np.clip((F.Y - 2.7) / 0.35, 0, 1)
+    d = np.maximum(np.maximum(np.maximum(F.Z - face_of(F.Y) - thick, np.abs(F.X) - w * (0.98 + 0.03 * np.sin(F.Y * 5 + ph[5]))), -low), F.Y - top) * 0.7
     F.join((slice(None),) * 3, d.astype(np.float32), 0.03)
+    down = set(r.choice(n, max(2, n // 3), replace=False).tolist())
     for i in range(n):
-        x = -w * 0.90 + 1.80 * w * (i + r.uniform(0.0, 1.0)) / n
-        t = top * r.uniform(0.62, 1.04) * (1 - 0.22 * abs(x / w) ** 2)
-        e = 0.05 if r.random() < 0.35 else r.uniform(0.3, max(0.5, t - 0.5))
-        k = r.uniform(0.020, 0.062) if i % 3 else r.uniform(0.055, 0.085)
-        s, q0 = r.uniform(-1, 1) * 0.13, r.uniform(0, 6)
-        pts, m = [], 15
-        for q in np.linspace(0, 1, m):
-            y = t + (e - t) * q
-            pts.append((x * (1 + 0.12 * q) + s * math.sin(3.1 * q + q0) - s * math.sin(q0), y, float(face_of(A([y]))[0]) + 0.010 + 0.030 * math.sqrt(q) + 0.30 * math.exp(-max(y, 0) / 0.20)))
-        F.run(pts, k * 0.30, k, 1.45, 0.06)
-    for i in range(int(9 * w + 4)):
-        x = r.uniform(-w, w) * 1.05
-        b = r.uniform(0.14, 0.30)
-        F.ellipsoid((x, 0, r.uniform(0.15, reach) * (1 - 0.4 * abs(x / w))), (b * 1.2, r.uniform(0.03, 0.09), b), 0.12)
-    p.add(F.mesh(tris, layer='pour', cut=lambda v: (v[:, 2] < 0.010) | (v[:, 1] < 0.004), tint=0.5, soot=lambda v: 0.62 * np.clip((v[:, 1] - 1.1) / (top - 1.1), 0, 1) ** 1.2 + 0.12 * np.clip(np.sin(v[:, 0] * 5 + v[:, 1] * 1.3), 0, 1)))
+        x = -w * 0.92 + 1.84 * w * (i + r.uniform(0.2, 0.8)) / n
+        long = i in down
+        e = 0.03 if long else max(0.35, float(hang(x)) - r.uniform(0.15, 0.95))
+        k = r.uniform(0.045, 0.075) if long else r.uniform(0.022, 0.050)
+        s, q0 = r.uniform(-1, 1) * 0.05, r.uniform(0, 6)
+        pts = [(x + s * math.sin(2.5 * q + q0), 3.02 + (e - 3.02) * q, face(3.02 + (e - 3.02) * q) + 0.030 + (0.16 * math.exp(-(3.02 + (e - 3.02) * q) / 0.22) if long else 0)) for q in np.linspace(0, 1, 15)]
+        F.run(pts, k * 1.05, k * (0.95 if long else 0.62), 1.55, 0.05)
+        if long:
+            for _ in range(4):
+                b = r.uniform(0.14, 0.27)
+                F.ellipsoid((x + r.normal() * 0.16, 0, r.uniform(0.12, reach)), (b * 1.15, r.uniform(0.04, 0.12), b), 0.13)
+            F.capsule((x, 0.0, 0.17), (x, 0.42, face(0.42) + 0.05), 0.17, k * 1.1, 0.12)
+    p.add(F.mesh(tris, layer='pour', cut=lambda v: (v[:, 2] < 0.010) | (v[:, 1] < 0.004), tint=0.5, soot=lambda v: 0.50 * np.clip((v[:, 1] - 1.8) / 1.3, 0, 1) + 0.12 * np.clip(np.sin(v[:, 0] * 5 + v[:, 1] * 1.3), 0, 1)))
     q = p.parts[-1].v
     q[:, 1], q[:, 2] = np.maximum(q[:, 1], 0), np.maximum(q[:, 2], 0)
     return p
 
 
 def drip_a():
-    return curtain('drip_a', 709, 0.56, 2.55, 9, 1700, 0.42)
+    return curtain('drip_a', 709, 0.58, 8, 1900, 0.36)
 
 
 def drip_b():
-    return curtain('drip_b', 719, 0.95, 3.15, 15, 2600, 0.55)
+    return curtain('drip_b', 719, 0.97, 13, 2800, 0.46)
 
 
 def bank(name, seed, spots, mound, tris, lit, size, vox=0.0145, cut=ground):

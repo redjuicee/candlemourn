@@ -33,6 +33,8 @@ export const LEVEL = { low: -0.075, span: 0.125 } as const;
 const byLevel = (m: number) => clamp((m - LEVEL.low) / LEVEL.span, 0, 1) * 255;
 /** How deep the earth lies under the stones. */
 const BED = -0.062;
+/** Nothing of a stone stands higher than this. */
+const HIGHEST = -0.004;
 /** How wide a course of flags may be. */
 const DEEP = [0.62, 0.74, 0.86, 0.98, 1.12] as const;
 
@@ -100,8 +102,9 @@ export function pave(d: DungeonData, place = 'pouring'): Paving | null {
    * One stone out of a convex outline: a foot in the earth, a worn arris, a face that lies as it has settled. `top` is how high, `tilt` how much
    * higher one side is than the other. Its picture is cut out of the endless face of stone at a place and an angle of its own.
    */
-  const lay = (poly: P2[], top: number, tilt: number, o: { layer?: number; round?: number; arris?: number; dish?: number; shade?: number; warm?: number; scale?: number; plain?: boolean }) => {
+  const lay = (poly: P2[], want: number, tilt: number, o: { layer?: number; round?: number; arris?: number; dish?: number; shade?: number; warm?: number; scale?: number; plain?: boolean }) => {
     if (area(poly) < 0) poly.reverse();
+    const top = Math.min(want, HIGHEST - tilt); // what the effects paint on the floor lies a hair above it
     if (area(poly) < 0.0012) return;
     const { layer = FLAG, round = 0.05, arris = 0.022, dish = 0.006, shade = 0.5, warm = 0.5, scale = 0.5, plain = false } = o, ring: P2[] = [];
     // Corners go first.
@@ -141,7 +144,7 @@ export function pave(d: DungeonData, place = 'pouring'): Paving | null {
     if (size > 0.28 && rng.chance(0.17)) {
       // Broken where it lies. Every part has gone its own way since.
       let parts: P2[][] = [poly];
-      for (let k = rng.int(1, 4); k > 0; k--) { const a = rng.range(0, 3.14159), q: P2 = [cx + rng.range(-0.2, 0.2), cz + rng.range(-0.2, 0.2)], g = rng.range(0.004, 0.011), next: P2[][] = []; for (const p of parts) { const l = cut(p, q[0], q[1], Math.cos(a), Math.sin(a), g), r = cut(p, q[0], q[1], -Math.cos(a), -Math.sin(a), g); if (l.length > 2) next.push(l); if (r.length > 2) next.push(r); } parts = next; }
+      for (let k = rng.int(1, 4); k > 0; k--) { const a = rng.range(0, 3.14159), g = rng.range(0.004, 0.011), next: P2[][] = [], big = parts.reduce((m, p) => (Math.abs(area(p)) > Math.abs(area(m)) ? p : m)), [mx, mz] = middle(big), q: P2 = [mx + rng.range(-0.14, 0.14), mz + rng.range(-0.14, 0.14)]; for (const p of parts) { if (p !== big) { next.push(p); continue; } const l = cut(p, q[0], q[1], Math.cos(a), Math.sin(a), g), r = cut(p, q[0], q[1], -Math.cos(a), -Math.sin(a), g); if (l.length > 2) next.push(l); if (r.length > 2) next.push(r); } parts = next; }
       for (const p of parts) { if (Math.abs(area(p)) < 0.035 && rng.chance(0.45)) continue; lay(p, top - rng.range(0, 0.016), rng.range(0.002, 0.014), { round: 0.022, arris: 0.013, dish: 0.002, shade: clamp(shade + rng.range(-0.06, 0.06), 0, 1), warm }); }
     } else lay(poly, top, tilt, { dish: rng.range(0.003, 0.012), arris: rng.range(0.018, 0.034), shade, warm });
   };
@@ -196,9 +199,9 @@ export function pave(d: DungeonData, place = 'pouring'): Paving | null {
 
   // ---- drops of wax, on the ways they were carried, and thick ones where they were set down
   const drop = (x: number, z: number, r: number) => {
-    if (!at(x, z)) return; const n = 7, base = pos.length / 3, y = 0.002, a0 = rng.range(0, 6), l = rng.range(1, 1.5), t = rng.range(0, 6), u = rng.next(), v = rng.next(), sh = rng.next();
-    for (let k = 0; k < 2; k++) for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.2832, q = (k ? r * 0.62 : r) * (1 + 0.14 * Math.sin(a * 3 + t)), px = Math.cos(a) * q * l, pz = Math.sin(a) * q / l, X = x + px * Math.cos(t) - pz * Math.sin(t), Z = z + px * Math.sin(t) + pz * Math.cos(t); corner(X, k ? y + r * 0.13 : y - 0.014, Z, k ? (X - x) * 4 : (X - x) / r, k ? 1 : 0.35, k ? (Z - z) * 4 : (Z - z) / r, u + X * 0.5, v + Z * 0.5, POUR, sh, 0.5, k); }
-    const m = corner(x, y + r * 0.15, z, 0, 1, 0, u + x * 0.5, v + z * 0.5, POUR, sh, 0.5, 1);
+    if (!at(x, z)) return; const n = 7, base = pos.length / 3, y = -0.004, a0 = rng.range(0, 6), l = rng.range(1, 1.5), t = rng.range(0, 6), u = rng.next(), v = rng.next(), sh = rng.next();
+    for (let k = 0; k < 2; k++) for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.2832, q = (k ? r * 0.62 : r) * (1 + 0.14 * Math.sin(a * 3 + t)), px = Math.cos(a) * q * l, pz = Math.sin(a) * q / l, X = x + px * Math.cos(t) - pz * Math.sin(t), Z = z + px * Math.sin(t) + pz * Math.cos(t); corner(X, k ? y + r * 0.10 : y - 0.014, Z, k ? (X - x) * 4 : (X - x) / r, k ? 1 : 0.35, k ? (Z - z) * 4 : (Z - z) / r, u + X * 0.5, v + Z * 0.5, POUR, sh, 0.5, k); }
+    const m = corner(x, y + r * 0.11, z, 0, 1, 0, u + x * 0.5, v + z * 0.5, POUR, sh, 0.5, 1);
     for (let i = 0; i < n; i++) { const a = base + i, b = base + (i + 1) % n; idx.push(a, a + n, b + n, a, b + n, b, a + n, m, b + n); }
   };
   for (const v of vats) for (let k = 0; k < 9; k++) {

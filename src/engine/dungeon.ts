@@ -213,8 +213,8 @@ export class Dungeon implements Presenter {
     const hot: N = this.area === AreaId.Abbey ? saturate(extra.x.sub(10).abs().mul(4).oneMinus()).mul(smoothstep(0.35, 0.8, extra.y)).toVar() : null; let melt: N = null;
     if (hot) {
       const at: N = p.xz.mul(0.62).add(vec2(time.mul(0.011), time.mul(-0.008))), far: N = p.xz.mul(1.7).add(vec2(time.mul(-0.02), time.mul(0.013))), a: N = texture(orm, at).depth(int(10)).bias(soft).b, b: N = texture(orm, far).depth(int(10)).bias(soft).b;
-      const seam: N = smoothstep(0.62, 0.30, a.mul(0.68).add(b.mul(0.32))).toVar();
-      melt = hot.mul(mix(vec3(0.40, 0.058, 0.004), vec3(1.9, 0.60, 0.075), seam));
+      const seam: N = smoothstep(0.56, 0.30, a.mul(0.68).add(b.mul(0.32))).toVar();
+      melt = hot.mul(mix(vec3(0.20, 0.022, 0.0015), vec3(1.55, 0.44, 0.045), seam));
       m.colorNode = mix(m.colorNode as N, (m.colorNode as N).mul(0.07), saturate(extra.y.mul(1.4).sub(0.3))) as N;
     }
     m.emissiveNode = vec3(1, 0.42, 0.12).mul(extra.y).mul(burn.x).mul(hot ? hot.oneMinus() : 1).mul(sin(p.x.mul(9).add(p.z.mul(7))).mul(0.15).add(0.9)).mul(1.1).add(melt ? melt.mul(burn.x) : 0)

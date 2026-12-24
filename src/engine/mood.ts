@@ -55,7 +55,7 @@ function towards(l: Look, to: Look, k: number) {
  * The Pouring Hall (engine/hallfloor.ts) is lit by its vats, and the night comes in only where the vault is open: factors on whatever the weather is. `falls` is how
  * fast the haze thins out upwards: it lies on the floor there, and the vats burn in it.
  */
-const POURING = { night: 0.40, tint: new Color(0.86, 0.96, 1.18), moon: 1.35, fog: new Color(0.42, 0.44, 0.52), density: 1.30, haze: 1.15, shafts: 1.25, falls: 0.85, saturation: 1.08, vignette: 0.10, exposure: 1.10, ao: 1.75, contrast: 0.42 } as const;
+const POURING = { night: 0.50, tint: new Color(0.78, 0.96, 1.26), moon: 1.35, fog: new Color(0.42, 0.44, 0.52), density: 1.30, haze: 1.15, shafts: 1.25, falls: 0.85, saturation: 1.08, vignette: 0.10, exposure: 1.10, ao: 1.75, contrast: 0.42, /** Her lantern, beside such fires. */ lantern: 0.66 } as const;
 const AT_WORK: readonly Look[] = [ABBEY, ROAD, PIT, BLOSSOM, SALT, VIGIL, LONGWAY, ABBEY];
 /** Seconds the sun takes for either. */
 const SINKS = 3.2;
@@ -142,6 +142,7 @@ export class Mood {
     if (!g.run.job && g.run.area === AreaId.School && g.level.state === 'ended') has = 1;
     this.lit = g.world !== this.world ? has : damp(this.lit, has, has > this.lit ? BRIGHTENS : LEAVES, dt);
     this.lantern = g.home.inside ? LANTERN_AT_HOME : g.run.job ? 1 : g.run.area === AreaId.Field ? lerp(LANTERN_BY_DAY, 1, Math.max(0, this.late - 1)) : g.run.area === AreaId.School ? LANTERN_IN_FOG : 1;
+    this.lantern *= lerp(1, POURING.lantern, this.poured);
     if (g.world !== this.world) { this.world = g.world; this.stubs = g.run.stubs; this.since[0] = 99; this.since[1] = g.run.depth > 0 && g.level.seconds < 1 ? 0 : 99; }
     const c = g.run.notice ? g.run.notice.condition : -1, t = this.since;
     this.weather = g.home.inside ? CLEAR_NIGHT : c === Condition.noMoon ? NO_MOON : c === Condition.fog ? FOG : CLEAR_NIGHT;
