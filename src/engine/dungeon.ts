@@ -27,6 +27,7 @@ import { HallFloor } from './hallfloor.ts';
 import { isPaved, paveAll } from '../world/paving.ts';
 import { pavingCame, takePaving } from '../world/paved.ts';
 import { clutter } from '../world/clutter.ts';
+import { weirClutter } from '../world/clutter_weir.ts';
 import { Winter, drift, glint, trodden } from './snow.ts';
 import { Water } from './water.ts';
 import { WET, WeatherAir } from './weather.ts';
@@ -320,7 +321,7 @@ export class Dungeon implements Presenter {
     for (const b of this.batches) { v.scene.remove(b.mesh); b.mesh.dispose(); }
     this.batches = []; this.wicks = []; this.gateSlots = []; this.stoneSlots = []; this.stoneUp.fill(0); this.chestSlots = []; this.homeDoors.length = 0; this.lampLights = []; this.smallLights.length = 0; this.hallLights.length = 0; this.dirty = true;
     if (this.floor) { v.scene.remove(this.floor.group); this.floor.dispose(); this.floor = null; }
-    const paved = isPaved(d, this.area) && !this.surfaces.generated ? takePaving(d) ?? paveAll(d) : null, more = paved ? clutter(d) : null;
+    const paved = isPaved(d, this.area) && !this.surfaces.generated ? takePaving(d) ?? paveAll(d) : null, more = paved ? (this.area === AreaId.Weir ? weirClutter(d) : clutter(d)) : null;
     if (paved) this.floor = new HallFloor(paved, v.quality, this.surfaces, this.sky, this.feet, this.weather);
     const { pieces: P, pieceNames } = more ?? d, per = pieceNames.map(() => 0), slotOf = new Int32Array(P.count);
     for (let i = 0; i < P.count; i++) slotOf[i] = per[P.piece[i]!]!++;

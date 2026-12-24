@@ -10,6 +10,7 @@ import type { Sky } from './sky.ts';
 import type { CameraRig } from './camera.ts';
 import { sky as air, skyAt, tonight } from '../game/weather.ts';
 import { BOLT, SKIES, moonThrough } from './weather.ts';
+import { AIR, MORNING } from './river.ts';
 import { BEFORE, DAY, RED_SUN, SUN, TURNS_AT, moonLeft, morningOf, sunUp, towardsMorning } from './dawn.ts';
 
 /** What the picture is made of besides lights: the abbey is cold between its flames, the Late House is warm all through. */
@@ -63,6 +64,7 @@ const AT_WORK: readonly Look[] = [ABBEY, ROAD, PIT, BLOSSOM, SALT, VIGIL, LONGWA
  * evening of the Long Field; 0 gives back the picture it had without them, to the bit. `inRain`: what a wet morning leaves of the sun.
  */
 const BEAMS = { moon: { air: 0.0125, low: 0.32, top: 9 }, sun: { air: 0.0046, low: 0.15, top: 10.5 }, field: 0, inRain: 0.35 } as const;
+const FROM_ABOVE = { sun: SUN, red: RED_SUN, before: BEFORE, day: DAY } as const;
 /** Seconds the sun takes for either. */
 const SINKS = 3.2;
 /**
@@ -202,6 +204,7 @@ export class Mood {
     pipeline.exposure.value = l.exposure * lerp(1, b.exposure, k) * a.exposure * (1 - DARK * over) * up * (this.since[0]! < DIP * 2 ? this.since[2]! : 1); pipeline.wash.value = calm ? 0 : over * GLOW;
     sky.tint.value.copy(l.tint).multiply(t.lerpColors(WHITE, b.night, k)); sky.night.value *= l.night * a.night * (1 + UP.night * this.lift) * (1 + BOLT.night * bolt); rig.closer = l.near;
     const q = this.home ? 0 : this.poured, H = POURING; pipeline.aoStrength.value = lerp(1.15, H.ao, q); pipeline.contrast.value = H.contrast * q; pipeline.aoNear.value = 0.6 * q; pipeline.mirrored.value = 0.38 * q;
+    if (sky.river && !this.home) { pipeline.mirrored.value = AIR.mirrored; pipeline.aoStrength.value = AIR.ao; pipeline.aoNear.value = 0.5; pipeline.contrast.value = AIR.contrast; }
     if (q > 0.001) {
       sky.tint.value.multiply(t.lerpColors(WHITE, H.tint, q)); sky.night.value *= lerp(1, H.night, q); sky.color.value.multiplyScalar(lerp(1, H.moon, q));
       pipeline.fogTint.value.multiply(t.lerpColors(WHITE, H.fog, q)); pipeline.fogDensity.value *= lerp(1, H.density, q); pipeline.fogLightStrength.value *= lerp(1, H.haze, q); pipeline.fogFall.value = lerp(pipeline.fogFall.value, H.falls, q); pipeline.shaftStrength.value *= lerp(1, H.shafts, q);
@@ -216,8 +219,9 @@ export class Mood {
     // Out of doors there is one number for the lanes in the light of the low sun, and it does nothing anywhere else.
     const lanes = this.outside === FIELD || this.outside === this.dusk ? this.lanes : 0;
     pipeline.beamLanes.value = Math.min(1, lanes); if (lanes > 0) pipeline.shaftStrength.value *= 1 + 3.4 * lanes;
-    { const b = d > TURNS_AT ? BEAMS.sun : BEAMS.moon; pipeline.beamAir.value = this.home ? 0 : b.air * (d > TURNS_AT ? lerp(0.78, 1, this.poured) : lerp(1.6, 1, this.poured)); pipeline.beamLow.value = this.home ? 1 : b.low; pipeline.beamTop.value = b.top; }
+    { const from = sky.river ? AIR : BEAMS, b = d > TURNS_AT ? from.sun : from.moon; pipeline.beamAir.value = this.home ? 0 : b.air * (d > TURNS_AT ? lerp(0.78, 1, this.poured) : lerp(1.6, 1, this.poured)); pipeline.beamLow.value = this.home ? 1 : b.low; pipeline.beamTop.value = b.top; }
     if (d <= 0) return;
+    const { sun: SUN, red: RED_SUN, before: BEFORE, day: DAY } = sky.river ? MORNING : FROM_ABOVE;
     const sun = sunUp(d), blue = smooth(0, TURNS_AT, d) * (1 - sun), through = this.weather.moon * (tonight.id === 1 ? BEAMS.inRain : 1);
     if (d > TURNS_AT) sky.color.value.lerpColors(RED_SUN, SUN, sun).multiplyScalar(sun * through); else sky.color.value.multiplyScalar(moonLeft(d));
     sky.tint.value.multiply(t.lerpColors(WHITE, BEFORE.tint, blue)).multiply(t.lerpColors(WHITE, DAY.tint, sun)); sky.night.value *= lerp(1, BEFORE.night, blue) * lerp(1, DAY.night, sun);

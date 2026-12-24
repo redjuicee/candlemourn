@@ -13,6 +13,8 @@ import { RIVER, SUNK } from '../world/kit.ts';
 import { solid } from './cheap.ts';
 import type { View } from './view.ts';
 import type { Sky } from './sky.ts';
+import { flooded, shores } from './river.ts';
+import { weirPaved } from '../world/paving_weir.ts';
 import { tonight, weatherNow } from '../game/weather.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -64,6 +66,7 @@ export class Water {
   /** Time not yet run, and how much still moves. */
   private readonly state = new Float64Array(2);
   private readonly shore: DataTexture;
+  /** The floor round it has gone down by itself (world/paving_weir.ts), so there is a shore and not a kerb. */ private readonly sunk: boolean;
   private readonly low = [uniform(new Vector4()), uniform(new Vector2())] as [N, N];
   private readonly focus = uniform(new Vector2()) as N;
   private readonly people: Query;
@@ -72,8 +75,8 @@ export class Water {
     this.people = g.world.query(Transform, Motion, Fighter, Model); this.rains = weatherNow()?.falls === 'rain' && v.quality.tier !== 'low';
     this.pond = new DataTexture(this.slopes, POND, POND, RGFormat, UnsignedByteType);
     this.pond.wrapS = this.pond.wrapT = RepeatWrapping; this.pond.magFilter = this.pond.minFilter = LinearFilter; this.slopes.fill(128); this.pond.needsUpdate = true;
-    this.shore = banks(d);
-    this.mesh = new Mesh(sheet(d), this.material(v, sky, waves(Math.min(4, v.quality.anisotropy)), d));
+    this.sunk = weirPaved(d, d.area ?? 0); this.shore = this.sunk ? shores(d) : banks(d);
+    this.mesh = new Mesh(sheet(d, this.sunk), this.material(v, sky, waves(Math.min(4, v.quality.anisotropy)), d));
     this.mesh.name = 'water'; this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false;
     v.scene.add(this.mesh);
     this.drifting = new Mesh(flotsam(d.area === AreaId.School), adrift(v, this.focus, d.area === AreaId.School));
@@ -90,7 +93,7 @@ export class Water {
     m.name = 'water';
     m.transparent = true; m.depthWrite = true; m.depthTest = true;
     // The picture's alpha belongs to the effects (Pipeline.notHero), so it stays as it is.
-    m.blending = CustomBlending; m.blendEquation = AddEquation; m.blendSrc = OneFactor; m.blendDst = OneMinusSrcAlphaFactor; m.blendSrcAlpha = ZeroFactor; m.blendDstAlpha = OneFactor;
+    m.blending = CustomBlending; m.blendEquation = AddEquation; m.blendSrc = OneFactor; m.blendDst = OneMinusSrcAlphaFactor; m.blendSrcAlpha = this.sunk && v.quality.ao ? OneFactor : ZeroFactor; m.blendDstAlpha = OneFactor; // above one it says how much of what stands about is to be seen in it (Pipeline.mirrorNode)
     const at: N = attribute('position', 'vec3'), zone: N = attribute('zone', 'float');
     const [a, b] = this.low;
     const world: N = Fn(() => {
@@ -110,8 +113,10 @@ export class Water {
       /** A high wind drives it. */ const by = windy() ? 3.4 : 1;
       const s1: N = texture(small, lie.mul(vec2(0.115, 0.215)).add(vec2(t.mul(0.011 * by), t.mul(0.019 * by)))).xy.sub(0.502);
       const s2: N = texture(small, lie.mul(vec2(0.31, 0.63)).add(vec2(t.mul(windy() ? 0.05 : -0.027), t.mul(0.021 * by)))).xy.sub(0.502).toVar();
+      // From close by there is always something finer still on it, and that is what breaks the moon into sparks.
+      const s3: N = this.sunk && !plain ? texture(small, lie.mul(vec2(0.93, 1.71)).add(vec2(t.mul(0.041 * by), t.mul(-0.055 * by)))).xy.sub(0.502) : null;
       const ring: N = texture(this.pond, x.div(POND * STEP)).xy.sub(0.502).mul(smoothstep(11.5, 14.6, max(x.x.sub(this.focus.x).abs(), x.y.sub(this.focus.y).abs())).oneMinus()).toVar();
-      const own: N = s1.mul(windy() ? 0.44 : 0.25).add(s2.mul(windy() ? 0.30 : 0.18)).mul(mix(float(0.62), float(1), river)).toVar();
+      const own: N = s1.mul(windy() ? 0.44 : 0.25).add(s2.mul(windy() ? 0.30 : 0.18)).mul(mix(float(0.62), float(1), river)).toVar(); if (s3) own.addAssign(s3.mul(0.17));
       const slope: N = vec2(own.x.add(own.y), own.y.sub(own.x)).mul(Math.SQRT1_2).add(ring.mul(STEEP * 2)).toVar();
       const n: N = vec3(slope.x.negate(), 1, slope.y.negate()).toVar(); n.divAssign(length(n)); // shader-ok: its middle number is 1
       const V: N = cameraPosition.sub(p).toVar(); V.divAssign(max(length(V), 0.01));
@@ -119,7 +124,7 @@ export class Water {
       // The sky in it (over the school's river it is white all over): nearly black overhead, bottle green low down, and the moon behind thin cloud.
       const R: N = reflect(V.negate(), n).toVar(), to: N = saturate(dot(R, vec3(...unit(MOON)))).toVar(), to8: N = to.pow(20).toVar();
       const cloud: N = plain ? float(0.8) : sin(R.x.mul(9).add(R.z.mul(5))).mul(sin(R.z.mul(11).sub(R.x.mul(4)))).mul(0.25).add(0.75);
-      const heaven: N = mix(pale ? vec3(1.05, 1.12, 1.13) : vec3(0.16, 0.40, 0.33), pale ? vec3(0.46, 0.52, 0.55) : vec3(0.035, 0.085, 0.085), saturate(R.y)).mul(cloud).add((pale ? vec3(0.30, 0.33, 0.34) : vec3(0.42, 0.80, 0.68)).mul(to8.mul(mix(float(0.7), float(1.3), river))).mul(rain ? 0.45 : 1)).add(vec3(pale ? 0.04 : 0.86, pale ? 0.04 : 1.0, pale ? 0.04 : 0.86).mul(to.pow(700)).mul(mix(float(9), float(17), river)).mul(rain ? 0.08 : 1)).toVar();
+      const heaven: N = mix(pale ? vec3(1.05, 1.12, 1.13) : vec3(0.16, 0.40, 0.33), pale ? vec3(0.46, 0.52, 0.55) : vec3(0.035, 0.085, 0.085), saturate(R.y)).mul(cloud).mul(this.sunk ? 0.42 : 1).add((pale ? vec3(0.30, 0.33, 0.34) : vec3(0.42, 0.80, 0.68)).mul(to8.mul(mix(float(0.7), float(1.3), river))).mul(rain ? 0.45 : 1)).add(vec3(pale ? 0.04 : 0.86, pale ? 0.04 : 1.0, pale ? 0.04 : 0.86).mul(to.pow(700)).mul(mix(float(9), float(17), river)).mul(rain ? 0.08 : 1)).toVar();
       const inMoon: N = sky.opening(p).toVar(), fade: N = smoothstep(6, 22, length(x.sub(sky.focus))).oneMinus().mul(0.55).add(0.45);
       // Walls and banks stand in it upside down: a dark hem along every edge.
       const hem: N = smoothstep(0.1, 0.62, wide).mul(mix(float(0.45), float(0.8), river)).oneMinus().toVar();
@@ -133,9 +138,11 @@ export class Water {
         shine.addAssign(light.mul(plain ? k.mul(0.5) : k.mul(0.10).add(k.mul(k).mul(k).mul(k).mul(k).mul(0.55))));
       });
       const silt: N = plain ? s1.x.add(0.502) : texture(small, x.mul(0.061)).x, scum: N = smoothstep(0.50, 0.60, near.add(silt.sub(0.5).mul(0.34)).add(s2.x.mul(0.2))).toVar();
+      // Where it runs out between the stones it has a thin pale edge, broken, and what lies under it is seen until it is a hand deep.
+      const under: N = saturate(float(0.725).sub(near).mul(1.38)).toVar(); if (this.sunk) scum.assign(mix(smoothstep(0.03, 0.09, under).mul(smoothstep(0.10, 0.26, under).oneMinus()).mul(smoothstep(0.42, 0.62, silt.add(s2.x.mul(0.35)))).mul(0.7), scum.mul(0.5), river));
       // Bottle green where light gets into it, tar where none does; a pale line of scum along its edges.
       const body: N = mix(pale ? vec3(0.090, 0.104, 0.108) : vec3(0.007, 0.032, 0.025), pale ? vec3(0.125, 0.138, 0.136) : vec3(0.016, 0.046, 0.032), smoothstep(0.15, 0.55, wide)).add(vec3(0.085, 0.125, 0.092).mul(scum));
-      const deep: N = mix(mix(float(0.86), float(0.60), smoothstep(0.12, 0.6, near)), float(1), river).add(scum.mul(0.15)).toVar(); deep.assign(saturate(deep));
+      const deep: N = mix(mix(float(0.86), float(0.60), smoothstep(0.12, 0.6, near)), float(1), river).add(scum.mul(0.15)).toVar(); if (this.sunk) deep.assign(mix(smoothstep(0.0, 0.62, under).mul(0.72).add(0.22), float(1), river).add(scum.mul(0.2))); deep.assign(saturate(deep));
       return vec4(body.mul(inside).mul(deep).add(shine), deep);
     })();
     return m;
@@ -252,7 +259,7 @@ function flotsam(corks: boolean): InstancedBufferGeometry {
     rings.forEach(([r, y], i) => { const below = rings[Math.max(0, i - 1)]!, above = rings[Math.min(rings.length - 1, i + 1)]!, slope = below[0] - above[0], rise = above[1] - below[1]; for (let j = 0; j < N; j++) { const a = (j / N) * Math.PI * 2; corner(Math.sin(a) * r, y, Math.cos(a) * r, Math.sin(a) * rise, Math.max(slope, 0.001), Math.cos(a) * rise, rings[i]![2], k); } });
     for (let i = 0; i + 1 < rings.length; i++) for (let j = 0; j < N; j++) { const a = first + i * N + j, b = first + i * N + ((j + 1) % N); idx.push(a, b, b + N, a, b + N, a + N); }
   };
-  const REED = [0.62, 0.52, 0.24], DARK = [0.27, 0.26, 0.10], GLASS = corks ? [0.20, 0.135, 0.085] : [0.07, 0.42, 0.24], ROPE = [0.48, 0.38, 0.22], LEAF = corks ? [0.44, 0.30, 0.11] : [0.34, 0.46, 0.15], BARK = [0.22, 0.165, 0.11], FELT = [0.30, 0.20, 0.115], BAND = [0.52, 0.42, 0.24];
+  const REED = [0.33, 0.27, 0.13], DARK = [0.27, 0.26, 0.10], GLASS = corks ? [0.20, 0.135, 0.085] : [0.018, 0.085, 0.052], ROPE = [0.48, 0.38, 0.22], LEAF = corks ? [0.44, 0.30, 0.11] : [0.13, 0.135, 0.045], BARK = [0.22, 0.165, 0.11], FELT = [0.30, 0.20, 0.115], BAND = [0.52, 0.42, 0.24];
   for (let i = 0; i < 5; i++) { const a = rng.range(-0.3, 0.3), x = rng.range(-0.12, 0.12), z = rng.range(-0.3, 0.1); stick(x, z, x + Math.sin(a) * 0.9, z + Math.cos(a) * 0.9, 0.034, 0.03, i % 3 ? REED : DARK, 0); }
   dome([[0.17, -0.06, GLASS], [0.17, 0.05, GLASS], [0.12, 0.13, GLASS], [0.05, 0.17, ROPE], [0.0, 0.18, ROPE]], 1); stick(0.1, 0.1, 0.55, 0.4, 0.016, 0.015, ROPE, 1);
   for (let i = 0; i < 9; i++) { const a = rng.range(0, 6.28), x = rng.range(-0.45, 0.45), z = rng.range(-0.45, 0.45); stick(x, z, x + Math.sin(a) * 0.2, z + Math.cos(a) * 0.2, 0.05, 0.016, i % 4 ? LEAF : REED, 2); }
@@ -266,8 +273,8 @@ function flotsam(corks: boolean): InstancedBufferGeometry {
 }
 
 /** The river as one big square, and a square for every stretch of flooded floor along x. */
-function sheet(d: DungeonData): BufferGeometry {
-  const at: number[] = [], zone: number[] = [], idx: number[] = [], w = d.water!, quad = (x0: number, z0: number, x1: number, z1: number, y: number, z: number) => {
+function sheet(d: DungeonData, sunk: boolean): BufferGeometry {
+  const at: number[] = [], zone: number[] = [], idx: number[] = [], w = sunk ? flooded(d) : d.water!, quad = (x0: number, z0: number, x1: number, z1: number, y: number, z: number) => {
     const o = at.length / 3; at.push(x0, y, z0, x0, y, z1, x1, y, z1, x1, y, z0); zone.push(z, z, z, z); idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
   };
   if (tidal(d)) quad(-40, -40, d.w + 40, d.h + 40, 0, 5); else {

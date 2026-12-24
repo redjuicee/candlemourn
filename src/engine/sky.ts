@@ -6,6 +6,7 @@ import { SOIL, soil, wax } from './ground.ts';
 import { AreaId } from '../game/ids.ts';
 import { tonight } from '../game/weather.ts';
 import { cloudShadow, northern } from './weather.ts';
+import { riverMoon, riverMorning } from './river.ts';
 import { EAST, grainOf, moonHoles, morningWindows, pools, type Pool } from './dawn.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -39,6 +40,8 @@ export class Sky {
   readonly bySun = uniform(0) as N;
   /** The abbey: light only comes in through holes, and there is a morning. Set before anything is built. */
   vault = false;
+  /** At the Weir, where clouds and willows do what a vault does elsewhere (river.ts). Set together with `vault`. */
+  river = false;
   /** The key light, which stands where `direction` says. */
   key: DirectionalLight | null = null;
   /** What each of the two paints on the floor, for the light it throws back up (dungeon.ts). */
@@ -104,15 +107,17 @@ export class Sky {
     }
     // From here on the moon stands where the abbey has it.
     this.turn((this.bySun.value as number) > 0.5, true);
-    const data = this.air.image.data as Uint8Array, morning = morningWindows(d);
+    const data = this.air.image.data as Uint8Array, morning = this.river ? riverMorning(d, EAST) : morningWindows(d);
     data.fill(0);
-    for (const h of (holes = moonHoles(holes, LEANING, d))) stamp(h, data, n, FINE, 2, 0);
+    for (const h of (holes = this.river ? riverMoon(holes, LEANING, d) : moonHoles(holes, LEANING, d))) stamp(h, data, n, FINE, 2, 0);
     for (const h of morning) stamp(h, data, n, FINE, 2, 1);
     this.air.needsUpdate = true;
-    this.moonPools = pools(holes); this.sunPools = pools(morning);
+    this.moonPools = this.strongest(pools(holes), d); this.sunPools = this.strongest(pools(morning), d);
     const by = this.bySun.value as number;
     this.turn(true); this.survey(this.nearSun, d); this.turn(false); this.survey(this.nearMoon, d); this.turn(by > 0.5);
   }
+  /** Out of doors there are more of them than anybody could pay a light for: those over the river throw nothing back at anyone. */
+  private strongest(all: Pool[], d: DungeonData): Pool[] { return this.river ? all.filter((p) => d.roomOf[Math.floor(p.z) * d.w + Math.floor(p.x)]).sort((a, b) => b.share - a.share).slice(0, 34) : all; }
   private survey(near: Uint8Array, d: DungeonData) {
     near.fill(0);
     for (let z = 0; z < Math.min(this.side, d.h); z++) for (let x = 0; x < Math.min(this.side, d.w); x++) near[z * this.side + x] = this.reaches(x + 0.5, z + 0.5, 1.1, 3.2) ? 1 : 0;

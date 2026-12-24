@@ -7,6 +7,7 @@ import {
 } from './tsl.ts';
 import type { Quality } from './quality.ts';
 import type { LightGrid } from './lights.ts';
+import { ripple } from './river.ts';
 import { FAR_LEVEL, type Sky } from './sky.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -95,6 +96,7 @@ export class Pipeline {
   readonly camPos = uniform(new Vector3()) as N;
   /** Which way is up, as the camera sees it. */
   private readonly up_ = uniform(new Vector3(0, 1, 0)) as N;
+  /** The floor plan's x and z as the camera has them. */ private readonly across_ = uniform(new Vector3(1, 0, 0)) as N; private readonly along_ = uniform(new Vector3(0, 0, 1)) as N;
   private readonly projScale = uniform(1) as N;
   private readonly outSize = uniform(new Vector2(1, 1)) as N;
 
@@ -170,7 +172,7 @@ export class Pipeline {
     this.passes.push({ quad: pass('beams', this.beamNode(sky)), to: this.beam });
     this.passes.push({ quad: pass('beams blur x', this.beamBlurNode(this.beam, 1, 0)), to: this.beamBlur });
     this.passes.push({ quad: pass('air', this.airNode(sky)), to: this.air });
-    this.passes.push({ quad: pass('combine', this.combineNode()), to: this.hdr });
+    this.passes.push({ quad: pass('combine', this.combineNode(sky)), to: this.hdr });
     for (let i = 0; i < quality.bloomLevels; i++) this.passes.push({ quad: pass(`bloom down ${i}`, this.downNode(i === 0 ? this.hdr : this.down[i - 1]!, i === 0)), to: this.down[i]! });
     for (let i = quality.bloomLevels - 2; i >= 0; i--) this.passes.push({ quad: pass(`bloom up ${i}`, this.upNode(this.down[i]!, i === quality.bloomLevels - 2 ? this.down[i + 1]! : this.up[i + 1]!)), to: this.up[i]! });
     this.passes.push({ quad: pass('grade', this.gradeNode()), to: this.ldr });
@@ -193,7 +195,7 @@ export class Pipeline {
     b.set(e[0]! * 2, e[5]! * -2, e[12]! - e[0]!, e[13]! + e[5]!);
     this.viewInv.value.copy(camera.matrixWorld);
     this.camPos.value.setFromMatrixPosition(camera.matrixWorld);
-    { const m = camera.matrixWorld.elements; this.up_.value.set(m[1]!, m[5]!, m[9]!); }
+    { const m = camera.matrixWorld.elements; this.up_.value.set(m[1]!, m[5]!, m[9]!); this.across_.value.set(m[0]!, m[4]!, m[8]!); this.along_.value.set(m[2]!, m[6]!, m[10]!); }
     this.projScale.value = camera.projectionMatrix.elements[5]! * 0.5;
     this.fitShadow(camera);
     r.setRenderTarget(this.sceneBuf.rt);
@@ -454,10 +456,13 @@ export class Pipeline {
   }
 
   /** What stands in a puddle: the ray goes off the water and is followed through the finished picture for a few steps, further apart the further it gets. Asked of wet pixels only. */
-  private mirrorNode(p: N, c: N, wet: N) {
+  private mirrorNode(p: N, c: N, wet: N, sky: Sky) {
     const STEPS = 11;
     If(wet.mul(this.mirrored).greaterThan(0.01), () => {
-      const P: N = this.viewPos(p).toVar(), V: N = P.div(max(length(P), 0.001)).toVar(), way: N = V.sub(this.up_.mul(dot(V, this.up_).mul(2))).toVar();
+      const P: N = this.viewPos(p).toVar(), V: N = P.div(max(length(P), 0.001)).toVar(), up: N = this.up_.toVar(), way: N = vec3(0).toVar();
+      // At the river the face of the water moves, and what stands in it with it.
+      if (sky.river) { const at: N = this.viewInv.mul(vec4(P, 1)).xyz, r: N = ripple(at.xz, this.time).mul(0.045); up.assign(this.up_.add(this.across_.mul(r.x)).add(this.along_.mul(r.y))); up.divAssign(max(length(up), 0.5)); }
+      way.assign(V.sub(up.mul(dot(V, up).mul(2))));
       // No noise here, a puddle shows every grain of it: the step that went through is cut where the two depths cross.
       const before: N = float(-0.05).toVar(), was: N = p.toVar(), on = (at: N): N => at.xy.div(max(at.z.negate(), 0.1)).sub(this.aside.zw).div(this.aside.xy); // shader-ok: the width of the lens
       Loop({ start: int(0), end: int(STEPS), type: 'int', condition: '<', name: 'glass' }, ({ glass }: N) => {
@@ -477,11 +482,11 @@ export class Pipeline {
     });
   }
 
-  private combineNode(): N {
+  private combineNode(sky: Sky): N {
     return Fn(() => {
       const p: N = uv(), seen: N = this.sceneBuf.at(p).toVar();
       const c: N = seen.rgb.toVar();
-      if (this.quality.ao) this.mirrorNode(p, c, saturate(seen.a.sub(1)));
+      if (this.quality.ao) this.mirrorNode(p, c, saturate(seen.a.sub(1)), sky);
       let air: N;
       if (this.quality.ao) {
         // Both are half the size. The occlusion carries its own distances, so one set of weights does for the two of them.

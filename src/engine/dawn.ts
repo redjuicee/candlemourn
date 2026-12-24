@@ -34,7 +34,7 @@ export const DAY = { tint: new Color(0.92, 1.0, 1.16), night: 1.34, fog: new Col
 
 /** Where the morning is going in this night, 0..1. */
 export function morningOf(g: Game): number {
-  if (g.run.area !== AreaId.Abbey || g.run.job || g.dungeon.notice || g.dungeon.seed === 0) return 0;
+  if ((g.run.area !== AreaId.Abbey && g.run.area !== AreaId.Weir) || g.run.job || g.dungeon.notice || g.dungeon.seed === 0) return 0;
   return g.level.state === 'ended' ? 1 : g.level.state === 'naming' ? NAMING : BY_LAMPS[clamp(g.level.lampsLit, 0, 3)]!;
 }
 export const towardsMorning = (now: number, to: number, dt: number) => (Math.abs(now - to) < 1e-3 ? to : damp(now, to, RISES, dt));

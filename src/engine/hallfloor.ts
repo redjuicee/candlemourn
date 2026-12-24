@@ -7,6 +7,7 @@ import type { Feet } from './feet.ts';
 import type { Quality } from './quality.ts';
 import type { Sky } from './sky.ts';
 import type { Surfaces } from './surfaces.ts';
+import { RIVER_STONE, weirMaterial } from './weirfloor.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
@@ -47,12 +48,13 @@ export class HallFloor {
     this.sheet.minFilter = this.sheet.magFilter = LinearFilter; this.sheet.generateMipmaps = false; this.sheet.needsUpdate = true;
     this.near = new DataTexture(few, W / 2, H / 2, RedFormat, UnsignedByteType);
     this.near.minFilter = this.near.magFilter = LinearFilter; this.near.generateMipmaps = false; this.near.unpackAlignment = 1; this.near.needsUpdate = true;
-    this.material = floorMaterial(q, surfaces, sky, feet, weather, this.sheet, this.near);
+    const river = halls.some((p) => p.place in RIVER_STONE); // the Weir's floors, of stuff of their own
+    this.material = (river ? weirMaterial : floorMaterial)(q, surfaces, sky, feet, weather, this.sheet, this.near);
     for (const [p, [X, Y]] of at) for (const s of p.parts) {
       const g = new BufferGeometry();
       g.setAttribute('position', new BufferAttribute(s.position, 3, true)); g.setAttribute('normal', new BufferAttribute(s.normal, 3, true)); g.setAttribute('uv', new BufferAttribute(s.uv, 2, true)); g.setAttribute('stone', new BufferAttribute(s.stone, 4, true));
       g.setIndex(new BufferAttribute(s.index, 1)); g.boundingSphere = new Sphere(new Vector3(0, 0, 0), TILE * 0.85 / PACK.reach);
-      const m = new Square(g, this.material), t = STONE[p.place] ?? STONE['pouring']!; m.name = 'hall floor'; m.receiveShadow = true; m.castShadow = false; m.matrixAutoUpdate = false;
+      const m = new Square(g, this.material), t = (river ? RIVER_STONE : STONE)[p.place] ?? STONE['pouring']!; m.name = 'hall floor'; m.receiveShadow = true; m.castShadow = false; m.matrixAutoUpdate = false;
       m.frame.set((X - p.x * p.per) / W, (Y - p.z * p.per) / H, p.per / W, p.per / H); m.tone.set(...t);
       m.position.set(s.x, 0, s.z); m.scale.setScalar(PACK.reach); m.updateMatrix(); m.updateMatrixWorld(true);
       this.geometries.push(g); this.group.add(m);
