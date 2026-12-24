@@ -100,7 +100,7 @@ function floorOf(d: DungeonData, place: string, list: readonly number[], kinds: 
         let first = rng.range(0.4, 3.4);
         for (let s = u; s < to - 0.01;) {
           let e = Math.min(to, U0 + Math.round((s + first - U0) * 2) / 2); first = rng.range(1.5, 4.6); if (e - s < 0.45) e = Math.min(to, s + 0.5); if (to - e < 0.7) e = to;
-          const [mx, mz] = swap((s + e) / 2, (p0 + p1) / 2), rot = clouds(mx * 0.23 + 7, mz * 0.23 + 2), out = k >> 2 === STAGE ? 0.028 : 0.016;
+          const [mx, mz] = swap((s + e) / 2, (p0 + p1) / 2), rot = clouds(mx * 0.23 + 7, mz * 0.23 + 2), out = k >> 2 === STAGE ? 0.022 : 0.009;
           // One is gone, or has broken through and hangs into the dark at both ends. Never beside an edge: there it would look like a mistake.
           if (!(k & 3) && p1 - p0 > 0.15 && toEdge(mx, mz) > 1.2 && rng.chance(rot > 0.60 ? 0.13 : out)) {
             const l = e - s, c0 = s + l * rng.range(0.1, 0.5), c1 = Math.min(e - 0.2, c0 + rng.range(0.3, 1.1)); holes.push(across ? [c0, p0, c1, p1] : [p0, c0, p1, c1]);
@@ -118,7 +118,7 @@ function floorOf(d: DungeonData, place: string, list: readonly number[], kinds: 
   const stone = (cx: number, cz: number, hw: number, hd: number, turn: number, top: number, shade: number, warm: number, big: boolean) => {
     const c = Math.cos(turn), s = Math.sin(turn), j = big ? 0.02 : 0.007, poly: P2[] = [], cr = big ? 0.05 : 0.028;
     for (const [px, pz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) { const a = px * hw + rng.range(-j, j), b = pz * hd + rng.range(-j, j); if (!big) { poly.push([cx + a * c - b * s, cz + a * s + b * c]); continue; } for (const [e, f] of [[a - px * cr, b], [a, b - pz * cr]] as const) poly.push([cx + e * c - f * s, cz + e * s + f * c]); }
-    const ou = rng.range(0.5, 1.5), ov = rng.range(0.5, 1.5), r = rng.range(0, 6.28), cc = Math.cos(r) * 0.5, ss = Math.sin(r) * 0.5, tx = rng.range(-0.03, 0.03), tz = rng.range(-0.03, 0.03), base = low(cell(cx, cz));
+    const ou = rng.range(0.5, 1.5), ov = rng.range(0.5, 1.5), r = rng.range(0, 6.28), cc = Math.cos(r) * 0.5, ss = Math.sin(r) * 0.5, tx = rng.range(-0.03, 0.03) * (big ? 0.4 : 1), tz = rng.range(-0.03, 0.03) * (big ? 0.4 : 1), base = low(cell(cx, cz));
     const hull = big ? around(poly, cx, cz) : poly;
     slab(hull, (x, z) => base + Math.min(HIGHEST, top + (x - cx) * tx + (z - cz) * tz), 0.05, SETT, shade, warm, 1, (x, z) => [(x - cx) * cc - (z - cz) * ss + ou, (x - cx) * ss + (z - cz) * cc + ov], [-tx, -tz], big ? 0.10 : 0.42);
     if (covered) { const r2 = Math.max(hw, hd) * 1.42; for (let b = Math.max(0, Math.floor((cz - r2 - z0) * COV)); b < Math.min(covH, (cz + r2 - z0) * COV); b++) for (let a = Math.max(0, Math.floor((cx - r2 - x0) * COV)); a < Math.min(covW, (cx + r2 - x0) * COV); a++) { const dx = x0 + (a + 0.5) / COV - cx, dz = z0 + (b + 0.5) / COV - cz; if (Math.abs(dx * c + dz * s) < hw && Math.abs(-dx * s + dz * c) < hd) covered[b * covW + a] = 1; } }
@@ -137,7 +137,7 @@ function floorOf(d: DungeonData, place: string, list: readonly number[], kinds: 
     }
   }
   // Under all of it the dark: joists and river, or trodden earth.
-  for (let z = z0; z < z1; z += 1) for (let x = x0; x < x1; x += 1) { const c = cell(x, z); if (c < 0) continue; const yard = kinds[c] === YARD, y = low(c) - (yard ? 0.030 : 0.17), l = yard ? SETT : 9, q = [[x, z], [x + 1, z], [x + 1, z + 1], [x, z + 1]].map(([a, b]) => corner(a!, y, b!, 0, 1, 0, a! % 16 * 0.5 + 0.5, b! % 16 * 0.5 + 0.5, l, yard ? 0.12 : 0, yard ? 0.8 : 0.3, yard ? -0.35 : -0.8)); face(q[0]!, q[1]!, q[2]!); face(q[0]!, q[2]!, q[3]!); }
+  for (let z = z0; z < z1; z += 1) for (let x = x0; x < x1; x += 1) { const c = cell(x, z); if (c < 0) continue; const yard = kinds[c] === YARD, y = low(c) - (yard ? 0.036 : 0.17), l = yard ? SETT : 9, q = [[x, z], [x + 1, z], [x + 1, z + 1], [x, z + 1]].map(([a, b]) => corner(a!, y, b!, 0, 1, 0, a! % 16 * 0.5 + 0.5, b! % 16 * 0.5 + 0.5, l, yard ? 0.12 : 0, yard ? 0.8 : 0.3, yard ? -0.35 : -0.8)); face(q[0]!, q[1]!, q[2]!); face(q[0]!, q[2]!, q[3]!); }
 
   // ---- what lies about: pages where somebody writes, leaves where a door stands open
   const solids = d.solids, clear = (x: number, z: number) => { const c = cell(x, z); if (c < 0 || wetCell(c)) return false; if (solids) for (let i = 0; i < solids.length; i += 5) if (solidDistance(solids, i, x, z) < 0.05) return false; for (const h of holes) if (x > h[0]! - 0.1 && x < h[2]! + 0.1 && z > h[1]! - 0.1 && z < h[3]! + 0.1) return false; return true; };

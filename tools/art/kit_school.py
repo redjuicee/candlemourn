@@ -371,38 +371,77 @@ def school_gate():
     return p
 
 
+# the desks' own wood (schoolroom.py, layer `desk`): its strips in metres down the picture -----------------------------
+DESK = dict(top0=0.0, top1=0.62, seat=1.24, edge=1.60, leg=1.70, end=1.80)
+
+
+def carved(l, h, w, r, strip='top0', at=0.0, near=-1, press=1.0, **kw):
+    """A board out of a school desk, centred, along x: names and ink on its top (whoever sits at z * near reads them), wear along its edges, sawn ends."""
+    kw.setdefault('soot', 0.0)
+    kw.setdefault('tint', 0.7)
+    q = stone((l, h, w), r, layer='desk', **{'bevel': 0.012, 'chips': 1, 'chipsize': 0.035, **kw})
+    p = q.v[q.f]
+    n = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
+    ax = np.argmax(np.abs(n) * (1, 1.6, 1), axis=1)[:, None]
+    x, y, z = p[..., 0], p[..., 1], p[..., 2]
+    mx = np.where(ax == 0, z + 0.4, at + near * x)
+    my = np.where(ax == 1, DESK[strip] + 0.006 + (w / 2 + near * z) * press, np.where(ax == 0, DESK['end'] + 0.03 + h / 2 - y, DESK['edge'] + 0.05 - y * min(1, 0.09 / h)))
+    q.uv = np.stack([mx / 2, my / 2], -1)
+    return q
+
+
+def leaf(w, h, cell, **kw):
+    """A page out of the copybooks (layer `sheets`), flat, its head towards -z... turned with m."""
+    x0, y0 = cell[0] * 0.5 + 0.25, cell[1] * 0.5 + 0.25
+    v = A([(-w / 2, 0, -h / 2), (w / 2, 0, -h / 2), (w / 2, 0, h / 2), (-w / 2, 0, h / 2)])
+    f = A([(0, 2, 1), (0, 3, 2)])
+    u = A([(x0 - 0.17, y0 - 0.22), (x0 + 0.17, y0 - 0.22), (x0 + 0.17, y0 + 0.22), (x0 - 0.17, y0 + 0.22)]) / 2
+    return orient(Part(v, f, 'sheets', uv=u[f], tint=0.8, angle=20, **kw), (0, 1, 0))
+
+
 # what is learned on ----------------------------------------------------------------------------------------------
 
 def form_desk():
     """A bench and a sloping desk in one, for two: front towards +z. Two inkwells, and what was scratched beside them."""
     r = rng_of(3119)
     p = Piece('form_desk', ao_reach=0.5)
-    p.add(brown(1.58, 0.05, 0.25, r, bevel=0.012, tint=0.8, soot=0.05), m=xf((0, 0.43, -0.24)))
-    top = wood(1.58, 0.045, 0.36, r, bevel=0.012, chips=1, chipsize=0.04, tint=0.9)
-    p.add(top, m=xf((0, 0.74, 0.17), rx=-13))
-    p.add(brown(1.58, 0.035, 0.10, r, bevel=0.0, tint=0.7, soot=0.1), m=xf((0, 0.785, 0.36)))
-    p.add(brown(1.46, 0.20, 0.03, r, bevel=0.0, drop=('+x', '-x')), m=xf((0, 0.62, 0.33)))
-    side = [(-0.36, 0), (0.38, 0), (0.38, 0.07), (0.30, 0.10), (0.36, 0.76), (0.02, 0.68), (0.10, 0.10), (-0.18, 0.10), (-0.12, 0.40), (-0.34, 0.40), (-0.28, 0.08), (-0.36, 0.06)]
-    for sx in (-1, 1):
-        p.add(slab_cut([(-a, b) for a, b in side][::-1], -0.022, 0.022, 'iron', bevel=0.0).fixed(), m=xf((sx * 0.68, 0, 0), ry=90))
-    for x in (-0.36, 0.40):
-        p.add(lathe([(0.026, 0.0), (0.030, 0.022), (0.018, 0.022), (0.0, 0.012)], 7, 'cloth_bone', half=1, tint=0.8, wear=0, angle=30).moved(xf((x, 0.80, 0.36))))
+    p.add(carved(1.58, 0.045, 0.27, r, 'seat', at=1.0, press=1.25), m=xf((0, 0.43, -0.24)))
     m = xf((0, 0.74, 0.17), rx=-13)
-    # a slate with its sum, and a book nobody shut
-    p.add(brown(0.27, 0.016, 0.20, r, bevel=0.0, drop=('-y',), tint=0.9, soot=0), m=m @ xf((-0.34, 0.030, -0.02), ry=8))
-    p.add(orient(quad((-0.11, 0.050, 0.075), (0.11, 0.050, 0.075), (0.11, 0.050, -0.075), (-0.11, 0.050, -0.075), 'slate', tint=0.3), (0, 1, 0)), m=m @ xf((-0.34, 0, -0.02), ry=8))
+    p.add(carved(1.58, 0.045, 0.37, r, 'top0', at=1.0, press=1.25, chips=2), m=m)
+    p.add(carved(1.58, 0.022, 0.022, r, 'edge', at=0.7, bevel=0.0, chips=0, drop=('-y',)), m=m @ xf((0, 0.030, -0.172)))          # so that nothing rolls into one's lap
+    p.add(carved(1.58, 0.035, 0.11, r, 'seat', at=0.2, bevel=0.006, chips=0, tint=0.6), m=xf((0, 0.785, 0.365)))
+    p.add(carved(1.46, 0.14, 0.022, r, 'seat', at=0.6, bevel=0.0, chips=0, drop=('+x', '-x', '+y'), tint=0.4, soot=0.2), m=xf((0, 0.655, 0.335)))
+    p.add(carved(1.40, 0.020, 0.24, r, 'seat', at=0.3, bevel=0.0, chips=0, drop=('+x', '-x'), tint=0.35, soot=0.35), m=xf((0, 0.575, 0.20)))          # a shelf for books
+    side = [(-0.36, 0), (0.38, 0), (0.38, 0.05), (0.31, 0.09), (0.27, 0.40), (0.37, 0.76), (0.02, 0.68), (0.10, 0.40), (0.06, 0.12), (-0.16, 0.10), (-0.13, 0.40), (-0.36, 0.40), (-0.30, 0.34), (-0.27, 0.09), (-0.36, 0.05)]
+    for sx in (-1, 1):
+        p.add(slab_cut([(-a, b) for a, b in side][::-1], -0.020, 0.020, 'iron', bevel=0.0).fixed(), m=xf((sx * 0.68, 0, 0), ry=90))
+    for x in (-0.38, 0.42):
+        p.add(lathe([(0.027, 0.0), (0.031, 0.020), (0.021, 0.022), (0.0, 0.012)], 8, 'cloth_bone', half=1, tint=0.9, wear=0, angle=30).moved(xf((x, 0.801, 0.368))))
+    # a slate with its sum in its pale frame, a copybook open at the page, a pen across it, and what is in the shelf
+    q = m @ xf((-0.36, 0.024, -0.02), ry=8)
+    for dx, dz, l, w in ((0, -0.105, 0.31, 0.028), (0, 0.105, 0.31, 0.028), (-0.141, 0, 0.028, 0.184), (0.141, 0, 0.028, 0.184)):
+        p.add(carved(l, 0.016, w, r, 'end', at=1.2, bevel=0.0, chips=0, drop=('-y',), tint=1.0), m=q @ xf((dx, 0.008, dz)))
+    p.add(orient(quad((-0.13, 0.011, 0.094), (0.13, 0.011, 0.094), (0.13, 0.011, -0.094), (-0.13, 0.011, -0.094), 'slate', tint=0.3), (0, 1, 0)), m=q)
     for k in range(3):
-        p.add(strip((-0.08, 0.062, -0.045 + k * 0.04), (0.0 + 0.03 * k, 0.062, -0.045 + k * 0.04), 0.010, face=(0, 1, 0)), m=m @ xf((-0.34, 0, -0.02), ry=8))
-    p.add(cloth((0.24, 0.022, 0.17), r, bevel=0.0, jitter=0.02, pale=True, tint=0.9, drop=('-y',)), m=m @ xf((0.38, 0.032, -0.01), ry=-11))
+        p.add(strip((0.09, 0.013, 0.055 - k * 0.045), (-0.02 - 0.03 * k, 0.013, 0.055 - k * 0.045), 0.010, face=(0, 1, 0)), m=q)
+    q = m @ xf((0.36, 0.025, -0.01), ry=169)
+    p.add(cloth((0.37, 0.016, 0.235), r, bevel=0.0, jitter=0.02, pale=True, tint=0.5, soot=0.2, drop=('-y',)), m=q)
+    for sx, c in ((-1, (0, 0)), (1, (1, 0))):
+        p.add(leaf(0.178, 0.228, c), m=q @ xf((sx * 0.091, 0.013, 0), rz=-sx * 3))
+    p.add(tube([(0.02, 0.022, 0.09), (0.19, 0.024, -0.05)], [0.0035, 0.0055], 4, 'wood', tint=1.0), m=q)
+    for i, (x, l, h, t) in enumerate(((-0.22, 0.20, 0.036, 0.2), (-0.20, 0.17, 0.026, 0.9), (0.25, 0.19, 0.045, 0.4))):
+        p.add(cloth((l, h, 0.15), r, bevel=0.0, jitter=0.02, pale=i == 1, tint=t, soot=0.3), m=xf((x, 0.587 + h / 2 + (0.036 if i == 1 else 0), 0.12), ry=(5, -9, 12)[i]))
     return p
 
 
 def low_bench():
     r = rng_of(3121)
     p = Piece('low_bench', ao_reach=0.4)
-    p.add(brown(1.25, 0.05, 0.27, r, bevel=0.014, tint=0.85, soot=0.05), m=xf((0, 0.275, 0)))
+    p.add(carved(1.25, 0.045, 0.28, r, 'seat', at=0.9, press=1.2, bevel=0.014, chips=2), m=xf((0, 0.275, 0)))
     for sx in (-1, 1):
         p.add(slab_cut([(-0.13, 0), (-0.05, 0), (0, 0.07), (0.05, 0), (0.13, 0), (0.10, 0.25), (-0.10, 0.25)], -0.02, 0.02, 'wood', bevel=0.0, uvrot=90).fixed(), m=xf((sx * 0.48, 0, 0), ry=90))
+        for z in (-0.05, 0.05):          # the tenons come through
+            p.add(carved(0.034, 0.006, 0.05, r, 'end', at=0.3, bevel=0.0, chips=0, drop=('-y',), tint=0.9), m=xf((sx * 0.48, 0.300, z)))
     return p.add(brown(0.96, 0.06, 0.025, r, bevel=0.0), m=xf((0, 0.20, 0)))
 
 
@@ -414,7 +453,7 @@ def high_desk():
         for sz in (-1, 1):
             p.add(upright(1.10, 0.075, 0.075, r, bevel=0.010), m=xf((sx * 0.46, 0, sz * 0.27)))
     p.add(brown(1.02, 0.30, 0.64, r, bevel=0.012, tint=0.4, soot=0.18), m=xf((0, 1.13, 0)))
-    p.add(wood(1.12, 0.04, 0.74, r, bevel=0.012, chips=1, tint=0.7), m=xf((0, 1.36, 0.0), rx=10))
+    p.add(carved(1.12, 0.04, 0.74, r, 'top1', at=0.95, near=1, press=0.80, chips=2), m=xf((0, 1.36, 0.0), rx=10))
     p.add(brown(1.12, 0.05, 0.12, r, bevel=0.0), m=xf((0, 1.44, 0.34)))
     p.add(brown(0.9, 0.05, 0.05, r, bevel=0.0), m=xf((0, 0.32, 0.27)), )
     m = xf((0, 1.385, -0.05), rx=10)
@@ -859,5 +898,5 @@ SCHOOL = [board_a, board_b, sett_a, sett_b, stage_a, stage_b, stage_new, kerb_bo
           form_desk, low_bench, high_desk, blackboard, globe, stove, coat_row_a, coat_row_b, pegs, mitten_line, towel_line, school_cap, slate_pile, dinner, dog_dish, rest_mat, teacher_chair, boot_shelf,
           pump, bell_post, landing_stage, ferry_boat, lamp_post, rushes, far_bank, far_bank_b, far_window, deck_lantern, hook_lamp]
 SCHOOL_LIMIT = dict(board_a=170, board_b=180, sett_a=160, sett_b=160, stage_a=120, stage_b=120, stage_new=140, kerb_board=60, hopscotch=260, lime_wall_a=360, lime_wall_b=560, window_wall=560, shed_wall=260, low_wall=260, quay_rail=300,
-                    corner_post=200, stub_post=120, doorway=500, school_gate=700, form_desk=480, low_bench=180, high_desk=560, blackboard=560, globe=900, stove=700, coat_row_a=1550, coat_row_b=1550, pegs=800, mitten_line=1700, towel_line=460,
+                    corner_post=200, stub_post=120, doorway=500, school_gate=700, form_desk=760, low_bench=240, high_desk=600, blackboard=560, globe=900, stove=700, coat_row_a=1550, coat_row_b=1550, pegs=800, mitten_line=1700, towel_line=460,
                     school_cap=140, slate_pile=260, dinner=300, dog_dish=100, rest_mat=260, teacher_chair=460, boot_shelf=760, pump=520, bell_post=420, landing_stage=1000, ferry_boat=760, lamp_post=700, rushes=200, far_bank=760, far_bank_b=440, far_window=20, deck_lantern=360, hook_lamp=300)

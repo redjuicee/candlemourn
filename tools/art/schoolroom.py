@@ -206,14 +206,14 @@ def desk():
     big, mid, fine = fbm(3, 3, 3962, 4), fbm(8, 10, 3963, 5), fbm(80, 80, 3964, 3)
     rng = np.random.default_rng(3965)
     h = 0.0014 * ring + 0.0010 * fibre - 0.0050 * check + 0.0010 * mid
-    rub = smooth(-0.15, 0.45, big + 0.5 * mid)                                     # the varnish has gone where arms lay
+    rub = smooth(-0.30, 0.35, big + 0.5 * mid)                                     # the varnish has gone where arms lay
     c = tint(col(0.046, 0.021, 0.010), (col(0.105, 0.052, 0.022), smooth(-0.2, 0.5, ring) * 0.7), (col(0.215, 0.140, 0.076), rub * 0.72), (col(0.020, 0.010, 0.006), smooth(0.1, 0.5, -ring) * 0.5))
-    c *= (1 + 0.18 * fibre + 0.08 * fine)[..., None]
+    c *= 1.55 * (1 + 0.18 * fibre + 0.08 * fine)[..., None]
     r = 0.34 + 0.34 * rub + 0.06 * mid
     cutin = np.zeros((N, N), np.float32)
     for text, x, y, tall in (('SIM', 0.18, 0.10, 0.085), ('DORA L', 0.62, 0.36, 0.060), ('WAT', 1.26, 0.08, 0.105), ('E C', 1.72, 0.40, 0.070), ('NED', 0.12, 0.42, 0.055), ('HARVEY', 0.95, 0.16, 0.050), ('TILLY', 1.36, 0.42, 0.055),
                              ('MARK', 0.10, 0.74, 0.080), ('A B C D', 0.55, 1.05, 0.048), ('NAN', 1.10, 0.78, 0.090), ('TOM WAS', 1.50, 0.70, 0.050), ('HERE', 1.56, 0.79, 0.050), ('W K', 0.86, 0.72, 0.065), ('IVY', 1.72, 1.02, 0.070)):
-        cutin = np.maximum(cutin, letters(text, x, y, tall, 0.0062))
+        cutin = np.maximum(cutin, letters(text, x, y, tall, 0.0078))
     h = h - 0.0050 * cutin
     ink = np.zeros((N, N), np.float32)
     for _ in range(34):
