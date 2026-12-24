@@ -62,7 +62,7 @@ const AT_WORK: readonly Look[] = [ABBEY, ROAD, PIT, BLOSSOM, SALT, VIGIL, LONGWA
  * Beams (Pipeline.beamNode). `moon` and `sun`: the dust that shows in them, `air`, up to `top` metres, and what the low haze is worth in them. `field`: how deep the lanes are that scarecrows, trees and stooks cut into the
  * evening of the Long Field; 0 gives back the picture it had without them, to the bit. `inRain`: what a wet morning leaves of the sun.
  */
-const BEAMS = { moon: { air: 0.016, low: 0.55, top: 8.5 }, sun: { air: 0.0046, low: 0.15, top: 10.5 }, field: 0, inRain: 0.35 } as const;
+const BEAMS = { moon: { air: 0.0125, low: 0.32, top: 9 }, sun: { air: 0.0046, low: 0.15, top: 10.5 }, field: 0, inRain: 0.35 } as const;
 /** Seconds the sun takes for either. */
 const SINKS = 3.2;
 /**

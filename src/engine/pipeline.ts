@@ -142,9 +142,12 @@ export class Pipeline {
 
   private readonly renderer: WebGPURenderer;
   private readonly quality: Quality;
+  private readonly sky: Sky;
+  /** How wide the lens was when the shadow map was last fitted to it. */
+  private fitted = 0;
 
   constructor(renderer: WebGPURenderer, quality: Quality, lights: LightGrid, sky: Sky, time: N) {
-    this.renderer = renderer; this.quality = quality; this.time = time;
+    this.renderer = renderer; this.quality = quality; this.time = time; this.sky = sky;
     this.depth = new DepthTexture(4, 4, FloatType);
     this.depth.minFilter = this.depth.magFilter = NearestFilter;
     const buf = (share: number, o = {}) => { const b = new Buf(share, o); this.all.push(b); return b; };
@@ -192,6 +195,7 @@ export class Pipeline {
     this.camPos.value.setFromMatrixPosition(camera.matrixWorld);
     { const m = camera.matrixWorld.elements; this.up_.value.set(m[1]!, m[5]!, m[9]!); }
     this.projScale.value = camera.projectionMatrix.elements[5]! * 0.5;
+    this.fitShadow(camera);
     r.setRenderTarget(this.sceneBuf.rt);
     // Everything here is one draw for many copies all over the picture, so there is no order by distance to find.
     // They stand in the scene as they should be drawn: bodies, walls, and last the floor, most of which is hidden by then.
@@ -205,6 +209,20 @@ export class Pipeline {
       r.setRenderTarget(p.to ? p.to.rt : this.mirror);
       p.quad.render(r);
     }
+  }
+
+  /**
+   * The shadow map covers what the camera sees down to the floor and nothing behind it, so that one map of the usual size is as fine as two were. How far that is
+   * changes with the zoom, in steps, and only then is anything worked out anew.
+   */
+  private fitShadow(camera: PerspectiveCamera) {
+    const csm = (this.sky.key?.shadow as N)?.shadowNode as { mainFrustum: unknown; maxFar: number; updateFrustums(): void } | undefined, m = camera.matrixWorld.elements;
+    if (!csm?.mainFrustum) return;
+    // The upper edge of the picture meets the floor furthest off: the camera's axis falls m[9] for every metre, its own upward leans m[5] of that back.
+    const half = 1 / camera.projectionMatrix.elements[5]!, falls = Math.max(0.12, m[9]! - half * m[5]!), far = Math.min(48, Math.ceil((m[13]! / falls + 0.6) / 3) * 3); // shader-ok: a lens has a width
+    const wide = camera.projectionMatrix.elements[0]!;
+    if (far === csm.maxFar && wide === this.fitted) return;
+    csm.maxFar = far; this.fitted = wide; csm.updateFrustums();
   }
 
   // ---- shared lookups -------------------------------------------------------------------------
@@ -376,7 +394,7 @@ export class Pipeline {
               const b: N = (texture(this.smoke, q.xz.mul(0.17).add(vec2(this.time.mul(0.013).sub(q.y.mul(0.05)), q.y.mul(0.13).sub(this.time.mul(0.02))))) as N).level(0).r;
               const drift: N = mix(float(1), a.mul(b).mul(4), this.beamSmoke);
               // What dims a beam between it and the eye is only counted where the beam is: the haze elsewhere takes a few hundredths, and it is not asked for.
-              haze.assign(this.hazeAt(q, sky).mul(this.beamLow).add(this.beamAir.mul(smoothstep(this.beamTop, this.beamTop.mul(0.45), q.y))).mul(drift));
+              haze.assign(this.hazeAt(q, sky).mul(this.beamLow).add(this.beamAir.mul(smoothstep(this.beamTop, this.beamTop.mul(0.45), q.y)).mul(smoothstep(0, 3.5, q.y).mul(0.55).add(0.45))).mul(drift));
               open.mulAssign(exp(max(float(TOP).sub(q.y), 0).mul(this.beamFade).negate()));
             }
             if (lanes) open.mulAssign(vault ? lanes(t) : mix(float(1), lanes(t), this.beamLanes));
@@ -484,7 +502,8 @@ export class Pipeline {
         c.mulAssign(mix(ao, 1, saturate(lum.mul(0.7))));
       } else air = this.air.at(p).toVar();
       const fog: N = air, fx: N = this.fxBuf.at(p).toVar();
-      c.assign(c.mul(fog.a).add(fog.rgb));
+      // A third of what hangs before the Mourner is left out, so that a beam never hides who one is.
+      c.assign(c.mul(fog.a).add(fog.rgb.mul(seen.a.min(1).mul(0.34).add(0.66))));
       c.assign(c.mul(saturate(fx.a).oneMinus()).add(fx.rgb));
       // Stops a single bad or infinite pixel from spreading through bloom.
       return vec4(select(c.greaterThan(0), min(c, 200), vec3(0)), 1);
