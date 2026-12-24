@@ -22,6 +22,7 @@ class Hero:
     def __init__(s, name, k, dx=0.0, hx=0.0, panels=None, y2=.52):
         s.name, s.k, s.dx, s.hx, s.panels, s.y2 = name, k, dx, hx, panels or {}, y2; s.old = glb.load(os.path.join(HERE, 'rigs', name + '.glb')); s.T = f'/tmp/hi_{name}'; os.makedirs(s.T, exist_ok=True); s.parts = {}; s.kept = {}
         s.J = {q: V(*(s.old.rest[i] / k)) for i, q in enumerate(s.old.names)}; s.hers = {q: v.copy() for q, v in M.J.items()}; s.weights = dict(M.WEIGHTS); s.lids = {}
+        if 'armL' not in s.J: return   # a horse has nothing of hers
         # The Mourner's own functions, on these bones.
         M.OLD, M.IX, M.J = s.old, s.old.index, s.J; M.SH, M.EL, M.WR, M.GRIP = s.J['armL'], s.J['foreL'], s.J['handL'], s.J.get('weapon', s.J['handR']); M.HAND_DIR = (s.J['handR'] - s.J['foreR']).astype(float); M.WR3 = M.weapon_frame()
         s.weights['panel'] = lambda q, n: chain(s.old, ['hips', n + '1', n + '2'], lambda z: np.interp(z[:, 1], [s.y2 - .16, s.y2 + .08, s.y2 + .22, .93], [2, 1.1, .95, 0]), [0, 1, 2])(q)
