@@ -13,7 +13,7 @@ concurrency:
   group: test-page
   cancel-in-progress: false
 env:
-  LOOK: 675a4afb
+  LOOK: 5af7fe35
   LIVE: https://redjuicee.github.io/candlemourn/
 jobs:
   build:
