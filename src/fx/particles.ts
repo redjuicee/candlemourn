@@ -270,7 +270,9 @@ export class Particles {
         }).Else(() => {
           const round: N = a2.z.add(a2.w.mul(age)), r: N = fine ? select(kind.greaterThan(P.Fire - 0.5).and(kind.lessThan(P.Smoke + 0.5)), a2.z.sub(3.14).mul(0.42).add(a2.w.mul(age).mul(0.3)), round) : round, c: N = sin(r.add(1.5708)), s: N = sin(r);
           // One film for all of them, so each is squeezed its own way.
-          const at: N = fine ? corner.xy.mul(select(kind.greaterThan(P.Fire - 0.5).and(kind.lessThan(P.Smoke + 0.5)), vec2(fract(sd.mul(37.3)).mul(0.60).add(0.72), fract(sd.mul(53.9)).mul(0.60).add(0.78)), vec2(1))).toVar() : corner.xy;
+          // An ember is a flake that turns over as it goes, not a dot.
+          const flake: N = kind.lessThan(0.5).and(a2.x.lessThan(0.10)).and(standing.not()).and(a4.w.lessThan(0.5));
+          const at: N = fine ? corner.xy.mul(select(kind.greaterThan(P.Fire - 0.5).and(kind.lessThan(P.Smoke + 0.5)), vec2(fract(sd.mul(37.3)).mul(0.60).add(0.72), fract(sd.mul(53.9)).mul(0.60).add(0.78)), select(flake, vec2(0.34, 1.0), vec2(1)))).toVar() : corner.xy;
           view.xy.addAssign(vec2(at.x.mul(c).sub(at.y.mul(s)), at.x.mul(s).add(at.y.mul(c))).mul(size));
         });
 
@@ -285,6 +287,7 @@ export class Particles {
         // Measured to the edge of a big billow, not to its middle. What flies to her on purpose, and what stands (wicks, her lantern), is left alone.
         const clear: N = ramp(0.2, 1.05, sqrt(max(dot(beside, beside), 1e-6)).sub(min(size.mul(0.55), 0.8))).oneMinus().mul(hero.w).mul(0.82).oneMinus();
         const thin: N = select(standing.or(a4.w.greaterThan(0.5).and(a4.w.lessThan(1.5))), float(1), clear);
+        if (fine) col.mulAssign(select(kind.lessThan(0.5).and(a2.x.lessThan(0.10)).and(standing.not()), sin(age.mul(sd.mul(9).add(9)).add(sd.mul(50))).mul(0.42).add(0.62), float(1)));
         vCol.assign(vec4(col, a3.w).mul(thin));
         // The last of a puff is its largest and nobody sees it: it is not drawn at all.
         If(kind.equal(P.Smoke).not().or(a3.w.mul(thin).mul(fade).greaterThan(0.012)), () => { clip.assign(cameraProjectionMatrix.mul(vec4(view, 1))); });

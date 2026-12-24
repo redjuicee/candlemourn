@@ -44,14 +44,24 @@
 | `allbright.ts` | none of its own | chalk lines and red margins, the beam (from `level.lamp`), the lamp in her hand, the squares of the register, what the ten windows throw on the river |
 | `nights/finds.ts` | none of its own | what each find does, a beloved thing getting better, a year in the trade, a deed |
 | `longway.ts` | 1 for everybody who walks, 1 for barrels, 1 for sheep; only on the Long Way Home and only while there are any | up to six walkers with lanterns (`places/walkerart.ts`: all twelve are one geometry, and the shader folds away whoever an instance is not), lights going out and on, feet, what goes over the narrow places, the wind, windows. Three real lights at the most, the rest is glow. Under it `places/road.ts` dresses the ground |
+| `ground.ts` | | how warnings, wax, burns, breaks and her ring look in the stone: one function each, called by `decals.ts` |
+| `art.ts` | | loads the four pictures under `public/assets/fx` and says how they are read |
 | `recipes.ts`, `palette.ts` | | how each effect looks: tune here |
-| `ramp.ts` | | use instead of `smoothstep`, whose falling form is undefined on some graphics cards |
+| `ramp.ts` | | `blaze`: every glow goes through it, white-hot over orange and deep red to soot. `ramp`: use instead of `smoothstep`, whose falling form is undefined on some graphics cards |
 
 ## The places
 
 A place's effects are made in `init` when `g.run.area` is that place, and nowhere else. The wave and the paddles read nothing of Hester's: they come from her warnings (`Telegraph` with `HesterWave` or `HesterWheel`), so they are always where and when the damage is. Warnings have a dark hem outside their line, and in the Field a deeper red (`WARN_FIELD`), so that they read on black water and on gold stubble. New kinds in the shared meshes: `P.Straw`, `P.Bird`, `D.Ripple`, `D.Grip`, `D.Print`, `A.Water`, `S.Plank`.
 
 To see any of it: `node bench/reel.mjs out.png --q "area=weir&seed=3" --js setup.js --at 0.2,0.5,1` makes a row of pictures from one loading, with the draws of each. `node bench/warm.mjs --area weir` plays a whole place and lists what was made after loading.
+
+## The look of a blow
+
+- Two switches, set in `Fx.init`: `fine` (everywhere but in the Long Field) is the new fire, smoke, wax and swings; `forged` (the abbey only, whose floors are stone) lets warnings come up through the floor. A place without them looks as it always did.
+- `Manner` says how a warning shows: breaks (slam), bow (sweep), wax that seeps (throw), scratches (rush). The edge is always the exact shape the damage is measured with. Warnings that lie on one another burn as one: the shader gets up to `TOGETHER` of them and leaves out every edge that lies in another.
+- A `Swing` may carry a `light` and what it `sheds`. Its hem (`slash1Hem`) is a second ribbon at the edge, which gives it a thickness.
+- The pictures are made by `tools/art/fx_fire.py` (a fluid, 90 s) and `tools/art/fx.py`. Nothing is downloaded.
+- To judge a blow: `node bench/blows.mjs OUT chain,lob,slam --dist dist`, a strip at the game's own camera.
 
 ## The effects room
 
