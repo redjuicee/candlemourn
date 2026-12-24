@@ -10,7 +10,7 @@ from lib import rig as rg, hero_kit as kit
 from lib.rig import V, Clip, smooth, fbm, noise, norm, lerp, gait
 
 pi, sin, cos = math.pi, math.sin, math.cos
-BLACK, WHITE, STONE, EARTH, TURF, OAK, STRAW = V(.022, .025, .038), V(.56, .64, .77), V(.180, .195, .190), V(.066, .046, .032), V(.050, .085, .026), V(.105, .072, .046), V(.52, .34, .11)
+BLACK, WHITE, STONE, EARTH, TURF, OAK, STRAW = V(.022, .025, .038), V(.56, .64, .77), V(.080, .084, .082), V(.034, .023, .016), V(.022, .038, .012), V(.040, .025, .015), V(.24, .145, .044)   # the lights of the abbey bleach: these stand beside painted bodies (docs/LOOK.md)
 
 def box(a, b, w, d, up=(0, 0, 1), taper=1., deg=30):
     """A squared timber from a to b."""
@@ -197,13 +197,13 @@ def grave():
 
 # ------------------------------------------------------------------------------------------------ the long table, an overturned chair, a dark loaf
 
-LONG, BAYS, LINEN = 11.0, 5, V(.27, .305, .375)
+LONG, BAYS, LINEN = 11.0, 5, V(.128, .135, .150)
 
 def table():
     """One file, three things, told apart by the clip it stands in: `idle` the table (`rise` lays it, bay after bay, away from whoever lays it; `death` clears it), `sit` a chair on its side, `stuck` the dark loaf."""
     import heroes as HM
     bay = LONG / BAYS; mid = [-LONG / 2 + bay * (i + .5) for i in range(BAYS)]; b = still(['root'] + [f'bay{i + 1}' for i in range(BAYS)] + ['chair', 'loaf'], [(0, 0, 0)] + [(0, 0, z) for z in mid] + [(0, 0, 0)] * 2); P = []; rng = np.random.default_rng(6); top, wide = .64, .50; lathe = rg.lathe
-    pewter = lambda q: q.paint(V(.23, .245, .27), .34, .6).edges(.9, .4)
+    pewter = lambda q: q.paint(V(.105, .112, .124), .34, .6).edges(.9, .4)
     for i, z0 in enumerate(mid):
         B = []; a, c = z0 - bay / 2, z0 + bay / 2
         # the cloth: flat on the boards, and hanging; no two bays hang alike
@@ -212,7 +212,7 @@ def table():
             for k in range(9): w = .035 * sin(z * 7.3 + (k > 4) * 2) * (k in (0, 8)) + .014 * sin(z * 7.3 + (k > 4) * 2) * (k in (1, 7)); Q[r, k] = V(X[k] + w, Y[k] - (.035 * sin(z * 3.1 + k) if k in (0, 8) else 0), z)
         q = rg.sheet(Q, .010, deg=60)
         if q.vnormals()[4 * 9 + 4, 1] < 0: q = rg.sheet(Q, .010, deg=60, flip=True)
-        kit.cloth(q, LINEN, 3, inner=.4); x = np.abs(q.v[:, 0]); q.shade(np.where(q.v[:, 1] < top - .05, lerp(.72, 1.05, .5 + .5 * np.sin(q.v[:, 2] * 7.3)), 1)); q.mix(V(.17, .015, .105), smooth(.10, .075, x) * (q.v[:, 1] > top) * .0); q.mix(LINEN * .55, (np.abs(((q.v[:, 2] - a) / bay * 2) % 1 - .5) > .46) * .35 * (q.v[:, 1] > top - .02)); B.append(q)
+        kit.cloth(q, LINEN, 3, inner=.4); x = np.abs(q.v[:, 0]); q.shade(np.where(q.v[:, 1] < top - .05, lerp(.72, 1.05, .5 + .5 * np.sin(q.v[:, 2] * 7.3)), 1)); q.mix(V(.052, .0040, .032), smooth(.17, .12, x) * (q.v[:, 1] > top)); q.shade(.62 + .62 * fbm(q.v, 2.6, 8)); q.mix(V(.045, .012, .018), smooth(.60, .74, fbm(q.v, 4.2, 21)) * .6); q.mix(LINEN * .55, (np.abs(((q.v[:, 2] - a) / bay * 2) % 1 - .5) > .46) * .35 * (q.v[:, 1] > top - .02)); B.append(q)
         for s in (1, -1):
             B += [box((s * .36, 0, z0 - .55 + .02 * s), (s * .34, top - .02, z0 - .55), .034, .034), box((s * .36, 0, z0 + .62), (s * .34, top - .02, z0 + .62), .034, .034)]
             e = .03 * rng.uniform(-1, 1); B += [box((s * (1.0 + e), .285, a + .03), (s * (1.0 - e), .285, c - .03), .13, .020, up=(0, 1, 0))] + [box((s * 1.0 - .09 * s * k, 0, z), (s * 1.0 - .06 * s * k, .27, z), .022, .022) for z in (a + .22, c - .22) for k in (1, -1)]
@@ -222,7 +222,7 @@ def table():
         for s in (1, -1):
             for z in (z0 - .55, z0, z0 + .55):
                 z += rng.uniform(-.06, .06); B.append(pewter(lathe([(0, .004), (.085, .004), (.118, .016), (.110, .020), (.080, .010), (0, .010)][::1], 10, (s * .335, o, z), deg=40))); B.append(pewter(lathe([(.028, 0), (.036, .05), (.040, .095), (.030, .092), (.020, .055), (0, .055)], 7, (s * (.30 + rng.uniform(-.03, .03)), o, z + .165), deg=60)))
-                if rng.random() < .55: B.append(rg.ellipsoid((s * .335, o + .030, z), (.050, .026, .040), 7, 4).paint(V(.25, .115, .036) * rng.uniform(.7, 1.2), .8).edges(.6, .4))
+                if rng.random() < .55: B.append(rg.ellipsoid((s * .335, o + .030, z), (.050, .026, .040), 7, 4).paint(V(.15, .062, .018) * rng.uniform(.7, 1.2), .8).edges(.6, .4))
         B.append(HM.loaf(V(rng.uniform(-.04, .04), o, z0 - .30), (.145, .115), i, 1.1, 12)); B.append(HM.loaf(V(rng.uniform(-.04, .04), o, z0 + .60), (.120, .095), i + 5, .95, 11))
         if i % 2 == 0:
             B.append(lathe([(0, 0), (.062, 0), (.056, .016), (.016, .030), (.013, .13), (.034, .142), (.030, .152), (0, .150)], 8, (0, o, z0 + .18), deg=45).paint(M.BRASS * .8, .4, .8).edges(1, .3)); B.append(rg.tube([(0, o + .15, z0 + .18), (0, o + .26, z0 + .18)], .017, 6).paint(V(.42, .36, .24), .6, 0, .7)); B.append(rg.tube([(0, o + .262, z0 + .18), (0, o + .285, z0 + .18), (0, o + .325, z0 + .18)], [.008, .017, .003], 6).paint(V(1, .6, .25), .5, 0, .5, 1.))
@@ -262,7 +262,7 @@ CAST = dict(table=(table, 11000), guest=(guest, 1500), horse=(horse, 2500), head
 
 if __name__ == '__main__':
     a = sys.argv[1:]; out = a[a.index('--preview') + 1] if '--preview' in a else None
-    for who in [n for n in CAST if n in a] or list(CAST):
+    for who in [n for n in CAST if n in a] or [n for n in CAST if n not in ('guest', 'horse')]:   # those two are painted now (tools/art/hi): named here they are made in the old way again, for their bones and clips
         make, most = CAST[who]; b, parts, clips, _ = make(); model = rg.Model(parts, b.rig, ao_rays=64); print(who, model.tris, 'triangles', len(model.v), 'vertices', len(b.rig.names), 'bones', flush=True); assert model.tris <= most, f'{who}: {model.tris} triangles, the ceiling is {most}'; C = clips(b)
         if out:
             from lib import preview

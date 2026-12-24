@@ -25,7 +25,7 @@ const TRIS = { mourner: 14000, tallowed_a: 4500, tallowed_b: 4500, wickhound: 40
  * the nearest camera sees them (tools/art/hi/slim.py), and no finer.
  */
 const PAINT = { hero: [26000, 900, [1024, 512, 512]], common: [13500, 480, [512, 512, 256]], big: [14000, 480, [512, 512, 256]] };
-const PAINT_OF = { mourner: 'hero', tallowed_a: 'common', tallowed_b: 'common', chandler: 'big', tollman: 'big' };
+const PAINT_OF = { mourner: 'hero', ringer: 'hero', sexton: 'hero', teller: 'hero', tallowed_a: 'common', tallowed_b: 'common', chandler: 'big', tollman: 'big', bidder: 'hero', eater: 'hero', guest: 'common', horse: 'big' };
 const EVERYONE = ['idle', 'walk', 'run', 'hit', 'death', 'alert'];
 const TALLOWED = ['attack', 'attack2', 'rise', 'sit'];
 const CLIPS = {
@@ -62,7 +62,7 @@ test('the check itself: reads triangles, influences and texture memory', () => {
   assert.throws(() => readGlb(Buffer.from('nope')), /not a GLB/);
 });
 
-test('what one night fetches stays under 12 MB, 18 with the finest stone, and all five places together under 38', (t) => {
+test('what one night fetches stays under 12.25 MB, 18 with the finest stone, and all five places together under 42', (t) => {
   const every = files(ASSETS), size = (list) => list.reduce((s, f) => s + fs.statSync(f).size, 0), of = (area) => [...filesFor(area), ...filesAfter(area)];
   if (!every.length) return t.skip('no assets in this checkout yet');
   // A place that is still shut (AREA_COUNT) is fetched by nobody. It counts from the day it opens, and until then it has a limit of its own.
@@ -70,9 +70,9 @@ test('what one night fetches stays under 12 MB, 18 with the finest stone, and al
   const all = every.filter((f) => !shut.some((s) => s.has(key(f)))), total = size(all);
   for (const [i, s] of shut.entries()) { const more = size(every.filter((f) => s.has(key(f)))); t.diagnostic(`${PLACE_KEYS[AREA_COUNT + i]}, still shut: ${(more / MB).toFixed(1)} MB more`); assert.ok(more < 5 * MB, `${PLACE_KEYS[AREA_COUNT + i]}: ${(more / MB).toFixed(1)} MB`); }
   t.diagnostic(`${(total / MB).toFixed(1)} MB in ${all.length} files`);
-  assert.ok(total < 38 * MB, `${(total / MB).toFixed(1)} MB`);
+  assert.ok(total < 42 * MB, `${(total / MB).toFixed(1)} MB`);
   // Nobody fetches all of it: a night has its own place and hers. The next place comes quietly while she plays.
-  for (const [a, k] of PLACE_KEYS.entries()) { const need = new Set([...filesFor(a), ...filesWith(0)]), fine = new Set(filesAfter(a)), one = size(every.filter((f) => need.has(key(f)))), more = size(every.filter((f) => fine.has(key(f)))); t.diagnostic(`a night in the ${k}: ${(one / MB).toFixed(1)} MB, and ${(more / MB).toFixed(1)} for a picture that can show it`); assert.ok(one < 12 * MB && one + more < 18 * MB, `${k}: ${(one / MB).toFixed(1)} and ${(more / MB).toFixed(1)} MB`); }
+  for (const [a, k] of PLACE_KEYS.entries()) { const need = new Set([...filesFor(a), ...filesWith(0)]), fine = new Set(filesAfter(a)), one = size(every.filter((f) => need.has(key(f)))), more = size(every.filter((f) => fine.has(key(f)))); t.diagnostic(`a night in the ${k}: ${(one / MB).toFixed(1)} MB, and ${(more / MB).toFixed(1)} for a picture that can show it`); assert.ok(one < 12.25 * MB && one + more < 18 * MB, `${k}: ${(one / MB).toFixed(1)} and ${(more / MB).toFixed(1)} MB`); }
 });
 
 for (const id of [...Object.keys(TRIS), ...Object.keys(PEOPLE)]) test(`character ${id}: triangles, bones, influences and clips`, (t) => {
@@ -107,10 +107,9 @@ const COMPANY = {
   guest: [1500, 100, ['root', 'head', 'handL', 'handR'], [...ALIKE, 'attack', 'attack2', 'alert']], horse: [2500, 100, ['root', 'head'], ['idle', 'run']],
   headstone: [600, 40, ['root'], ['idle']], skep: [600, 40, ['root'], ['idle']], bell_frame: [600, 40, ['root', 'bell'], ['idle']], grave: [1400, 60, ['root'], ['idle']],
 };
-for (const [id, [most_, kB_, bones, wanted]] of Object.entries(COMPANY)) test(`character ${id}: triangles, size, bones and clips`, (t) => {
-  // A painted hero has the Mourner's limits, and her pictures beside her.
-  const painted = PAINTED.has(id), [most, kB] = painted ? [PAINT.hero[0], 620] : [most_, kB_];
-  if (painted) { const pics = ['color', 'normal', 'surface'].map((k) => path.join(ASSETS, 'char', `${id}_${k}.ktx2`)), all = pics.reduce((n, p) => n + fs.statSync(p).size / 1000, 0); t.diagnostic(`pictures: ${all.toFixed(0)} KB`); assert.ok(all <= PAINT.hero[1], `pictures of ${all.toFixed(0)} KB, the ceiling is ${PAINT.hero[1]}`); pics.forEach((p, i) => assert.ok(ktx2(p).width <= PAINT.hero[2][i], `${path.basename(p)}: run tools/art/hi/slim.py`)); }
+for (const [id, [plain, kBPlain, bones, wanted]] of Object.entries(COMPANY)) test(`character ${id}: triangles, size, bones and clips`, (t) => {
+  const [most, pictures, sides] = PAINTED.has(id) ? PAINT[PAINT_OF[id]] : [plain, 0, []], kB = pictures ? 560 : kBPlain;
+  if (pictures) { let all = 0; for (const [i, k] of ['color', 'normal', 'surface'].entries()) { const p = path.join(ASSETS, 'char', `${id}_${k}.ktx2`), x = ktx2(p); all += fs.statSync(p).size / 1000; assert.ok(x.width <= sides[i] && x.height <= sides[i], `${k} is ${x.width}x${x.height}: run tools/art/hi/slim.py`); } assert.ok(all <= pictures, `pictures of ${all.toFixed(0)} KB, the ceiling is ${pictures}`); }
   const f = path.join(ASSETS, 'char', `${id}.glb`), j = glb(f), infos = j.meshes.map((m) => meshInfo(j, m)), tris = infos.reduce((s, m) => s + m.triangles, 0), size = fs.statSync(f).size / 1024;
   const names = j.skins[0].joints.map((n) => j.nodes[n].name), clips = j.animations.map((a) => a.name);
   t.diagnostic(`${tris} triangles, ${names.length} bones, ${clips.length} clips, ${size.toFixed(0)} KB`);

@@ -74,22 +74,15 @@ export function redress(body: Body, cls: number, second: boolean, looks: ArrayLi
 export const PAINTED: readonly (readonly number[] | undefined)[] = [
   [0.0185, 0.0156, 0.0215, 0.0227, 0.0203, 0.0779],
   [0.0194, 0.0164, 0.0194, 0.0275, 0.0220, 0.0551],
-  [0.0139, 0.0140, 0.0139, 0.0615, 0.0345, 0.0501],
+  [0.0139, 0.0139, 0.0139, 0.0615, 0.0345, 0.0501],
   [0.0119, 0.0654, 0.0119, 0.0720, 0.0234, 0.0534],
-];
-/**
- * How the shader finds the wool of her own colour in the picture (by ClassId, where it is not the Mourner's): the first three numbers times the colour, over the next three times the
- * colour, from where to where; whether the hat is dyed whatever its colour (a leather cap has none of the cloth's); between which heights the dye of a shroud climbs from the hem; and
- * whether only what is worn as cloth (parts 1 and 2) can be her second coat, where her own colour is one that iron has too.
- */
-export const OWN_WOOL: readonly (readonly number[] | undefined)[] = [
-  [1, 0, 0, 0, 1, 1, 1.7, 3.4, 0, 0.24, 0.5],
-  [0, 0.5, 0.5, 1, 0, 0, 2.2, 3.6, 1, 0.5, 0.64],
-  [0, 1, 0, 1, 0, 1, 0.8, 1.2, 0, 0.42, 0.6],
-  [0, 0.5, 0.5, 1, 0, 0, 0.62, 0.86, 1, 0.24, 0.48, 1],
+  [0.0076, 0.197, 0.0069, 0.205, 0.0372, 0.0793],
+  [0.0105, 0.0303, 0.0126, 0.128, 0.116, 0.0912],
 ];
 /** The colours of worn.ts were chosen for bodies three times as pale as the painted ones. */
 const DEEP = 0.36;
+/** How bright the Sin-Eater's plum is on average in the picture. */
+const PLUM = 0.02;
 /**
  * Four numbers each into `out`: the second coat's colour and whether it is on; then for each of PARTS its colour and how much of it shows, a beloved
  * thing's with 1 on top. A colour is what an average brightness of its part becomes.
@@ -98,6 +91,8 @@ export function dyeing(cls: number, second: boolean, looks: ArrayLike<number>, o
   const bright = PAINTED[cls], swap = SWAPS[cls]?.[0]; out.fill(0);
   if (!bright || !swap) return;
   for (let i = 0; i < 3; i++) out[i] = swap[3 + i]! * DEEP * 1.15 / bright[0]!; out[3] = second ? 1 : 0;
+  // Whoever has a second colour of their own (the Sin-Eater's plum) has it behind the parts, two places on.
+  const more = SWAPS[cls]![1], o = (PARTS.length + 3) * 4; if (more && out.length > o) for (let i = 0; i < 3; i++) out[o + i] = more[3 + i]! * DEEP * 1.15 / PLUM;
   for (let at = 0; at < PARTS.length; at++) {
     const look = looks[at]!, o = (at + 1) * 4;
     if (look <= 0) continue;
