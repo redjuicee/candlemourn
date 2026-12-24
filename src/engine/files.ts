@@ -20,14 +20,14 @@ export const filesFor = (area: number, dog = false): string[] => [
 ];
 /** The same for a job where the dead of all places may turn up (`fromAll` in data/jobs.ts). */
 export const filesForAll = (area: number): string[] => [...filesFor(area).filter((f) => !f.startsWith('char/')), ...modelsOfAll().map(body)];
-/** What comes a moment after that: the finest level of the stone (surfaces.ts). */
+/** What comes later, and only to a picture with more than 1080 lines or to somebody who goes nearer than the camera stands: the finest level of the stone (surfaces.ts). */
 export const filesAfter = (area: number): string[] => ['', ...(ownTextures(area) ? [ownTextures(area)!] : [])].flatMap((p) => [`tex/${p}normal_fine.ktx2`, `tex/${p}orm_fine.ktx2`]);
 
 /** For each place what it needs and tonight does not have, as lines for the page's head: made while loading, put there when it is known where she goes next. */
 let later: HTMLLinkElement[][] = [];
 export function prepareAhead(tonight: number, dog = false) {
-  const here = new Set([...filesFor(tonight, dog), ...filesAfter(tonight)]);
-  later = AREA_KEYS.map((_, area) => [...filesFor(area), ...filesAfter(area)].filter((f) => !here.has(f)).map((f) => { const l = document.createElement('link'); l.rel = 'prefetch'; l.as = 'fetch'; l.crossOrigin = ''; l.href = `./assets/${f}`; return l; }));
+  const here = new Set(filesFor(tonight, dog));
+  later = AREA_KEYS.map((_, area) => filesFor(area).filter((f) => !here.has(f)).map((f) => { const l = document.createElement('link'); l.rel = 'prefetch'; l.as = 'fetch'; l.crossOrigin = ''; l.href = `./assets/${f}`; return l; }));
 }
 /** Lets the browser fetch another place's files when it has nothing better to do, for the night after this one. It keeps them itself: none of it stays in the page. */
 export function fetchAhead(area: number) {

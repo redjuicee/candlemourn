@@ -43,6 +43,7 @@ try {
       if (n) for (let i = 0; i < n; i++) {
         const casting = scene.children.filter((o) => o.castShadow); 
         await time(out.times, 'scene, no shadows', scenic, () => { for (const o of casting) o.castShadow = false; }); for (const o of casting) o.castShadow = true;
+        await time(out.who, 'without the small lights', scenic, () => { for (const o of casting) o.castShadow = false; cm.lights.setPerCell(0); }); cm.lights.setPerCell(view.quality.lightsPerCell); for (const o of casting) o.castShadow = true;
         await time(out.times, 'scene and shadows', () => { renderer.setRenderTarget(p.sceneBuf.rt); renderer.render(scene, camera); });
         for (const [k, list] of Object.entries(parts)) if (named(k) && (out.tris[k] > 20000 || k === 'hall floor')) { await time(out.who, `without ${k}`, scenic, () => { for (const o of list) o.visible = false; for (const o of casting) o.castShadow = false; }); for (const o of list) o.visible = true; for (const o of casting) o.castShadow = true; }
         await time(out.times, 'effects', dusty);

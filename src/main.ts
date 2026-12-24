@@ -437,7 +437,7 @@ async function boot() {
   if (quick) title.close(); else {
     present(0); draw();
     // Behind the title: the stone's finest level, then the pictures of the pages.
-    void halls.sharpen().then(() => paintRest(g));
+    void halls.sharpen(true).then(() => paintRest(g));
     const bringAll = async () => { paintRest(g, true); for (let c = 0; c < CLASS_KEYS.length && crowd.only < 0; c++) await bring(c); };
     if (first) bringAll().catch(() => {}); // whoever is picked is asked for once more
     // The very first time, how it began: five pages (ui/story), the first of which is drawn while the title is up.

@@ -7,9 +7,19 @@ import { Rng, clamp, smooth } from '../core/math.ts';
 
 /**
  * The dungeon's texture arrays: layer order as in docs/ART.md. The normals and the roughness begin without their finest level, two
- * thirds of all their bytes. `sharpen` brings it once the door is open; until then `soft` keeps every reading on the levels that are there.
+ * thirds of all their bytes (4 MB in the abbey). At 1920x1080, from where the camera stands by itself, no pixel is small enough to read it. So it
+ * is fetched only when a picture could show it: more pixels, or somebody who comes nearer (`seenFrom`). Until then `soft` keeps every reading on the
+ * levels that are there: nothing at all as long as they are enough.
  */
-export interface Surfaces { albedo: Texture; normal: Texture; orm: Texture; generated: boolean; soft: { value: number }; sharpen: () => Promise<void> }
+export interface Surfaces {
+  albedo: Texture; normal: Texture; orm: Texture; generated: boolean; soft: { value: number };
+  /** Brings the finest level, once. */ sharpen: () => Promise<void>;
+  /** Told how many pixels of the picture lie on a metre of the nearest stone; answers whether the finest level would show. */ seenFrom: (pixels: number) => boolean;
+}
+/** Texels to a metre of the finest level: 512 on two metres (tools/art/layout.py), for every piece there is. */
+const FINEST = 256;
+/** So much further than worked out, for whatever is put up a little larger than it was made. */
+const SPARE = 0.1;
 
 /** Which files come in two parts: tools/splitktx.mjs. */
 export async function loadSurfaces(renderer: WebGPURenderer, anisotropy: number, area: number): Promise<Surfaces> {
@@ -30,33 +40,34 @@ export async function loadSurfaces(renderer: WebGPURenderer, anisotropy: number,
     const [n, o] = [room(normal!, albedo!), room(orm!, albedo!)];
     for (const t of [albedo!, n, o]) { t.wrapS = t.wrapT = RepeatWrapping; t.anisotropy = anisotropy; t.needsUpdate = true; }
     albedo!.colorSpace = SRGBColorSpace; n.colorSpace = o.colorSpace = NoColorSpace;
-    soft.value = SOFT;
-    const sharpen = async () => {
+    soft.value = SPARE; let has = false, coming: Promise<void> | null = null;
+    const seenFrom = (pixels: number) => { if (has) return false; const lacks = 1 - Math.log2(FINEST / Math.max(1, pixels)); soft.value = clamp(lacks + SPARE, 0, 3); return lacks > 0.15; };
+    const bring = async () => {
       const later = loader();
       try {
         const fine = await Promise.all([both(later, 'normal_fine'), both(later, 'orm_fine')]);
         // One a frame. Only the level that was empty is sent: nothing on the card is made anew.
         for (const [i, t] of [n, o].entries()) { t.mipmaps = [fine[i]!.mipmaps![0]!] as never; t.needsUpdate = true; await turn(); }
-        for (let k = 1; k >= 0; k -= 0.1) { soft.value = SOFT * k * k; await turn(); }
+        has = true; const from = soft.value; for (let k = 1; k >= 0; k -= 0.1) { soft.value = from * k * k; await turn(); }
         soft.value = 0;
       } catch (e) { console.warn('the finest stone did not arrive, and the night goes on without it', e); } finally { later.dispose(); }
     };
-    return { albedo: albedo!, normal: n, orm: o, generated: false, soft, sharpen };
+    return { albedo: albedo!, normal: n, orm: o, generated: false, soft, sharpen: () => (coming ??= bring()), seenFrom };
   } catch (e) {
     if (e instanceof ForPlayer) throw e;
-    return { ...generate(anisotropy), generated: true, soft, sharpen: async () => {} };
+    return { ...generate(anisotropy), generated: true, soft, sharpen: async () => {}, seenFrom: () => false };
   } finally { ktx.dispose(); }
 }
-/** Added to the level of every reading while the finest is not there. The closest camera is within half a level of it, so two keeps clear. */
-const SOFT = 2;
 const turn = () => new Promise<void>((ok) => { const t = setTimeout(ok, 200); requestAnimationFrame(() => { clearTimeout(t); ok(); }); });
 
-/** The same texture with room for a level above its finest, as large as `like` is. */
+/** The same texture with room for a level above its finest, as large as `like` is. Until that comes there is a stand-in: every block of the next level four times, so that a stray reading finds stone and no hole. */
 function room(t: Texture, like: Texture): Texture {
   const T = t as CompressedArrayTexture, w = (like as CompressedArrayTexture).image.width, h = (like as CompressedArrayTexture).image.height, first = T.mipmaps![0]!;
   if (T.image.width === w) return t;
   if (T.image.width * 2 !== w) throw new Error('textures that do not belong together');
-  const out = new CompressedArrayTexture([{ data: new Uint8Array(first.data.byteLength * 4), width: w, height: h }, ...T.mipmaps!] as never, w, h, (T.image as { depth: number }).depth, T.format as never, T.type);
+  const from = new Uint8Array(first.data.buffer, first.data.byteOffset, first.data.byteLength), data = new Uint8Array(from.length * 4), deep = (T.image as { depth: number }).depth, across = T.image.width / 4, down = T.image.height / 4, one = from.length / (across * down * deep);
+  for (let l = 0, o = 0; l < deep; l++) for (let y = 0; y < down * 2; y++) for (let x = 0; x < across; x++) { const i = ((l * down + (y >> 1)) * across + x) * one; data.set(from.subarray(i, i + one), o); data.set(from.subarray(i, i + one), o + one); o += one * 2; }
+  const out = new CompressedArrayTexture([{ data, width: w, height: h }, ...T.mipmaps!] as never, w, h, (T.image as { depth: number }).depth, T.format as never, T.type);
   out.minFilter = LinearMipmapLinearFilter; out.magFilter = T.magFilter; out.generateMipmaps = false;
   t.dispose();
   return out;

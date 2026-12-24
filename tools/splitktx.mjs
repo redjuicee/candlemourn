@@ -16,9 +16,10 @@ export function levels(b, from, to) {
   for (let i = index.length - 1; i >= 0; i--) { const [from0, len, whole] = index[i]; table.writeBigUInt64LE(BigInt(o), i * 24); table.writeBigUInt64LE(BigInt(len), i * 24 + 8); table.writeBigUInt64LE(BigInt(whole), i * 24 + 16); body.push(b.subarray(from0, from0 + len)); o += len; }
   return Buffer.concat([head, table, dfd, kvd, ...body]);
 }
-for (const f of process.argv.slice(2)) {
+const any = process.argv.includes('--any'); // whatever its size: the pictures of a body (tools/art/hi/slim.py)
+for (const f of process.argv.slice(2).filter((x) => !x.startsWith('--'))) {
   const b = fs.readFileSync(f), n = b.readUInt32LE(40);
-  if (b.readUInt32LE(20) !== 512) { console.log(`${f}: ${b.readUInt32LE(20)} across, left alone`); continue; }
+  if (!any && b.readUInt32LE(20) !== 512) { console.log(`${f}: ${b.readUInt32LE(20)} across, left alone`); continue; }
   const fine = levels(b, 0, 1), rest = levels(b, 1, n);
   fs.writeFileSync(f.replace('.ktx2', '_fine.ktx2'), fine); fs.writeFileSync(f, rest);
   console.log(`${f}: ${(b.length / 1024).toFixed(0)} KB, now ${(rest.length / 1024).toFixed(0)} and ${(fine.length / 1024).toFixed(0)} later`);
