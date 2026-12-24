@@ -67,7 +67,7 @@ export function till(d: DungeonData, soil: Uint8Array): Tillage {
     if (wood > 0.001) {
       y = lerpTo(y, TOP, smooth(0.2, 0.6, wood));
     }
-    const mud = clamp(Math.max(rut * (d.job ? 0.38 + 0.72 * smooth(0.44, 0.62, noise(x * 0.55 + seed, z * 0.55 + 77)) : 1.05), // a job's roads are short: water stands here and there in their ruts
+    const mud = clamp(Math.max(rut * (d.job ? 0.38 + (d.road ? 0.40 : 0.72) * smooth(0.44, 0.62, noise(x * 0.55 + seed, z * 0.55 + 77)) : 1.05), // a job's roads are short: water stands here and there in their ruts
       smooth(0.62, 0.95, line) * smooth(0.46, 0.66, noise(x * 0.5 + 3, z * 0.5 + seed)) * 0.9, smooth(0.63, 0.76, noise(x * 0.22 + 13 + seed, z * 0.22 + 41)) * (0.35 + 0.5 * trod)), 0, 1);
     // Straw lies in long heaps the way the rows go, where the mower dropped it, and is kicked aside where people walk.
     const row = noise(x * 0.10 + seed, z * 0.62 + 3), heap = smooth(0.42, 0.74, row + n2 * 0.30 + n3 * 0.16), straw = clamp((0.20 + heap * 0.85) * (1 - trod * 0.80) * (1 - green * 0.85) * (1 - rut * 0.9) * (1 - wood) + wood * (0.16 + heap * 0.55 + (1 - smooth(0.62, 0.97, wood + n2 * 0.5 + n3 * 0.35)) * 0.9), 0, 1), farm = inside ? yard[i]! * q0 + yard[Math.min(i + 1, W * H - 1)]! * q1 + yard[Math.min(i + W, W * H - 1)]! * q2 + yard[Math.min(i + W + 1, W * H - 1)]! * q3 : 0;
