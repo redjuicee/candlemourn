@@ -23,7 +23,7 @@ Everything you see and hear in Candlemourn was made for this project. The art co
 | `public/assets/char/neighbour.glb`, `lamplighter.glb`, `coalman.glb`, `goose.glb`, `perrin.glb` | `tools/art/snowfolk.py` |
 | `public/assets/char/ringer.glb`, `sexton.glb`, `teller.glb`, `bidder.glb` | `tools/art/heroes.py` |
 | `public/assets/char/guest.glb`, `horse.glb`, `headstone.glb`, `skep.glb`, `bell_frame.glb`, `grave.glb` | `tools/art/company.py` |
-| `public/assets/char/ida.glb`, `bess.glb`, `tobit.glb`, `maud.glb` | `tools/art/people.py` |
+| `public/assets/char/ida.glb`, `bess.glb`, `tobit.glb`, `maud.glb` and their `_color`, `_normal` and `_surface.ktx2` | `tools/art/hi/ida.py`, `bess.py`, `tobit.py`, `maud.py` over `homefolk.py` (Blender, numpy), on the bones and films of `tools/art/people.py` |
 | `public/assets/icons/who_*.webp` | `tools/art/portraits.py` |
 | `public/assets/icons/*` | `tools/art/icons/` |
 | all sound and music | `src/audio/`, synthesised in the browser |

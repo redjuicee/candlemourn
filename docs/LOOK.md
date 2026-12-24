@@ -169,3 +169,20 @@ Laid like the abbey's, by its own hands: setts in arches or courses, rings round
 - Weights of one bone only: `Kin.two` adds a second with nothing on it. Without it a scarf went to the lamp at the end of the pole.
 - The Neighbour has seven looks and six coats, the Lamplighter four and four, the Coalman four and three, geese two and four (`looks_snow.ts`). Perrin comes behind the title (`BEHIND` in `ids.ts`).
 - `node bench/round.mjs OUT [--at x,z] [--kinds 35,36] [--only quiet,wide,near]` stages a fight there.
+
+## The Late House (`homefolk.py`: `bess.py`, `maud.py`, `ida.py`, `tobit.py`)
+
+Alive, and nearer to the player than anybody else. Rows of steps, robes and weights are snowkin's: `sculpt`, `grey`, `bake`, `film`, about two minutes a body (`TIGHT=1` for the bake), then `slim.py <id>`.
+
+- **`face(c, R, r, ...)`** is one head for all four: skull, jaw, cheeks, nose, ears, eyeballs behind two lids, lips, and what smiling has done (`old`, `smile`, `lids`, `look`, `nose`, `wide`). Its four masks are eye, mouth, blood and lashes. The camera stands above: the chin has to be up 12 degrees in the bind pose (`rx(12)`), or one only sees hair.
+- **What makes a face one likes**: the nose short and round, the corners of the mouth up, cheeks forward and red, brows thin. The first one had all of that the other way round and frightened everybody.
+- **Hair** is strands over a cap (`wax.Beads`), painted along them; Bess's braid is three strands wound round each other and then round her head.
+- **`frontal`** hangs an apron on any robe's profile, flatter than what is under it; Ida's rug is a sheet over her knees that knows its own squares.
+- Every night fetches them: under 9 000 triangles, 512 / 320 / 192 (`FOLK` in `slim.py`), at most 260 kB of pictures each.
+
+| | triangles | pictures | file |
+| --- | --- | --- | --- |
+| `bess` | 8 600 (was 5 493) | 242 kB | 141 KB |
+| `maud` | 8 946 (was 5 924) | 249 kB | 146 KB |
+| `ida` | 8 559 (was 6 598) | 257 kB | 123 KB |
+| `tobit` | 8 957 (was 6 582) | 254 kB | 142 KB |

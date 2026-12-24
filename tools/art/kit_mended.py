@@ -5,7 +5,7 @@ rest in the middle of their foot. Named house_*, so that the game takes them for
 import math
 
 import numpy as np
-from kit_house import CHARCOAL, GREEN, INDIGO, LINEN, MADDER, MUSTARD, PLUM, cloth, coins, cup, jar, kettle_at, post, sheet
+from kit_house import CHARCOAL, GREEN, INDIGO, LINEN, MADDER, MUSTARD, PLUM, cloth, coins, cup, jar, kettle_at, loaf, plate, post, sheet
 from kit_props import wood
 from kit_stone import orient, quad
 from mesh import A, PI, Field, Part, Piece, lathe, rng_of, stone, tube, xf
@@ -83,12 +83,11 @@ def house_table():
         return (math.copysign(1.24 + min(0.02, o), x), y + 0.006 - o, w + 0.012 * math.sin(s * 9))
     p.add(sheet(runner, 2, 11, (0, 1, 0), soot=lambda v: 0.05 + 0.5 * (np.abs(np.abs(v[:, 2]) - 0.17) < 0.02), dye=MADDER, tint=0.7, angle=50))
     for i, (x, zz) in enumerate(((-0.80, 0.29), (0.0, 0.30), (0.80, 0.29), (-0.80, -0.29), (0.0, -0.30), (0.80, -0.29))):
-        p.add(lathe([(0.06, 0), (0.115, 0.018), (0.10, 0.018), (0.0, 0.010)], 8, 'cloth_bone', half=1, tint=0.8, wear=0, angle=40).moved(xf((x, y, zz))))
+        plate(p, x, y, zz, dye=(INDIGO, MADDER, GREEN)[i % 3])
         if i % 2 == 0:
             cup(p, x + 0.18, y, zz * 0.86, 1.2)
     for x, w in ((0.42, 1.0), (-0.40, 0.8)):                      # two loaves
-        q = lathe([(0.0, -0.13), (0.06, -0.10), (0.085, -0.02), (0.08, 0.06), (0.05, 0.11), (0.0, 0.125)], 7, 'wood', tint=1.0, wear=1.0, emit=0.02, angle=70, squash=(1.0, 0.85))
-        p.add(q, m=xf((x, y + 0.055, 0.02), ry=20 * w) @ xf(rz=90, s=w))
+        loaf(p, r, xf((x, y + 0.012, 0.02), ry=20 * w), w)
     p.add(dyed([(0.05, 0), (0.09, 0.05), (0.085, 0.12), (0.05, 0.17), (0.055, 0.21), (0.0, 0.19)], 8, GREEN).moved(xf((0.02, y, 0.0))))
     # a candle in the middle of it, for the look of the thing
     p.add(lathe([(0.05, 0), (0.055, 0.012), (0.018, 0.02), (0.016, 0.15), (0.0, 0.155)], 7, 'cloth_bone', half=1, tint=1.0, emit=0.12, wear=0, angle=40).moved(xf((-0.12, y, 0.0))))
@@ -185,9 +184,9 @@ def house_plate():
     """Standing on edge, leaning back. Its foot is the origin."""
     p = Piece('house_plate', ground=False, ao_reach=0.08)
     m = xf((0, 0.0, 0.0), rx=-12) @ xf((0, 0.098, 0)) @ xf(rx=90)
-    p.add(lathe([(0.0, 0.016), (0.055, 0.016), (0.066, 0.010)], 10, 'cloth_bone', half=1, tint=1.0, wear=0, angle=30), m=m)
-    p.add(lathe([(0.066, 0.010), (0.098, 0.018)], 10, 'cloth_bone', half=1, dye=INDIGO, tint=0.9, wear=0, angle=30), m=m)
-    p.add(lathe([(0.098, 0.018), (0.090, 0.006), (0.0, 0.0)], 10, 'cloth_bone', half=1, tint=0.6, wear=0, angle=30), m=m)
+    p.add(lathe([(0.0, 0.016), (0.055, 0.016), (0.066, 0.010)], 10, 'wax', tint=1.0, wear=0, angle=30), m=m)
+    p.add(lathe([(0.066, 0.010), (0.098, 0.018)], 10, 'wax', dye=INDIGO, tint=0.9, wear=0, angle=30), m=m)
+    p.add(lathe([(0.098, 0.018), (0.090, 0.006), (0.0, 0.0)], 10, 'wax', tint=0.6, wear=0, angle=30), m=m)
     return p
 
 
@@ -668,6 +667,6 @@ BROKEN_LIMIT = dict(house_bucket=350, house_boards=420)
 MENDED = [house_kettle, house_table, house_chair, house_cat, house_cat_up, house_dresser, house_plate, house_sign, house_sill, house_ragrug, house_bed, house_quilt,
           house_case, house_case_tall, house_clock, house_hand, house_pendulum, house_picture_abbey, house_picture_weir, house_picture_field, house_picture_school, house_picture_all, house_bell,
           house_dips, house_plot, house_sprouts, house_beans, house_bloom, house_skeps]
-MENDED_LIMIT = dict(house_kettle=450, house_table=1350, house_chair=420, house_cat=460, house_cat_up=460, house_dresser=700, house_plate=100, house_sign=400, house_sill=850, house_ragrug=560,
+MENDED_LIMIT = dict(house_kettle=450, house_table=1700, house_chair=420, house_cat=460, house_cat_up=460, house_dresser=700, house_plate=100, house_sign=400, house_sill=850, house_ragrug=560,
                     house_bed=900, house_quilt=260, house_case=700, house_case_tall=1200, house_clock=560, house_hand=20, house_pendulum=100, house_picture_abbey=140, house_picture_weir=140, house_picture_field=140,
                     house_picture_school=170, house_picture_all=260, house_bell=260, house_dips=1100, house_plot=1100, house_sprouts=300, house_beans=900, house_bloom=950, house_skeps=800)

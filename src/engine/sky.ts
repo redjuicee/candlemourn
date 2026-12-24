@@ -165,12 +165,12 @@ export class Sky {
     }
   }
 
-  /** Thin cloud before the moon: most of the ground has some of it, and where the cloud has torn it falls full. None gets into the Late House. */
+  /** Thin cloud before the moon: most of the ground has some of it, and where the cloud has torn it falls full. Into the Late House it only comes through the panes. */
   private breaks(data: Uint8Array, n: number, d: DungeonData) {
     const H = d.home ? d.rooms[d.home.room]! : null;
     for (let tz = 0; tz < n; tz++) for (let tx = 0; tx < n; tx++) {
       const x = tx / TEXELS, z = tz / TEXELS, u = x * 0.8 + z * 0.6, v = z * 0.8 - x * 0.6, k = Math.sin(u * 0.20 + Math.sin(v * 0.13) * 1.7) * Math.sin(v * 0.27 + Math.sin(u * 0.11 + 2) * 1.5), i = (tz * n + tx) * 4;
-      data[i] = H && x > H.x - 5 && x < H.x + H.w + 5 && z > H.z - 5 && z < H.z + H.d + 5 ? 0 : Math.min(255, 74 + 100 * smooth(-0.35, 0.55, k) + data[i]! * 0.35);
+      data[i] = H && x > H.x - 5 && x < H.x + H.w + 5 && z > H.z - 5 && z < H.z + H.d + 5 ? data[i]! : Math.min(255, 74 + 100 * smooth(-0.35, 0.55, k) + data[i]! * 0.35);
     }
   }
 

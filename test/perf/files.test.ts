@@ -28,11 +28,11 @@ test('whoever is met further in comes behind the title: there, and not asked for
   assert.ok(filesBehind(4).includes('char/perrin.glb'));
 });
 
-test('a night in the abbey begins with less than 11 MB of art, packed as the page packs it, and what the new look brought is under 4', () => {
+test('a night in the abbey begins with less than 11.75 MB of art, packed as the page packs it, and what the new look brought is under 5', () => {
   const size = (f: string) => { const b = fs.readFileSync(`public/assets/${f}`); return f.endsWith('.glb') ? zlib.gzipSync(b).length : b.length; };
   const list = [...filesFor(0), ...filesWith(0), 'icons/marks.webp', 'icons/title.webp'], sum = (of: string[]) => of.reduce((n, f) => n + size(f), 0) / 1e6, all = sum(list), bodies = sum(list.filter((f) => /^char\/.*ktx2$/.test(f))), fx = sum(list.filter((f) => f.startsWith('fx/')));
-  // Until the bodies were painted it was 5. Whoever does not stand on the first stair and is large comes behind the title (filesBehind): 1.7 MB less before it.
-  assert.ok(all < 11, `${all.toFixed(2)} MB`); assert.ok(bodies < 2.85 && fx < 1.35, `bodies' pictures ${bodies.toFixed(2)} MB, effects ${fx.toFixed(2)}`);
+  // Until the bodies were painted it was 5. Whoever does not stand on the first stair and is large comes behind the title (filesBehind): 1.7 MB less before it. The four of the Late House are there from the second night's first picture on, so they are in it: 1 MB.
+  assert.ok(all < 11.75, `${all.toFixed(2)} MB`); assert.ok(bodies < 3.85 && fx < 1.35, `bodies' pictures ${bodies.toFixed(2)} MB, effects ${fx.toFixed(2)}`);
 });
 
 test('whose bodies are painted is known before anything is fetched', () => {
