@@ -71,7 +71,11 @@ export function redress(body: Body, cls: number, second: boolean, looks: ArrayLi
  * A painted body (docs/LOOK.md) is dyed in the shader and not in its corners: every corner says which part it is (`_PART`, PARTS and one more), and
  * the texture gives folds, seams and dirt. By ClassId: how bright the wool of its own colour is on average in the picture, and each of PARTS.
  */
-export const PAINTED: readonly (readonly number[] | undefined)[] = [[0.0185, 0.0156, 0.0215, 0.0227, 0.0203, 0.0779]];
+export const PAINTED: readonly (readonly number[] | undefined)[] = [
+  [0.0185, 0.0156, 0.0215, 0.0227, 0.0203, 0.0779],
+  undefined, undefined, undefined,
+  [0.0147, 0.175, 0.0148, 0.146, 0.0353, 0.0793],
+];
 /** The colours of worn.ts were chosen for bodies three times as pale as the painted ones. */
 const DEEP = 0.36;
 /**

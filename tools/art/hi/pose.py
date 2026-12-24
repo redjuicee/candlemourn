@@ -33,7 +33,7 @@ def film(o, v, f, j, w, wants, path, colour=None, size=(230, 290), spp=6, yaw=25
     for want in wants:
         clip, t = want[:2]; r = math.radians(want[2] if len(want) > 2 else yaw); e = math.radians(tilt); d = mathutils.Vector((math.sin(r) * math.cos(e), math.sin(e), math.cos(r) * math.cos(e)))
         x = v if clip is None else bend(o, v, j, w, clip, t); me.vertices.foreach_set('co', x.astype(np.float32).ravel()); me.update()
-        cam.location = mathutils.Vector((0, tall * .6, .05)) + d * tall * 4.2; z = d; X = mathutils.Vector((0, 1, 0)).cross(z).normalized(); Y = z.cross(X); cam.rotation_mode = 'QUATERNION'; cam.rotation_quaternion = mathutils.Matrix((X, Y, z)).transposed().to_quaternion(); sc.render.filepath = '/tmp/hi_film.png'; b.ops.render.render(write_still=True); out.append(Image.open('/tmp/hi_film.png').convert('RGB'))
+        cam.location = mathutils.Vector((0, tall * .6, .05)) + d * tall * 4.2; z = d; X = mathutils.Vector((0, 1, 0)).cross(z).normalized(); Y = z.cross(X); cam.rotation_mode = 'QUATERNION'; cam.rotation_quaternion = mathutils.Matrix((X, Y, z)).transposed().to_quaternion(); sc.render.filepath = f'/tmp/hi_film_{os.getpid()}.png'; b.ops.render.render(write_still=True); out.append(Image.open(f'/tmp/hi_film_{os.getpid()}.png').convert('RGB'))
     rows = math.ceil(len(out) / cols); im = Image.new('RGB', (size[0] * min(cols, len(out)), size[1] * rows)); [im.paste(x, (i % cols * size[0], i // cols * size[1])) for i, x in enumerate(out)]; im.save(path); print(path)
 
 if __name__ == '__main__':
