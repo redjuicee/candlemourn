@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import zlib from 'node:zlib';
-import { filesAfter, filesFor, filesWith, PAINTED } from '../../src/engine/files.ts';
+import { filesAfter, filesBehind, filesFor, filesWith, PAINTED } from '../../src/engine/files.ts';
 import { AREA_KEYS, CLASS_KEYS } from '../../src/game/ids.ts';
 
 test('what a night in each place asks for is there, once, and nothing of another place', () => {
@@ -21,11 +21,16 @@ test('each of the six brings what is there, and no night asks for somebody who s
   for (let a = 0; a < AREA_KEYS.length; a++) for (const f of filesAfter(a)) { assert.ok(fs.existsSync(`public/assets/${f}`), `${f} is missing`); assert.ok(!place.has(f)); }
 });
 
-test('a night in the abbey begins with less than 11.6 MB of art, packed as the page packs it, and what the new look brought is under 4', () => {
+test('whoever is met further in comes behind the title: there, and not asked for before', () => {
+  for (let a = 0; a < AREA_KEYS.length; a++) { const first = new Set(filesFor(a)); for (const f of filesBehind(a)) { assert.ok(fs.existsSync(`public/assets/${f}`), `${f} is missing`); assert.ok(!first.has(f), `${f} is asked for twice`); } }
+  assert.ok(['chandler', 'tollman', 'osmer'].every((n) => filesBehind(0).includes(`char/${n}.glb`)));
+});
+
+test('a night in the abbey begins with less than 11 MB of art, packed as the page packs it, and what the new look brought is under 4', () => {
   const size = (f: string) => { const b = fs.readFileSync(`public/assets/${f}`); return f.endsWith('.glb') ? zlib.gzipSync(b).length : b.length; };
   const list = [...filesFor(0), ...filesWith(0), 'icons/marks.webp', 'icons/title.webp'], sum = (of: string[]) => of.reduce((n, f) => n + size(f), 0) / 1e6, all = sum(list), bodies = sum(list.filter((f) => /^char\/.*ktx2$/.test(f))), fx = sum(list.filter((f) => f.startsWith('fx/')));
-  // The last 0.17 are the guest, who may visit anybody and so is fetched by all. Until the bodies were painted it was 5. The way back there is to leave whoever does not stand on the first stair for behind the door.
-  assert.ok(all < 11.6, `${all.toFixed(2)} MB`); assert.ok(bodies < 2.85 && fx < 1.35, `bodies' pictures ${bodies.toFixed(2)} MB, effects ${fx.toFixed(2)}`);
+  // Until the bodies were painted it was 5. Whoever does not stand on the first stair and is large comes behind the title (filesBehind): 1.7 MB less before it.
+  assert.ok(all < 11, `${all.toFixed(2)} MB`); assert.ok(bodies < 2.85 && fx < 1.35, `bodies' pictures ${bodies.toFixed(2)} MB, effects ${fx.toFixed(2)}`);
 });
 
 test('whose bodies are painted is known before anything is fetched', () => {

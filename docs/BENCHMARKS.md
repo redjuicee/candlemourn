@@ -149,6 +149,27 @@ What stood out and what became of it:
 
 `node bench/clear.mjs /tmp/x` makes pictures of the thick of it, to see whether she and the warnings can be told at a glance.
 
+## Dec 24, third round: the other halls of the abbey
+
+**Software drawing again (SwiftShader, 4 shared cores): counts, no frame times.** `bench/spots.mjs`, seed 1207, high, 1920x1080, the same places before and after.
+
+| Where | Draws before / now | Triangles before / now |
+| --- | --- | --- |
+| Pouring Hall, staged fight (1280x720) | 105 / 105 | 641 / 638 k |
+| First stair, by the tombs | 67 / 84 | 154 / 239 k |
+| Well | 69 / 94 | 202 / 386 k |
+| Well, behind a pillar | 69 / 95 | 241 / 365 k |
+| Belfry | 74 / 97 | 202 / 312 k |
+| Row of Names | 67 / 90 | 277 / 399 k |
+| Before the Ninth Stair | 74 / 97 | 171 / 303 k |
+| Keeping | 55 / 67 | 174 / 229 k |
+
+- **Memory** by three.js's count: 153 to 169 MB, in every hall alike, because everything is there before the door opens. Six more floors are about 10 MB of corners and 6 of the sheet that says how high wax and water stand. A corner has 20 bytes and not 24, and its number 2 and not 4.
+- **Before the door opens** 11.5 MB come instead of 12.9 (`bench/load.mjs`, low, first visit): the Chandler, the Tollman and Osmer (1.7 MB) are fetched while the title is up, drawn once out of sight and awaited before anybody goes in, so nothing of them is made in play. The new pieces add 0.4 MB to `kit_abbey.glb`.
+- **Laying the floors** is the worker's work: 1.1 to 2 s on this server for all seven, 0.35 to 0.5 of it the Pouring Hall. The page waits for it only if everything else is quicker.
+- **A body's pose** is read from the bones 11 times a corner and not 38 (`posing` in `characters.ts`); not measured on a card.
+- WebGL 2 at medium: 61 to 79 draws, 117 MB; low: 73 to 87 draws and 0.23 to 0.38 M triangles, 92 MB at 1280x720. Nothing missing in the pictures.
+
 ## Dec 24, before the morning: what all of the night costs together
 
 **Software drawing, 4 cores at 2.1 GHz shared with other work at a load of 20 to 40: counts only, no frame times and no frame rate.** Everything of the night is in it: weather, company, habits, new rooms, the road, the Notice.

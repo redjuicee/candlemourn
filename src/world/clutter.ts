@@ -1,6 +1,5 @@
 import { Rng } from '../core/math.ts';
 import { solidDistance } from './build.ts';
-import { noise } from './paving.ts';
 import type { DungeonData, PieceList, SkyHole } from './types.ts';
 
 /**
@@ -108,12 +107,8 @@ export function clutter(d: DungeonData, place = 'pouring'): Clutter {
       all.piece[i] = id(pick); had.push(id(pick), x, z);
     }
   }
-  // Underfoot: graves with nobody's name on them in the Row of Names, a floor of boards where the ringers stood.
-  for (let i = 0; i < P.count; i++) {
-    const n = d.pieceNames[P.piece[i]!]!; if (n !== 'floor_a' && n !== 'floor_b' && n !== 'floor_c') continue; const x = P.x[i]!, z = P.z[i]!, place = elsewhere(x, z);
-    if (place === 'names' && (n === 'floor_c' || rng.chance(0.16))) all.piece[i] = id('floor_name');
-    else if (place === 'belfry' && noise(x * 0.19 + 5, z * 0.19 + 11) > 0.56) { all.piece[i] = id('floor_board'); all.rot[i] = rng.chance(0.5) ? 0 : Math.PI; }
-  }
+  // The steps of the Ninth Stair are half the size of a floor's square: each is one worn stone.
+  for (let i = 0; i < P.count; i++) if (P.scale[i] === 0.5 && /^floor_[abc]$/.test(d.pieceNames[P.piece[i]!]!)) { all.piece[i] = id(rng.chance(0.5) ? 'tread_a' : 'tread_b'); all.rot[i] = rng.int(0, 4) * Math.PI / 2; }
   out.forEach((q, i) => { const o = P.count + i; all.piece[o] = q[0]!; all.x[o] = q[1]!; all.y[o] = q[2]!; all.z[o] = q[3]!; all.rot[o] = q[4]!; all.scale[o] = q[5]!; all.lit![o] = q[6]!; });
   return { pieces: all, pieceNames: names, holes };
 }

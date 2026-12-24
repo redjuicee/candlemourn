@@ -8,12 +8,13 @@ textures (layout.ABBEY_LAYERS)."""
 import math
 
 import numpy as np
+from kit_halls import HALLS, HALLS_LIMIT
 from kit_masonry import MASONRY, MASONRY_LIMIT
 from kit_props import candle, face_of, glow, wick, wood
 from kit_stone import cluster, orient, quad, rings, rubble_stones
 from mesh import A, PI, Field, Part, Piece, lathe, rng_of, stone, sweep, tube, xf
 
-ABBEY_LIMIT = dict(vat=5000, drip_a=2200, drip_b=3000, heap_a=2200, heap_b=2400, skirt=3000, dip_frame=3300, cakes=1400, bucket_full=700, bucket_spilt=800, sacks_tallow=900,
+ABBEY_LIMIT = dict(**HALLS_LIMIT, vat=5000, drip_a=2200, drip_b=3000, heap_a=2200, heap_b=2400, skirt=3000, dip_frame=3300, cakes=1400, bucket_full=700, bucket_spilt=800, sacks_tallow=900,
                    masonry_a=1500, masonry_b=800, hoop=2100, litter_a=700, litter_b=700, stubs=900, moulds=900, rope=500, cap_wax=2000, rafter=400, **MASONRY_LIMIT)
 
 ground = lambda v: v[:, 1] < 0.004
@@ -232,7 +233,7 @@ def cap_wax():
         z0 = 0.055 if s > 0 else -0.555
         F.run([(x, 0.88, -0.25 + s * 0.12), (x, 0.90, z0 - s * 0.09), (x + 0.005, 0.85, z0), (x + 0.012, 0.80 - L * 0.4, z0 - s * 0.012), (x + 0.02, 0.82 - L, z0 - s * 0.012)], k * 0.75, k, 1.4, 0.05)
     tips = [candle(F, r, x, z, h, k, y0=0.90, drips=4, k=0.02) for x, z, h, k in spots]
-    p.add(F.mesh(1500, layer='wax', tint=0.45, emit=glow([tips[0], tips[3], tips[7]], 0.6, 0.12), soot=lambda v: 0.42 + 0.25 * np.clip(0.8 - v[:, 1], 0, 0.6)))
+    p.add(F.mesh(900, layer='wax', tint=0.45, emit=glow([tips[0], tips[3], tips[7]], 0.6, 0.12), soot=lambda v: 0.42 + 0.25 * np.clip(0.8 - v[:, 1], 0, 0.6)))
     for i, (x, y, z) in enumerate(tips):
         p.add(wick(x, y, z))
         if i in (0, 3, 7):
@@ -448,7 +449,7 @@ def orient_all(p):
 def litter(name, seed, shards):
     r = rng_of(seed)
     p = Piece(name, ao_reach=0.12)
-    p.add(orient_all(straw(r, 0, 0, 44, 0.28)))
+    p.add(orient_all(straw(r, 0, 0, 32, 0.28)))
     for i in range(shards):                                 # crocks, and what stubs are left
         a, d = r.uniform(0, 6.28), 0.55 * math.sqrt(r.random())
         x, z = math.cos(a) * d, math.sin(a) * d
@@ -521,4 +522,4 @@ def rafter():
     return p
 
 
-ABBEY = [vat, drip_a, drip_b, heap_a, heap_b, skirt, dip_frame, cakes, bucket_full, bucket_spilt, sacks_tallow, masonry_a, masonry_b, hoop, litter_a, litter_b, stubs, moulds, rope, cap_wax, rafter] + MASONRY
+ABBEY = [vat, drip_a, drip_b, heap_a, heap_b, skirt, dip_frame, cakes, bucket_full, bucket_spilt, sacks_tallow, masonry_a, masonry_b, hoop, litter_a, litter_b, stubs, moulds, rope, cap_wax, rafter] + MASONRY + HALLS

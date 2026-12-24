@@ -46,7 +46,7 @@ import { spawnHester } from './game/enemies/hester.ts';
 import { boss } from './game/enemies/keepers.ts';
 import { STEP } from './game/game.ts';
 import { Simulation } from './game/run.ts';
-import { PLACE_KEYS, AreaId, CLASS_KEYS, SkillId } from './game/ids.ts';
+import { modelsBehind, PLACE_KEYS, AreaId, CLASS_KEYS, SkillId } from './game/ids.ts';
 import { WHO } from './game/text.ts';
 import { isDone, newSave, readSave, withClass, type Save } from './game/save.ts';
 import { readyOpening, tellOpening, told } from './ui/story/story.ts';
@@ -61,7 +61,7 @@ import { notice } from './game/notice/state.ts';
 import { hall as burning } from './game/notice/hall.ts';
 import { HALL_EDGE } from './world/hallnet.ts';
 import { ROAD_EDGE } from './world/roadnet.ts';
-import { jobArea, JobId, JOB_KEYS } from './game/data/jobs.ts';
+import { fromAll, jobArea, JobId, JOB_KEYS } from './game/data/jobs.ts';
 import { crown } from './game/systems/elites.ts';
 import { HEAVY } from './game/data/nights.ts';
 import { deadAt, fightIn, heavyFight, oddNight } from './game/systems/heavy.ts';
@@ -183,6 +183,8 @@ async function boot() {
     const all = expected() / 1e6, here = arrived() / 1e6;
     if (all > 1 && performance.now() - waited > 1500) title.progress(0.25 + 0.1 * (here / all), here < all ? `Carrying it all down the stairs, ${here.toFixed(0)} of ${all.toFixed(0)} MB` : 'Waking the wax');
   }, 400);
+  // The largest of the dead are met further in: they come behind the title, unless there is none.
+  crowd.behind = !quick && !fromAll(g.run.job, g.run.area) && modelsBehind(g.run.area).length > 0;
   const [halls] = await Promise.all([Dungeon.load(view, sky, flames, area, wantsMended(dungeon)), crowd.init(view, g)]).finally(() => clearInterval(count));
   sim.init();
   halls.init(view, g);
@@ -442,14 +444,16 @@ async function boot() {
     present(0); draw();
     // Behind the title: the stone's finest level, then the pictures of the pages.
     void halls.sharpen(true).then(() => paintRest(g));
-    const bringAll = async () => { paintRest(g, true); for (let c = 0; c < CLASS_KEYS.length && crowd.only < 0; c++) await bring(c); };
+    // Whoever is met further in: fetched now, drawn once out of sight, and here before anybody goes in.
+    const rest = crowd.behind ? crowd.rest(view, g.run.area).then(async () => { present(0); showAll(); pipeline.render(scene, fxScene, camera); present(0); draw(); await gpuIdle(renderer); }) : Promise.resolve(); rest.catch(() => {});
+    const bringAll = async () => { await rest.catch(() => {}); paintRest(g, true); for (let c = 0; c < CLASS_KEYS.length && crowd.only < 0; c++) await bring(c); };
     if (first) bringAll().catch(() => {}); // whoever is picked is asked for once more
     // The very first time, how it began: five pages (ui/story), the first of which is drawn while the title is up.
     const tells = first && !told(); if (tells) readyOpening();
     const ask = skipsTitle() ? title.close() : (await title.ready(keeps && !first ? WHO.other : '', had && !first ? leftOff(g) : '')) || first;
     // From here on this tab is the one that keeps the night, so whoever is picked now can be written down.
     if ((keeper?.enter() ?? true) && ask) { if (!first) bringAll().catch(() => {}); if (tells) await tellOpening(); await askWho(g); }
-    crowd.only = g.ps.cls; await bring(g.ps.cls);
+    await rest; crowd.only = g.ps.cls; await bring(g.ps.cls);
   }
   if (still) { await api.advance(0.1); api.ready = true; return; }
   if (plan) {

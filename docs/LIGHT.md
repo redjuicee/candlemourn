@@ -17,6 +17,8 @@ A point in the air is lit if the floor under it, slid along the light, is lit (`
 
 - **One shadow map** (`cascades: 1`) that reaches as far as the picture does and no further (`Pipeline.fitShadow`), instead of two of which the second mostly lay behind it: 16 to 20 draws less in the staged fight and every body drawn into it once. In the abbey the floor only asks it where the sky's sheet has light at all (`keyLight`).
 
+- The plan's holes are few and square: `moonHoles` (`engine/dawn.ts`) makes chinks of all of them, the way one looks, and gives each hall some more; the belfry has louvres, five narrow lights beside each other. The Keeping has them along its walls only.
+
 ## First light
 
 A night in the abbey ends in the morning. `mood.dawn` goes from 0 to 1 (`morningOf`): a little with each vigil lamp (0.14, 0.30), over the wall with the third (0.70), nearly there when the keeper lies down, all of it when he has been laid to rest. He says himself that he is only keeping her until morning. The rules know nothing of it and no save has it.
