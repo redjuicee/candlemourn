@@ -201,9 +201,9 @@ export class PerrinFx {
     if (k > 0.01) {
       // Out of the window, over the gate and on to the snow, as far as he ever gets.
       p.show(P.Glow, WINDOW, 0.3 * k, lane.windowX, 1.75, lane.windowZ, 0, 1, 0, 0.7, 0.7, 0.3, 0.05); p.show(P.Glow, WINDOW, 0.05 * k, lane.windowX, 1.75, lane.windowZ, 0, 1, 0, 3, 3, 0.7, 0.2);
-      // It is the first thing anybody sees of the house: a long bar of it, as far as the way in.
-      fx.decals.push(D.Glow, lane.stepX - ux * 2, 0, lane.stepZ - uz * 2, 7, -ux, -uz, 0, LAMP, 0.2 * k, 0, 0, 0.2);
-      fx.decals.push(D.Window, lane.stepX - ux * 8.6, 0, lane.stepZ - uz * 8.6, 1.5, -ux, -uz, 9.4, LAMP, 0.3 * k, 0, 0.05, 0.2);
+      // It is the first thing anybody sees of the house: a long bar of it, as far as the way in. Never so bright that a warning pales in it.
+      fx.decals.push(D.Glow, lane.stepX - ux * 2, 0, lane.stepZ - uz * 2, 7, -ux, -uz, 0, LAMP, 0.11 * k, 0, 0, 0.2);
+      fx.decals.push(D.Window, lane.stepX - ux * 8.6, 0, lane.stepZ - uz * 8.6, 1.5, -ux, -uz, 9.4, LAMP, 0.2 * k, 0, 0.05, 0.2);
       fx.lights.hold(KEY + 20, lane.stepX - ux * 1.5, 1.7, lane.stepZ - uz * 1.5, LAMP, 1.25 * k, 9, LightFlag.NoShadow);
     }
     for (let i = 0; i < LAST.count; i++) {

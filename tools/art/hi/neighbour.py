@@ -84,7 +84,7 @@ def arms():
     out = []
     for s, n in ((1, 'L'), (-1, 'R')):
         E, H = J['fore' + n], J['hand' + n]; S = J['arm' + n]; d = norm(H - E); u = norm(np.cross(np.cross(d, UP), d)); side = np.cross(u, d) * s
-        def sleeve(p, E=E, H=H, S=S, d=d): t = (p - E) @ d; return smax(smin(limb(p, S, E, .080, .074), limb(p, E, H - d * .02, .076, .060), .03) - .006 * np.sin(t * 62 + 2.4 * noise(p, 9, 3)) - .006 * (fbm(p, 14, 5) - .5), t - .205, .008)
+        def sleeve(p, E=E, H=H, S=S, d=d): t = (p - E) @ d; return smax(smin(limb(p, S, E, .080, .074), limb(p, E, H - d * .02, .076, .060), .03) - .006 * np.sin(t * 62 + 2.4 * noise(p, 9, 3)) - .006 * (fbm(p, 14, 5) - .5), t - .292, .008)
         v, m = biggest(*sculpt(sleeve, np.minimum(np.minimum(S, E), H) - .12, np.maximum(np.maximum(S, E), H) + .12, .0052)); out.append(Piece(v, m, 'sleeve' + n, None, None, 330, .7))
         def mitt(p, H=H, d=d, u=u, side=side):
             q = p - H; t, y, x = q @ d, q @ u, q @ side; R = np.stack([x, y, t], 1); m_ = ball(R, (0, -.006, .066), (.052, .033, .082)); m_ = smin(m_, limb(R, (0, 0, -.02), (0, 0, .02), .042, .044), .02); m_ = smin(m_, limb(R, (-.030, .010, .012), (-.062, .022, .070), .020, .018), .010); a = np.arctan2(x, y); cuff = smax(np.abs(np.hypot(x, y) - .050) - .010 - .003 * np.abs(np.sin(a * 11)), np.abs(t + .035) - .032, .006); return np.minimum(m_ - .003 * (fbm(p, 60, 4, 2) - .5), cuff) * .85
