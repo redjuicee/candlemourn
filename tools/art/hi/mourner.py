@@ -309,11 +309,11 @@ def paint(M, tags):
             y_ = (v - .645) * 1.22; x_ = (u - .5) * np.interp(v, [0, .3, 1], [.30, .33, .47]); m = mark(x_ / 1.36, y_ / 1.36); worn = lerp(.55, 1.0, smooth(.28, .55, fbm(p, 24, 81, 3))) * lerp(.55, 1, smooth(-.5, .1, m_)); hatch = .8 + .2 * np.sin((x_ + y_) * 1900); c = mix(c, V(.36, .27, .14), m * worn * hatch * .95); metal[b] = np.maximum(metal[b], m * worn * .12); rough[b] = lerp(rough[b], .55, m * worn); h[b] += .0018 * m * worn
         if t in ('tail', 'skirt'):
             wick = y + (fbm(p, (16, 4, 16), 6, 3) - .5) * .34; mud = smooth(.40, .10, wick); c = mix(c, V(.013, .0085, .006), mud * .88); cl = mud * smooth(.45, .75, fbm(p, 34, 8, 3)); c = mix(c, V(.034, .024, .017), cl * .6); h[b] += cl * .0022; rough[b] = lerp(rough[b], .55, smooth(.30, .06, wick) * .6); sp = smooth(.72, .78, fbm(p, 34, 90, 2)) * smooth(.95, .4, y); c = mix(c, V(.010, .006, .005), sp * .7)
-        c = c * lerp(.62, 1.22, smooth(-.25, .75, up[b]))[:, None]; stain = smooth(.50, .72, fbm(p, (4.5, 2.6, 4.5), 95, 4)); c = c * lerp(1, .42, stain)[:, None]
+        c = c * lerp(.80, 1.50, smooth(-.25, .75, up[b]))[:, None]; stain = smooth(.50, .72, fbm(p, (4.5, 2.6, 4.5), 95, 4)); c = c * lerp(1, .55, stain)[:, None]
         if t == 'hood': c = c * lerp(.62, 1.08, smooth(1.52, 1.78, y))[:, None]
         if t == 'mantle': c = c * lerp(.60, 1.05, smooth(.10, .55, e / .06 + .25 * fbm(p, 14, 97)))[:, None]
-        if t in ('tail', 'skirt'): c = c * lerp(.55, 1.08, smooth(.12, .85, y))[:, None]
-        dr = smooth(.80, .82, fbm(p, (26, 13, 26), 71, 2)) * smooth(.75, .45, y) * .5 * (t in ('tail', 'skirt')); c = mix(c, V(.24, .19, .12), dr); rough[b] = lerp(rough[b], .32, dr); thin[b] = dr * .4; h[b] += dr * .0022
+        if t in ('tail', 'skirt'): c = c * lerp(.80, 1.30, smooth(.10, .75, y))[:, None]
+        dr = smooth(.80, .82, fbm(p, (26, 13, 26), 71, 2)) * smooth(.60, .30, y) * .22 * (t in ('tail', 'skirt')); c = mix(c, V(.24, .19, .12), dr); rough[b] = lerp(rough[b], .32, dr); thin[b] = dr * .4; h[b] += dr * .0022
         h[b] += (fbm(p, 95, 2, 3) - .5) * .0020 + (fbm(p, (26, 14, 26), 5, 3) - .5) * .0035 * smooth(.02, .06, e + .02); col[b] = c
         b = on(t + '_in'); p = P[b]; c = mix(np.broadcast_to(V(.013, .0022, .0030), p.shape).copy(), V(.005, .0015, .002), fbm(p, 9, 2)); mud = smooth(.36, .10, p[:, 1] + (fbm(p, 9, 6) - .5) * .2) * (t in ('tail', 'skirt')); col[b] = mix(c, V(.022, .015, .011), mud); rough[b] = .95
     # --- dark wool, quilting
@@ -346,7 +346,7 @@ def paint(M, tags):
     b = on('glass'); p = P[b]; g = np.exp(-((p[:, 1] - .51) / .075) ** 2); streak = fbm(p, (30, 6, 30), 3, 3); col[b] = mix(np.broadcast_to(V(.55, .20, .045), p.shape).copy(), V(.95, .62, .26), g); glow[b] = lerp(.55, 1.0, g) * lerp(.8, 1.1, streak); rough[b] = .22; thin[b] = 0
     return dict(colour=col, rough=np.clip(rough, .10, 1), metal=sat(metal), glow=sat(glow), thin=sat(thin), normal=bump(M, h), ao=np.clip(ao * lerp(.72, 1, smooth(-.7, .05, mid)), 0, 1))
 
-# What she wears, as src/engine/worn.ts counts it (PARTS), one higher; 0 is what stays as it is. Every corner has its number in JOINTS_0's third place.
+# What she wears, as src/engine/worn.ts counts it (PARTS), one higher; 0 is what stays as it is. Every corner has its number in the file as _PART.
 WORN = dict(hood=1, mantle=2, tail=2, skirt=2, glove=3, boot=4, lamp=5)
 PARTS = {}
 def part(name, *needs):

@@ -25,6 +25,6 @@ Two traps: `xatlas` takes two UV meshes for the same one if their arrays had the
 
 Colour: the lights of the abbey bleach. Madder is painted at 0.026 to 0.10 linear in red and under 0.006 in the other two, steel at 0.12, brass at 0.10. Folds are darkened from the curvature at two widths, planes that look up are lighter.
 
-What she wears can be dyed again: the third number of `JOINTS_0` (no weight, no cost) says which part a corner is: 1 hood, 2 shroud (mantle, back panel, skirt), 3 gloves, 4 boots, 5 the lantern's frame, 0 everything else. That is `PARTS` of `src/engine/worn.ts` plus one. `rigFromGltf` does not read it yet, and a painted body is not redressed yet.
+What she wears can be dyed again: the attribute `_PART` in the file (one byte a corner; the engine does not send it to the card) says which part a corner is: 1 hood, 2 shroud (mantle, back panel, skirt), 3 gloves, 4 boots, 5 the lantern's frame, 0 everything else. That is `PARTS` of `src/engine/worn.ts` plus one. `rigFromGltf` does not read it yet, and a painted body is not redressed yet.
 
 The colour and surface maps are ETC1S and the normals 1024: 2.9 MB together instead of 11, and no difference at the nearest camera.
