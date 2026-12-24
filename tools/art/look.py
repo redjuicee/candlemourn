@@ -14,7 +14,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 OUT = os.path.join(HERE, 'out')
-from layout import FIELD_LAYERS, LAYERS as COMMON, SCHOOL_LAYERS, SNOW_LAYERS, WEIR_LAYERS  # noqa: E402
+from layout import ABBEY_LAYERS, FIELD_LAYERS, LAYERS as COMMON, SCHOOL_LAYERS, SNOW_LAYERS, WEIR_LAYERS  # noqa: E402
 FIELD = '--field' in sys.argv         # the Long Field's kit and its four layers in the place of the Weir's
 if FIELD:
     sys.argv.remove('--field')
@@ -24,7 +24,10 @@ if SCHOOL:
 SNOW = '--snow' in sys.argv           # or the Round's
 if SNOW:
     sys.argv.remove('--snow')
-LAYERS = COMMON + (SNOW_LAYERS if SNOW else FIELD_LAYERS if FIELD else SCHOOL_LAYERS if SCHOOL else WEIR_LAYERS)
+ABBEY = '--abbey' in sys.argv         # or the abbey's own
+if ABBEY:
+    sys.argv.remove('--abbey')
+LAYERS = COMMON + (ABBEY_LAYERS if ABBEY else SNOW_LAYERS if SNOW else FIELD_LAYERS if FIELD else SCHOOL_LAYERS if SCHOOL else WEIR_LAYERS)
 
 
 def arg(name, default=None):
@@ -39,7 +42,7 @@ def arg(name, default=None):
 SIZE = [int(a) for a in arg('--size', '960x540').split('x')]
 SAMPLES = int(arg('--samples', '10'))
 NEAR, AO, DOWN = arg('--near'), arg('--ao'), float(arg('--down', '50'))
-kit = {m['name']: m for f in ('kit.pkl', 'kit_snow.pkl' if SNOW else 'kit_field.pkl' if FIELD else 'kit_school.pkl' if SCHOOL else 'kit_weir.pkl') if os.path.exists(f'{OUT}/{f}') for m in pickle.load(open(f'{OUT}/{f}', 'rb'))}
+kit = {m['name']: m for f in ('kit.pkl', 'kit_abbey.pkl' if ABBEY else 'kit_snow.pkl' if SNOW else 'kit_field.pkl' if FIELD else 'kit_school.pkl' if SCHOOL else 'kit_weir.pkl') if os.path.exists(f'{OUT}/{f}') for m in pickle.load(open(f'{OUT}/{f}', 'rb'))}
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 

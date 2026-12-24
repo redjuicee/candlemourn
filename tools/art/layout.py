@@ -44,3 +44,7 @@ SCHOOL_LAYERS = ['lime', 'tarred', 'sett', 'slate']
 
 # The Round's four, in the same place on a night there.
 SNOW_LAYERS = ['snow', 'cob', 'trodden', 'ice']
+
+# The abbey's own four (abbey_*.ktx2), in the same place on a night there. Their third channel of `orm` is not metal but height, 0 to 1
+# over HEIGHT_MM of docs/ART.md: what wax, water and dirt go by when they fill the low places first (engine/hallfloor.ts).
+ABBEY_LAYERS = ['flag', 'grit', 'pour', 'furnace']

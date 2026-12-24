@@ -19,7 +19,9 @@ function level(g: BufferGeometry) {
 /** Reads tonight's kit: what every place has (lamps, chests, benches, the Late House), then the place's own, and what has been bought for the house when there is any of it. Pieces it lacks (or all of them, when the file is missing) become plain boxes of about the right size. What has been bought is the one thing a night can begin without: whatever of it does not arrive is not there this evening. */
 export async function loadKit(light: boolean, area: number, mended = false): Promise<(name: string) => KitPiece> {
   const pieces = new Map<string, KitPiece>();
-  await Promise.all([...kitFiles(area), ...(mended ? [MENDED_KIT] : [])].map((f) => (f === MENDED_KIT ? read(pieces, f, light).catch((e: unknown) => { console.warn('What was bought for the house did not arrive', e); }) : read(pieces, f, light))));
+  // A place's own file may have a better one of something that every place has: it comes after, whichever was read first.
+  const sets = await Promise.all([...kitFiles(area), ...(mended ? [MENDED_KIT] : [])].map(async (f) => { const m = new Map<string, KitPiece>(); if (f === MENDED_KIT) await read(m, f, light).catch((e: unknown) => { console.warn('What was bought for the house did not arrive', e); }); else await read(m, f, light); return m; }));
+  for (const m of sets) for (const [name, p] of m) pieces.set(name, p);
   return (name) => { let p = pieces.get(name); if (!p) { p = bought.has(name) ? { geometry: nothing(), flames: [], triangles: 12 } : fallback(name); pieces.set(name, p); } return p; };
 }
 const bought: ReadonlySet<string> = new Set(MENDED_PIECES), nothing = () => finish(new BoxGeometry(0.001, 0.001, 0.001).translate(0, -0.2, 0), WOOD);
