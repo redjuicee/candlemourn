@@ -487,7 +487,7 @@ export class Dungeon implements Presenter {
     const { level } = g, lampCount = level.lamps.length;
     const who = g.player;
     if (who >= 0) this.eye.value.set(lerp(Transform.px[who]!, Transform.x[who]!, alpha), 1, lerp(Transform.pz[who]!, Transform.z[who]!, alpha)); else this.eye.value.set(v.focusX, 1, v.focusZ);
-    this.sky.focus.value.set(v.focusX, v.focusZ); this.home.value = g.home.inside ? 1 : 0; if (this.boards) this.boards.mesh.visible = g.home.inside || this.showing; if (this.deep) this.deep.visible = !g.home.inside;
+    this.sky.focus.value.set(v.focusX, v.focusZ); this.home.value = g.home.inside ? 1 : 0; if (this.boards && !this.showing) this.boards.mesh.visible = g.home.inside; if (this.deep) this.deep.visible = !g.home.inside;
     for (let i = 0; i < this.lampLevel.length; i++) {
       const s = i < lampCount ? level.lamps[i]! : level.arenaLamps[i - lampCount]!;
       this.lampLevel[i] = damp(this.lampLevel[i]!, s.lit ? 1 : s.progress * 0.3, s.lit ? 4 : 7, dt);
@@ -630,7 +630,7 @@ export class Dungeon implements Presenter {
   reach = 1;
 
   private gather(v: View) {
-    this.visible = 0; this.floor?.show(false); this.showing = false;
+    this.visible = 0; this.floor?.show(false); if (this.showing && this.boards) this.boards.mesh.frustumCulled = true; this.showing = false;
     for (let i = 0; i < this.batches.length; i++) {
       const b = this.batches[i]!, out = b.mesh.instanceMatrix.array as Float32Array, src = b.matrices, burn = b.burn.array as Float32Array;
       let n = 0;
@@ -653,5 +653,5 @@ export class Dungeon implements Presenter {
   }
   /** Shows at least one of everything, so the loading screen can compile and upload it all. */
   private showing = false;
-  showAll() { this.showing = true; for (const b of this.batches) { (b.mesh.instanceMatrix.array as Float32Array).set(b.matrices.subarray(0, 16)); b.mesh.count = b.casters = 1; b.mesh.castShadow = !STILL.test(b.name) && !(this.area === AreaId.School && SCHOOL_WALL.test(b.name)); b.mesh.visible = true; b.mesh.instanceMatrix.needsUpdate = true; } this.crop?.showAll(); this.land?.showAll(); this.floor?.show(true); this.dirty = true; }
+  showAll() { this.showing = true; if (this.boards) { this.boards.mesh.visible = true; this.boards.mesh.frustumCulled = false; } for (const b of this.batches) { (b.mesh.instanceMatrix.array as Float32Array).set(b.matrices.subarray(0, 16)); b.mesh.count = b.casters = 1; b.mesh.castShadow = !STILL.test(b.name) && !(this.area === AreaId.School && SCHOOL_WALL.test(b.name)); b.mesh.visible = true; b.mesh.instanceMatrix.needsUpdate = true; } this.crop?.showAll(); this.land?.showAll(); this.floor?.show(true); this.dirty = true; }
 }

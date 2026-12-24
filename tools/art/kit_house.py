@@ -590,9 +590,9 @@ def dipping_pot():
     for i in range(3):
         t = i * 2 * PI / 3 + PI / 3
         p.add(tube([(0.40 * math.sin(t), 0.08, 0.36 * math.cos(t)), (0.36 * math.sin(t), 0.15, 0.32 * math.cos(t)), (0.30 * math.sin(t), 0.24, 0.27 * math.cos(t))], [0.038, 0.030, 0.045], 6, 'iron', tint=0.5))
-    p.add(lathe([(0.26, 0.17), (0.37, 0.21), (0.435, 0.30), (0.450, 0.39), (0.425, 0.49), (0.37, 0.57), (0.36, 0.60)], 18, 'iron', squash=(1, 0.88), angle=60, tint=0.35, soot=lambda v: np.clip(0.55 - (v[:, 1] - 0.17) * 1.1, 0.1, 0.55)))
-    p.add(lathe([(0.446, 0.372), (0.466, 0.376), (0.466, 0.410), (0.446, 0.414)], 18, 'iron', squash=(1, 0.88), angle=30, tint=0.9, wear=1.0))
-    p.add(lathe([(0.36, 0.595), (0.505, 0.600), (0.512, 0.622), (0.500, 0.640), (0.34, 0.642)], 18, 'iron', squash=(1, 0.88), angle=30, tint=0.7, wear=1.0))
+    p.add(lathe([(0.26, 0.17), (0.37, 0.21), (0.435, 0.30), (0.450, 0.39), (0.425, 0.49), (0.37, 0.57), (0.36, 0.60)], 14, 'iron', squash=(1, 0.88), angle=60, tint=0.35, soot=lambda v: np.clip(0.55 - (v[:, 1] - 0.17) * 1.1, 0.1, 0.55)))
+    p.add(lathe([(0.446, 0.372), (0.466, 0.376), (0.466, 0.410), (0.446, 0.414)], 14, 'iron', squash=(1, 0.88), angle=30, tint=0.9, wear=1.0))
+    p.add(lathe([(0.36, 0.595), (0.505, 0.600), (0.512, 0.622), (0.500, 0.640), (0.34, 0.642)], 14, 'iron', squash=(1, 0.88), angle=30, tint=0.7, wear=1.0))
     # the fire door stands open
     z = 0.386
     p.add(orient(quad((-0.15, 0.25, z + 0.012), (0.15, 0.25, z + 0.012), (0.15, 0.49, z + 0.012), (-0.15, 0.49, z + 0.012), 'rough', soot=0.8, emit=lambda v: np.clip(1.0 - 2.4 * (v[:, 1] - 0.25), 0.3, 1)), (0, 0, 1)))
@@ -603,13 +603,13 @@ def dipping_pot():
     for x, y, zz, l in ((-0.05, 0.285, z + 0.03, 0.22), (0.04, 0.312, z + 0.02, 0.2)):
         p.add(tube([(x - l / 2, y, zz), (x + l / 2, y + 0.02, zz + 0.02)], 0.026, 6, 'wood', soot=0.8, emit=0.25))
     # the vat: beaten copper, black below, a rolled rim; the wax in it stands a hand under that and has set along the edge
-    p.add(lathe([(0.29, 0.636), (0.345, 0.70), (0.372, 0.79), (0.378, 0.90), (0.398, 0.930), (0.412, 0.945), (0.410, 0.968), (0.385, 0.975), (0.362, 0.958), (0.352, 0.905)], 22, 'iron', dye=MUSTARD, angle=62, tint=0.9, wear=1.0, soot=lambda v: np.clip(0.75 - (v[:, 1] - 0.64) * 3.2, 0, 0.75)))
-    for y, q in ((0.80, 0.3785), (0.885, 0.3815)):
+    p.add(lathe([(0.29, 0.636), (0.345, 0.70), (0.372, 0.79), (0.378, 0.90), (0.398, 0.930), (0.412, 0.945), (0.410, 0.968), (0.385, 0.975), (0.362, 0.958), (0.352, 0.905)], 16, 'iron', dye=MUSTARD, angle=62, tint=0.9, wear=1.0, soot=lambda v: np.clip(0.75 - (v[:, 1] - 0.64) * 3.2, 0, 0.75)))
+    for y, q in ((0.885, 0.3815),):
         for i in range(12):
             t = i * PI / 6 + (y > 0.85) * PI / 12
             p.add(lathe([(0.010, 0), (0.006, 0.006), (0, 0.007)], 4, 'iron', dye=MUSTARD, wear=1.0, tint=1.0).moved(xf((q * math.sin(t), y, q * math.cos(t)), ry=math.degrees(t)) @ xf(rx=90)))
     ripple = lambda v: np.clip(0.36 + 0.16 * np.sin(v[:, 0] * 13 + 2 * np.sin(v[:, 2] * 7)) * np.sin(v[:, 2] * 11 + 1) - 0.34 * np.clip((np.hypot(v[:, 0], v[:, 2]) - 0.27) / 0.08, 0, 1), 0.02, 1)
-    p.add(lathe([(0.360, 0.936), (0.335, 0.926), (0.300, 0.917), (0.22, 0.914), (0.11, 0.914), (0.0, 0.914)], 22, 'wax', angle=60, tint=0.9, emit=ripple))
+    p.add(lathe([(0.360, 0.936), (0.335, 0.926), (0.300, 0.917), (0.22, 0.914), (0.11, 0.914), (0.0, 0.914)], 16, 'wax', angle=60, tint=0.9, emit=ripple))
     for s in (-1, 1):
         p.add(tube([(s * 0.408, 0.84 + 0.066 * math.sin(t), 0.075 * math.cos(t)) for t in np.arange(8) * PI / 4], 0.013, 5, 'iron', closed=True, up=(1, 0, 0), angle=70, dye=MUSTARD, wear=1.0))
     F = Field((-0.55, 0.05, -0.5), (0.55, 1.05, 0.55), 0.0125)
@@ -628,7 +628,7 @@ def dipping_pot():
             if (i + (y > 1.5) * 2) % 8 == 5:
                 continue
             x, L, q = -0.44 + i * 0.125, L0 + r.uniform(-0.02, 0.03), r.uniform(0.014, 0.026)
-            p.add(lathe([(0.0, y - 0.075 - L), (q * 0.75, y - 0.068 - L), (q, y - 0.035 - L), (q * 0.86, y - 0.085), (q * 0.35, y - 0.068), (0.003, y)], 5, 'wax', tint=0.9, angle=75).moved(xf((x, 0, -0.44 + 0.035))))
+            p.add(lathe([(0.0, y - 0.075 - L), (q, y - 0.045 - L), (q * 0.86, y - 0.080), (0.003, y)], 5, 'wax', tint=0.9, angle=75).moved(xf((x, 0, -0.44 + 0.035))))
     p.flame(0.0, 0.33, 0.44)
     return p
 
