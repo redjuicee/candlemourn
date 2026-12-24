@@ -69,7 +69,7 @@ export function stoneGeometry(): BufferGeometry {
   } };
   course(11, 1.52, 2.42, -0.1, 0.47, 0.2); course(8, 0.72, 1.74, 0.40, 0.95, 0.55); course(5, 0.02, 0.73, 0.70, 0.93, 0.1);
   // Somebody cut nine strokes into it: one for every year she looked, and then did not go on.
-  for (let i = 0; i < 9; i++) list.push(part(new BoxGeometry(0.035, 0.012, 0.26).rotateY(0.1 * (i % 2)).translate((i - 4) * 0.11, 0.955, 1.2), { c: [0.05, 0.05, 0.05], rough: 1, metal: 0 }));
+  for (let i = 0; i < 9; i++) list.push(part(new BoxGeometry(0.035, 0.012, 0.26).rotateY(0.1 * (i % 2)).translate((i - 4) * 0.11, 0.972, 1.2), { c: [0.05, 0.05, 0.05], rough: 1, metal: 0 }));
   return all(list);
 }
 export function fishGeometry(): BufferGeometry {

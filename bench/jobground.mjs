@@ -21,7 +21,7 @@ try {
       const cm = window.__cm, { g, T } = cm, C = window.candlemourn.components, o = new Float32Array(2), mid = room < 0 ? g.dungeon.job : g.dungeon.road.rooms[room]; window.clear(); g.nav.nearestFree(mid.x + dx, mid.z + dz, 0.5, o); const [X, Z] = o; window.put(X, Z); cm.rig.snap(X, Z); cm.rig.eye = eye; g.input.held = 0;
       for (let i = 0; i < 40; i++) { await cm.tick(false, false); window.clear(); }
       if (/fight|near|heavy/.test(name)) {
-        const kinds = { 0: [0, 0, 0, 1, 0, 0, 2], 1: [10, 10, 11, 10, 12, 10], 2: [25, 25, 26, 25, 25, 27, 25], 3: [29, 29, 30, 29], 4: [35, 35, 36, 35] }[g.dungeon.area ?? 0] ?? [0], many = name === 'heavy' ? 60 : 14;
+        const kinds = { 0: [1, 2, 1, 4, 2, 1, 2], 1: [21, 21, 22, 21, 23, 21, 22], 2: [25, 25, 26, 25, 25, 27, 25], 3: [30, 30, 29, 30], 4: [35, 35, 36, 35] }[g.dungeon.area ?? 0] ?? [1], many = name === 'heavy' ? 60 : 14;
         for (let i = 0; i < many; i++) { const k = i * 2.4 + 0.6, r = 1.9 + Math.sqrt(i) * (many > 20 ? 0.95 : 0.8); g.nav.nearestFree(X + Math.sin(k) * r, Z + Math.cos(k) * r, 0.45, o); const e = cm.spawnEnemy(g, kinds[i % kinds.length], o[0], o[1], Math.atan2(X - o[0], Z - o[1]), -1, 'idle', 3); if (e >= 0) { cm.wake(g, e, 0); C.Health.hp[e] = C.Health.max[e] = 1e4; } }
         g.input.aimX = X + 1.6; g.input.aimZ = Z + 1.2; for (let i = 0; i < 74; i++) { g.input.held = 257; if (i === 0) g.input.pressed = 257; await cm.tick(false, false); if (i % 20 === 0) await new Promise((f) => setTimeout(f, 0)); }
         if (name === 'near') cm.rig.eye = 0.494;
