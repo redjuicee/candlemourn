@@ -9,5 +9,5 @@ const t = TSL as any;
 export const {
   Break, Discard, bool, Fn, If, Loop, abs, acesFilmicToneMapping, atan, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, cos, cross, dFdx, dFdy, diffuseContribution, dot, exp, faceDirection, float, floor, fract, getViewPosition,
   instanceIndex, instancedBufferAttribute, instancedDynamicBufferAttribute, int, interleavedGradientNoise, ivec2, length, mat3, mat4, max, min, mix, mod, modelViewMatrix, normalGeometry, normalLocal, normalView, normalWorld, output, positionGeometry, positionLocal, positionView,
-  positionWorld, pow, property, reflect, saturate, screenCoordinate, screenUV, select, sign, sin, smoothstep, sqrt, step, texture, textureLoad, transformNormalToView, uint, uniform, uv, varying, varyingProperty, vec2, vec3, vec4, vertexColor, vertexIndex, vertexStage,
+  positionWorld, pow, property, reflect, saturate, screenCoordinate, screenUV, select, sign, sin, smoothstep, sqrt, step, texture, textureLoad, transformNormalToView, uint, uniform, unpackHalf2x16, uv, varying, varyingProperty, vec2, vec3, vec4, vertexColor, vertexIndex, vertexStage,
 } = t;

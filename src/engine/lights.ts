@@ -1,7 +1,7 @@
-import { DataTexture, FloatType, LightsNode, Lighting, NearestFilter, RGBAFormat, RGFormat, UnsignedByteType, Vector2, type Light, type Scene } from 'three/webgpu';
-import { Break, Fn, If, Loop, atan, cameraViewMatrix, diffuseContribution, dot, float, floor, int, ivec2, max, mix, normalView, positionWorld, saturate, textureLoad, uniform, vec3, vec4 } from './tsl.ts';
+import { DataTexture, LightsNode, Lighting, NearestFilter, RGBAFormat, RGBAIntegerFormat, UnsignedByteType, UnsignedIntType, Vector2, type Light, type Scene } from 'three/webgpu';
+import { Break, Fn, If, Loop, atan, float, floor, int, ivec2, max, mix, positionWorld, saturate, textureLoad, uint, uniform, unpackHalf2x16, vec3 } from './tsl.ts';
 import { TAU } from '../core/math.ts';
-import { through } from './thin.ts';
+import { shine } from './shine.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
@@ -16,8 +16,13 @@ type N = any;
  * pass, so WebGL 2 gets the same picture.
  *
  * Every light also owns one row of a polar shadow map: the distance to the first wall for 256
- * directions, traced on the CPU through the dungeon grid. The red channel holds walls and pillars,
- * the green channel also holds characters. One row costs a fragment two texel loads.
+ * directions, traced on the CPU through the dungeon grid. The first channel holds walls and pillars,
+ * the second also holds characters; the other two are the same of the next direction, so that a
+ * fragment has both sides of its own with one reading.
+ *
+ * A pixel reads once for its tile (eight numbers and how far each fades, in one texel of four words),
+ * once for each light in it (place, reach, colour and softness in four words), and once more for the
+ * shadow of a light that reaches it and that it faces.
  */
 /** One less than a byte holds: 255 marks an empty place in a tile. */
 export const MAX_LIGHTS = 255;
@@ -26,6 +31,8 @@ const GRID = 28;
 const CELL = 2;
 const MAX_PER_CELL = 8;
 const NONE = 255;
+/** Metres that a light's place is counted in, from `BEFORE` metres before the grid's corner: a grain of 2 mm. And the same for its height, from `BELOW` under the floor, and its reach. */
+const ROOM = 128, BEFORE = 36, HIGH = 64, BELOW = 8, WORD = 65535;
 
 export const LightFlag = {
   /** Shadows are traced again every frame while the light is among the nearest few. */
@@ -69,14 +76,16 @@ export class LightGrid {
   /** Lights placed in at least one tile last frame. */
   visible = 0;
 
-  private readonly data = new Float32Array(MAX_LIGHTS * 4 * 2);
+  /** Four words a light: x and z in 65535ths of `ROOM` metres from the grid's corner; height and reach of 64; colour and softness as half floats, whose sign says whether it casts shadows. */
+  private readonly data = new Uint32Array(MAX_LIGHTS * 4);
+  private readonly sums = new Float32Array(4); private readonly bits = new Int32Array(this.sums.buffer);
   private readonly cells = new Uint8Array(GRID * MAX_PER_CELL * GRID * 2);
   /** Per tile: how strong the best light is that found no place in its list. */
   private readonly left = new Float32Array(GRID * GRID);
-  readonly polar = new Uint8Array(ANGLES * MAX_LIGHTS * 2);
-  private readonly dataTex = new DataTexture(this.data, MAX_LIGHTS, 2, RGBAFormat, FloatType);
-  private readonly cellTex = new DataTexture(this.cells, GRID * MAX_PER_CELL, GRID, RGFormat, UnsignedByteType);
-  private readonly polarTex = new DataTexture(this.polar, ANGLES, MAX_LIGHTS, RGFormat, UnsignedByteType);
+  readonly polar = new Uint8Array(ANGLES * MAX_LIGHTS * 4);
+  private readonly dataTex = new DataTexture(this.data, MAX_LIGHTS, 1, RGBAIntegerFormat, UnsignedIntType);
+  private readonly cellTex = new DataTexture(new Uint32Array(this.cells.buffer), GRID, GRID, RGBAIntegerFormat, UnsignedIntType);
+  private readonly polarTex = new DataTexture(this.polar, ANGLES, MAX_LIGHTS, RGBAFormat, UnsignedByteType);
   private readonly origin = uniform(new Vector2());
   private readonly perCell = uniform(MAX_PER_CELL, 'int');
 
@@ -184,9 +193,13 @@ export class LightGrid {
       }
       if (lum <= 0.001 || lx + rad < ox || lz + rad < oz || lx - rad > ox + GRID * CELL || lz - rad > oz + GRID * CELL) continue;
       this.visible++;
-      const o = i * 4, o2 = (MAX_LIGHTS + i) * 4;
-      data[o] = lx; data[o + 1] = this.y[i]!; data[o + 2] = lz; data[o + 3] = rad;
-      data[o2] = this.r[i]! * lum; data[o2 + 1] = this.g[i]! * lum; data[o2 + 2] = this.b[i]! * lum; data[o2 + 3] = fl & LightFlag.NoShadow ? -this.soft[i]! : this.soft[i]!; // the sign says whether it casts shadows
+      // Written out here and not in functions, whose fractions would each be an object on the heap.
+      const o = i * 4, { sums, bits } = this;
+      sums[0] = this.r[i]! * lum; sums[1] = this.g[i]! * lum; sums[2] = this.b[i]! * lum; sums[3] = fl & LightFlag.NoShadow ? -this.soft[i]! : this.soft[i]!; // the sign says whether it casts shadows
+      data[o] = (((lx - ox + BEFORE) * (WORD / ROOM) + 0.5) & WORD) | (((lz - oz + BEFORE) * (WORD / ROOM) + 0.5) & WORD) << 16;
+      data[o + 1] = ((Math.max(0, Math.min(HIGH, this.y[i]! + BELOW)) * (WORD / HIGH) + 0.5) & WORD) | ((rad * (WORD / HIGH) + 0.5) & WORD) << 16;
+      for (let k = 0; k < 4; k++) { const f = bits[k]!, m = f & 0x7fffffff; bits[k] = (f >>> 16 & 0x8000) | (m < 0x38800000 ? 0 : m > 0x477fdfff ? 0x7bff : (m - 0x38000000 + 0x1000) >> 13); } // a half float's bits
+      data[o + 2] = bits[0]! | bits[1]! << 16; data[o + 3] = bits[2]! | bits[3]! << 16;
       if (!(fl & LightFlag.NoShadow)) {
         const live = this.chosen[i] === 1;
         // Walls and pillars only when the light, or they, have moved; the bodies in its way each frame.
@@ -251,8 +264,8 @@ export class LightGrid {
     if (walls) { this.wallsFrom(i, row); this.tracedX[i] = this.x[i]!; this.tracedZ[i] = this.z[i]!; this.tracedR[i] = range; const low = this.lows[i]!; low.set(row); for (let p = 0; p < this.props.length; p += 3) this.circle(this.props, p / 3, low); }
     rowBodies.set(this.lows[i]!);
     if (bodies && this.flags[i]! & LightFlag.CharacterShadows) for (let p = 0; p < this.bodyCount; p++) if (i !== this.carried || p !== this.carrier) this.circle(this.bodies, p, rowBodies);
-    const o = i * ANGLES * 2, k = 255 / range;
-    for (let a = 0; a < ANGLES; a++) { this.polar[o + a * 2] = Math.min(255, row[a]! * k); this.polar[o + a * 2 + 1] = Math.min(255, rowBodies[a]! * k); }
+    const o = i * ANGLES * 4, k = 255 / range, { polar } = this;
+    for (let a = 0, p = o + (ANGLES - 1) * 4; a < ANGLES; p = o + a * 4, a++) { const at = o + a * 4; polar[at] = polar[p + 2] = Math.min(255, row[a]! * k); polar[at + 1] = polar[p + 3] = Math.min(255, rowBodies[a]! * k); }
   }
   private wallsFrom(i: number, row: Float32Array) {
     const lx = this.x[i]!, lz = this.z[i]!, range = this.radius[i]!, { solid, solidW: W, solidH: H } = this;
@@ -278,26 +291,29 @@ export class LightGrid {
    * Shader side: visits each light that reaches `pos`. `visit` receives the vector to the light and
    * its colour, already attenuated and shadowed.
    */
-  forEach(pos: N, options: { characters?: boolean; limit?: number; minDistance?: number; /** One ray of the shadow map instead of two and what lies between them. */ coarse?: boolean }, visit: (toLight: N, radiance: N) => void) {
-    const cell: N = floor((pos as N).xz.sub(this.origin).div(CELL)).toVar();
+  forEach(pos: N, options: { characters?: boolean; limit?: number; minDistance?: number; /** One ray of the shadow map instead of two and what lies between them. */ coarse?: boolean; /** Whether a light in this direction can do anything here: asked before its shadow is. */ facing?: (toLight: N) => N }, visit: (toLight: N, radiance: N) => void) {
+    const from: N = (pos as N).xz.sub(this.origin).toVar(), cell: N = floor(from.div(CELL)).toVar();
     const inside: N = cell.x.greaterThanEqual(0).and(cell.y.greaterThanEqual(0)).and(cell.x.lessThan(GRID)).and(cell.y.lessThan(GRID));
     const limit: N = options.limit === undefined ? this.perCell : int(options.limit);
     If(inside, () => {
+      // Two lights to a word, the first in the lower half: which, and how far it fades towards one that found no place.
+      const list: N = (textureLoad(this.cellTex, ivec2(cell)) as N).toVar();
       Loop({ start: int(0), end: limit, type: 'int', condition: '<' }, ({ i }: N) => {
-        const entry: N = (textureLoad(this.cellTex, ivec2(int(cell.x).mul(MAX_PER_CELL).add(i), int(cell.y))) as N).toVar();
-        const id: N = entry.r.mul(255).add(0.5).toInt().toVar();
+        const entry: N = list.element(i.shiftRight(int(1))).shiftRight(uint(i.bitAnd(int(1)).mul(16))).bitAnd(uint(0xffff)).toVar();
+        const id: N = entry.bitAnd(uint(0xff)).toInt().toVar();
         If(id.equal(NONE), () => { Break(); });
         const A: N = (textureLoad(this.dataTex, ivec2(id, 0)) as N).toVar();
-        const toLight: N = A.xyz.sub(pos).toVar();
-        const d2: N = toLight.dot(toLight).toVar();
-        const r2: N = A.w.mul(A.w);
-        If(d2.lessThan(r2), () => {
-          const B: N = (textureLoad(this.dataTex, ivec2(id, 1)) as N).toVar();
-          const f: N = d2.div(r2).toVar();
+        const lower = (w: N): N => float(w.bitAnd(uint(0xffff))), upper = (w: N): N => float(w.shiftRight(uint(16)));
+        const flat: N = vec3(lower(A.x), lower(A.y), upper(A.x)).mul(vec3(ROOM / WORD, HIGH / WORD, ROOM / WORD)).sub(vec3(BEFORE, BELOW, BEFORE));
+        const toLight: N = flat.sub(vec3(from.x, pos.y, from.y)).toVar();
+        const d2: N = toLight.dot(toLight).toVar(), reach: N = upper(A.y).mul(HIGH / WORD).toVar(), r2: N = reach.mul(reach).toVar();
+        If(options.facing ? d2.lessThan(r2).and(options.facing(toLight)) : d2.lessThan(r2), () => {
+          const rg: N = unpackHalf2x16(A.z), bs: N = unpackHalf2x16(A.w).toVar();
+          const f: N = d2.div(r2).toVar(); // shader-ok: more than d2
           const fall: N = saturate(f.mul(f).oneMinus());
-          const soft: N = options.minDistance === undefined ? B.w.abs() : max(B.w.abs(), options.minDistance);
-          const radiance: N = B.xyz.mul(fall.mul(fall).mul(entry.g).div(d2.add(soft).max(1e-4))).mul(this.shadow(id, toLight, A.w, B.w, options.characters === true, options.coarse === true));
-          visit(toLight, radiance);
+          const soft: N = options.minDistance === undefined ? bs.y.abs() : max(bs.y.abs(), options.minDistance);
+          const lit: N = this.shadow(id, toLight, reach, bs.y, options.characters === true, options.coarse === true).toVar();
+          If(lit.greaterThan(0), () => { visit(toLight, vec3(rg, bs.x).mul(fall.mul(fall).mul(float(entry.shiftRight(uint(8))).mul(1 / 255)).mul(lit).div(d2.add(soft).max(1e-4))).toVar()); });
         });
       });
     });
@@ -305,22 +321,24 @@ export class LightGrid {
 
   private shadow(id: N, toLight: N, radius: N, enabled: N, characters: boolean, coarse: boolean): N {
     return Fn(() => {
-      const v: N = toLight.xz.negate().toVar();
-      const dist: N = max(v.length(), 0.02).toVar();
-      const safeX: N = v.x.abs().lessThan(1e-4).select(float(1e-4), v.x);
-      const turnPos: N = (atan(v.y, safeX) as N).div(TAU).add(0.5).mul(ANGLES).sub(0.5).toVar();
-      const past = (s: N): N => saturate(s.add(0.3).sub(dist).div(dist.mul(0.09).add(0.12)).add(0.5)); // shader-ok: at least 0.12
-      if (coarse) return enabled.greaterThan(0).select(past((textureLoad(this.polarTex, ivec2(int(floor(turnPos.add(0.5))).add(ANGLES).mod(ANGLES), id)) as N).r.mul(radius)), float(1));
-      const base: N = floor(turnPos).toVar();
-      const a0: N = int(base).add(ANGLES).mod(ANGLES), a1: N = int(base).add(ANGLES + 1).mod(ANGLES);
-      const s0: N = (textureLoad(this.polarTex, ivec2(a0, id)) as N).mul(radius).toVar(), s1: N = (textureLoad(this.polarTex, ivec2(a1, id)) as N).mul(radius).toVar();
-      const lit: N = mix(past(s0.r), past(s1.r), turnPos.sub(base)).toVar();
-      if (characters) {
-        // The light hangs above heads, so a body's shadow is short: it lets go of the floor behind it.
-        const body = (s: N): N => max(past(s), saturate(dist.sub(s).mul(0.34)).mul(0.9).add(0.1));
-        lit.mulAssign(mix(body(s0.g), body(s1.g), turnPos.sub(base)));
-      }
-      return enabled.greaterThan(0).select(lit, float(1));
+      const out: N = float(1).toVar();
+      If(enabled.greaterThan(0), () => {
+        const v: N = toLight.xz.negate().toVar();
+        const dist: N = max(v.length(), 0.02).toVar();
+        const safeX: N = v.x.abs().lessThan(1e-4).select(float(1e-4), v.x);
+        const turnPos: N = (atan(v.y, safeX) as N).div(TAU).add(0.5).mul(ANGLES).sub(0.5).toVar();
+        const edge: N = float(1).div(dist.mul(0.09).add(0.12)).toVar(), past = (s: N): N => saturate(s.add(0.3).sub(dist).mul(edge).add(0.5)); // shader-ok: at least 0.12
+        const row = (at: N): N => (textureLoad(this.polarTex, ivec2(int(at).add(ANGLES).mod(ANGLES), id)) as N).mul(radius);
+        if (coarse) { out.assign(past(row(floor(turnPos.add(0.5))).r)); return; }
+        const base: N = floor(turnPos).toVar(), s: N = row(base).toVar(), k: N = turnPos.sub(base).toVar();
+        out.assign(mix(past(s.r), past(s.b), k));
+        if (characters) {
+          // The light hangs above heads, so a body's shadow is short: it lets go of the floor behind it.
+          const body = (s: N): N => max(past(s), saturate(dist.sub(s).mul(0.34)).mul(0.9).add(0.1));
+          out.mulAssign(mix(body(s.g), body(s.a), k));
+        }
+      });
+      return out;
     })();
   }
 
@@ -356,16 +374,11 @@ class GridLightsNode extends LightsNode {
     builder.context.reflectedLight.directDiffuse.toStack();
     builder.context.reflectedLight.directSpecular.toStack();
     (LightsNode.prototype as N).setupLights.call(this, builder, lightNodes);
-    const characters = builder.material.userData.character !== true, thin: N = builder.material.userData.thin ?? null;
-    const pos = positionWorld;
+    const characters = builder.material.userData.character !== true, thin: N = builder.material.userData.thin ?? null, { reflectedLight, lightingModel } = builder.context;
     (Fn(() => {
-      this.grid.forEach(pos, { characters }, (toLight, radiance) => {
-        const lightDirection: N = (cameraViewMatrix as N).mul(vec4(toLight.add(vec3(0, 1e-4, 0)), 0)).xyz.normalize(); // shader-ok: nudged off zero
-
-        (this as N).setupDirectLight(builder, this, { lightDirection, lightColor: radiance });
-        // Thin wax and cloth: a share of what falls on the other side (thin.ts).
-        if (thin) builder.context.reflectedLight.directDiffuse.addAssign(radiance.mul(diffuseContribution).mul(thin).mul(through(dot(normalView, lightDirection))).mul(1 / Math.PI));
-      });
+      // Thin wax and cloth: a share of what falls on the other side (thin.ts).
+      const of = shine(reflectedLight, lightingModel.multiScatteringCompensation ?? null, thin === null ? null : thin.toVar());
+      this.grid.forEach(positionWorld, { characters, facing: of.facing }, (_l, radiance) => { of.add(radiance); });
     }, 'void') as N)();
   }
 }

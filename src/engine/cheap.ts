@@ -1,6 +1,7 @@
 import { BufferAttribute, LightingModel, MeshStandardNodeMaterial, type BufferGeometry } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import type { Quality } from './quality.ts';
+import { LeanMaterial } from './shine.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
@@ -31,7 +32,7 @@ class PlainMaterial extends MeshStandardNodeMaterial {
   override setupLightingModel() { return new (PlainLight as N)(); }
 }
 /** The material of everything solid, with the lighting this tier can pay for. Takes the same nodes either way. */
-export function solid(q: Quality): MeshStandardNodeMaterial { return q.fullLighting ? new MeshStandardNodeMaterial() : new PlainMaterial(); }
+export function solid(q: Quality): MeshStandardNodeMaterial { return q.fullLighting ? new LeanMaterial() : new PlainMaterial(); }
 
 /**
  * Fewer triangles over the same vertices, at about `keep` of the number, with colours and edges held in

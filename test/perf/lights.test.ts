@@ -15,6 +15,6 @@ test('shadows kept from the last frame are those that would be traced anew', () 
     kept.move(ids[0]!, lit[0]!.x, 1, lit[0]!.z); kept.radius[ids[1]!] = lit[1]!.r; bodies(kept, f); kept.update(20, 20, 0);
     const anew = new LightGrid(); anew.setOccluders(solid, W, W, pillars); anew.dynamicBudget = 3; put(anew, lit); bodies(anew, f); anew.update(20, 20, 0);
     // A light that crept on by less than two centimetres may have a ray or two on the other side of an edge.
-    for (let i = 0; i < 3; i++) { let off = 0; for (let a = 0; a < ANGLES * 2; a++) if (Math.abs(kept.polar[i * ANGLES * 2 + a]! - anew.polar[i * ANGLES * 2 + a]!) > 2) off++; assert.ok(off <= (i ? 0 : 6), `frame ${f}, light ${i}: ${off} rays`); }
+    for (let i = 0; i < 3; i++) { let off = 0; for (let a = 0; a < ANGLES * 4; a++) if (a % 4 < 2 && Math.abs(kept.polar[i * ANGLES * 4 + a]! - anew.polar[i * ANGLES * 4 + a]!) > 2) off++; assert.ok(off <= (i ? 0 : 6), `frame ${f}, light ${i}: ${off} rays`); }
   }
 });
