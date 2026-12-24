@@ -120,9 +120,11 @@ export class Decals {
 
     m.vertexNode = Fn(() => {
       const d0: N = attribute('d0', 'vec4'), d1: N = attribute('d1', 'vec4'), d2: N = attribute('d2', 'vec4'), d3: N = attribute('d3', 'vec4'), eight: N = attribute('position', 'vec3');
-      const isLine: N = d1.w.equal(D.WarnLine).or(d1.w.equal(D.FireLine)).or(d1.w.equal(D.Window)), corner: N = select(isLine.or(d1.w.greaterThan(D.Grip + 0.5)), sign(eight), eight);
+      const isLine: N = d1.w.equal(D.WarnLine).or(d1.w.equal(D.FireLine)).or(d1.w.equal(D.Window)), corner: N = select(isLine.or(d1.w.greaterThan(D.Grip + 0.5).and(d1.w.lessThan(D.Splat - 0.5))), sign(eight), eight);
       const grow: N = d0.w.mul(select(d1.w.equal(D.Puddle), float(1.24), float(1.08))).add(0.06), along: N = select(isLine, d1.z.add(d0.w).add(0.06), grow);
-      const p: N = d0.xyz.add(vec3(d1.x, 0, d1.y).mul(corner.z.mul(along))).add(vec3(d1.y, 0, d1.x.negate()).mul(corner.x.mul(grow))).toVar();
+      // Nothing of a sweep lies behind whoever makes it.
+      const ahead: N = select(d1.w.equal(D.WarnCone).or(d1.w.equal(D.Rake)).and(d1.z.lessThan(1.5)), max(corner.z, -0.03), corner.z);
+      const p: N = d0.xyz.add(vec3(d1.x, 0, d1.y).mul(ahead.mul(along))).add(vec3(d1.y, 0, d1.x.negate()).mul(corner.x.mul(grow))).toVar();
       p.y.addAssign(0.02);
       const view: N = cameraViewMatrix.mul(vec4(p, 1)).toVar();
       vWorld.assign(vec4(p, view.z.negate()));

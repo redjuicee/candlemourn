@@ -313,7 +313,7 @@ export class Fx implements Presenter {
     p.burst(R.gob, 5 * k, hx, y, hz, 0.07, 1.4, 2.1, dx * 3.4, dz * 3.4);
     p.spawn(R.dust, x + dx * 0.2, floor + 0.12, z + dz * 0.2, dx * 1.1, 0.25, dz * 1.1, 0.55 * k);
     this.solids.chips(WAX, 0.55, hard ? 6 : 3, hx, y, hz, floor, dx * 4.6, dz * 4.6, 1.5, 2.9, hard ? 0.10 : 0.075, 2.6);
-    if (hard || rnd() < 0.55) this.stamp(D.Splat, x + dx * (0.45 + 0.35 * rnd()), floor, z + dz * (0.45 + 0.35 * rnd()), (hard ? 0.72 : 0.5) * (0.75 + 0.5 * rnd()), dx, dz, 4 + Math.floor(rnd() * 3.99), MOLTEN, 0.85, 0.95, 9 + rnd() * 5, 0.07);
+    if (rnd() < (hard ? 0.8 : 0.3) * p.share) this.stamp(D.Splat, x + dx * (0.45 + 0.35 * rnd()), floor, z + dz * (0.45 + 0.35 * rnd()), (hard ? 0.72 : 0.5) * (0.75 + 0.5 * rnd()), dx, dz, 4 + Math.floor(rnd() * 3.99), MOLTEN, 0.85, 0.95, 5 + rnd() * 3, 0.07);
   }
 
   private onDeath(g: Game, i: number) {
@@ -341,8 +341,8 @@ export class Fx implements Presenter {
     const b = this.on!, p = this.parts, x = b.x[i]!, z = b.z[i]!, dx = b.dx[i]!, dz = b.dz[i]!, l = Math.sqrt(dx * dx + dz * dz), ux = l > 0.01 ? dx / l : 0, uz = l > 0.01 ? dz / l : 1;
     p.spawn(R.burst, x - ux * 0.2, mid, z - uz * 0.2, ux, 0.35, uz, 1.5 * k); p.spawn(R.tatter, x, mid, z, ux * 1.5, 0.6, uz * 1.5, 1.1 * k);
     p.burst(R.gob, 9 * k, x, mid, z, 0.18, 2.1, 3.0, ux * 2.6, uz * 2.6, 1.25);
-    this.stamp(D.Splat, x + ux * 0.15, y, z + uz * 0.15, 0.95 * k, ux, uz, Math.floor(rnd() * 3.99), MOLTEN, 0.9, 0.97, 13, 0.10);
-    this.stamp(D.Splat, x + ux * 1.0 * k, y, z + uz * 1.0 * k, 0.85 * k, ux, uz, 4 + Math.floor(rnd() * 3.99), MOLTEN, 0.95, 0.97, 13, 0.16);
+    this.stamp(D.Splat, x + ux * 0.15, y, z + uz * 0.15, 0.95 * k, ux, uz, Math.floor(rnd() * 3.99), MOLTEN, 0.9, 0.97, 9, 0.10);
+    if (this.press < 0.7 || rnd() < 0.4) this.stamp(D.Splat, x + ux * 1.0 * k, y, z + uz * 1.0 * k, 0.85 * k, ux, uz, 4 + Math.floor(rnd() * 3.99), MOLTEN, 0.95, 0.97, 7, 0.16);
     this.lights.flash(x, mid + 0.2, z, MOLTEN, 1.8, 4, 0.22);
   }
   /** Fire finished them: no chips and no crack, but soot, a last lick of flame, and embers that go on for a while. */
@@ -385,7 +385,7 @@ export class Fx implements Presenter {
         if (this.fine) {
           const third = clip === Clip.reap3, back = clip === Clip.reap2;
           this.swing(g, third ? R.slash3Hem : back ? R.slash2Hem : R.slash1Hem, e, x, floor, z, yaw, r); this.swing(g, third ? R.slash3 : back ? R.slash2 : R.slash1, e, x, floor, z, yaw, r);
-          this.stamp(D.Rake, x, floor, z, r * 1.02, dx, dz, third ? 1.7 : 1.3, EMBER, third ? 1 : 0.8, third ? 0.85 : 0.62, third ? 6 : 3.6, wait + 0.03);
+          this.stamp(D.Rake, x, floor, z, r * 1.02, dx, dz, third ? 1.7 : 1.3, EMBER, third ? 1 : 0.8, third ? 0.85 : 0.62, third ? 3.4 : 1.9, wait + 0.03);
           break;
         }
         if (clip === Clip.reap3) {

@@ -12,16 +12,18 @@ type N = any;
  */
 export interface Art { floor: Texture; marks: Texture; strand: Texture; fire: Texture }
 export const FLOOR = 3.2;
+/** The game's own folder, also for the effects room, which lies deeper. */
+const HERE = import.meta.env?.BASE_URL ?? './';
 const NAMES = ['floor', 'marks', 'strand', 'fire'] as const;
 /** Row, column of a picture in `marks`. */
 export const M = { Splash: 0, Thrown: 4, Burn: 8, Blow: 10, Burst: 12, Star: 13, Puff: 14, Lump: 15 } as const;
 
 let coming: Promise<ArrayBuffer | null>[] | null = null;
 /** Asks for the files. Early, so that they come with everything else. */
-export function fetchArt() { return (coming ??= NAMES.map((n) => arrive(`./assets/fx/${n}.ktx2`))); }
+export function fetchArt() { return (coming ??= NAMES.map((n) => arrive(`${HERE}assets/fx/${n}.ktx2`))); }
 
 export async function loadArt(renderer: WebGPURenderer): Promise<Art> {
-  const files = await Promise.all(fetchArt()), ktx = new KTX2Loader().setTranscoderPath('./basis/').detectSupport(renderer as never), out = {} as Record<string, Texture>;
+  const files = await Promise.all(fetchArt()), ktx = new KTX2Loader().setTranscoderPath(`${HERE}basis/`).detectSupport(renderer as never), out = {} as Record<string, Texture>;
   coming = null;
   try {
     for (const [i, n] of NAMES.entries()) {
