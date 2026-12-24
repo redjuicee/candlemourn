@@ -91,7 +91,7 @@ const BRIGHTENS = 1.5, LEAVES = 1.1;
 const LANTERN_BY_DAY = 0.55, LANTERN_IN_FOG = 0.75;
 /** By AreaId. */
 const OUTSIDE: readonly Look[] = [ABBEY, WEIR, FIELD, SCHOOL, ROUND];
-const HOUSE: Look = { fog: new Color(0.075, 0.05, 0.034), density: 0.013, haze: 0.2, tint: new Color(2.5, 1.12, 0.5), night: 0.72, saturation: 1.1, vignette: 0.36, exposure: 1.15, near: 0.92, moon: new Color(0.55, 0.72, 1).multiplyScalar(5.5), shafts: 1.5 };
+const HOUSE: Look = { fog: new Color(0.075, 0.05, 0.034), density: 0.013, haze: 0.2, tint: new Color(2.5, 1.12, 0.5), night: 0.72, saturation: 1.1, vignette: 0.36, exposure: 1.15, near: 1.08, moon: new Color(0.55, 0.72, 1).multiplyScalar(5.5), shafts: 1.5 };
 /** How the lantern burns at home: the hearth is the light there. */
 export const LANTERN_AT_HOME = 0.3;
 /** How far the camera leans from her towards the middle of the house, 0..1. */
