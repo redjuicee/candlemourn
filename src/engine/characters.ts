@@ -555,7 +555,7 @@ export class Characters implements Presenter {
     const io = this.pose; io[0] = 0;
     if (e !== p && p >= 0 && Fighter.side[e] === Side.Dead) { const dx = data[o + 3]! - Transform.x[p]!, dz = data[o + 11]! - Transform.z[p]!; io[0] = clamp01((3.4 - Math.sqrt(dx * dx + dz * dz)) / 1.8); }
     this.gaits.dim(e, io); data[o + 19] = io[0]!;
-    this.wears(e, o);
+    this.wears(g, e, o);
     // The wax goes flat as it melts.
     if (data[o + 13]! > 0 && g.world.has(e, Corpse)) { const flat = 1 - 0.75 * data[o + 13]!; data[o + 5] = high * flat; }
     // Whoever lies there is long and flat; whoever is melting takes their spot with them.
@@ -576,7 +576,7 @@ export class Characters implements Presenter {
   }
 
   /** Which look and which coat it has, and where what hangs on it is: three texels. */
-  private wears(e: number, o: number) {
+  private wears(g: Game, e: number, o: number) {
     const { data } = this, w = this.wardrobe, l = LOOKS[Model.id[e]!];
     data[o + 20] = data[o + 21] = data[o + 22] = data[o + 24] = data[o + 25] = data[o + 26] = 1; data[o + 23] = ALL_PARTS; data[o + 27] = 0;
     if (l) {

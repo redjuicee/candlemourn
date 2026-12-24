@@ -17,7 +17,7 @@ const coat = (wax: Three, cloth: Three, grime: number): Coat => ({ wax, cloth, g
 
 /** Numbers of the parts, as the art scripts write them (`PART` in tools/art/hi/<id>.py). */
 const A = { skirt: 1, rope: 2, pan: 3, hood: 4, candles: 5, hat: 6, wrap: 7 }, B = { pailL: 1, pailR: 2, endL: 3, endR: 4, brokenL: 5, brokenR: 6, apron: 7, hood: 8, rack: 9, sheaf: 10, chainL: 11, chainR: 12 };
-const C = { cape: 1, apron: 2, dips: 3, tools: 4, frame: 5, candles: 6 }, T = { coil: 1, hang: 2 };
+const C = { cape: 1, apron: 2, dips: 3, tools: 4, frame: 5, candles: 6 }, T = { coil: 1, hang: 2 }, W = { crestF: 1, crestB: 2 };
 
 /** By ModelId. Nobody but the Mourner is red: the darkest cloth is dried blood and no more. */
 export const LOOKS: Partial<Record<number, Looks>> = {
@@ -32,6 +32,10 @@ export const LOOKS: Partial<Record<number, Looks>> = {
   [ModelId.Chandler]: {
     parts: [on(C.cape, C.apron, C.dips, C.tools), on(C.cape, C.apron, C.tools, C.frame), on(C.cape, C.dips, C.candles), on(C.apron, C.tools, C.candles), on(C.cape, C.dips, C.frame), on(C.cape, C.apron, C.candles)],
     coats: [coat([1, 1, 1], [1, 1, 1], 0.1), coat([0.98, 0.78, 0.46], [2.3, 1.65, 1.0], 0.2), coat([0.76, 0.86, 1.0], [1.0, 1.35, 1.7], 0), coat([0.62, 0.50, 0.42], [0.7, 0.6, 0.55], -0.6)],
+  },
+  [ModelId.Wickhound]: {
+    parts: [on(W.crestF, W.crestB), on(W.crestF), on(W.crestB), on()],
+    coats: [coat([1, 1, 1], [1, 1, 1], 0), coat([0.92, 0.74, 0.46], [1.7, 1.25, 0.9], 0.2), coat([0.80, 0.92, 1.08], [1.25, 1.4, 1.6], 0)],
   },
   [ModelId.Tollman]: {
     parts: [on(T.coil, T.hang), on(T.coil), on(T.hang), on()],

@@ -19,6 +19,8 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); CHAR = os.path.normpath(os.path.join(HERE, '../../../public/assets/char'))
 BASISU = os.environ.get('BASISU', '/root/tools/basis_universal/bin/basisu')
 HEROES = ('mourner', 'ringer', 'sexton', 'teller', 'bidder', 'eater')
+KEEPERS = ('osmer',)          # three metres tall, met alone and looked at for a minute and a half: colour as fine as a hero's, packed harder
+KEEPER = dict(color=1024, normal=512, surface=256)
 DEAD = dict(color=512, normal=512, surface=256); HERO = dict(color=1024, normal=512, surface=512)
 ETC = ['-comp_level', '3', '-max_threads', '2']; UASTC = ['-uastc', '-uastc_level', '2', '-uastc_rdo_l', '2', '-uastc_rdo_d', '32768', '-ktx2_zstandard_level', '20', '-max_threads', '2']
 
@@ -47,15 +49,15 @@ def encode(im, dst, args):
         subprocess.run([BASISU, '-ktx2', '-mipmap', *args, '-file', src, '-output_file', dst], check=True, capture_output=True)
 
 def slim(name, dry=False, finest=False):
-    want = dict(HERO if name in HEROES else DEAD); finest = finest and name in HEROES
+    want = dict(HERO if name in HEROES else KEEPER if name in KEEPERS else DEAD); finest = finest and name in HEROES
     if finest: want['normal'] = 1024
     was = now = 0; said = []
     for k, to in want.items():
         p = os.path.join(CHAR, f'{name}_{k}.ktx2'); b = os.path.getsize(p); was += b; s = side(p)
-        if s <= to and not (finest and k == 'normal' and s == to): now += b; said.append(f'{k} {s} left alone'); continue
+        if s <= to and not (finest and k == 'normal' and s == to) and not (name in KEEPERS and b > 4e5): now += b; said.append(f'{k} {s} left alone'); continue
         if dry: said.append(f'{k} {s} to {to}'); continue
         im = smaller(unpack(p), to, k == 'color')
-        encode(im, p, UASTC + ['-linear'] if k == 'normal' else ETC + ['-q', '230' if name in HEROES else '200'] + ([] if k == 'color' else ['-linear']))
+        encode(im, p, UASTC + ['-linear'] if k == 'normal' else ETC + ['-q', '230' if name in HEROES else '45' if name in KEEPERS and k == 'color' else '200'] + ([] if k == 'color' else ['-linear']))
         if k == 'normal' and finest: subprocess.run(['node', os.path.join(HERE, '../../splitktx.mjs'), '--any', p], check=True, capture_output=True)
         now += os.path.getsize(p); said.append(f'{k} {s} to {to}, {b // 1000} to {os.path.getsize(p) // 1000} KB')
     print(f'{name}: {was // 1000} to {now // 1000} KB ({"; ".join(said)})', flush=True)

@@ -35,26 +35,29 @@ def crumbs(p, which):
     for i in which: b, t, ax, r = crest_line(i); np.minimum(d, stub(b, t, ax, r, i)(p), out=d)
     return d
 def make_ridge():
-    base = [i for i, c in enumerate(CREST) if c[3] == 0]; rs = np.random.default_rng(5); n = 19; z = np.linspace(.60, -.50, n) + rs.uniform(-.014, .014, n); sd = np.where(np.arange(n) % 2, 1, -1); st = np.stack([sd * .035, ridge_y(z) + .015, z], 1).astype(np.float32)
+    base = [i for i, c in enumerate(CREST) if c[3] == 0]; rs = np.random.default_rng(5); n = 15; z = np.linspace(.60, -.50, n) + rs.uniform(-.014, .014, n); sd = np.where(np.arange(n) % 2, 1, -1); st = np.stack([sd * .035, ridge_y(z) + .015, z], 1).astype(np.float32)
     for _ in range(30): st -= wax.grad(flesh, st) * np.clip(flesh(st), -.03, .03)[:, None] * .8
     P, R, t = wax.run_down(flesh, st, length=.21, r0=.0165, r1=.0085, seed=17, step=.004, hang=.13, lift=.10); B = wax.Beads(P, R * lerp(1.25, .75, sat(t / 1.6)), .007)
-    def pour(p): w = np.abs(p[:, 0]) / np.maximum(np.float32(.036) + .022 * noise(p * V(0, 0, 1), 11, 4) + .014 * np.sin(p[:, 2] * 34), .02); return smax(np.abs(flesh(p) - .008) - .019 * np.sqrt(np.maximum(1 - np.minimum(w, 1) ** 2, 0)) - .004, np.maximum(.80 - p[:, 1], np.maximum(p[:, 2] - .63, -.56 - p[:, 2])), .01)
+    def pour(p): w = np.abs(p[:, 0]) / np.maximum(np.float32(.022) + .020 * noise(p * V(0, 0, 1), 11, 4) + .012 * np.sin(p[:, 2] * 34), .012); return smax(np.abs(flesh(p) - .008) - .019 * np.sqrt(np.maximum(1 - np.minimum(w, 1) ** 2, 0)) - .004, np.maximum(.80 - p[:, 1], np.maximum(p[:, 2] - .63, -.56 - p[:, 2])), .01)
     f_ = lambda p: smin(smin(pour(p), B(p), .012), crumbs(p, base), .016); v, f = biggest(*sculpt(f_, (-.26, .40, -.62), (.26, 1.14, .70), .0044), 1, 1500); q = v.astype(np.float32); tip = np.zeros(len(q))
     for i in base: b, tt, ax, r = crest_line(i); tip = np.maximum(tip, smooth(r * 1.2, r * .35, np.linalg.norm(q - tt - ax * .004, axis=1)))
     return Piece(v, f, 'ridge', None, np.stack([tip, 0 * tip, 0 * tip, 0 * tip], 1), 2500, 1.05)
+def wick_(t, ax, l):
+    v, f = sculpt(lambda p: path(p, [t - ax * .02, t + ax * l * .6, t + ax * l + V(.006, 0, -.008)], [.0085, .0080, .0065], .004), t - .04, t + .08, .0032); g = smooth(.05, .8, (v - t) @ ax / l); return v, f, np.stack([1 - g, g, 0 * g, 0 * g], 1)
 def make_crest(part, tag):
     V_, F_, M, n = [], [], [], 0
     for i, c in enumerate(CREST):
         if c[3] != part: continue
         b, t, ax, r = crest_line(i); fd = stub(b, t, ax, r, i); v, f = sculpt(lambda p: smin(fd(p), ball(p, b + ax * .03, (r * 1.7, .020, r * 1.9)), .02), np.minimum(b, t) - .08, np.maximum(b, t) + .08, .004); q = v.astype(np.float32); V_.append(v); F_.append(f + n); n += len(v); tip = smooth(r * 1.2, r * .35, np.linalg.norm(q - t - ax * .004, axis=1)); M.append(np.stack([tip, 0 * tip, 0 * tip, 0 * tip], 1))
-    return Piece(np.concatenate(V_), np.concatenate(F_), tag, None, np.concatenate(M), 430, 1.0)
+        v, f, m = wick_(t, ax, .040); V_.append(v); F_.append(f + n); n += len(v); M.append(m)
+    return Piece(np.concatenate(V_), np.concatenate(F_), tag, None, np.concatenate(M), 490, 1.0)
 def make_wicks():
     V_, F_, M, n = [], [], [], 0
-    for i in [*range(len(CREST)), 'h']:
+    for i in [*[k for k, c in enumerate(CREST) if c[3] == 0], 'h']:
         if i == 'h': t, ax, l = J['flame'] - V(0, .060, 0), UP, .050
         else: _, t, ax, _ = crest_line(i); l = .040
-        v, f = sculpt(lambda p: path(p, [t - ax * .02, t + ax * l * .6, t + ax * l + V(.006, 0, -.008)], [.0075, .0070, .0055], .004), t - .04, t + .08, .0032); V_.append(v); F_.append(f + n); n += len(v); M.append(np.repeat([[1., 0, 0, 0]], len(v), 0) * smooth(.15, .9, (v - t) @ ax / l)[:, None])
-    return Piece(np.concatenate(V_), np.concatenate(F_), 'wicks', None, np.concatenate(M), 220, .8)
+        v, f, m = wick_(t, ax, l); V_.append(v); F_.append(f + n); n += len(v); M.append(m)
+    return Piece(np.concatenate(V_), np.concatenate(F_), 'wicks', None, np.concatenate(M), 90, .9)
 
 # ------------------------------------------------------------------------------------------------ the head
 def skull_(p):
@@ -78,8 +81,8 @@ def make_jaw():
     B = wax.Beads(*strands([[(s * .020, .775, .87, .009), (s * .022, .735, .87, .007), (s * .022, .68 + .03 * (s > 0), .872, .005), (s * .022, .67 + .03 * (s > 0), .872, .0075)] for s in (-1, 1)] + [[(0, .772, .93, .009), (0, .70, .932, .005), (0, .69, .932, .008)]], .003), .004); v, f = biggest(*sculpt(lambda p: smin(f_(p), B(p), .004), (-.08, .64, .72), (.08, .86, 1.02), .0030), 1, 200); q = v.astype(np.float32); tongue = path(q, [(0, .803, .80), (0, .797, .90), (.010, .782, .968), (.014, .735, .985)], [.012, .013, .012, .008], .01); return Piece(v, f, 'jaw', ['jaw'], np.stack([smooth(.003, 0, B(q)), smooth(.003, 0, teeth(q, False)), smooth(.003, 0, tongue), 0 * tongue], 1), 620, 1.3)
 def make_ear(s):
     pts = [V(.052, .915, .690) * M_(s), V(.100, .925, .668) * M_(s), V(.138, .870, .650) * M_(s), V(.146, .760, .640) * M_(s)]; n = norm(V(SIDE[s] * .55, .55, .30))
-    def f_(p): d = path(p, pts, [.026, .040, .034, .008], .02); k = np.abs((p - pts[1]) @ n + .9 * np.maximum(0, pts[1][1] - p[:, 1]) * .42 - .010 * np.sin(p[:, 1] * 50)) - .0085; return smin(smax(d, k, .008), limb(p, pts[0], pts[1], .020, .012), .012)
-    v, f = biggest(*sculpt(f_, np.min(pts, 0) - .06, np.max(pts, 0) + .06, .0034)); return Piece(v, f, 'ear' + s, ['ear' + s], None, 190, 1.0)
+    def f_(p): d = path(p, pts, [.026, .036, .027, .006], .02); k = np.abs((p - pts[1]) @ n + .9 * np.maximum(0, pts[1][1] - p[:, 1]) * .42 - .010 * np.sin(p[:, 1] * 50)) - .0085; return smin(smax(d, k, .008), limb(p, V(.022, .895, .700) * M_(s), pts[1], .026, .012), .012)
+    v, f = biggest(*sculpt(f_, np.min(pts, 0) - .06, np.max(pts, 0) + .06, .0034)); return Piece(v, f, 'ear' + s, None, None, 190, 1.0)
 
 # ------------------------------------------------------------------------------------------------ legs, tail
 def paw(p, c, s):
@@ -106,22 +109,27 @@ def w_leg(a, b, c, top):
     def w(v): d1, d2 = norm(J[b] - J[a]), norm(J[c] - J[b]); e = smooth(-.045, .045, (v - J[b]) @ norm(d1 + d2)); h = smooth(-.025, .025, (v - J[c]) @ norm(d2 - UP)); t = (1 - smooth(-.05, .05, (v - J[a]) @ d1)) * .6 * (1 - e); return two({top: t, a: (1 - e) * (1 - t), b: e * (1 - h), c: e * h})
     return w
 def w_crest(v): L = [crest_line(i) for i in range(len(CREST))]; c = np.array([l[0] for l in L] + [J['flame']]); at = np.array([(l[0] + l[1]) / 2 for l in L] + [J['flame']]); return w_back(c[cKDTree(at).query(v)[1]])
-W = dict(body=w_back, ridge=w_back, crestF=w_crest, crestB=w_crest, wicks=w_crest, head=lambda v: two({'head': smooth(.62, .68, v[:, 2]), 'neck': 1 - smooth(.62, .68, v[:, 2])}), tail=chain(OLD, ['hips', 'tail1', 'tail2', 'tail3'], lambda v: v[:, 2], [-.52, -.64, -.86, -1.0]), **{f'arm{s}': w_leg('arm' + s, 'fore' + s, 'hand' + s, 'chest') for s in 'LR'}, **{f'leg{s}': w_leg('leg' + s, 'shin' + s, 'foot' + s, 'hips') for s in 'LR'})
+def w_ear(s): return lambda v: (lambda e: two({'ear' + s: e, 'head': 1 - e}))(smooth(.036, .070, np.abs(v[:, 0])))
+W = dict(earL=w_ear('L'), earR=w_ear('R'), body=w_back, ridge=w_back, crestF=w_crest, crestB=w_crest, wicks=w_crest, head=lambda v: two({'head': smooth(.62, .68, v[:, 2]), 'neck': 1 - smooth(.62, .68, v[:, 2])}), tail=chain(OLD, ['hips', 'tail1', 'tail2', 'tail3'], lambda v: v[:, 2], [-.52, -.64, -.86, -1.0]), **{f'arm{s}': w_leg('arm' + s, 'fore' + s, 'hand' + s, 'chest') for s in 'LR'}, **{f'leg{s}': w_leg('leg' + s, 'shin' + s, 'foot' + s, 'hips') for s in 'LR'})
 MAKE = dict(body=make_body, ridge=make_ridge, crestF=lambda: make_crest(1, 'crestF'), crestB=lambda: make_crest(2, 'crestB'), wicks=make_wicks, head=make_head, jaw=make_jaw, earL=lambda: make_ear('L'), earR=lambda: make_ear('R'), armL=lambda: make_leg('arm', 'L'), armR=lambda: make_leg('arm', 'R'), legL=lambda: make_leg('leg', 'L'), legR=lambda: make_leg('leg', 'R'), tail=make_tail)
 def put(p): w, p.weights = p.weights, None; pickle.dump(p, open(f'{T}/{p.tag}.pkl', 'wb')); p.weights = w
 def get(k): p = pickle.load(open(f'{T}/{k}.pkl', 'rb')); p.weights = W.get(k); return p
-def pieces(): return [get(k) for k in MAKE]
+CHARTS = dict(crestF=30, crestB=30, head=26, jaw=14)          # a closed shell that starts as one patch cannot be opened
+def pieces():
+    out = [get(k) for k in MAKE]
+    for p in out: p.charts = CHARTS.get(p.tag)
+    return out
 
 # ------------------------------------------------------------------------------------------------ paint
-HIDE = tone(0, (.0030, .0025, .0026), .35, (.0110, .0088, .0085), .65, (.034, .026, .023), .85, (.090, .070, .058), 1, (.21, .17, .135))
+HIDE = tone(0, (.0022, .0018, .0018), .35, (.0068, .0052, .0050), .65, (.020, .0150, .0130), .85, (.055, .042, .034), 1, (.15, .12, .095))
 def paint(M, tags):
     n = len(M.P); P, N, ao = M.P, M.N, M.ao; is_ = lambda *t: np.isin(M.piece, [k for k, x in enumerate(tags) if x in t]); col = np.zeros((n, 3), np.float32); rough = np.full(n, .85, np.float32); metal = np.zeros(n, np.float32); glow = np.zeros(n, np.float32); thin = np.zeros(n, np.float32); h = np.zeros(n, np.float32); cv, wide, broad = curve(M, 3), curve(M, 9), curve(M, 26); up = N[:, 1]
     def waxen(p, i, pale=.0, dirt=0.0): run = fbm(p, (60, 9, 60), 12, 3); big = fbm(p, 7, 30, 3); x = .52 + pale + (run - .5) * .36 + (big - .5) * .45 + wide[i] * .30 + cv[i] * .18 + broad[i] * .2 - smooth(.8, .25, ao[i]) * .45 - dirt; c = WAX(x); soot = smooth(.60, .80, fbm(p, (18, 6, 18), 71, 3)); return lerp(c, c * .4, (soot * .5)[:, None]), lerp(.22, .42, run) + soot * .2, (run - .5) * .0022
     def fur(p, i, light=0.0): g = fbm(p, (90, 60, 22), 4, 3); x = .42 + light + (fbm(p, 9, 61, 3) - .5) * .6 + (g - .5) * .35 + wide[i] * .45 + cv[i] * .42 + broad[i] * .25 - smooth(.75, .25, ao[i]) * .35; return HIDE(x), .62 + .2 * (g - .5), (g - .5) * .0028
     def mix(i, w, a, b): c, r, hh = a; wc, wr, wh = b; col[i] = lerp(c, wc, w[:, None]); rough[i] = lerp(r, wr, w); h[i] = lerp(hh, wh, w); thin[i] = w * .42
-    i = is_('body'); p = P[i]; m = M.mask[i]; c, r_, hh = fur(p, i); sore = smooth(.30, .85, m[:, 0]) * smooth(.40, .62, fbm(p, 12, 9, 3) + .12); c = lerp(c, tone(0, (.10, .040, .030), .5, (.26, .165, .115), 1, (.47, .38, .28))(.30 + m[:, 0] * .55 + (fbm(p, 30, 2) - .5) * .5), (sore * .80)[:, None]); gap = m[:, 1] * smooth(.35, .05, m[:, 0]); c = lerp(c, c * .30, (gap * .8)[:, None]); fl = smooth(.60, .72, fbm(p, (16, 5, 16), 71, 3)) * smooth(.55, .8, p[:, 1]); mix(i, fl * .8, (c, r_, hh), waxen(p, i, dirt=.05))
-    for t in ('ridge', 'crestF', 'crestB'): i = is_(t); p = P[i]; m = M.mask[i]; wc, wr, wh = waxen(p, i, pale=.10 * smooth(.62, .88, p[:, 1])); wc = lerp(wc, V(.014, .009, .007), (m[:, 0] * .9)[:, None]); mix(i, 0 * wr + 1, (wc, wr, wh), (wc, wr, wh)); glow[i] = .10 * m[:, 0]
-    i = is_('wicks'); m = M.mask[i]; col[i] = lerp(V(.010, .008, .007), V(.30, .07, .02), m[:, :1]); glow[i] = m[:, 0] * .9
+    i = is_('body'); p = P[i]; m = M.mask[i]; c, r_, hh = fur(p, i); sore = smooth(.30, .85, m[:, 0]) * smooth(.40, .62, fbm(p, 12, 9, 3) + .12); c = lerp(c, tone(0, (.10, .040, .030), .5, (.20, .115, .075), 1, (.40, .31, .22))(.22 + m[:, 0] * .55 + (fbm(p, 30, 2) - .5) * .5), (sore * .80)[:, None]); gap = m[:, 1] * smooth(.35, .05, m[:, 0]); c = lerp(c, c * .30, (gap * .8)[:, None]); fl = smooth(.70, .78, fbm(p, (22, 8, 22), 71, 3)) * smooth(.55, .8, p[:, 1]); mix(i, fl * .7, (c, r_, hh), waxen(p, i, dirt=.05))
+    for t in ('ridge', 'crestF', 'crestB'): i = is_(t); p = P[i]; m = M.mask[i]; wc, wr, wh = waxen(p, i, pale=.10 * smooth(.62, .88, p[:, 1])); wc = lerp(wc, V(.014, .009, .007), (m[:, 0] * .9)[:, None]); wc = lerp(wc, V(.40, .10, .03), m[:, 1:2]); mix(i, 0 * wr + 1, (wc, wr, wh), (wc, wr, wh)); glow[i] = np.maximum(.16 * m[:, 0], m[:, 1])
+    i = is_('wicks'); m = M.mask[i]; col[i] = lerp(V(.010, .008, .007), V(.40, .10, .03), m[:, 1:2]); glow[i] = m[:, 1]
     i = is_('head'); p = P[i]; m = M.mask[i]; c, r_, hh = fur(p, i, -.02); wet = smooth(.84, .92, p[:, 2]); c = lerp(c, V(.0085, .0060, .0065) * (1 + 2 * sat(cv[i]))[:, None], (wet * .75)[:, None]); s = mirrored(p); gum = np.exp(-((p[:, 1] - .813) / .010) ** 2) * smooth(.83, .87, p[:, 2]); c = lerp(c, V(.105, .020, .022), (gum * .75)[:, None]); r_ = lerp(r_, .13, np.maximum(wet, gum)); c = lerp(c, V(.52, .43, .28), m[:, 1][:, None]); r_ = lerp(r_, .22, m[:, 1]); mix(i, m[:, 0] * (1 - m[:, 1]), (c, r_, hh * (1 - wet)), waxen(p, i, pale=.14)); col[i] = lerp(col[i], V(.004, .003, .003), (m[:, 2] * .95)[:, None]); glow[i] = m[:, 3] * .45
     i = is_('jaw'); p = P[i]; m = M.mask[i]; c, r_, hh = fur(p, i, -.05); c = lerp(c, V(.095, .020, .020), (smooth(.790, .802, p[:, 1]) * .7)[:, None]); c = lerp(c, V(.20, .045, .045), m[:, 2][:, None]); c = lerp(c, V(.50, .41, .27), m[:, 1][:, None]); mix(i, m[:, 0], (c, 0 * r_ + .15, hh * .3), waxen(p, i, pale=.10))
     for s in 'LR':
