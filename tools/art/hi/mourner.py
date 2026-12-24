@@ -348,6 +348,20 @@ def paint(M, tags):
 
 # What she wears, as src/engine/worn.ts counts it (PARTS), one higher; 0 is what stays as it is. Every corner has its number in the file as _PART.
 WORN = dict(hood=1, mantle=2, tail=2, skirt=2, glove=3, boot=4, lamp=5)
+def loose(tag, v):
+    """How freely a corner swings after her, 0..1: the hem most, the mantle's edge and the tails of the stole a little."""
+    y = v[:, 1]; return dict(skirt=.85 * smooth(.95, .12, y), tail=.8 * smooth(1.2, .3, y), mantle=.45 * smooth(1.38, 1.05, y), stole=.9 * smooth(1.05, .35, y), candles=.3 * np.ones_like(y)).get(tag.replace('_in', ''), 0 * y)
+def numbers(L, meta):
+    o = np.zeros((len(L.v), 2), int)
+    for k, m in enumerate(meta): i = L.piece == k; o[i, 0] = WORN.get(m[0].replace('_in', ''), 0); o[i, 1] = np.round(255 * np.clip(loose(m[0], L.v[i]), 0, 1))
+    return o
+BUTT = 6
+def butt(L, jj, ww):
+    """The lower end of the shaft, behind the hand, is a part of its own: in the second and third swing it goes through her shoulder, and the game leaves it out for that moment (src/engine/characters.ts)."""
+    g, t = OLD.rest[OLD.index['weapon']], OLD.rest[OLD.index['tip']]; ax = (t - g) / np.linalg.norm(t - g); own = (jj[:, 0] == OLD.index['weapon']) & (ww[:, 0] > .9); f = L.f; far = own[f].all(1) & (((L.v[f].mean(1) - g) @ ax) < -.175)
+    a = np.unique(f[far]); both = np.intersect1d(a, np.unique(f[~far])); new = np.arange(len(L.v)); new[both] = np.arange(len(both)) + len(L.v); f = f.copy(); f[far] = new[f[far]]; L.f = f
+    for k in ('v', 'n', 'uv', 'piece'): setattr(L, k, np.r_[getattr(L, k), getattr(L, k)[both]])
+    jj, ww = np.r_[jj, jj[both]], np.r_[ww, ww[both]]; jj[np.unique(f[far]), 2] = BUTT; print('the butt:', int(far.sum()), 'triangles'); return jj, ww
 PARTS = {}
 def part(name, *needs):
     def d(fn): PARTS[name] = (fn, needs); return fn
@@ -367,8 +381,9 @@ if __name__ == '__main__':
         from clay import clay; red = (.22, .02, .02); clay(pieces(more or None), f'{T}/clay.png', colours=dict(skirt=red, tail=red, mantle=red, hood=red, cowl=(.05,.05,.06), stole=(.05, .05, .06), glass=(1, .6, .2), boot=(.07, .04, .03), glove=(.08, .05, .03), belt=(.08, .05, .03), trunk=(.06, .06, .07), sleeve=(.06, .06, .07)), tilt=(52, 12))
     if what in ('all', 'bake'):
         P = pieces(); S = int(os.environ.get('SIZE', 2048)); L = lay(P, S); M = bake(L, P, S); pickle.dump((L, M, [(p.tag, p.bones, p.weights) for p in P]), open(f'{T}/bake.pkl', 'wb'))
-    if what in ('all', 'bake', 'paint', 'look'):
+    if what in ('all', 'bake', 'paint', 'look', 'file'):
         L, M, meta = pickle.load(open(f'{T}/bake.pkl', 'rb')); P = [Piece(np.zeros((0, 3)), np.zeros((0, 3)), t, b) for t, b, _ in meta]
         for p, (_, _, w) in zip(P, meta): p.weights = None if w is None else (lambda v, w=w: WEIGHTS[w[0]](v, *w[1:]))
-        if what != 'look': t0 = time.time(); C = paint(M, [m[0] for m in meta]); print('paint', round(time.time() - t0), 's', flush=True); jj, ww = weights(L, P, OLD); jj = np.c_[jj, [WORN.get(meta[k][0].replace('_in', ''), 0) for k in L.piece]]; ship(NAME, L, jj, ww, M, C, OLD, how=dict(color=(2048, 'etc1s'), normal=(1024, 'uastc'), surface=(1024, 'etc1s')))
+        if what == 'file': jj, ww = weights(L, P, OLD); jj, ww = butt(L, np.c_[jj, numbers(L, meta)], ww); file(NAME, L, jj, ww, OLD)
+        elif what != 'look': t0 = time.time(); C = paint(M, [m[0] for m in meta]); print('paint', round(time.time() - t0), 's', flush=True); jj, ww = weights(L, P, OLD); jj, ww = butt(L, np.c_[jj, numbers(L, meta)], ww); ship(NAME, L, jj, ww, M, C, OLD, how=dict(color=(2048, 'etc1s'), normal=(1024, 'uastc'), surface=(1024, 'etc1s')))
         if what == 'look' or 'look' in more: look(NAME, L, f'{T}/look.png', w=640, h=860, tall=1.9, views=(200, 20, 110), spp=16)

@@ -66,3 +66,26 @@ export function redress(body: Body, cls: number, second: boolean, looks: ArrayLi
   }
   c.needsUpdate = true; s.needsUpdate = true;
 }
+
+/**
+ * A painted body (docs/LOOK.md) is dyed in the shader and not in its corners: every corner says which part it is (`_PART`, PARTS and one more), and
+ * the texture gives folds, seams and dirt. By ClassId: how bright the wool of its own colour is on average in the picture, and each of PARTS.
+ */
+export const PAINTED: readonly (readonly number[] | undefined)[] = [[0.0185, 0.0156, 0.0215, 0.0227, 0.0203, 0.0779]];
+/** The colours of worn.ts were chosen for bodies three times as pale as the painted ones. */
+const DEEP = 0.36;
+/**
+ * Four numbers each into `out`: the second coat's colour and whether it is on; then for each of PARTS its colour and how much of it shows, a beloved
+ * thing's with 1 on top. A colour is what an average brightness of its part becomes.
+ */
+export function dyeing(cls: number, second: boolean, looks: ArrayLike<number>, out: Float32Array) {
+  const bright = PAINTED[cls], swap = SWAPS[cls]?.[0]; out.fill(0);
+  if (!bright || !swap) return;
+  for (let i = 0; i < 3; i++) out[i] = swap[3 + i]! * DEEP * 1.15 / bright[0]!; out[3] = second ? 1 : 0;
+  for (let at = 0; at < PARTS.length; at++) {
+    const look = looks[at]!, o = (at + 1) * 4;
+    if (look <= 0) continue;
+    const c = colourOf(PARTS[at]!, look), k = (PARTS[at] === Slot.Lantern ? 0.7 : DEEP) / bright[at + 1]!;
+    for (let i = 0; i < 3; i++) out[o + i] = c[i]! * k; out[o + 3] = 0.94 + (lovedLook(look) && PARTS[at] !== Slot.Lantern ? 1 : 0);
+  }
+}

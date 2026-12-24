@@ -182,8 +182,8 @@ def occlusion(P, N, solids, cell=.012, far=.34, rays=28):
         acc[on] += see * c[on]; tot[on] += c[on]
     return acc / np.maximum(tot, 1e-6)
 
-def bake(L, pieces, size=1024, near=10, rays=28):
-    """From the fine pieces into the square. Every texel takes the fine surface closest to it that faces the same way; only its own piece's, but everything darkens everything. P, N: metres and unit vectors in bind space. mask: the pieces' four numbers. piece: number."""
+def bake(L, pieces, size=1024, near=10, rays=28, some=()):
+    """From the fine pieces into the square. Every texel takes the fine surface closest to it that faces the same way; only its own piece's, but everything darkens everything, except that `some` (tags of pieces that only some bodies wear) darken nothing but themselves. P, N: metres and unit vectors in bind space. mask: the pieces' four numbers. piece: number."""
     t0 = time.time(); M = Maps(); M.size = size; px = size * size; tri, bar = raster(L, size); on = np.where(tri >= 0)[0]; c = L.f[tri[on]]; b = bar[on][..., None]; pl = (L.v[c] * b).sum(1); nl = norm((L.n[c] * b).sum(1)); pc = L.piece[c[:, 0]]
     M.P = np.zeros((px, 3), np.float32); M.N = np.zeros((px, 3), np.float32); M.mask = np.zeros((px, 4), np.float32); M.ao = np.ones(px, np.float32); M.piece = np.full(px, -1, np.int16); M.inside = tri >= 0; M.piece[on] = pc; far = 0
     for k, p in enumerate(pieces):
@@ -191,7 +191,9 @@ def bake(L, pieces, size=1024, near=10, rays=28):
         if not len(m): continue
         hn = p.normals(); d, i = cKDTree(p.v).query(pl[m], k=near, workers=3); s = np.median(d[:, 0]) * .5 + 5e-4; g = np.einsum('ijk,ik->ij', hn[i], nl[m]); d2 = d + np.where(g < .15, .05, 0); best = d2.min(1, keepdims=True); w = np.exp(-((d2 - best) / s) ** 2) * (g > -.2) + 1e-9; w /= w.sum(1, keepdims=True); far = max(far, np.quantile(best, .99))
         M.P[on[m]] = np.einsum('ij,ijk->ik', w, p.v[i]); M.N[on[m]] = norm(np.einsum('ij,ijk->ik', w, hn[i])); M.mask[on[m]] = np.einsum('ij,ijk->ik', w, p.mask[i])
-    M.ao[on] = occlusion(M.P[on], M.N[on], [p.v for p in pieces], rays=rays)
+    base = [p.v for p in pieces if p.tag not in some]; extra = np.isin(pc, [k for k, p in enumerate(pieces) if p.tag in some]); M.ao[on[~extra]] = occlusion(M.P[on[~extra]], M.N[on[~extra]], base, rays=rays)
+    for k, p in enumerate(pieces):
+        if p.tag in some and (pc == k).any(): m = on[pc == k]; M.ao[m] = occlusion(M.P[m], M.N[m], base + [p.v], rays=rays)
     s = (size, size); a = ndi.distance_transform_edt(~M.inside.reshape(s), return_distances=False, return_indices=True); M.at = (a[0] * size + a[1]).ravel()
     for a in ('P', 'N', 'mask', 'ao', 'piece'): setattr(M, a, getattr(M, a)[M.at])
     print(f'bake: {time.time() - t0:.0f} s, the low skin lies within {far * 1000:.0f} mm of the fine one, a texel is {texel(M) * 1000:.1f} mm'); return M
@@ -239,6 +241,7 @@ def spread(M, a):
     return a[M.at] if a.ndim == 1 else a[M.at, :]
 def srgb(x): x = sat(x); return np.where(x <= .0031308, x * 12.92, 1.055 * np.maximum(x, 1e-9) ** (1 / 2.4) - .055)
 
+def file(name, L, J, W, old, out=None): uv = L.uv.copy(); uv[:, 1] = 1 - uv[:, 1]; glb.swap(old, os.path.join(out or os.path.join(ROOT, 'public/assets'), 'char', f'{name}.glb'), L.v, L.n, uv, L.f, J, W, name)
 def ship(name, L, J, W, M, paint, old, out=None, pics=None, size=None, how=None):
     """how: per map (side of the square, 'uastc' or 'etc1s'); etc1s is a third of the download and good enough for colour and roughness. paint: dict of colour (n,3 linear), rough, metal, glow, thin (translucency), normal (n,3), ao. Writes char/<name>.glb and tex/char/<name>_{color,normal,surface}.ktx2."""
     from PIL import Image
@@ -251,7 +254,7 @@ def ship(name, L, J, W, M, paint, old, out=None, pics=None, size=None, how=None)
         if side != s: i = Image.fromarray(np.stack([np.asarray(Image.fromarray(np.asarray(i)[..., c]).resize((side, side), Image.BOX)) for c in range(4)], -1), 'RGBA')
         i.save(f'{tmp}/{k}.png'); args = (['-uastc', '-uastc_level', '2', '-uastc_rdo_l', '0.8' if k == 'normal' else '1.2'] if code == 'uastc' else ['-q', '255', '-comp_level', '1']) + ['-ktx2', '-mipmap', '-mip_filter', 'box'] + ([] if k == 'color' else ['-linear', '-mip_linear'])
         subprocess.run([BASISU, *args, '-file', f'{tmp}/{k}.png', '-output_file', os.path.join(out, 'char', f'{name}_{k}.ktx2')], check=True, capture_output=True)
-    uv = L.uv.copy(); uv[:, 1] = 1 - uv[:, 1]; glb.swap(old, os.path.join(out, 'char', f'{name}.glb'), L.v, L.n, uv, L.f, J, W, name)
+    file(name, L, J, W, old, out)
     print({k: os.path.getsize(os.path.join(out, 'char', f'{name}_{k}.ktx2')) // 1024 for k in ('color', 'normal', 'surface')}, 'KB')
 
 def look(name, L, path, w=560, h=760, views=(20, 110, 200), spp=20, tall=1.95, tilt=52, light='game', zoom=1.0, wide=None):

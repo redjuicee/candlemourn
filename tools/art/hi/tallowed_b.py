@@ -2,7 +2,7 @@
 import os, pickle, sys, time
 import numpy as np
 from hi import *
-import glb, wax, posed
+import glb, looks, wax, posed
 from pour import Flow, coat, rivers, run, shell, wax_paint, skin_paint
 NAME = 'tallowed_b'; OLD = glb.load(os.path.join(HERE, 'rigs', NAME + '.glb')); T = f'/tmp/hi_{NAME}'; os.makedirs(T, exist_ok=True)
 J = {k: V(*OLD.rest[i]) for i, k in enumerate(OLD.names)}
@@ -104,6 +104,24 @@ def make():
     add(lambda p: pailF(p)[0], (.42, .66, -.29), (.85, 1.54, .14), .0040, 'pail', 960, .85, lambda q: (lambda h: np.stack([h[1], h[2], z(q), h[3]], 1))(pailF(q)), 2)
     f0 = V(*J['flame']); add(lambda p: limb(p, f0 - V(0, .07, 0), f0 + V(-.004, .012, .004), .0095, .006), (-.05, 1.60, .12), (.03, 1.72, .21), .003, 'wick', 24, .8)
     pickle.dump(P, open(f'{T}/pieces.pkl', 'wb')); print('sculpted in', round(time.time() - t0), 's'); return P
+# What only some of them have (looks.py), and what some have lost.
+def on_beam(x): return BY + .040 + .030 * (abs(x) / .74) ** 2
+RACK = [(x, on_beam(x), BZ + dz, l, r, 1.2 * lx, -.05) for x, dz, l, r, lx in ((-.50, .0, .115, .024, -.06), (-.405, .010, .205, .026, .03), (-.30, -.008, .145, .025, -.02), (-.205, .006, .265, .028, .02), (.215, -.004, .235, .028, -.02), (.315, .008, .130, .025, .05), (.405, -.006, .185, .026, -.03), (.505, .004, .095, .024, .06))]
+FOOT, TOP = (.075, .93, -.300), (-.135, 1.86, -.235)
+def extras():
+    P = []; z = lambda q: np.zeros(len(q)); SH_ = looks.sheaf(FOOT, TOP)
+    def add(field, lo, hi_, step, tag, tris, density, mask=None, keep=1): v, f = biggest(*sculpt(field, lo, hi_, step), keep); P.append(Piece(v, f, tag, None, None if mask is None else mask(v.astype(np.float32)), tris, density)); print(tag, len(f), flush=True)
+    under = lambda p: smin(headF(p)[0], ball(p, (0, 1.24, -.02), (.21, .12, .15)), .06)
+    v, f = looks.hood(under, HEAD, J['flame'], (0, .19, .98), sink=1.19, seed=8); P.append(Piece(v, f, 'hood', None, None, 1050, .74))
+    add(looks.candles(RACK, 9), (-.60, 1.42, -.17), (.60, 1.80, .02), .0040, 'rack', 720, .74, None, 8)
+    add(lambda p: SH_(p)[0], (-.27, .86, -.42), (.20, 2.02, -.13), .0042, 'sheaf', 860, .66, lambda q: np.stack([SH_(q)[1], z(q), z(q), z(q)], 1))
+    add(looks.chain_((J['pailL'][0], BY + .005, BZ), 6), (.55, 1.04, -.17), (.72, 1.50, .02), .0036, 'chain', 330, .62, None, 9)
+    add(looks.jagged(beamF, .545, .625), (.52, 1.34, -.19), (.72, 1.57, .03), .0036, 'stump', 130, .8); return P
+WEIGHTS |= dict(hood=w_head, rack=one('chest'), sheaf=one('chest'), chain=one('pailL'), chain2=one('pailR'), stump=one('chest'), stump2=one('chest'), endL=one('chest'), endR=one('chest'))
+PART = dict(pail=1, pail2=2, endL=3, endR=4, stump=5, stump2=6, apron=7, hood=8, rack=9, sheaf=10, chain=11, chain2=12)
+def loose(tag, v):
+    y = v[:, 1]
+    return dict(tunic=.8 * smooth(.95, .45, y), apron=smooth(1.0, .33, y), hood=.35 * smooth(1.42, 1.16, y), pail=.75 * smooth(1.44, .70, y), pail2=.75 * smooth(1.44, .70, y), chain=.9 * smooth(1.44, 1.05, y), chain2=.9 * smooth(1.44, 1.05, y)).get(tag.replace('_in', ''), 0 * y)
 CLAY = {'beam': (.10, .065, .04), 'tunic': (.17, .125, .08), 'apron': (.07, .035, .02), 'belt': (.03, .02, .015), 'legs': (.05, .04, .035), 'wick': (.01, .01, .01)}
 def clay(p):
     if p.tag in CLAY: return CLAY[p.tag]
@@ -129,10 +147,15 @@ def paint(M, tags):
     R = lerp(.128, PR, (y - PB) / (PT - PB)); hoop = np.maximum.reduce([smooth(.017, .013, np.abs(y - yy)) for yy in (.755, .895)]) * smooth(-.006, -.001, r - R); bail = ((y > PT + .012) & (rp < .5) & (w < .5)).astype(np.float32); iron = np.maximum(hoop, bail); rust = smooth(.42, .68, fbm(p, 40, 3)); ic = lerp(lerp(V(.13, .125, .12), V(.16, .066, .026), rust[:, None]), V(.42, .39, .36), (smooth(.25, .8, cv[b]) * .6)[:, None]); c = lerp(c, ic, iron[:, None]); rr = lerp(.8, lerp(.42, .85, rust), iron); c = lerp(c, lerp(V(.085, .056, .032), V(.215, .150, .090), fbm(p, 40, 2)[:, None]) * lerp(.2, 1.2, smooth(-.5, .4, cv[b]))[:, None], rp[:, None])
     wx, wr, wh, _, _ = wax_paint(p, N[b], cv[b], mid[b], wide[b], ao[b], *TAL, V(9, 9, 9), .05, 5); c = lerp(c, wx, w[:, None]); qq = q * V(1, .1, 1); crack = smooth(.86, .95, ridge(qq + (noise(qq, 16, 2)[:, None] - .5) * .05, 13, 6, 2)); pool = smooth(.02, -.03, np.hypot(q[:, 0] - .035, q[:, 2] + .02) - .050 + (fbm(qq, 22, 4) - .5) * .13); crust = 1 - np.maximum(crack * .75, pool); c = lerp(c, lerp(V(.48, .17, .03), V(.150, .062, .020) * lerp(.6, 1.7, fbm(p, 26, 15))[:, None], crust[:, None]), hot[:, None]); col[b] = c; rough[b] = lerp(lerp(rr, wr, w), lerp(.15, .5, crust), hot); metal[b] = iron * (1 - rust * .7) * (1 - w) * .9; thin[b] = w * .45; rimlight = smooth(PT - .06, PT + .005, y) * smooth(PT + .04, PT + .02, y) * smooth(.0, -.03, r - R + .01) * (1 - hot); glow[b] = np.maximum(hot * lerp(.80, .055, crust), np.maximum(rimlight * .15, w * .07 * smooth(PT - .08, PT + .01, y) * (1 - rp))); h[b] = lerp(hh, wh, w) * (1 - hot) + hot * crust * .003
     b = is_('wick'); col[b] = V(.012, .010, .009); rough[b] = .95; glow[b] = smooth(-.01, .01, P[b][:, 1] - J['flame'][1])
+    looks.extra(M, tags, col, rough, metal, glow, thin, h, cv, mid, wide, (TAL[0], TAL[1]), dict(hood=J['flame'], rack=looks.tips(RACK)), ((.040, .026, .017), (.150, .098, .058)), 6)
     top = lerp(.60, 1.08, smooth(-.5, .8, up)); col = col * top[:, None]; return dict(colour=np.clip(col, 0, .85), rough=np.clip(rough, .08, 1), metal=np.clip(metal, 0, 1), glow=np.clip(glow, 0, 1), thin=np.clip(thin, 0, 1), normal=bump(M, h), ao=np.clip(ao * lerp(.6, 1, smooth(-.7, .1, wide)), 0, 1))
 SHOTS = [('idle', 0), ('walk', .25), ('walk', .75), ('run', .3), ('hit', .4), ('alert', .5), ('attack', .3), ('attack', .55), ('attack2', .35), ('attack2', .55), ('rise', .3), ('death', 1)]
 def twin(L, tags):
-    """The right pail is the left one again, in the same place of the picture."""
-    k = tags.index('pail'); at = np.where(L.piece == k)[0]; new = np.full(len(L.v), -1); new[at] = np.arange(len(at)) + len(L.v); f = L.f[L.piece[L.f[:, 0]] == k]; L.f = np.r_[L.f, new[f]]; L.v = np.r_[L.v, L.v[at] + (J['pailR'] - J['pailL'])]; L.n = np.r_[L.n, L.n[at]]; L.uv = np.r_[L.uv, L.uv[at]]; L.piece = np.r_[L.piece, np.full(len(at), len(tags))]; return tags + ['pail2']
+    """The right pail and the right chain are the left ones again, in the same place of the picture; the ends of the beam come off."""
+    by = J['pailR'] - J['pailL']; tags = looks.twins(L, tags, 'pail', by, 'pail2')
+    if 'chain' in tags: tags = looks.twins(L, tags, 'chain', by, 'chain2')
+    if 'stump' in tags: tags = looks.twins(L, tags, 'stump', 0 * by, 'stump2'); k = L.piece == len(tags) - 1; L.v[k, 0] *= -1; L.n[k, 0] *= -1; f = k[L.f[:, 0]]; L.f[f] = L.f[f][:, ::-1]
+    for name, s in (('endL', 1), ('endR', -1)): tags = looks.apart(L, tags, 'beam', lambda m, s=s: m[:, 0] * s > .585, name)
+    return tags
 
-if __name__ == '__main__': run(NAME, OLD, T, make, clay, paint, WEIGHTS, SHOTS, tall=1.75, wide=2.0, twin=twin)
+if __name__ == '__main__': run(NAME, OLD, T, make, clay, paint, WEIGHTS, SHOTS, tall=1.75, wide=2.0, twin=twin, extras=extras, part=PART, loose=loose)

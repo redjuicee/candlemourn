@@ -37,18 +37,20 @@ export function solid(q: Quality): MeshStandardNodeMaterial { return q.fullLight
  * Fewer triangles over the same vertices, at about `keep` of the number, with colours and edges held in
  * place. Null when a model is small already. Made while loading, so the art needs no second set of files.
  */
-export async function fewer(g: BufferGeometry, keep = 0.4): Promise<Uint16Array | null> {
+export async function fewer(g: BufferGeometry, keep = 0.4, far = 0.03): Promise<Uint16Array | null> {
   const index = g.index, position = g.getAttribute('position'), n = index?.count ?? 0;
   if (!index || n < 450 || position.count > 65535) return null;
   const { MeshoptSimplifier: S } = await import('meshoptimizer/simplifier');
   await S.ready;
-  const normal = g.getAttribute('normal'), color = g.getAttribute('color'), extra = (g.getAttribute('surface') ?? g.getAttribute('uv1')) as BufferAttribute | undefined, V = position.count, A = 8;
+  const uv = g.getAttribute('uv'), normal = g.getAttribute('normal'), color = g.getAttribute('color'), extra = (g.getAttribute('surface') ?? g.getAttribute('uv1')) as BufferAttribute | undefined, V = position.count, A = 8;
   const at = new Float32Array(V * 3), more = new Float32Array(V * A);
   for (let i = 0; i < V; i++) {
     for (let k = 0; k < 3; k++) { at[i * 3 + k] = position.getComponent(i, k); more[i * A + k] = normal.getComponent(i, k); more[i * A + 3 + k] = color?.getComponent(i, k) ?? 1; }
+    // A painted body: where in its textures a corner lies, or the seams would slip.
+    if (uv) { more[i * A + 6] = uv.getX(i); more[i * A + 7] = uv.getY(i); }
     if (extra) { more[i * A + 6] = extra.getComponent(i, 0); more[i * A + 7] = extra.getComponent(i, extra.itemSize > 2 ? 2 : 1); }
   }
-  const [less] = S.simplifyWithAttributes(new Uint32Array(index.array), at, 3, more, A, [0.25, 0.25, 0.25, 0.5, 0.5, 0.5, 0.5, 0.5], null, Math.floor((n * keep) / 3) * 3, 0.03, []);
+  const [less] = S.simplifyWithAttributes(new Uint32Array(index.array), at, 3, more, A, [0.25, 0.25, 0.25, 0.5, 0.5, 0.5, 0.5, 0.5], null, Math.floor((n * keep) / 3) * 3, far, []);
   return less.length > n * 0.85 ? null : new Uint16Array(less);
 }
 /** Puts the lighter triangles behind the real ones in one index: shadows draw those, and with `everywhere` the picture does too. */
