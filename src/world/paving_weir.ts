@@ -26,14 +26,14 @@ const NEAR = { weed: 0.010, water: 0.031 } as const;
 const BED = -0.062, HIGHEST = -0.004;
 export const WEIR_FLOORS = ['landing', 'towpath', 'nets', 'lane', 'eels', 'race', 'wheelhouse'] as const;
 /** How each is laid. `way`: setts in rows, in arches side by side, in rings round the middle. `flags`: how much of it is great slabs, 0..1. `track`: two lines of flat stones for cart wheels, so far off the middle. `wet`: from where to where of the clouds rain stands. */
-interface Style { per: number; way: 'rows' | 'arches' | 'rings'; flags: number; track: number | null; wet: readonly [number, number]; /** how much larger its setts are */ large?: number }
+interface Style { per: number; way: 'rows' | 'arches' | 'rings'; flags: number; track: number | null; wet: readonly [number, number]; /** how much larger its setts are */ large?: number; /** rings of long stones that have been robbed here and there, and no two as far apart */ robbed?: boolean }
 const STYLES: Readonly<Record<string, Style>> = {
   landing: { per: 13, way: 'rows', flags: 0.24, track: null, wet: [0.50, 0.62] }, towpath: { per: 13, way: 'arches', flags: 0, track: 5.4, wet: [0.49, 0.61] }, nets: { per: 13, way: 'rows', flags: 0, track: null, wet: [0.56, 0.70] },
   lane: { per: 13, way: 'rows', flags: 0, track: 0, wet: [0.49, 0.61] }, eels: { per: 13, way: 'rows', flags: 0.92, track: null, wet: [0.50, 0.63] }, race: { per: 13, way: 'rows', flags: 0, track: null, wet: [0.54, 0.68] },
   wheelhouse: { per: 13, way: 'rings', flags: 0, track: null, wet: [0.52, 0.64] },
 };
 /** The Sea Gate is laid in rings, as the mole of a small harbour is, and never dry; the road home has a cart's track down its middle, where it has a middle. */
-const SEA_GATE: Style = { per: 14, way: 'rings', flags: 0, track: null, wet: [0.42, 0.56] }, LONG_WAY: Style = { per: 8, way: 'arches', flags: 0.10, track: null, wet: [0.47, 0.60], large: 1.55 };
+const SEA_GATE: Style = { per: 14, way: 'rings', flags: 0, track: null, wet: [0.42, 0.56], robbed: true }, LONG_WAY: Style = { per: 8, way: 'arches', flags: 0.10, track: null, wet: [0.47, 0.60], large: 1.55 };
 const styleOf = (d: DungeonData, place: string): Style => (!d.job ? STYLES[place]! : d.road ? LONG_WAY : SEA_GATE);
 const SETTS = 1, WOOD = 2, SHINGLE = 3;
 
@@ -198,10 +198,10 @@ export function paveWeir(d: DungeonData): Paving[] {
     }
     // ---- rings round the last floor: setts, and every fourth ring long stones
     if (look.way === 'rings') for (let r = 0.75, n = 0; r < 15; n++) {
-      const great = n % 5 === 4, deep = great ? 0.46 : 0.235 * rng.range(0.9, 1.1), size = great ? 1.1 : 0.31, many = Math.max(6, Math.round(6.2832 * (r + deep / 2) / size)), from = rng.range(0, 6.283); let a = from;
+      const great = look.robbed ? [3, 5, 11, 15, 22, 24, 33, 40].includes(n) : n % 5 === 4, deep = great ? 0.46 : 0.235 * rng.range(0.9, 1.1), size = great ? 1.1 : 0.31, many = Math.max(6, Math.round(6.2832 * (r + deep / 2) / size)), from = rng.range(0, 6.283); let a = from;
       for (let i = 0; i < many; i++) {
         const b = from + (i + 1 + (i < many - 1 ? rng.range(-0.18, 0.18) : 0)) / many * 6.2832, g = 0.009 / Math.max(r, 0.4), p: P2[] = [], arc = Math.max(1, Math.round((b - a) * r / 0.5)); for (let k = 0; k <= arc; k++) { const t = a + g + (b - a - g * 2) * k / arc; p.push([hx + Math.cos(t) * (r + 0.009), hz + Math.sin(t) * (r + 0.009)]); } for (let k = arc; k >= 0; k--) { const t = a + g + (b - a - g * 2) * k / arc; p.push([hx + Math.cos(t) * (r + deep - 0.009), hz + Math.sin(t) * (r + deep - 0.009)]); } a = b;
-        const [x, z] = middle(p), l = low.at(x, z); if (!mine(x, z, SETTS) || !free(x, z, deep * 0.36) || rng.chance(l < -0.1 ? 0.14 : 0.02)) continue; cover(p);
+        const [x, z] = middle(p), l = low.at(x, z); if (!mine(x, z, SETTS) || !free(x, z, deep * 0.36) || rng.chance(l < -0.1 ? 0.14 : 0.02)) continue; if (look.robbed && clouds(x * 0.24 + 11, z * 0.24 + 5) > (great ? 0.52 : 0.60)) continue; cover(p);
         settle(p, -noise(x * 0.8, z * 0.8) * 0.014 - rng.range(0, 0.010), great ? 0.4 : 1, great ? { round: 0.03, arris: 0.024, dish: 0.008, shade: clamp(tone(x, z) + 0.14, 0, 1), warm: rng.next() } : { round: 0.045, arris: 0.024, dish: -0.005, shade: tone(x, z), warm: rng.next(), scale: 0.62, plain: true });
       }
       r += deep;
