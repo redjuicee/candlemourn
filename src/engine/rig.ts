@@ -9,6 +9,8 @@ export const BAKE_FPS = 30;
 export interface BakedClip { frames: number; seconds: number; data: Float32Array }
 export interface Rig {
   geometry: BufferGeometry;
+  /** Its look is in textures (docs/LOOK.md) and not in its corners. */
+  painted?: boolean;
   bones: number;
   /** By bone: the one it hangs on, or -1. */
   parent: Int16Array;
@@ -85,11 +87,14 @@ export function rigFromGltf(root: Object3D, animations: AnimationClip[], name: s
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', read('position', 3, [0, 0, 0]));
   geometry.setAttribute('normal', read('normal', 3, [0, 1, 0]));
+  const painted = !src.getAttribute('color');
+  if (painted) geometry.setAttribute('uv', read('uv', 2, [0, 0])); else {
   geometry.setAttribute('color', read('color', 4, [0.2, 0.2, 0.2, 1]));
   // xy: roughness, metalness; zw: emissive, translucency.
   const a = read('uv', 2, [0.8, 0]), b = read('uv1', 2, [0, 0]), surface = new Float32Array(n * 4);
   for (let i = 0; i < n; i++) { surface[i * 4] = a.getX(i); surface[i * 4 + 1] = a.getY(i); surface[i * 4 + 2] = b.getX(i); surface[i * 4 + 3] = b.getY(i); }
   geometry.setAttribute('surface', new BufferAttribute(surface, 4));
+  }
   const si = src.getAttribute('skinIndex'), sw = src.getAttribute('skinWeight'), skin = new Float32Array(n * 4);
   for (let i = 0; i < n; i++) {
     let i0 = 0, w0 = 0, i1 = 0, w1 = 0;
@@ -123,7 +128,7 @@ export function rigFromGltf(root: Object3D, animations: AnimationClip[], name: s
   const { clips, own } = borrow(baked);
   const parent = Int16Array.from(bones, (b) => bones.indexOf(b.parent as (typeof bones)[number]));
   const m0 = boneInverses[0]!.elements;
-  return { geometry, bones: bones.length, parent, clips, own, socket, metres: [Math.hypot(m0[0]!, m0[1]!, m0[2]!), m0[12]!, m0[13]!, m0[14]!], height: posedHeight(geometry, clips[Clip.idle]!), triangles: (src.index?.count ?? n) / 3 };
+  return { geometry, painted, bones: bones.length, parent, clips, own, socket, metres: [Math.hypot(m0[0]!, m0[1]!, m0[2]!), m0[12]!, m0[13]!, m0[14]!], height: posedHeight(geometry, clips[Clip.idle]!), triangles: (src.index?.count ?? n) / 3 };
 }
 
 function posedHeight(g: BufferGeometry, clip: BakedClip) {
