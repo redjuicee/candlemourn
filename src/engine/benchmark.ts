@@ -17,18 +17,20 @@ const ROUNDS = AREA_KEYS.length * CLASS_KEYS.length;
 
 /**
  * What the address asks for: `?bench=heavy` tests one place, class and tier (`&area=weir&class=ringer&tier=low`; the abbey, the Mourner and
- * high unless it says otherwise), `?bench=all` 20 seconds of every place and class in turn on one tier, `?bench=tiers` the three tiers.
+ * high unless it says otherwise), `?bench=all` 20 seconds of every place and class in turn on one tier, `?bench=tiers` the three tiers in the round
+ * arena, and `?bench=hall` the three tiers in the Pouring Hall itself, silent, in about two minutes: the one address to give somebody with a real card.
  */
-export interface Plan { mode: 'heavy' | 'all' | 'tiers'; tier: Tier; done: Summary[]; seconds: number; of: number }
+export interface Plan { mode: 'heavy' | 'all' | 'tiers' | 'hall'; tier: Tier; done: Summary[]; seconds: number; of: number }
 /** Reads it, and for a row of tests writes into `url` whose turn it is. */
 export function benchPlan(url: URLSearchParams): Plan | null {
-  const mode = url.get('bench'), seconds = clamp(Number(url.get('seconds')) || (mode === 'all' ? 20 : 30), 1, 60), asked = url.get('tier') as Tier, tier = TIERS.includes(asked) ? asked : 'high';
+  const mode = url.get('bench'), seconds = clamp(Number(url.get('seconds')) || (mode === 'all' ? 20 : mode === 'hall' ? 25 : 30), 1, 60), asked = url.get('tier') as Tier, tier = TIERS.includes(asked) ? asked : 'high';
   if (mode === 'heavy') return { mode, tier, done: [], seconds, of: 1 };
-  if (mode !== 'all' && mode !== 'tiers') return null;
+  if (mode !== 'all' && mode !== 'tiers' && mode !== 'hall') return null;
+  if (mode === 'hall') { url.set('area', AREA_KEYS[0]!); url.set('at', 'pouring'); if (!url.has('seed')) url.set('seed', '1207'); }
   // Each is loaded afresh, as a player would. What is done so far waits in the tab, and `round` in the address says that it is wanted.
   let done: Summary[] = [];
   try { const s = JSON.parse(sessionStorage.getItem(STORE) ?? 'null') as { at: number; done: Summary[] } | null; if (s && url.has('round') && Date.now() - s.at < 300000) done = s.done; } catch { /* start over */ }
-  if (mode === 'tiers') return { mode, tier: TIERS[Math.min(2, done.length)]!, done, seconds, of: TIERS.length };
+  if (mode === 'tiers' || mode === 'hall') return { mode, tier: TIERS[Math.min(2, done.length)]!, done, seconds, of: TIERS.length };
   const n = Math.min(done.length, ROUNDS - 1);
   url.set('area', AREA_KEYS[Math.floor(n / CLASS_KEYS.length)]!); url.set('class', CLASS_KEYS[n % CLASS_KEYS.length]!);
   return { mode, tier, done, seconds, of: ROUNDS };
@@ -43,7 +45,7 @@ function nextRound(done: number, mode: Plan['mode']): string {
 function another(mode: Plan['mode']): string {
   const url = new URLSearchParams(location.search); url.delete('round'); url.set('bench', mode);
   if (mode !== 'heavy') for (const k of ['area', 'class', 'at']) url.delete(k);
-  if (mode === 'tiers') url.delete('tier');
+  if (mode === 'tiers' || mode === 'hall') url.delete('tier');
   return `?${url}`;
 }
 
@@ -132,7 +134,7 @@ export class Benchmark {
     card.append(text, foot); document.body.append(card);
     let left = SETTLE + plan.seconds;
     const began = performance.now();
-    const say = () => { text.textContent = `Speed test ${step}${here.place} with the ${here.who}, ${plan.tier} tier: about ${Math.max(1, Math.ceil(left))} s left${plan.of > 1 ? ', then the next' : ''}.\nLeave this window in front and don't touch it.`; };
+    const say = () => { text.textContent = `Speed test ${step}${plan.mode === 'hall' ? 'the Pouring Hall' : here.place} with the ${here.who}, ${plan.tier} tier: about ${Math.max(1, Math.ceil(left))} s left${plan.of > 1 ? ', then the next' : ''}.\nLeave this window in front and don't touch it.`; };
     say();
     const button = (label: string, act: (b: HTMLButtonElement) => void) => { const b = document.createElement('button'); b.textContent = label; b.style.cssText = 'font:14px ui-sans-serif,system-ui;padding:7px 14px;background:#2a2017;color:inherit;border:1px solid #8a6a40;cursor:pointer'; b.onclick = () => act(b); foot.append(b); };
     const show = (result: string, all: Summary[]) => {
@@ -146,9 +148,10 @@ export class Benchmark {
       button('Run again', () => { location.search = another(plan.mode); if (plan.mode === 'heavy') location.reload(); });
       if (plan.mode !== 'all') button('Test every place and class (8 minutes)', () => { location.search = another('all'); });
       if (plan.mode === 'heavy') button('Test all three tiers', () => { location.search = another('tiers'); });
+      if (plan.mode !== 'hall') button('Test the Pouring Hall (2 minutes)', () => { location.search = another('hall'); });
       Object.assign(window, { __benchText: result, __benchResults: all });
     };
-    const finish = (all: Summary[]) => { try { sessionStorage.removeItem(STORE); } catch { /* nothing was kept */ } show(plan.mode === 'heavy' ? report(all[0]!) : plan.mode === 'tiers' ? table(all) : grid(all, plan.of), all); };
+    const finish = (all: Summary[]) => { try { sessionStorage.removeItem(STORE); } catch { /* nothing was kept */ } show(plan.mode === 'heavy' ? report(all[0]!) : plan.mode === 'tiers' || plan.mode === 'hall' ? table(all, plan.mode === 'hall' ? 'the Pouring Hall' : 'the round arena') : grid(all, plan.of), all); };
     if (plan.done.length) button('Stop here and show what there is', () => { clearInterval(settle); this.running = false; finish(plan.done); });
     const settle = setInterval(() => {
       left = SETTLE + plan.seconds - (performance.now() - began) / 1000; say();

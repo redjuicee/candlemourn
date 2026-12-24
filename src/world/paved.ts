@@ -13,7 +13,7 @@ export function expectPaving(d: DungeonData, area: number) {
   if (isPaved(d, area)) coming = new Promise((ok) => { came = ok; });
 }
 export function paved(of: number, p: Paving | null) { seed = of; floor = p; came?.(); came = null; }
-/** Done when the floor is here, or when none is on its way. Never waits for more than a few seconds: without it the page lays its own. */
-export const pavingCame = (): Promise<void> => (coming ? Promise.race([coming, new Promise<void>((ok) => { setTimeout(ok, 6000); })]) : Promise.resolve());
+/** Done when the floor is here, or when none is on its way. The worker always says something: nothing, if it could not lay it, and then the page does. */
+export const pavingCame = (): Promise<void> => coming ?? Promise.resolve();
 /** The floor of this plan, once: whoever takes it keeps it. */
 export function takePaving(d: DungeonData): Paving | null { const p = seed === d.seed ? floor : null; floor = null; return p; }

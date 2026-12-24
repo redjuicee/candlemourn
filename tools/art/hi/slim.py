@@ -1,12 +1,13 @@
 """The painted bodies as the page fetches them: small, and no finer than the game's camera can show.
 
-    python3 slim.py [--dry] [id ...]          default: every body in public/assets/char that has a picture of its own
+    python3 slim.py [--dry] [--fine] [id ...]          default: every body in public/assets/char that has a picture of its own
 
 `ship` in hi.py writes the three pictures as large as they were painted. From the game's camera 1080 lines give a metre 110 pixels, and at the nearest zoom
 190; the pictures have 300 to 450 texels to a metre at 1024. Their finest level is never read there. So here each is made as large as it is seen:
 
     the dead                 512 colour, 512 normal, 256 what it is made of
-    whoever is played       1024 colour, 512 normal, 512 what it is made of, and behind the door <id>_normal_fine.ktx2: the 1024 level (src/engine/paint.ts, `finer`)
+    whoever is played       1024 colour, 512 normal, 512 what it is made of. With --fine also <id>_normal_fine.ktx2, the 1024 level, for `finer` in
+                             src/engine/finer.ts, should she ever be seen from closer by: 0.8 MB, which nobody fetches today
 
 Colour and surface are ETC1S, whose three channels run together, and that does them no harm. Normals are UASTC: theirs do not, and ETC1S turned them by 9 degrees.
 Shrinking is done on light and not on numbers for colour. A file that is small already is left alone, so this can be run after every `ship`.
@@ -18,7 +19,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); CHAR = os.path.normpath(os.path.join(HERE, '../../../public/assets/char'))
 BASISU = os.environ.get('BASISU', '/root/tools/basis_universal/bin/basisu')
 HEROES = ('mourner', 'ringer', 'sexton', 'teller', 'bidder', 'eater')
-DEAD = dict(color=512, normal=512, surface=256); HERO = dict(color=1024, normal=1024, surface=512)
+DEAD = dict(color=512, normal=512, surface=256); HERO = dict(color=1024, normal=512, surface=512)
 ETC = ['-comp_level', '3', '-max_threads', '2']; UASTC = ['-uastc', '-uastc_level', '2', '-uastc_rdo_l', '2', '-uastc_rdo_d', '32768', '-ktx2_zstandard_level', '20', '-max_threads', '2']
 
 def side(path):
@@ -45,19 +46,20 @@ def encode(im, dst, args):
         src = f'{d}/x.png'; (Image.fromarray(im) if im[..., 3].min() < 255 else Image.fromarray(im[..., :3])).save(src)
         subprocess.run([BASISU, '-ktx2', '-mipmap', *args, '-file', src, '-output_file', dst], check=True, capture_output=True)
 
-def slim(name, dry=False):
-    want = HERO if name in HEROES else DEAD; was = now = 0; said = []
+def slim(name, dry=False, finest=False):
+    want = dict(HERO if name in HEROES else DEAD); finest = finest and name in HEROES
+    if finest: want['normal'] = 1024
+    was = now = 0; said = []
     for k, to in want.items():
         p = os.path.join(CHAR, f'{name}_{k}.ktx2'); b = os.path.getsize(p); was += b; s = side(p)
-        fine = p.replace('.ktx2', '_fine.ktx2')
-        if s <= to and not (k == 'normal' and name in HEROES and not os.path.exists(fine)): now += b; said.append(f'{k} {s} left alone'); continue
+        if s <= to and not (finest and k == 'normal' and s == to): now += b; said.append(f'{k} {s} left alone'); continue
         if dry: said.append(f'{k} {s} to {to}'); continue
         im = smaller(unpack(p), to, k == 'color')
         encode(im, p, UASTC + ['-linear'] if k == 'normal' else ETC + ['-q', '230' if name in HEROES else '200'] + ([] if k == 'color' else ['-linear']))
-        if k == 'normal' and name in HEROES: subprocess.run(['node', os.path.join(HERE, '../../splitktx.mjs'), '--any', p], check=True, capture_output=True)
+        if k == 'normal' and finest: subprocess.run(['node', os.path.join(HERE, '../../splitktx.mjs'), '--any', p], check=True, capture_output=True)
         now += os.path.getsize(p); said.append(f'{k} {s} to {to}, {b // 1000} to {os.path.getsize(p) // 1000} KB')
     print(f'{name}: {was // 1000} to {now // 1000} KB ({"; ".join(said)})', flush=True)
 
 if __name__ == '__main__':
     ids = [a for a in sys.argv[1:] if not a.startswith('-')] or sorted(os.path.basename(p)[:-11] for p in glob.glob(f'{CHAR}/*_color.ktx2'))
-    for n in ids: slim(n, '--dry' in sys.argv)
+    for n in ids: slim(n, '--dry' in sys.argv, '--fine' in sys.argv)

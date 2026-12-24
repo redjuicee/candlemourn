@@ -168,9 +168,13 @@ export class Dungeon implements Presenter {
     this.material = this.makeMaterial(v.quality, false, v.time); this.feet = area === AreaId.Field ? null : v.crowd.feet; this.ground = this.makeMaterial(v.quality, true, v.time); this.reeds = blowing() ? this.makeMaterial(v.quality, false, v.time) : null; if (this.reeds) this.reeds.positionNode = blownAbout(v.time);
   }
   /** Brings the finest level of the stone; with `ifSeen` only when this picture could show it, which is asked again whenever somebody comes nearer. */
-  sharpen(ifSeen = false) { this.may = true; return !ifSeen || this.shows ? this.surfaces.sharpen() : Promise.resolve(); }
-  /** Whether the finest level would show, and whether it may be fetched yet: not before the door is open. */
-  private shows = false; private may = false;
+  sharpen(ifSeen = false): Promise<void> {
+    if (!ifSeen || this.shows) return this.surfaces.sharpen();
+    const look = setInterval(() => { if (this.shows) { clearInterval(look); void this.surfaces.sharpen(); } }, 600);
+    return Promise.resolve();
+  }
+  /** Whether the finest level would show in the last picture. */
+  private shows = false;
   /** Floor at the lower edge of the picture lies this much nearer than what the camera looks at. */
   private static readonly NEARER = 0.82;
   get textures() { return [this.surfaces.albedo, this.surfaces.normal, this.surfaces.orm, ...(this.floor ? [this.floor.sheet, this.floor.near] : []), ...(this.water ? this.water.textures : []), ...(this.crop ? this.crop.textures : []), ...(this.winter ? [this.winter.tex] : []), ...(this.weather.wet ? [this.weather.cover] : []), ...(this.feet ? [this.feet.tex] : [])]; }
@@ -416,7 +420,6 @@ export class Dungeon implements Presenter {
 
   frame(v: View, g: Game, alpha: number, dt: number) {
     this.shows = this.surfaces.seenFrom(v.pipeline.sceneBuf.rt.height * 0.5 / Math.tan(v.camera.fov * Math.PI / 360) / (v.rig.distance * v.rig.eye * Dungeon.NEARER));
-    if (this.shows && this.may) void this.surfaces.sharpen();
     const { level } = g, lampCount = level.lamps.length;
     const who = g.player;
     if (who >= 0) this.eye.value.set(lerp(Transform.px[who]!, Transform.x[who]!, alpha), 1, lerp(Transform.pz[who]!, Transform.z[who]!, alpha)); else this.eye.value.set(v.focusX, 1, v.focusZ);

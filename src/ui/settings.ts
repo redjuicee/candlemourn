@@ -69,8 +69,8 @@ try {
   if (localStorage.getItem(KEY) === null && matchMedia('(prefers-reduced-motion: reduce)').matches) { settings.reducedFlashes = true; settings.shake = 0.3; }
 } catch { /* fine */ }
 
-/** `?mute` in the address: silent from the first moment, whatever is saved, and nothing is saved about it. */
-export const silentPage = typeof location !== 'undefined' && new URLSearchParams(location.search).has('mute');
+/** `?mute` in the address, and the speed test in the Pouring Hall: silent from the first moment, whatever is saved, and nothing is saved about it. */
+export const silentPage = typeof location !== 'undefined' && /[?&](mute|bench=hall)(?=[&=]|$)/.test(location.search);
 
 type Listener = (key: keyof Settings, s: Settings) => void;
 const listeners: Listener[] = [];

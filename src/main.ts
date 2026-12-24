@@ -114,8 +114,8 @@ async function boot() {
   const work = url.has('notice') ? JobId.Notice : JOB_KEYS.indexOf((url.get('job') || '-') as 'toll'), job = work > 0 ? { id: work, round: clamp(Number(url.get('round')) || 1, 1, 3), seed: 0 } : kept?.job ?? null, jobSeed = job ? job.seed || Number(url.get('seed') ?? 0) || Math.floor(Math.random() * 1e6) + 1 : 0, area = job ? (job.id === JobId.Home && place >= 0 ? place : jobArea(job.id, jobSeed, kept?.candles)) : place >= 0 ? place : kept?.run.area ?? 0;
   // From the third night in a place on there may be a room that was not there before (data/extras.ts); it goes by the seed. ?seed=3&rooms has them at once.
   const seed = fixed ? fixed + (url.has('rooms') && fixed < ROOMY ? ROOMY + EVERY : 0) : roomySeed(Math.floor(Math.random() * 1e6) + 1, kept?.candles[area] ?? 0);
-  // The speed test in one of the other places happens in a hall of it: ?bench=heavy&area=weir, and &at=towpath for another hall.
-  const hall = benching && (area > 0 || job !== null) && !url.has('scene');
+  // The speed test in one of the other places happens in a hall of it: ?bench=heavy&area=weir, and &at=towpath for another hall; in the abbey only with &at=.
+  const hall = benching && (area > 0 || job !== null || url.has('at')) && !url.has('scene');
   const lights = new LightGrid();
   // Pictures and tests can ask for a later night: ?still&night=3. And for the Late House as it is when some or all of it has been seen to: &house=all, &house=half, &house=cat,table.2.
   const withJob = <T extends object | null>(s: T): T => (s && job ? { ...s, job } : s), late = quick ? Number(url.get('night')) || 1 : 1;

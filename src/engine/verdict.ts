@@ -176,7 +176,7 @@ export function grid(all: Summary[], of = all.length): string {
 }
 
 /** Several tiers side by side. */
-export function table(all: Summary[]): string {
+export function table(all: Summary[], where = 'the round arena'): string {
   const rows: [string, (s: Summary) => string][] = [
     ['verdict', (s) => ({ pass: s.scale.mean < 0.995 ? 'at less scale' : 'passed', fail: 'FAILED', invalid: 'not valid' })[s.verdict]],
     ['inside', (s) => s.internal], ['scale', (s) => `${pc(s.scale.min)} to ${pc(s.scale.max)}`],
@@ -186,5 +186,5 @@ export function table(all: Summary[]): string {
   ];
   const one = all[0]!, wide = 14, notes = new Set<string>();
   for (const s of all) { for (const c of s.checks) if (!c.ok) notes.add(`${s.tier} missed: ${c.name}, ${c.value} (limit ${c.limit})`); for (const n of s.notes) notes.add(n.startsWith('The target') || n.startsWith('This browser') ? n : `${s.tier}: ${n}`); }
-  return [`Candlemourn heavy fight, all tiers`, `${one.adapter} (${one.backend}), ${one.hz ? `${f(one.hz, 0)} Hz` : 'unknown refresh rate'}, window ${one.size}`, '', ''.padEnd(wide + 2) + all.map((s) => s.tier.padStart(wide)).join(''), ...rows.map(([n, g]) => n.padEnd(wide + 2) + all.map((s) => g(s).padStart(wide)).join('')), '', ...notes].join('\n');
+  return [`Candlemourn heavy fight, ${where}, all tiers`, `${one.adapter} (${one.backend}), ${one.hz ? `${f(one.hz, 0)} Hz` : 'unknown refresh rate'}, window ${one.size}`, '', ''.padEnd(wide + 2) + all.map((s) => s.tier.padStart(wide)).join(''), ...rows.map(([n, g]) => n.padEnd(wide + 2) + all.map((s) => g(s).padStart(wide)).join('')), '', ...notes].join('\n');
 }

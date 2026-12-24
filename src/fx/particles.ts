@@ -312,6 +312,9 @@ export class Particles {
       const rgb: N = vec3(0).toVar(), a: N = float(0).toVar();
       const base: N = vCol.xyz;
 
+      const soft: N = saturate(sceneDistance().sub(vDepth.x).div(vDepth.y).add(0.12)).toVar(); // shader-ok: vDepth.y is at least 0.02
+      // Behind a wall or a body, or in the corner of a round light, there is nothing to work out.
+      If(soft.greaterThan(0).and(kind.greaterThanEqual(0.5).or(r2.lessThan(1))), () => {
       If(kind.lessThan(0.5), () => { // Glow
         const g: N = saturate(r2.oneMinus());
         rgb.assign(fine ? blaze(base, g.mul(g).mul(0.96)) : base.mul(g.mul(g).mul(g)));
@@ -394,8 +397,8 @@ export class Particles {
         const g: N = saturate(r2.mul(3).oneMinus());
         rgb.assign(base.mul(c.mul(c).mul(0.8).add(g.mul(g).mul(1.6))));
       });
+      });
 
-      const soft: N = saturate(sceneDistance().sub(vDepth.x).div(vDepth.y).add(0.12)); // shader-ok: vDepth.y is at least 0.02
       const k: N = vInfo.z.mul(soft);
       return vec4(max(rgb, vec3(0)).mul(k), saturate(a.mul(k)));
     })();
