@@ -2,7 +2,7 @@
  * What stands in the Top Orchard and is made in code: the ground with its grass, its petals and the frost that comes over it, the apple trees in
  * blossom, their lanterns and the apples. Each is one draw, there only on that job.
  */
-import { BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, DataTexture, IcosahedronGeometry, LinearFilter, Mesh, MeshStandardNodeMaterial, RGBAFormat, SphereGeometry, TorusGeometry, Vector3, Vector4, type Scene } from 'three/webgpu';
+import { BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, DataTexture, LinearFilter, Mesh, MeshStandardNodeMaterial, RGBAFormat, SphereGeometry, TorusGeometry, Vector3, Vector4, type Scene } from 'three/webgpu';
 import { Discard, Fn, atan, attribute, cameraPosition, cos, dot, float, fract, max, mix, positionWorld, saturate, screenCoordinate, select, sin, sqrt, texture, transformNormalToView, uniform, varying, vec2, vec3 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Rng } from '../../core/math.ts';
@@ -113,21 +113,31 @@ function treeGeometry(): BufferGeometry {
     const twig = new Vector3(tip.x + rng.range(-0.5, 0.5), tip.y + 0.35, tip.z + rng.range(-0.5, 0.5)); limb(knee, twig, 0.04, 0.015); tips.push(twig);
   }
   tips.push(new Vector3(fork.x, 2.75, fork.z));
-  // Blossom: a dark heart to each bunch, and petals all round it.
-  const at_: number[] = [], nor: number[] = [], dye: number[] = [], what: number[] = [], face: number[] = [];
-  for (const t of tips) for (let c = 0; c < 2; c++) {
-    const cx = t.x + rng.range(-0.28, 0.28), cy = t.y + rng.range(-0.05, 0.22), cz = t.z + rng.range(-0.28, 0.28), r = rng.range(0.40, 0.60);
-    const heart = new IcosahedronGeometry(r * 0.50, 1), q = heart.getAttribute('position');
-    // Lumps in it, the same wherever two corners meet.
-    for (let i = 0; i < q.count; i++) { const x = q.getX(i) / r, y = q.getY(i) / r, z = q.getZ(i) / r, k = 0.86 + 0.20 * Math.sin(x * 7 + c * 3 + t.x * 5) * Math.sin(y * 8 + t.z * 4) + 0.10 * Math.sin(z * 13 + x * 9); q.setXYZ(i, q.getX(i) * k, q.getY(i) * k * 0.78, q.getZ(i) * k); }
-    heart.computeVertexNormals(); heart.translate(cx, cy, cz);
-    list.push(part(heart, (_x, y) => { const low = Math.max(0, Math.min(1, (y - cy) / r + 0.5)); return { c: [0.13 + 0.26 * low, 0.070 + 0.16 * low, 0.066 + 0.14 * low], rough: 0.95, metal: 1, own: 0.8 }; }));
-    for (let n = 0; n < 112; n++) {
-      const h = rng.range(-0.75, 1), a = rng.next() * 6.283, k = Math.sqrt(Math.max(0, 1 - h * h)), nx = Math.sin(a) * k, ny = h, nz = Math.cos(a) * k, d = r * rng.range(0.50, 1.08), s = rng.range(0.056, 0.094);
-      const px = cx + nx * d, py = cy + ny * d * 0.8, pz = cz + nz * d, tilt = rng.next() * 6.283, ux = Math.cos(a) * Math.cos(tilt) + rng.range(-0.3, 0.3), uy = Math.sin(tilt), uz = -Math.sin(a) * Math.cos(tilt) + rng.range(-0.3, 0.3);
-      let vx = ny * uz - nz * uy, vy = nz * ux - nx * uz, vz = nx * uy - ny * ux; const l = Math.hypot(vx, vy, vz) || 1; vx /= l; vy /= l; vz /= l;
-      const pink = rng.next(), deep = 0.55 + 0.45 * Math.max(0, Math.min(1, (py - cy) / r + 0.55)), col = (pink < 0.14 ? [0.78, 0.30, 0.34] : pink < 0.26 ? [0.13, 0.19, 0.06] : [0.90, 0.66 + rng.next() * 0.12, 0.64 + rng.next() * 0.12]).map((q) => q * deep), leaf = pink >= 0.14 && pink < 0.26 ? 3 : 0;
-      for (const [e, f] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]] as const) { face.push(e + leaf, f); at_.push(px + (ux * e + vx * f) * s, py + (uy * e + vy * f) * s, pz + (uz * e + vz * f) * s); nor.push(nx, ny * 0.7 + 0.4, nz); dye.push(col[0]!, col[1]!, col[2]!); what.push(0.8, 0, 1, 0); }
+  // Blossom sits on twigs, in bunches of six or so with air between them: balls with flowers stuck on were a toy's tree.
+  const at_: number[] = [], nor: number[] = [], dye: number[] = [], what: number[] = [], face: number[] = [], way = new Vector3(), end = new Vector3();
+  const one = (px: number, py: number, pz: number, nx: number, ny: number, nz: number, s: number, col: readonly number[], leaf: boolean) => {
+    const l0 = Math.hypot(nx, ny, nz) || 1; nx /= l0; ny /= l0; nz /= l0;
+    // Any direction across the face of it, turned at random.
+    let ux = rng.range(-1, 1), uy = rng.range(-1, 1), uz = rng.range(-1, 1); const k = ux * nx + uy * ny + uz * nz; ux -= k * nx; uy -= k * ny; uz -= k * nz; const l = Math.hypot(ux, uy, uz) || 1; ux /= l; uy /= l; uz /= l;
+    const vx = ny * uz - nz * uy, vy = nz * ux - nx * uz, vz = nx * uy - ny * ux;
+    // The light falls on the whole crown and not on every flower for itself.
+    const wx = px - fork.x, wy = py - 1.7, wz = pz - fork.z, w = Math.hypot(wx, wy, wz) || 1;
+    for (const [e, f] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]] as const) { face.push(e + (leaf ? 3 : 0), f); at_.push(px + (ux * e + vx * f) * s, py + (uy * e + vy * f) * s, pz + (uz * e + vz * f) * s); nor.push(nx * 0.55 + wx / w * 0.6, ny * 0.55 + wy / w * 0.6 + 0.2, nz * 0.55 + wz / w * 0.6); dye.push(col[0]!, col[1]!, col[2]!); what.push(0.8, 0, 1, 0); }
+  };
+  for (const t of tips) for (let c = 0; c < 6; c++) {
+    const out = Math.atan2(t.x - fork.x, t.z - fork.z) + rng.range(-1.5, 1.5), long = rng.range(0.42, 0.86);
+    way.set(Math.sin(out) * long, rng.range(-0.22, 0.62) * long, Math.cos(out) * long); end.copy(t).add(way);
+    const g = new CylinderGeometry(0.007, 0.020, long, 4, 1, true), m = new Mesh(g); m.quaternion.setFromUnitVectors(up, dir.copy(way).normalize()); m.position.copy(t).addScaledVector(way, 0.5); m.updateMatrix(); g.applyMatrix4(m.matrix); list.push(part(g.toNonIndexed(), (_x, y) => bark(y)));
+    for (let n = 0; n < 7; n++) {
+      const f = 0.12 + 0.92 * (n + rng.range(-0.3, 0.3)) / 6, bx = t.x + way.x * f + rng.range(-0.07, 0.07), by = t.y + way.y * f + rng.range(-0.03, 0.09), bz = t.z + way.z * f + rng.range(-0.07, 0.07), full = rng.range(0.085, 0.135), old = rng.next();
+      // What one sees between them is further in, and dark.
+      one(bx, by - 0.02, bz, rng.range(-0.4, 0.4), 1, rng.range(-0.4, 0.4), full * 1.05, [0.15, 0.055, 0.062], false);
+      for (let j = 0; j < 6; j++) {
+        const h = rng.range(-0.35, 1), q = rng.next() * 6.283, k = Math.sqrt(Math.max(0, 1 - h * h)), nx = Math.sin(q) * k, nz = Math.cos(q) * k, deep = 0.62 + 0.38 * Math.max(0, h), bud = rng.next() < (old < 0.25 ? 0.5 : 0.08);
+        const col = (bud ? [0.74, 0.25, 0.31] : [0.92, 0.68 + rng.next() * 0.15, 0.67 + rng.next() * 0.14]).map((v) => v * deep);
+        one(bx + nx * full, by + h * full * 0.75, bz + nz * full, nx, h + 0.35, nz, bud ? rng.range(0.028, 0.040) : rng.range(0.046, 0.072), col, false);
+      }
+      if (n % 2 === 0) { const q = rng.next() * 6.283; one(bx + Math.sin(q) * full * 1.25, by + rng.range(-0.05, 0.05), bz + Math.cos(q) * full * 1.25, Math.sin(q) * 0.5, 1, Math.cos(q) * 0.5, rng.range(0.07, 0.10), [0.12, 0.19, 0.055], true); }
     }
   }
   const petals = new BufferGeometry();
