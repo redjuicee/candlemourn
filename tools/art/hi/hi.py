@@ -138,14 +138,14 @@ def fewer(v, f, tris, group=None):
 
 # ------------------------------------------------------------------------------------------------ low, unwrap, bake
 class Low: pass
-def low(pieces, size=1024, gap=3):
-    """All pieces lowered and unwrapped into one square (xatlas). Gives v, n, uv, f with corners split at the seams, and `piece` per vertex."""
+def low(pieces, size=1024, gap=3, cost=3.2, straight=1.2):
+    """All pieces lowered and unwrapped into one square (xatlas). Gives v, n, uv, f with corners split at the seams, and `piece` per vertex. cost, straight: how far an island may grow and how much it may bend."""
     import xatlas
     at = xatlas.Atlas(); keep = []
     for k, p in enumerate(pieces):
         a, b = p.low if p.low is not None else fewer(p.v, p.f, p.tris)
         n = vnormals(a, b); keep.append((a, b, n)); at.add_mesh((a * p.density).astype(np.float32), b.astype(np.uint32), n.astype(np.float32))
-    c = xatlas.ChartOptions(); c.max_iterations = 3; c.normal_deviation_weight = 1.2; c.max_cost = 3.2; o = xatlas.PackOptions(); o.resolution = size; o.padding = gap; o.bilinear = True; o.rotate_charts = True; o.create_image = False
+    c = xatlas.ChartOptions(); c.max_iterations = 3; c.normal_deviation_weight = straight; c.max_cost = cost; o = xatlas.PackOptions(); o.resolution = size; o.padding = gap; o.bilinear = True; o.rotate_charts = True; o.create_image = False
     # One square: the scale is lowered until everything finds room in it.
     area = sum(np.linalg.norm(np.cross(a[b[:, 1]] - a[b[:, 0]], a[b[:, 2]] - a[b[:, 0]]), axis=1).sum() / 2 * p.density ** 2 for (a, b, _), p in zip(keep, pieces)); per = size * math.sqrt(.80 / area); L = Low(); vs, ns, us, fs, ps, n = [], [], [], [], [], 0
     o.texels_per_unit = per; at.generate(c, o)
@@ -256,7 +256,7 @@ def ship(name, L, J, W, M, paint, old, out=None, pics=None, size=None, how=None)
 def look(name, L, path, w=560, h=760, views=(20, 110, 200), spp=20, tall=1.95, tilt=52, light='game', zoom=1.0, wide=None):
     """A picture of the finished low body with its textures, from the game's height, a warm key and a cold rim."""
     b = fresh(); sc = b.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = spp; sc.cycles.use_denoising = True; sc.render.threads_mode = 'FIXED'; sc.render.threads = int(os.environ.get('HI_THREADS', '3')); sc.view_settings.view_transform = 'AgX'
-    o = obj(L.v, L.f, 'low'); me = o.data; me.polygons.foreach_set('use_smooth', np.ones(len(me.polygons), bool)); uvl = me.uv_layers.new(name='uv'); uvl.data.foreach_set('uv', L.uv[L.f].astype(np.float32).ravel())
+    o = obj(L.v, L.f, 'low'); me = o.data; me.polygons.foreach_set('use_smooth', np.ones(len(me.polygons), bool)); uvl = me.uv_layers.new(name='uv'); at_ = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', at_); uvl.data.foreach_set('uv', L.uv[at_].astype(np.float32).ravel())   # Blender may have dropped a face
     m = b.data.materials.new('m'); m.use_nodes = True; t = m.node_tree; p = t.nodes['Principled BSDF']; me.materials.append(m); T = {}
     for k in ('color', 'normal', 'surface'): n = t.nodes.new('ShaderNodeTexImage'); n.image = b.data.images.load(f'/tmp/hi_{name}/{k}.png'); n.image.colorspace_settings.name = 'sRGB' if k == 'color' else 'Non-Color'; n.image.alpha_mode = 'CHANNEL_PACKED'; T[k] = n
     nm = t.nodes.new('ShaderNodeNormalMap'); nm.space = 'OBJECT'; t.links.new(T['normal'].outputs[0], nm.inputs['Color']); t.links.new(nm.outputs[0], p.inputs['Normal']); sep = t.nodes.new('ShaderNodeSeparateColor'); t.links.new(T['surface'].outputs[0], sep.inputs[0]); t.links.new(sep.outputs[0], p.inputs['Roughness']); t.links.new(sep.outputs[1], p.inputs['Metallic'])
