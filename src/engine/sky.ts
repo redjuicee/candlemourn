@@ -7,6 +7,7 @@ import { AreaId } from '../game/ids.ts';
 import { tonight } from '../game/weather.ts';
 import { cloudShadow, northern } from './weather.ts';
 import { riverMoon, riverMorning } from './river.ts';
+import { laneAt, laneOnGround } from './sunrays.ts';
 import { EAST, grainOf, moonHoles, morningWindows, pools, type Pool } from './dawn.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -88,6 +89,8 @@ export class Sky {
     this.open = true;
   }
   private open = false;
+  /** The sun is low and there are rays in it (sunrays.ts). */ get rays() { return this.open; }
+  /** What the rays leave at a place of the ground, 0..1. */ lane(onFloor: N): N { return laneAt(onFloor, this.clock); }
 
   /** `d`: what the ground has been through goes into the three free channels (ground.ts). */
   paint(holes: SkyHole[], d: DungeonData) {
@@ -173,7 +176,8 @@ export class Sky {
       const onFloor: N = pos.xz.sub(this.slide.mul(pos.y));
       if (this.vault) return this.falls(onFloor, 0);
       const open: N = (texture(this.tex, onFloor.div(this.size)) as N).level(0).r.mul(1.28);
-      return tonight.area === AreaId.Field && tonight.id === 1 ? open.mul(cloudShadow(onFloor, this.clock)) : open;
+      const seen: N = this.open ? open.mul(laneOnGround(onFloor, this.clock)) : open;
+      return tonight.area === AreaId.Field && tonight.id === 1 ? seen.mul(cloudShadow(onFloor, this.clock)) : seen;
     })();
   }
   /** The same for the abbey, for a place on the floor that has been slid down already, out of a coarser level of the sheet if asked. */

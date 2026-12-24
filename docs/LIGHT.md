@@ -34,7 +34,11 @@ Shadows in the morning are cool on purpose (`DAY.tint`), so that the vats stay t
 
 ## The Long Field
 
-Its evening has not changed. `BEAMS.field` in `mood.ts` cuts lanes into its light where scarecrows, trees and barns stand; at 0 the picture is the old one.
+The same golden evening: hue, hour and direction of the sun are the old ones (`FIELD` in `mood.ts`), and whatever is changed there is held beside an older picture first. Less golden is wrong.
+
+- **Rays** (`engine/sunrays.ts`, on when `sky.rays`): the low sun comes through a hedge and a row of trees that nobody sees, in lanes over the ground. `laneAt(p)` says how open the light is at a point, `laneOnGround` multiplies the sun with it, and the beams in `pipeline.ts` march through the same lanes, so a bright strip on the earth and the ray over it always belong together. `Look.dust` is how much hangs in them, `dustAt` the threads of it; `BEAMS.field` how deep trees, ricks and people cut into them (0: not at all). The motes are chaff there and light up in a lane.
+- `Look.contrast` and `Look.ao` are the Field's own. `LATE` and `DUSK` carry all three numbers too, and `sinking` goes from one to the next.
+- **Leaves** (`engine/spray.ts`): one picture of 512 by 512, drawn while the night loads, whose alpha is the distance to the outline, so that a leaf keeps its shape far away. Cards are lit as the bush is there, not as cards, and cut their shadows out too.
 
 ## At the river
 

@@ -9,6 +9,7 @@ import type { Quality } from './quality.ts';
 import type { LightGrid } from './lights.ts';
 import { ripple } from './river.ts';
 import { FAR_LEVEL, type Sky } from './sky.ts';
+import { dustAt, towardsSun } from './sunrays.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
@@ -383,7 +384,7 @@ export class Pipeline {
       If(to.greaterThan(from), () => {
         const stepLen: N = to.sub(from).div(STEPS).toVar(), jitter: N = interleavedGradientNoise((screenCoordinate as N).xy).toVar(); // shader-ok: a count
         // Forward scattering: beams are brightest when we look towards their source.
-        const phase: N = pow(max(dot(dir, sky.direction).mul(0.5).add(0.5), 0.001), 3).mul(1.4).add(0.35).toVar();
+        const phase: N = (sky.rays ? towardsSun(dot(dir, sky.direction)) : pow(max(dot(dir, sky.direction).mul(0.5).add(0.5), 0.001), 3).mul(1.4).add(0.35)).toVar();
         const lanes = beamShadows && sky.key ? this.shadowAlong(sky, dir) : null, through: N = float(1).toVar();
         Loop({ start: int(0), end: int(STEPS), type: 'int', condition: '<', name: 'beamStep' }, ({ beamStep }: N) => {
           const t: N = from.add(float(beamStep).add(jitter).mul(stepLen)).toVar(), q: N = this.camPos.add(dir.mul(t)).toVar(), haze: N = vault ? float(0).toVar() : this.hazeAt(q, sky).toVar();
@@ -399,6 +400,8 @@ export class Pipeline {
               haze.assign(this.hazeAt(q, sky).mul(this.beamLow).add(this.beamAir.mul(smoothstep(this.beamTop, this.beamTop.mul(0.45), q.y)).mul(smoothstep(0, 3.5, q.y).mul(0.55).add(0.45))).mul(drift));
               open.mulAssign(exp(max(float(TOP).sub(q.y), 0).mul(this.beamFade).negate()));
             }
+            // Out in the evening: rays between trees that nobody sees, and the dust of the harvest in them (sunrays.ts). `through` is left to the thin haze.
+            if (sky.rays) open.mulAssign(sky.lane(floorAt).mul(this.beamAir).mul(dustAt(this.smoke, q, floorAt, this.time)).div(max(haze, 1e-5)).add(this.beamLow));
             if (lanes) open.mulAssign(vault ? lanes(t) : mix(float(1), lanes(t), this.beamLanes));
             sum.addAssign(open.mul(haze).mul(stepLen).mul(through));
           });
@@ -442,7 +445,7 @@ export class Pipeline {
     return Fn(() => {
       const p: N = uv(), beam: N = this.beamBlurNode(this.beamBlur, 0, 1).r;
       const haze: N = (this.quality.ao ? this.byDepth(this.fogBlur, p, this.metres(this.depthAt(p)), (q) => this.metres(this.depthAt(q))) : this.fogBlur.at(p)).toVar();
-      return vec4(haze.rgb.add(sky.color.mul(beam)), haze.a);
+      return vec4(haze.rgb.add(sky.color.mul(sky.rays ? vec3(1, 0.93, 0.80) : 1).mul(beam)), haze.a);
     })();
   }
   /** The four texels round a point of a smaller picture, each as much as its distance is like the one asked for. Nothing runs over the edge of a body. */

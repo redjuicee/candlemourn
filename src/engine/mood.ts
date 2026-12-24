@@ -15,15 +15,15 @@ import { AIR, MORNING } from './river.ts';
 import { BEFORE, DAY, RED_SUN, SUN, TURNS_AT, moonLeft, morningOf, sunUp, towardsMorning } from './dawn.ts';
 
 /** What the picture is made of besides lights: the abbey is cold between its flames, the Late House is warm all through. */
-export interface Look { fog: Color; density: number; haze: number; tint: Color; night: number; saturation: number; vignette: number; exposure: number; near: number; /** The moon: its colour, and how strong it comes in. */ moon: Color; /** How bright its light hangs in the air. */ shafts: number; /** Air that is clear round her and shut from `from` metres on: how much thicker it is out there. */ wall?: number; from?: number; /** How fast the haze thins out upwards. */ ground?: number; /** What the picture does with it: how dark corners are, how far darks and lights are drawn apart, how much puddles mirror. */ ao?: number; contrast?: number; mirror?: number }
+export interface Look { fog: Color; density: number; haze: number; tint: Color; night: number; saturation: number; vignette: number; exposure: number; near: number; /** The moon: its colour, and how strong it comes in. */ moon: Color; /** How bright its light hangs in the air. */ shafts: number; /** Air that is clear round her and shut from `from` metres on: how much thicker it is out there. */ wall?: number; from?: number; /** How fast the haze thins out upwards. */ ground?: number; /** Dust that only shows in the rays of a low sun, and what the haze is worth in them (sunrays.ts). */ dust?: number; /** The film's curve, 0 for none, and how dark it is where things meet. */ contrast?: number; ao?: number; /** How much puddles mirror. */ mirror?: number }
 const ABBEY: Look = { fog: new Color(0.05, 0.085, 0.145), density: 0.02, haze: 0.22, tint: new Color(1, 1, 1), night: 1, saturation: 0.94, vignette: 0.32, exposure: 1, near: 1, moon: new Color(0.55, 0.72, 1).multiplyScalar(5.5), shafts: 1.5 };
 /** Out of doors under a moon: greener, and the mist lies low on the water. */
 const WEIR: Look = { fog: new Color(0.040, 0.092, 0.084), density: 0.020, haze: 0.24, tint: new Color(0.86, 1.02, 0.80), night: 1.36, saturation: 0.98, vignette: 0.34, exposure: 1.10, near: 1, moon: new Color(0.62, 0.92, 0.80).multiplyScalar(4.7), shafts: 0.7 };
 /** An August evening: the sun is red gold and nearly down, whatever it does not reach is blue, and there is dust in between. */
-const FIELD: Look = { fog: new Color(0.15, 0.092, 0.066), density: 0.012, haze: 0.16, tint: new Color(1.05, 1.02, 1.22), night: 1.6, saturation: 1.0, vignette: 0.34, exposure: 1.1, near: 1, moon: new Color(1, 0.525, 0.21).multiplyScalar(7.9), shafts: 0.22 };
+const FIELD: Look = { fog: new Color(0.15, 0.092, 0.066), density: 0.010, haze: 0.16, tint: new Color(1.02, 1.00, 1.16), night: 1.18, saturation: 1.0, vignette: 0.32, exposure: 1.18, near: 1, moon: new Color(1, 0.545, 0.215).multiplyScalar(10.2), shafts: 1, dust: 0.0165, contrast: 0.30, ao: 1.5 };
 /** The same evening, once Harvey has looked at the sun: it is redder, lower and longer. Then it has set, and what is left is the blue behind the hill. */
-const LATE: Look = { fog: new Color(0.17, 0.074, 0.050), density: 0.014, haze: 0.19, tint: new Color(1.02, 0.92, 1.26), night: 1.34, saturation: 1.05, vignette: 0.40, exposure: 1.06, near: 1, moon: new Color(1, 0.30, 0.085).multiplyScalar(7.0), shafts: 0.3 };
-const DUSK: Look = { fog: new Color(0.055, 0.066, 0.105), density: 0.016, haze: 0.14, tint: new Color(0.86, 0.98, 1.34), night: 1.25, saturation: 0.9, vignette: 0.40, exposure: 1.02, near: 1, moon: new Color(0.55, 0.36, 0.46).multiplyScalar(0.7), shafts: 0.05 };
+const LATE: Look = { fog: new Color(0.17, 0.074, 0.050), density: 0.014, haze: 0.19, tint: new Color(1.02, 0.92, 1.26), night: 1.34, saturation: 1.05, vignette: 0.40, exposure: 1.06, near: 1, moon: new Color(1, 0.30, 0.085).multiplyScalar(8.6), shafts: 1, dust: 0.020, contrast: 0.30, ao: 1.5 };
+const DUSK: Look = { fog: new Color(0.055, 0.066, 0.105), density: 0.016, haze: 0.14, tint: new Color(0.86, 0.98, 1.34), night: 1.25, saturation: 0.9, vignette: 0.40, exposure: 1.02, near: 1, moon: new Color(0.55, 0.36, 0.46).multiplyScalar(0.7), shafts: 1, dust: 0.004, contrast: 0.22, ao: 1.4 };
 /** Four in the afternoon in November, on the river: white air with dark things in it. What is near is plain; what is far is a shape first. */
 const SCHOOL: Look = { fog: new Color(0.66, 0.72, 0.76), density: 0.0088, haze: 0.24, tint: new Color(1.62, 1.26, 0.96), night: 1.72, saturation: 1.0, vignette: 0.30, exposure: 1.10, near: 1, moon: new Color(1, 0.925, 0.79).multiplyScalar(10.5), shafts: 1.25, wall: 13, from: 11, ao: 1.75, contrast: 0.34, mirror: 0.34 };
 /** A village under snow, late: deep blue, and whatever burns is gold. The snow keeps what light there is, so the night itself is bright and nothing else is. */
@@ -61,10 +61,10 @@ function towards(l: Look, to: Look, k: number) {
 const POURING = { night: 0.60, tint: new Color(0.76, 0.96, 1.28), moon: 1.0, fog: new Color(0.42, 0.44, 0.52), density: 1.30, haze: 1.15, shafts: 1.25, falls: 0.85, saturation: 1.08, vignette: 0.10, exposure: 1.20, ao: 1.75, contrast: 0.42, /** Her lantern, beside such fires. */ lantern: 0.66 } as const;
 const AT_WORK: readonly Look[] = [ABBEY, ROAD, PIT, BLOSSOM, SALT, VIGIL, LONGWAY, ABBEY];
 /**
- * Beams (Pipeline.beamNode). `moon` and `sun`: the dust that shows in them, `air`, up to `top` metres (the moon's as it is beside the vats; the other halls have half as much again), and what the low haze is worth in them. `field`: how deep the lanes are that scarecrows, trees and stooks cut into the
- * evening of the Long Field; 0 gives back the picture it had without them, to the bit. `inRain`: what a wet morning leaves of the sun.
+ * Beams (Pipeline.beamNode). `moon` and `sun`: the dust that shows in them, `air`, up to `top` metres (the moon's as it is beside the vats; the other halls have half as much again), and what the low haze is worth in them. `field`: how deep scarecrows, trees and ricks cut into the
+ * rays of the Long Field (sunrays.ts); 0: not at all. `inRain`: what a wet morning leaves of the sun.
  */
-const BEAMS = { moon: { air: 0.0125, low: 0.32, top: 9 }, sun: { air: 0.0046, low: 0.15, top: 10.5 }, field: 0, inRain: 0.35 } as const;
+const BEAMS = { moon: { air: 0.0125, low: 0.32, top: 9 }, sun: { air: 0.0046, low: 0.15, top: 10.5 }, field: 0.94, inRain: 0.35 } as const;
 const FROM_ABOVE = { sun: SUN, red: RED_SUN, before: BEFORE, day: DAY } as const;
 /** Seconds the sun takes for either. */
 const SINKS = 3.2;
@@ -191,6 +191,7 @@ export class Mood {
     l.fog.lerpColors(a.fog, b.fog, k); l.tint.lerpColors(a.tint, b.tint, k); l.moon.lerpColors(a.moon, b.moon, k);
     l.density = lerp(a.density, b.density, k); l.haze = lerp(a.haze, b.haze, k); l.night = lerp(a.night, b.night, k); l.saturation = lerp(a.saturation, b.saturation, k);
     l.vignette = lerp(a.vignette, b.vignette, k); l.exposure = lerp(a.exposure, b.exposure, k); l.shafts = lerp(a.shafts, b.shafts, k);
+    l.dust = lerp(a.dust!, b.dust!, k); l.contrast = lerp(a.contrast!, b.contrast!, k); l.ao = lerp(a.ao!, b.ao!, k);
     return l;
   }
   /** After everybody else has set what they set. */
@@ -204,7 +205,7 @@ export class Mood {
     const over = w * w * (3 - 2 * w), up = (0.18 + 0.82 * smooth(0, COMES_UP, this.since[1]!)) * (1 + UP.exposure * this.lift);
     pipeline.exposure.value = l.exposure * lerp(1, b.exposure, k) * a.exposure * (1 - DARK * over) * up * (this.since[0]! < DIP * 2 ? this.since[2]! : 1); pipeline.wash.value = calm ? 0 : over * GLOW;
     sky.tint.value.copy(l.tint).multiply(t.lerpColors(WHITE, b.night, k)); sky.night.value *= l.night * a.night * (1 + UP.night * this.lift) * (1 + BOLT.night * bolt); rig.closer = l.near;
-    const q = this.home ? 0 : this.poured, H = POURING; pipeline.aoStrength.value = lerp(l.ao ?? 1.15, H.ao, q); pipeline.contrast.value = lerp(l.contrast ?? 0, H.contrast, q); pipeline.aoNear.value = lerp(l.ao ? 0.6 : 0, 0.6, q); pipeline.mirrored.value = lerp(l.mirror ?? 0, 0.38, q);
+    const q = this.home ? 0 : this.poured, H = POURING; pipeline.aoStrength.value = lerp(l.ao ?? 1.15, H.ao, q); pipeline.contrast.value = lerp(l.contrast ?? 0, H.contrast, q); pipeline.aoNear.value = lerp(sky.own ? 0.6 : 0, 0.6, q); pipeline.mirrored.value = lerp(l.mirror ?? 0, 0.38, q);
     if (sky.river && !this.home) { pipeline.mirrored.value = AIR.mirrored; pipeline.aoStrength.value = AIR.ao; pipeline.aoNear.value = 0.5; pipeline.contrast.value = AIR.contrast; }
     if (q > 0.001) {
       sky.tint.value.multiply(t.lerpColors(WHITE, H.tint, q)); sky.night.value *= lerp(1, H.night, q); sky.color.value.multiplyScalar(lerp(1, H.moon, q));
@@ -219,8 +220,8 @@ export class Mood {
     sky.turn(d > TURNS_AT);
     // Out of doors there is one number for the lanes in the light of the low sun, and it does nothing anywhere else.
     const lanes = this.outside === FIELD || this.outside === this.dusk ? this.lanes : 0;
-    pipeline.beamLanes.value = Math.min(1, lanes); if (lanes > 0) pipeline.shaftStrength.value *= 1 + 3.4 * lanes;
-    { const b = own ? (d > TURNS_AT ? own.beams.gold : own.beams.white) : d > TURNS_AT ? (sky.river ? AIR : BEAMS).sun : (sky.river ? AIR : BEAMS).moon; pipeline.beamAir.value = this.home ? 0 : b.air * (d > TURNS_AT ? lerp(0.78, 1, this.poured) : lerp(1.6, 1, this.poured)); pipeline.beamLow.value = this.home ? 1 : b.low; pipeline.beamTop.value = b.top; }
+    pipeline.beamLanes.value = Math.min(1, lanes);
+    { const b = own ? (d > TURNS_AT ? own.beams.gold : own.beams.white) : d > TURNS_AT ? (sky.river ? AIR : BEAMS).sun : (sky.river ? AIR : BEAMS).moon; pipeline.beamAir.value = this.home ? 0 : b.air * (d > TURNS_AT ? lerp(0.78, 1, this.poured) : lerp(1.6, 1, this.poured)); pipeline.beamLow.value = this.home ? 1 : b.low; pipeline.beamTop.value = b.top; if (sky.rays) { pipeline.beamAir.value = this.home ? 0 : this.outside.dust ?? 0; pipeline.beamLow.value = 0.22; } }
     if (d <= 0) return;
     const sun = sunUp(d), blue = smooth(0, TURNS_AT, d) * (1 - sun), through = this.weather.moon * (tonight.id === 1 ? BEAMS.inRain : 1);
     if (d > TURNS_AT) sky.color.value.lerpColors(REDDER, SUNNY, sun).multiplyScalar(sun * through); else sky.color.value.multiplyScalar(moonLeft(d));

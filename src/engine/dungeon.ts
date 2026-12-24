@@ -1,6 +1,7 @@
-import { InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3, type Color, type Mesh, type MeshBasicNodeMaterial, type MeshStandardNodeMaterial } from 'three/webgpu';
+import { DoubleSide, InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3, type Color, type Mesh, type MeshBasicNodeMaterial, type MeshStandardNodeMaterial } from 'three/webgpu';
 import { Fn, bool, int, cameraViewMatrix, cross, dFdx, dFdy, dot, float, interleavedGradientNoise, length, max, min, mix, normalView, output, positionLocal, positionView, positionWorld, saturate, screenCoordinate, select, sin, smoothstep, sqrt, texture, uniform, attribute, uv, varying, vec2, vec3, vec4 } from './tsl.ts';
 import type { Feet } from './feet.ts';
+import { LEAFY, leafOf, sprays } from './spray.ts';
 import { undercroft, undercroftMaterial } from './undercroft.ts';
 import type { Game } from '../game/game.ts';
 import { JobId } from '../game/data/jobs.ts';
@@ -21,6 +22,8 @@ import type { Quality } from './quality.ts';
 import type { Sky } from './sky.ts';
 import type { Flames } from './flames.ts';
 import { Crop } from './crop.ts';
+import { FieldFloor } from './fieldfloor.ts';
+import { isTilled } from '../world/tillage.ts';
 import { LINE } from './ground.ts';
 import { RIVER } from '../world/kit.ts';
 import { HallFloor } from './hallfloor.ts';
@@ -73,6 +76,8 @@ const STILL = /^(floor|tread|candles|drip|shoes|bones|door_light|house|rug|beam|
 const SCHOOL_WALL = /^(lime_wall|window_wall|shed_wall|doorway|corner_post|stub_post|low_wall)/;
 /** Flat on the ground, drawn after everything that may hide it, and never dissolved. */
 const FLOOR = /^(floor|tread|house_floor|house_ragrug|rug|deck|cobble|shingle|bed|stubble|track|thresh|board|sett|stage|snowbed|lane_[ab]|yard|ice_|brook|snowfield)/;
+/** What the Long Field's own ground (fieldfloor.ts) takes the place of. */
+const TILLED = /^(stubble|track|thresh)/;
 const FLAME_SIZE: Record<string, number> = { brazier: 0.8, vigil_lamp: 0.95, wall_torch: 0.6, great_candle: 2.3, candelabrum: 0.24, vat: 0.3, hearth: 0.68, dipping_pot: 0.26, hanging_lamp: 0.17, ferry_lantern: 0.2, wall_lantern: 0.18, gateway: 0.2, stake_lantern: 0.2, wall_lamp: 0.19, gateposts: 0.2, doorway: 0.2, stove: 0.34, deck_lantern: 0.2, hook_lamp: 0.19, lamp_post: 0.5, snow_lantern: 0.21, eave_lamp: 0.2, lane_arch: 0.21, forge: 0.42, last_lamp: 0.26 };
 const BROAD: Record<string, number> = { great_wheel: 9, far_bank: 16, far_bank_b: 11, landing_stage: 7, snowfield: 12, last_house: 8, far_cottage: 6 };
 /** What lets one through: the abbey's grilles go up, Hester's sluices go down into the river. Metres. */
@@ -141,8 +146,9 @@ export class Dungeon implements Presenter {
   private readonly homeDoors: { batch: Batch; slot: number; lamp: number; light: number; open: number }[] = [];
   private water: Water | null = null;
   private crop: Crop | null = null;
+  /** The Long Field's ground, stubble and grass, in place of its floor pieces. */ private land: FieldFloor | null = null;
   /** The Round: how deep the snow lies, and what is coming down. */ private readonly winter: Winter | null; /** What tonight's weather has in the air. */ private readonly weather: WeatherAir;
-  /** Reeds in a high wind. */ private readonly reeds: MeshStandardNodeMaterial | null;
+  /** Reeds in a high wind. */ private readonly reeds: MeshStandardNodeMaterial | null; /** What grows in the Long Field (spray.ts). */ private readonly leafy: MeshStandardNodeMaterial | null;
   /** The mill wheels: which batch, how far round, and how fast. */
   private wheels: Batch | null = null; private readonly turned = new Float64Array(2);
   /** Tobit's clock at the Late House: its two hands, its pendulum, and how long that has been swinging. */
@@ -180,7 +186,7 @@ export class Dungeon implements Presenter {
   private constructor(v: View, sky: Sky, flames: Flames, surfaces: Surfaces, kit: (n: string) => KitPiece, area: number) {
     this.area = area; this.sky = sky; this.flames = flames; this.surfaces = surfaces; this.kit = kit;
     this.usesStandIns = surfaces.generated; this.winter = area === AreaId.Snow ? new Winter(v) : null; this.weather = new WeatherAir(v, sky);
-    this.material = this.makeMaterial(v.quality, false, v.time); this.feet = area === AreaId.Field ? null : v.crowd.feet; this.ground = this.makeMaterial(v.quality, true, v.time); this.reeds = blowing() ? this.makeMaterial(v.quality, false, v.time) : null; if (this.reeds) this.reeds.positionNode = blownAbout(v.time);
+    this.material = this.makeMaterial(v.quality, false, v.time); this.feet = area === AreaId.Field ? null : v.crowd.feet; this.ground = this.makeMaterial(v.quality, true, v.time); this.reeds = blowing() ? this.makeMaterial(v.quality, false, v.time) : null; if (this.reeds) this.reeds.positionNode = blownAbout(v.time); this.leafy = area === AreaId.Field ? this.makeMaterial(v.quality, false, v.time, true) : null;
   }
   /** Brings the finest level of the stone; with `ifSeen` only when this picture could show it, which is asked again whenever somebody comes nearer. */
   sharpen(ifSeen = false): Promise<void> {
@@ -192,9 +198,9 @@ export class Dungeon implements Presenter {
   private shows = false;
   /** Floor at the lower edge of the picture lies this much nearer than what the camera looks at. */
   private static readonly NEARER = 0.82;
-  get textures() { return [this.surfaces.albedo, this.surfaces.normal, this.surfaces.orm, ...(this.floor ? [this.floor.sheet, this.floor.near] : []), ...(this.water ? this.water.textures : []), ...(this.crop ? this.crop.textures : []), ...(this.winter ? [this.winter.tex] : []), ...(this.weather.wet ? [this.weather.cover] : []), ...(this.feet ? [this.feet.tex] : [])]; }
+  get textures() { return [...(this.leafy ? [sprays()] : []), this.surfaces.albedo, this.surfaces.normal, this.surfaces.orm, ...(this.floor ? [this.floor.sheet, this.floor.near] : []), ...(this.water ? this.water.textures : []), ...(this.crop ? this.crop.textures : []), ...(this.land ? [this.land.sheet] : []), ...(this.winter ? [this.winter.tex] : []), ...(this.weather.wet ? [this.weather.cover] : []), ...(this.feet ? [this.feet.tex] : [])]; }
 
-  private makeMaterial(quality: Quality, floor: boolean, time: N): MeshStandardNodeMaterial {
+  private makeMaterial(quality: Quality, floor: boolean, time: N, leafy = false): MeshStandardNodeMaterial {
     const m = solid(quality), { detail } = quality;
     const { albedo, normal, orm, soft } = this.surfaces;
     const st: N = uv(), extra: N = attribute('uv1', 'vec2'), paint: N = attribute('color', 'vec4');
@@ -277,6 +283,11 @@ export class Dungeon implements Presenter {
     }
     if (!floor) m.maskNode = interleavedGradientNoise(screenCoordinate.xy).greaterThanEqual(smoothstep(0.3, 0.7, gone).mul(1.02));
     m.maskShadowNode = bool(true);
+    if (leafy) {
+      m.shadowSide = DoubleSide; // a card has no thickness
+      const leaf = leafOf(extra.x, st, paint.a), was = { c: m.colorNode as N, r: m.roughnessNode as N, a: m.aoNode as N, k: m.metalnessNode as N, n: m.normalNode as N, mask: m.maskNode as N };
+      m.colorNode = mix(was.c, leaf.colour.mul(soot.mul(0.85).oneMinus()).mul(dim), leaf.is) as N; m.roughnessNode = mix(was.r, float(0.62), leaf.is); m.metalnessNode = was.k.mul(leaf.is.oneMinus()); m.aoNode = mix(was.a, paint.r.mul(0.6).add(0.4), leaf.is); m.normalNode = select(leaf.is.greaterThan(0.5), normalView, was.n); m.maskNode = was.mask.and(leaf.there); m.maskShadowNode = leaf.there;
+    }
     return m;
   }
 
@@ -317,10 +328,11 @@ export class Dungeon implements Presenter {
   reset(v: View, g: Game) { this.build(v, g.dungeon); this.flood(v, g); }
   private flood(v: View, g: Game) {
     this.weather.lay(g.dungeon);
+    const tilled = isTilled(g.dungeon, this.area) && !this.surfaces.generated; this.land?.dispose(v); this.land = tilled ? new FieldFloor(v, g.dungeon, this.surfaces, this.sky) : null;
     this.winter?.lay();
-    this.water?.dispose(v); this.water = g.dungeon.water ? new Water(v, g, this.sky, g.dungeon) : null; this.crop?.dispose(v); this.crop = g.dungeon.corn ? new Crop(v, g, this.sky, this.kit, this.ground) : null;
+    this.water?.dispose(v); this.water = g.dungeon.water ? new Water(v, g, this.sky, g.dungeon) : null; this.crop?.dispose(v); this.crop = g.dungeon.corn ? new Crop(v, g, this.sky, this.kit, this.ground, tilled) : null;
     // The corn hides most of the ground it stands on, so the floor goes to the end again, behind it.
-    if (this.crop) { for (const b of this.batches) if (FLOOR.test(b.name)) v.scene.add(b.mesh); this.crop.last(v); }
+    if (this.crop) { for (const b of this.batches) if (FLOOR.test(b.name)) v.scene.add(b.mesh); this.crop.last(v); this.land?.last(v); }
   }
 
   private build(v: View, d: DungeonData) {
@@ -329,14 +341,14 @@ export class Dungeon implements Presenter {
     if (this.floor) { v.scene.remove(this.floor.group); this.floor.dispose(); this.floor = null; }
     const paved = isPaved(d, this.area) && !this.surfaces.generated ? takePaving(d) ?? paveAll(d) : null, more = paved ? (this.area === AreaId.Weir ? weirClutter(d) : this.area === AreaId.Abbey ? clutter(d) : null) : null;
     if (paved) this.floor = new (this.area === AreaId.School ? SchoolFloor : HallFloor)(paved, v.quality, this.surfaces, this.sky, this.feet, this.weather);
-    const { pieces: P, pieceNames } = more ?? d, per = pieceNames.map(() => 0), slotOf = new Int32Array(P.count);
+    const tilled = isTilled(d, this.area) && !this.surfaces.generated, { pieces: P, pieceNames } = more ?? d, per = pieceNames.map(() => 0), slotOf = new Int32Array(P.count);
     for (let i = 0; i < P.count; i++) slotOf[i] = per[P.piece[i]!]!++;
     const batchOf: Batch[] = pieceNames.map((name, id) => {
       const n = Math.max(1, per[id]!), piece = this.kit(name), burns = new Float32Array(n * 2), burn = new InstancedBufferAttribute(new Float32Array(n * 2), 2);
       // Hot wax and the like glow by themselves; whatever holds a flame glows only while that burns.
       if (!piece.flames.length) for (let k = 0; k < n; k++) burns[k * 2] = name === 'house_wall_window' ? -1 : 1;
       piece.geometry.setAttribute('burn', burn);
-      const mesh = new InstancedMesh(piece.geometry, FLOOR.test(name) ? this.ground : this.reeds && name.startsWith('reeds') ? this.reeds : this.material, n);
+      const mesh = new InstancedMesh(piece.geometry, FLOOR.test(name) ? this.ground : this.reeds && name.startsWith('reeds') ? this.reeds : this.leafy && LEAFY.test(name) ? this.leafy : this.material, n);
       mesh.name = `kit ${name}`; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true; mesh.castShadow = !STILL.test(name) && !(this.area === AreaId.School && SCHOOL_WALL.test(name)); mesh.count = 0; mesh.visible = false;
       return { name, margin: BROAD[name] ?? 5, piece, mesh, count: per[id]!, matrices: new Float32Array(n * 16), x: new Float32Array(n), y: new Float32Array(n), z: new Float32Array(n), shown: new Float32Array(n).fill(1), casts: new Uint8Array(n), byMoon: new Uint8Array(n), bySun: new Uint8Array(n), casters: 0, burns, burn };
     });
@@ -351,7 +363,7 @@ export class Dungeon implements Presenter {
     for (let i = 0; i < P.count; i++) {
       const b = batchOf[P.piece[i]!]!, k = slotOf[i]!, x = P.x[i]!, y = P.y[i]!, z = P.z[i]!, rot = P.rot[i]!, sc = P.scale[i] || 1;
       m.compose(pos.set(x, y, z), q.setFromAxisAngle(up, rot), s.set(sc, sc, sc)).toArray(b.matrices, k * 16);
-      b.x[k] = x; b.y[k] = y; b.z[k] = z; if (paved && i < d.pieces.count && paved.some((q) => q.instead[i])) b.shown[k] = 0;
+      b.x[k] = x; b.y[k] = y; b.z[k] = z; if (paved && i < d.pieces.count && paved.some((q) => q.instead[i])) b.shown[k] = 0; if (tilled && TILLED.test(b.name)) b.shown[k] = 0;
       for (let f = 0; f + 2 < b.piece.flames.length; f += 3) {
         pos.fromArray(b.piece.flames, f).applyMatrix4(m);
         const lamp = b.name === 'vigil_lamp' || b.name === 'brazier' ? nearest(lamps, x, z, 1.2) : -1;
@@ -524,6 +536,7 @@ export class Dungeon implements Presenter {
     if (this.wheels) this.turn(this.wheels, level.state === 'ended' ? 0 : level.bossPhase >= 2 ? LET_GO : MILL, dt);
     if (this.water) this.water.frame(v, g, dt);
     if (this.crop) this.crop.frame(v, g, dt, this.reach);
+    if (this.land) this.land.follow(v, g, this.reach);
     if (this.winter) this.winter.frame(v, g, dt);
     this.weather.frame(v, g, dt); this.sky.clock.value = v.time.value;
     // The flames bend with the gusts, all of them the same way.
@@ -617,5 +630,5 @@ export class Dungeon implements Presenter {
     }
   }
   /** Shows at least one of everything, so the loading screen can compile and upload it all. */
-  showAll() { for (const b of this.batches) { (b.mesh.instanceMatrix.array as Float32Array).set(b.matrices.subarray(0, 16)); b.mesh.count = b.casters = 1; b.mesh.castShadow = !STILL.test(b.name) && !(this.area === AreaId.School && SCHOOL_WALL.test(b.name)); b.mesh.visible = true; b.mesh.instanceMatrix.needsUpdate = true; } this.crop?.showAll(); this.floor?.show(true); this.dirty = true; }
+  showAll() { for (const b of this.batches) { (b.mesh.instanceMatrix.array as Float32Array).set(b.matrices.subarray(0, 16)); b.mesh.count = b.casters = 1; b.mesh.castShadow = !STILL.test(b.name) && !(this.area === AreaId.School && SCHOOL_WALL.test(b.name)); b.mesh.visible = true; b.mesh.instanceMatrix.needsUpdate = true; } this.crop?.showAll(); this.land?.showAll(); this.floor?.show(true); this.dirty = true; }
 }

@@ -141,3 +141,18 @@ Laid like the abbey's, by its own hands: setts in arches or courses, rings round
 | `slate` | 9 323 (was 2 500) | 390 kB | 199 KB |
 | `monitor` | 12 325 (was 8 000) | 419 kB | 260 KB |
 | `allbright` | 23 725 (was 13 179) | 462 kB | 504 KB, behind the title with the Monitor |
+
+## The Long Field (`gleaner.py`, `harvey.py`, `mower.py`, `crowman.py`)
+
+| | triangles | pictures | file |
+| --- | --- | --- | --- |
+| `gleaner` | 11 663 all parts on (was 2.1k) | 452 kB | 295 KB |
+| `crowman` | 13 843 (was 4.3k) | 448 kB | 301 KB |
+| `mower` | 13 930 (was 6k) | 444 kB | 316 KB |
+| `harvey` | 22 241 (was 13k) | 474 kB | 556 KB |
+
+- `fieldhand.py` is what the men share. `Hand(name)`: the old bones, weights down a limb, bare arms, a fist round a shaft, corduroy tied with straw, boots, the scythe, a straw hat. `Table`: one painter each for cloth, wax, leather, wood, a whetted blade, straw, a hat, iron.
+- The ground there is gold and the light comes from low on the left, so from above only the top of a head, the shoulders and one long shadow are left of anybody. Every one has a shape of its own there: a bent back with a sheaf on it, a wide straw disc, a pale stump on a pair of shoulders, a black hat over a cross.
+- A candle on a head is a stump with a rim and a pool, never a cone: from this camera a cone is a horn.
+- Looks and coats are in `src/engine/looks_field.ts`; the numbers in `G` are `PART` in `gleaner.py`. The Crowman and the Mower have coats only.
+- `node bench/field.mjs OUT --only row --kinds 25,26,27` puts them side by side, `near`, `fight` and `heavy` let them loose, `keeper` is Harvey.

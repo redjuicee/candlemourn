@@ -25,7 +25,7 @@ const TRIS = { mourner: 14000, tallowed_a: 4500, tallowed_b: 4500, wickhound: 40
  * the nearest camera sees them (tools/art/hi/slim.py), and no finer.
  */
 const PAINT = { hero: [26000, 900, [1024, 512, 512]], common: [13500, 480, [512, 512, 256]], big: [14000, 480, [512, 512, 256]], keeper: [24000, 480, [768, 512, 256]] };
-const PAINT_OF = { mourner: 'hero', ringer: 'hero', sexton: 'hero', teller: 'hero', tallowed_a: 'common', tallowed_b: 'common', chandler: 'big', tollman: 'big', bidder: 'hero', eater: 'hero', guest: 'common', horse: 'big', osmer: 'keeper', wickhound: 'common', drowned: 'common', eelwife: 'common', lockman: 'big', hester: 'keeper', slate: 'common', monitor: 'common', allbright: 'keeper' };
+const PAINT_OF = { mourner: 'hero', ringer: 'hero', sexton: 'hero', teller: 'hero', tallowed_a: 'common', tallowed_b: 'common', chandler: 'big', tollman: 'big', bidder: 'hero', eater: 'hero', guest: 'common', horse: 'big', osmer: 'keeper', wickhound: 'common', drowned: 'common', eelwife: 'common', lockman: 'big', hester: 'keeper', slate: 'common', monitor: 'common', allbright: 'keeper', gleaner: 'common', mower: 'big', crowman: 'big', harvey: 'keeper' };
 const EVERYONE = ['idle', 'walk', 'run', 'hit', 'death', 'alert'];
 const TALLOWED = ['attack', 'attack2', 'rise', 'sit'];
 const CLIPS = {

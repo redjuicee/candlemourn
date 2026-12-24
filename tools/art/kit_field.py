@@ -9,6 +9,7 @@ from kit_house import CHARCOAL, GREEN, INDIGO, LINEN, MADDER, MUSTARD, cloth, sh
 from kit_props import wood
 from kit_stone import orient, quad, rect
 from kit_weir import boards, bumpy, lantern, pebble, rope
+from sprays import cards
 from mesh import A, PI, Part, Piece, lathe, rng_of, slab_cut, stone, tube, xf
 
 LINES = [-1.0, -0.72, -0.43, -0.15, 0.12, 0.41, 0.70, 1.0]
@@ -161,45 +162,6 @@ def thresh_b():
 
 # far walls -------------------------------------------------------------------------------------------------------
 
-def leaves(r, n, at, s=(0.10, 0.20), dye=GREEN, soot=lambda y: 0.15, bright=1.0):
-    """Leaves in twos, one triangle each, scattered over a surface. at(r) -> point, outward direction. Seen from in front and above only."""
-    v, f, uv, nn, so, ti, dy = [], [], [], [], [], [], []
-    for i in range(n):
-        c, o = at(r)
-        o = A(o, float)
-        o /= max(np.linalg.norm(o), 1e-6)
-        k, dark = (MUSTARD if r.random() < 0.05 else dye), r.uniform(-0.14, 0.14)
-        for _ in range(2):
-            d = o * 0.5 + r.normal(0, 0.7, 3)
-            d /= np.linalg.norm(d)
-            n1 = o * 0.8 + (0.15, 0.7, 0.2) + r.normal(0, 0.28, 3)
-            n1 /= np.linalg.norm(n1)
-            side = np.cross(d, n1)
-            side /= max(np.linalg.norm(side), 1e-6)
-            L = r.uniform(*s) * 0.95
-            w, q = L * r.uniform(0.30, 0.44), c + r.uniform(-0.07, 0.07, 3)
-            t = [q - d * L * 0.4 - side * w, q - d * L * 0.4 + side * w, q + d * L * 0.6]
-            if np.cross(t[1] - t[0], t[2] - t[0]) @ A([0.5, 0.75, 0.5]) < 0:
-                t = [t[1], t[0], t[2]]
-            f.append((len(v), len(v) + 1, len(v) + 2))
-            v += t
-            u = r.random(2) * (0.8, 0.3) + (0.02, 0.54)          # the paler half of the sheet
-            uv += [u, u + (0.05, 0), u + (0.025, 0.09)]
-            nn += [n1] * 3
-            z = float(np.clip(soot(q[1]) + dark, 0, 0.8))
-            so += [min(0.85, z + 0.22)] * 2 + [z]
-            ti += [r.uniform(0.2, 1) * bright] * 3
-            dy.append(k)
-    v, f, uv, nn, so, ti, dy = A(v), A(f), A(uv), A(nn), A(so), A(ti), A(dy)
-    out = []
-    for k in np.unique(dy):
-        g = f[dy == k]
-        u, x = np.unique(g, return_inverse=True)
-        x = x.reshape(-1, 3)
-        out.append(Part(v[u], x, 'cloth_bone', uv=uv[u][x], n=nn[u], dye=int(k), soot=(lambda s: lambda _v: s)(so[u]), tint=(lambda s: lambda _v: s)(ti[u]) if False else float(ti[u].mean()), wear=0, angle=80))
-    return out
-
-
 def hedge_core(r, H, depth=0.30, n=6):
     """The dark inside of it, with a wavy outside. Its ends stay where they are, so that lengths meet."""
     prof = [(0.10, 0.0), (0.24, 0.30), (depth, 0.8), (depth * 0.95, H * 0.65), (depth * 0.55, H * 0.92), (-0.15, H), (-0.40, H * 0.9), (-0.5, H * 0.6), (-0.5, 0.0)]
@@ -241,24 +203,12 @@ def bank(r, h=0.24, out=0.34, n=6):
     return orient(Part(v, f, 'earth', tint=0.4, soot=0.15, angle=70, wear=0), (0, 0.7, 0.7))
 
 
-def haws(r, n, at):
-    out = []
-    for _ in range(n):
-        c, o = at(r)
-        c = c + A(o, float) / np.linalg.norm(o) * 0.05
-        for k in range(3):
-            q = c + r.uniform(-0.05, 0.05, 3)
-            out.append(lathe([(0.0, -0.022), (0.024, 0.0), (0.0, 0.024)], 4, 'cloth_bone', dye=MADDER, tint=0.8, wear=0, angle=80).moved(xf(q)))
-    return out
-
-
-def hedge(name, seed, H, gap=None, n=330, berries=5):
+def hedge(name, seed, H, gap=None, n=330):
     r = rng_of(seed)
     p = Piece(name, ground=False, ao_reach=0.5, ao_power=0.8)
     p.add(bank(r), hedge_core(r, H - 0.1))
     at = hedge_at(H, gap=gap)
-    p.add(leaves(r, n, at, (0.12, 0.23), soot=lambda y: 0.40 - 0.32 * y / H))
-    p.add(haws(r, berries, at))
+    p.add(cards(at, n * 2 // 3, r, (0.33, 0.54), soot=lambda y: 0.42 - 0.40 * y / H, up=0.6))
     for x in (-0.75, -0.1, 0.5):
         p.add(grass(r, x + r.uniform(-0.15, 0.15), 0.30, 7, 0.32, 0.12))
     return p, r
@@ -268,13 +218,13 @@ def hedge_a():
     p, r = hedge('hedge_a', 2063, 2.15)
     for x in (-0.6, 0.3):                                       # shoots nobody has cut
         a = r.uniform(-0.2, 0.2)
-        p.add(tube([(x, 1.9, 0), (x + a, 2.55, 0.08)], [0.014, 0.006], 3, 'wood', caps=False), leaves(r, 10, lambda r, x=x, a=a: (A([x + a * (t := r.random()), 1.95 + 0.62 * t, 0.08 * t]) + r.normal(0, 0.05, 3), r.normal(0, 1, 3)), (0.10, 0.16)))
+        p.add(tube([(x, 1.9, 0), (x + a, 2.55, 0.08)], [0.014, 0.006], 3, 'wood', caps=False), cards(lambda r, x=x, a=a: (A([x + a * (t := r.random()), 1.95 + 0.55 * t, 0.08 * t]), r.normal(0, 1, 3)), 5, r, (0.26, 0.38)))
     return p
 
 
 def hedge_b():
     """A place where sheep, or a boy, got through, and the hurdle that stopped it."""
-    p, r = hedge('hedge_b', 2069, 2.0, gap=(-0.45, 0.42, 1.0), n=300, berries=7)
+    p, r = hedge('hedge_b', 2069, 2.0, gap=(-0.45, 0.42, 1.0), n=300)
     for i in range(5):
         x = -0.4 + 0.2 * i
         p.add(pole(1.05 + r.uniform(-0.08, 0.08), 0.026, 0.02, 0, 5, 'wood', tint=r.random()).moved(xf((x, 0.1, 0.36), rx=-4, rz=r.uniform(-3, 3))))
@@ -524,12 +474,12 @@ def bank_low():
     f = [t for i in range(6) for j in range(m - 1) for t in ((i * m + j, (i + 1) * m + j, (i + 1) * m + j + 1), (i * m + j, (i + 1) * m + j + 1, i * m + j + 1))]
     p.add(orient(Part(v, f, 'earth', tint=0.35, soot=0.12, angle=75, wear=0), (0, 1, 0)))
     at = lambda r: (A([r.uniform(-1, 1), r.uniform(0.30, 0.72), r.uniform(-0.45, 0.05)]), (r.uniform(-0.5, 0.5), 1, r.uniform(-1, 1)))
-    p.add(leaves(r, 110, at, (0.11, 0.2), soot=lambda y: 0.40 - 0.4 * y))
+    p.add(cards(at, 80, r, (0.27, 0.44), soot=lambda y: 0.36 - 0.4 * y))
     p.add(tube([(-1, 0.44, -0.2), (-0.3, 0.60, -0.16), (0.4, 0.54, -0.22), (1, 0.44, -0.2)], [0.03, 0.034, 0.03, 0.03], 4, 'wood', caps=False))
     for i in range(7):
         x = -0.85 + 0.28 * i + r.uniform(-0.08, 0.08)
         p.add(grass(r, x, r.uniform(-0.62, -0.5), 6, 0.36, 0.12), grass(r, x, 0.08, 4, 0.26, 0.1))
-    return p.add(haws(r, 2, at))
+    return p
 
 
 def brick_low():
@@ -653,8 +603,8 @@ def hawthorn():
         d[1] = abs(d[1]) * 0.9 - 0.25
         d /= np.linalg.norm(d)
         return c + d * A([1, 0.72, 1]) * q * r.uniform(0.75, 1.05), d
-    p.add(leaves(r, 1450, at, (0.15, 0.29), soot=lambda y: np.clip(0.62 - 0.17 * (y - 0.8), 0.12, 0.6)))
-    return p.add(haws(r, 16, at), grass(r, 0.3, 0.3, 14, 0.4, 0.3), grass(r, -0.3, 0.2, 12, 0.36, 0.3))
+    p.add(cards(at, 920, r, (0.36, 0.58), soot=lambda y: np.clip(0.60 - 0.20 * (y - 1.0), 0.0, 0.6)))
+    return p.add(grass(r, 0.3, 0.3, 14, 0.4, 0.3), grass(r, -0.3, 0.2, 12, 0.36, 0.3))
 
 
 def thorn_bush():
@@ -670,8 +620,8 @@ def thorn_bush():
         d[1] = abs(d[1]) - 0.2
         d /= np.linalg.norm(d)
         return c + d * A([1, 0.8, 1]) * q * r.uniform(0.78, 1.05), d
-    p.add(leaves(r, 440, at, (0.13, 0.25), soot=lambda y: np.clip(0.5 - 0.3 * y, 0.05, 0.5)))
-    return p.add(haws(r, 6, at), grass(r, 0.3, 0.5, 9, 0.34, 0.3))
+    p.add(cards(at, 270, r, (0.32, 0.50), soot=lambda y: np.clip(0.5 - 0.36 * y, 0.0, 0.5)))
+    return p.add(grass(r, 0.3, 0.5, 9, 0.34, 0.3))
 
 
 def poppies():
@@ -682,9 +632,7 @@ def poppies():
         a, q, h = i * 2.4, 0.34 * math.sqrt((i + 0.5) / 9), r.uniform(0.26, 0.46)
         x, z = math.sin(a) * q, math.cos(a) * q
         p.add(tube([(x, 0, z), (x + r.uniform(-0.04, 0.04), h, z)], 0.006, 3, 'cloth_bone', caps=False, dye=GREEN, wear=0))
-        q = lathe([(0.012, 0.0), (0.052, 0.018), (0.066, 0.05)], 6, 'cloth_bone', dye=MADDER, tint=1.0, wear=0, angle=80, n=None)
-        q.n = np.tile(A([0.1, 0.98, 0.1]), (len(q.v), 1))
-        p.add(orient(q, (0, 1, 0)).moved(xf((x, h, z), rx=r.uniform(-25, 25), rz=r.uniform(-25, 25))), lathe([(0.014, 0.012), (0.0, 0.03)], 4, 'iron', soot=0.9).moved(xf((x, h, z))))
+        p.add(cards(lambda r, q=A([x, h, z]): (q, r.normal(0, 0.5, 3) + (0, 1, 0)), 1, r, (0.12, 0.17), soot=lambda y: 0.0, cells=(3,), up=1.0))
     return p
 
 

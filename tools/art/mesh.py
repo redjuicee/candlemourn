@@ -134,6 +134,8 @@ def hash_str(s):
 
 def layer_index(name):
     from layout import ABBEY_LAYERS, FIELD_LAYERS, LAYERS, SCHOOL_LAYERS, SNOW_LAYERS, WEIR_LAYERS
+    if name == 'spray':                                       # no sheet at all: src/engine/spray.ts
+        return 16
     for own in (ABBEY_LAYERS, FIELD_LAYERS, SCHOOL_LAYERS, SNOW_LAYERS):
         if name in own:
             return len(LAYERS) + own.index(name)

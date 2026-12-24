@@ -1025,13 +1025,17 @@ def brick_field(rects, seed):
     return dist, ids, lx, ly
 
 
-STRENGTH = {'deal': 1.3, 'sheets': 1.0, 'desk': 1.2, 'riverstone': 1.3, 'silt': 1.2, 'wrack': 1.3, 'plank': 1.4, 'wall_foot': 1.0, 'wall_foot2': 1.0, 'wall_head': 1.0, 'core': 1.0, 'timber': 1.3, 'carved': 1.0, 'flag': 1.35, 'grit': 1.2, 'pour': 1.25, 'furnace': 1.2, 'snow': 0.9, 'cob': 1.1, 'trodden': 1.1, 'ice': 1.0, 'lime': 1.2, 'tarred': 1.3, 'sett': 1.15, 'slate': 1.1, 'straw': 1.0, 'earth': 1.15, 'redbrick': 1.2, 'board': 1.4, 'wet': 1.4, 'tar': 1.3, 'moss': 1.15, 'mud': 1.1, 'slab': 1.25, 'brick': 1.2, 'trim': 1.35, 'rough': 1.0, 'wax': 1.0, 'iron': 1.4, 'wood': 1.4, 'cloth_bone': 1.2}
+STRENGTH = {'tilth': 1.0, 'litter': 1.0, 'turf': 1.0, 'mire': 1.0, 'deal': 1.3, 'sheets': 1.0, 'desk': 1.2, 'riverstone': 1.3, 'silt': 1.2, 'wrack': 1.3, 'plank': 1.4, 'wall_foot': 1.0, 'wall_foot2': 1.0, 'wall_head': 1.0, 'core': 1.0, 'timber': 1.3, 'carved': 1.0, 'flag': 1.35, 'grit': 1.2, 'pour': 1.25, 'furnace': 1.2, 'snow': 0.9, 'cob': 1.1, 'trodden': 1.1, 'ice': 1.0, 'lime': 1.2, 'tarred': 1.3, 'sett': 1.15, 'slate': 1.1, 'straw': 1.0, 'earth': 1.15, 'redbrick': 1.2, 'board': 1.4, 'wet': 1.4, 'tar': 1.3, 'moss': 1.15, 'mud': 1.1, 'slab': 1.25, 'brick': 1.2, 'trim': 1.35, 'rough': 1.0, 'wax': 1.0, 'iron': 1.4, 'wood': 1.4, 'cloth_bone': 1.2}
 
 
 def save(name):
     import masonry
-    import schoolroom, weirstone
-    c, h, r, m, _ = (globals().get(name) or getattr(masonry, name, None) or getattr(weirstone, name, None) or getattr(schoolroom, name))()
+    if name in GROUND:
+        import tilth
+        c, h, r, m, _ = getattr(tilth, name)()
+    else:
+        import schoolroom, weirstone
+        c, h, r, m, _ = (globals().get(name) or getattr(masonry, name, None) or getattr(weirstone, name, None) or getattr(schoolroom, name))()
     ao = occlusion(h) ** 1.25
     n = normal(h, STRENGTH[name])
     c = np.clip(c, 0.004, 0.75)
@@ -1053,6 +1057,7 @@ SHIP = 512
 
 
 MASONRY = ABBEY_LAYERS[4:]
+GROUND = FIELD_LAYERS[4:]                                     # painted by tilth.py
 
 
 def shipped(kind, i):
