@@ -238,16 +238,17 @@ def spread(M, a):
     return a[M.at] if a.ndim == 1 else a[M.at, :]
 def srgb(x): x = sat(x); return np.where(x <= .0031308, x * 12.92, 1.055 * np.maximum(x, 1e-9) ** (1 / 2.4) - .055)
 
-def ship(name, L, J, W, M, paint, old, out=None, pics=None, size=None):
-    """paint: dict of colour (n,3 linear), rough, metal, glow, thin (translucency), normal (n,3), ao. Writes char/<name>.glb and tex/char/<name>_{color,normal,surface}.ktx2."""
+def ship(name, L, J, W, M, paint, old, out=None, pics=None, size=None, how=None):
+    """how: per map (side of the square, 'uastc' or 'etc1s'); etc1s is a third of the download and good enough for colour and roughness. paint: dict of colour (n,3 linear), rough, metal, glow, thin (translucency), normal (n,3), ao. Writes char/<name>.glb and tex/char/<name>_{color,normal,surface}.ktx2."""
     from PIL import Image
     out = out or os.path.join(ROOT, 'public/assets'); s = M.size; os.makedirs(os.path.join(out, 'char'), exist_ok=True); im = lambda a: np.flipud((sat(np.asarray(a, np.float32)).reshape(s, s, -1) * 255 + .5).astype(np.uint8))
     A = np.c_[srgb(paint['colour']), paint['ao']]; N = np.c_[paint['normal'] * .5 + .5, paint['glow']]; R = np.c_[paint['rough'], paint['metal'], paint['thin'], np.ones(s * s)]
     tmp = f'/tmp/hi_{name}'; os.makedirs(tmp, exist_ok=True)
     for k, a in (('color', A), ('normal', N), ('surface', R)):
         i = Image.fromarray(im(spread(M, a)), 'RGBA')
-        if size and size != s: i = Image.fromarray(np.stack([np.asarray(Image.fromarray(np.asarray(i)[..., c]).resize((size, size), Image.BOX)) for c in range(4)], -1), 'RGBA')
-        i.save(f'{tmp}/{k}.png'); args = ['-uastc', '-uastc_level', '2', '-uastc_rdo_l', '0.8' if k == 'normal' else '1.2', '-ktx2', '-mipmap', '-mip_filter', 'box'] + ([] if k == 'color' else ['-linear', '-mip_linear'])
+        side, code = (how or {}).get(k, (size or s, 'uastc')); i.save(f'{tmp}/{k}_full.png')
+        if side != s: i = Image.fromarray(np.stack([np.asarray(Image.fromarray(np.asarray(i)[..., c]).resize((side, side), Image.BOX)) for c in range(4)], -1), 'RGBA')
+        i.save(f'{tmp}/{k}.png'); args = (['-uastc', '-uastc_level', '2', '-uastc_rdo_l', '0.8' if k == 'normal' else '1.2'] if code == 'uastc' else ['-q', '255', '-comp_level', '1']) + ['-ktx2', '-mipmap', '-mip_filter', 'box'] + ([] if k == 'color' else ['-linear', '-mip_linear'])
         subprocess.run([BASISU, *args, '-file', f'{tmp}/{k}.png', '-output_file', os.path.join(out, 'char', f'{name}_{k}.ktx2')], check=True, capture_output=True)
     uv = L.uv.copy(); uv[:, 1] = 1 - uv[:, 1]; glb.swap(old, os.path.join(out, 'char', f'{name}.glb'), L.v, L.n, uv, L.f, J, W, name)
     print({k: os.path.getsize(os.path.join(out, 'char', f'{name}_{k}.ktx2')) // 1024 for k in ('color', 'normal', 'surface')}, 'KB')

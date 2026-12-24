@@ -51,7 +51,7 @@ def load(path):
 
 
 def swap(old, out, v, n, uv, f, j, w, name):
-    """v, n in metres; f may index any number of corners below 65536. The packed file goes to `out`."""
+    """v, n in metres; j has two bones a corner and may have a third number, which part of what is worn it is (no weight, docs/LOOK.md); f may index any number of corners below 65536. The packed file goes to `out`."""
     doc = json.loads(json.dumps(old.doc)); prim = doc['meshes'][0]['primitives'][0]; blob, views, acc = bytearray(), [], []
     def add(a, comp, typ, target=None, mm=False, normalized=False):
         a = np.ascontiguousarray(a)
@@ -67,7 +67,7 @@ def swap(old, out, v, n, uv, f, j, w, name):
             for k, mm in (('input', True), ('output', False)):
                 q = old.doc['accessors'][s[k]]; raw = old.get(s[k]); s[k] = add(f32(raw), 5126, q['type'], None, mm)
     prim['attributes'] = {'POSITION': add(f32(v), 5126, 'VEC3', 34962, True), 'NORMAL': add(f32(n), 5126, 'VEC3', 34962), 'TEXCOORD_0': add(f32(uv), 5126, 'VEC2', 34962),
-                          'JOINTS_0': add(np.pad(np.asarray(j), ((0, 0), (0, 2))).astype(np.uint8), 5121, 'VEC4', 34962), 'WEIGHTS_0': add(f32(np.pad(np.asarray(w), ((0, 0), (0, 2)))), 5126, 'VEC4', 34962)}
+                          'JOINTS_0': add(np.pad(np.asarray(j), ((0, 0), (0, 4 - np.shape(j)[1]))).astype(np.uint8), 5121, 'VEC4', 34962), 'WEIGHTS_0': add(f32(np.pad(np.asarray(w), ((0, 0), (0, 2)))), 5126, 'VEC4', 34962)}
     prim['indices'] = add(np.asarray(f).astype(np.uint16 if len(v) < 65536 else np.uint32).ravel(), 5123 if len(v) < 65536 else 5125, 'SCALAR', 34963)
     skin['inverseBindMatrices'] = add(f32(inv.transpose(0, 2, 1).reshape(-1, 16)), 5126, 'MAT4')
     while len(blob) % 4: blob.append(0)
