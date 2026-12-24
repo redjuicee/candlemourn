@@ -73,7 +73,7 @@ export function redress(body: Body, cls: number, second: boolean, looks: ArrayLi
  */
 export const PAINTED: readonly (readonly number[] | undefined)[] = [
   [0.0185, 0.0156, 0.0215, 0.0227, 0.0203, 0.0779],
-  [0.0194, 0.0289, 0.0194, 0.0275, 0.0220, 0.0551],
+  [0.0194, 0.0164, 0.0194, 0.0275, 0.0220, 0.0551],
   [0.0139, 0.0140, 0.0139, 0.0615, 0.0345, 0.0501],
   [0.0119, 0.0654, 0.0119, 0.0720, 0.0234, 0.0534],
 ];
