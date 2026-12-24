@@ -65,7 +65,7 @@ export function undercroft(d: DungeonData, material: MeshBasicNodeMaterial): Mes
   let houses = 0;
   for (let gz = 3; gz < h - 3; gz += 6.5) for (let gx = 3; gx < w - 3; gx += 6.5) {
     const D = rng.range(6.5, 9.5), qx = gx + rng.range(-1.6, 1.6), qz = gz + rng.range(-1.6, 1.6), x = qx - SHIFT * D, z = qz - SHIFT * D;
-    const along = rng.chance(0.5), L = rng.range(3.0, 5.6), W = rng.range(1.7, 2.6), turn = rng.range(-0.14, 0.14), eaves = -D - rng.range(0.4, 0.9), ridge = eaves + W * rng.range(0.85, 1.15), lit = rng.chance(0.34), seed = rng.next();
+    const along = rng.chance(0.5), L = rng.range(3.0, 5.6), W = rng.range(1.7, 2.6), turn = rng.range(-0.14, 0.14), eaves = -D - rng.range(0.4, 0.9), ridge = eaves + W * rng.range(0.85, 1.15), lit = rng.chance(0.5), seed = rng.next();
     if (houses >= 150 || rng.chance(0.18) || !empty(qx, qz, 1) || !empty(x, z, 2.6)) continue;
     houses++;
     const c = Math.cos(turn), s = Math.sin(turn), P = (a: number, y: number, b: number): V => { const px = along ? a : b, pz = along ? b : a; return [x + px * c - pz * s, y, z + px * s + pz * c]; }, dir = (a: number, y: number, b: number): V => { const px = along ? a : b, pz = along ? b : a, l = Math.hypot(a, y, b); return [(px * c - pz * s) / l, y / l, (px * s + pz * c) / l]; };
@@ -78,7 +78,7 @@ export function undercroft(d: DungeonData, material: MeshBasicNodeMaterial): Mes
     }
     for (const b of [1, -1]) quad(P(-L, eaves, b * W), P(L, eaves, b * W), P(L, -WATER, b * W), P(-L, -WATER, b * W), dir(0, 0, b), K.house, lit && b > 0 ? 1 + seed : seed, [-L, 0, L, 0, L, WATER + eaves, -L, WATER + eaves]);
     for (const a of [1, -1]) {
-      quad(P(a * L, eaves, -W), P(a * L, eaves, W), P(a * L, -WATER, W), P(a * L, -WATER, -W), dir(a, 0, 0), K.house, seed, [-W, 0, W, 0, W, WATER + eaves, -W, WATER + eaves]);
+      quad(P(a * L, eaves, -W), P(a * L, eaves, W), P(a * L, -WATER, W), P(a * L, -WATER, -W), dir(a, 0, 0), K.house, lit && a > 0 ? 1 + seed : seed, [-W, 0, W, 0, W, WATER + eaves, -W, WATER + eaves]);
       quad(P(a * L, eaves, -W), P(a * L, eaves, W), P(a * L, ridge - 0.05, 0.01), P(a * L, ridge - 0.05, -0.01), dir(a, 0, 0), K.house, seed, [-W, 0, W, 0, 0, -1, 0, -1]);
     }
     // A chimney, or the stump of one.
@@ -126,8 +126,8 @@ export function undercroftMaterial(albedo: Texture, sky: Sky, time: N, foot: num
     const treads: N = smoothstep(0.05, 0.5, fract(v)).mul(0.75).add(0.35), stair: N = stone.mul(smoothstep(-0.5, -0.9, s));
 
     // ---- the water: black, the sky in long broken streaks on it, and the windows
-    const wave: N = sin(p.x.mul(1.9).add(p.z.mul(0.7)).add(time.mul(0.5)).add(tone.mul(38))).mul(sin(p.z.mul(2.3).sub(p.x.mul(0.6)).sub(time.mul(0.4)).add(tone.mul(29)))).toVar();
-    const sheen: N = smoothstep(0.35, 0.95, wave).mul(0.6).add(0.12), streak: N = exp(wx.mul(wx).mul(-9)).mul(smoothstep(0, 0.4, v)).mul(smoothstep(4.4, 0.6, v)).mul(wave.mul(0.45).add(0.55)).mul(smoothstep(0.55, 0.60, chance(floor(u.div(2.1).add(0.5)).add(s.add(1).mul(13)))));
+    const wave: N = sin(p.x.mul(1.9).add(p.z.mul(0.7)).add(time.mul(0.5)).add(tone.mul(9))).mul(sin(p.z.mul(2.3).sub(p.x.mul(0.6)).sub(time.mul(0.4)).add(tone.mul(7)))).toVar();
+    const sheen: N = smoothstep(0.0, 1.0, wave).mul(0.42).add(0.20), streak: N = exp(wx.mul(wx).mul(-9)).mul(smoothstep(0, 0.4, v)).mul(smoothstep(4.4, 0.6, v)).mul(wave.mul(0.45).add(0.55)).mul(smoothstep(0.55, 0.60, chance(floor(u.div(2.1).add(0.5)).add(s.add(1).mul(13)))));
     const pool: N = vec3(0.020, 0.032, 0.046).mul(night).mul(sheen).add(vec3(1, 0.42, 0.12).mul(streak).mul(glow).mul(0.10));
 
     const body: N = read.mul(cold).mul(rim.mul(0.5).add(1)).mul(inside.mul(0.84).oneMinus()).mul(mix(float(1), slates.mul(0.9), roof)).mul(mix(float(1), treads.mul(1.3), stair)).mul(mix(float(1), 0.62, house));
@@ -135,7 +135,7 @@ export function undercroftMaterial(albedo: Texture, sky: Sky, time: N, foot: num
     // Mist lies on the water and thins upwards; it moves, slowly, and takes the light of the night.
     const wisp: N = sin(p.x.mul(0.31).add(p.z.mul(0.17)).add(time.mul(0.07)).add(sin(p.z.mul(0.43).sub(time.mul(0.05))).mul(1.3))).mul(0.5).add(0.5).toVar();
     const thick: N = saturate(exp(down.mul(-0.105)).oneMinus().mul(wisp.mul(0.30).add(0.72))).mul(water.mul(0.35).oneMinus()).toVar();
-    const mist: N = mix(vec3(0.0060, 0.0100, 0.0150), vec3(0.0125, 0.0200, 0.0290), wisp.mul(smoothstep(2, 11, down))).mul(night);
+    const mist: N = mix(vec3(0.0075, 0.0120, 0.0175), vec3(0.0190, 0.0290, 0.0400), wisp.mul(smoothstep(2, 11, down))).mul(night);
     return mix(seen, mist, thick).add(kept).add(vec3(1, 0.50, 0.17).mul(pane).mul(flicker(s)).mul(0.85)).add(spill).max(0);
   })();
   return m;

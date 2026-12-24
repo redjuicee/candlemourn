@@ -1,5 +1,6 @@
 import { Rng } from '../core/math.ts';
 import { solidDistance } from './build.ts';
+import { noise } from './paving.ts';
 import type { DungeonData, PieceList, SkyHole } from './types.ts';
 
 /**
@@ -13,6 +14,11 @@ const FOOT: readonly (readonly [name: string, wide: number, out: number, often: 
   ['heap_a', 1.5, 0.36, 5], ['heap_b', 1.2, 0.46, 4], ['masonry_a', 2.1, 0.44, 3], ['masonry_b', 1.2, 0.32, 5], ['dip_frame', 2.2, 0.34, 4], ['cakes', 1.7, 0.28, 4], ['sacks_tallow', 1.6, 0.34, 3], ['bucket_full', 0.6, 0.30, 5], ['bucket_spilt', 1.2, 0.34, 3],
   ['moulds', 1.1, 0.30, 3], ['stubs', 0.9, 0.30, 2], ['rope', 0.6, 0.30, 2], ['rafter', 2.4, 0.34, 2], ['barrel', 0.8, 0.42, 2], ['barrel_b', 0.8, 0.42, 2], ['barrel_c', 0.8, 0.42, 2], ['crate_b', 1.0, 0.40, 2], ['ladder', 0.9, 0, 3], ['hoist', 1.1, 0, 2], ['memorial_a', 1.5, 0, 2], ['memorial_b', 1.5, 0, 2], ['drip_a', 1.2, 0, 5], ['drip_b', 2.0, 0, 5],
 ];
+/** What gathers along the walls of the other halls, less of it and none of it burning: name, and how often. Every kind is among those of FOOT. */
+const ELSEWHERE: Readonly<Record<string, readonly (readonly [string, number])[]>> = {
+  names: [['memorial_a', 4], ['memorial_b', 4], ['masonry_b', 3], ['masonry_a', 2], ['drip_a', 2]], belfry: [['hoist', 3], ['ladder', 4], ['rope', 3], ['rafter', 4], ['masonry_a', 3]],
+  well: [['masonry_a', 3], ['bucket_spilt', 3], ['rope', 3], ['ladder', 2]], stair: [['masonry_b', 3], ['rafter', 2]], ninth: [['masonry_a', 3], ['masonry_b', 3], ['memorial_a', 2]],
+};
 /** What there is more than one make of: the plan's name, those one can put something on, and all of them. */
 const KINDS: readonly (readonly [name: string, shut: readonly string[], any: readonly string[]])[] = [['crate', ['crate', 'crate_c'], ['crate', 'crate_b', 'crate_c']], ['barrel', ['barrel'], ['barrel', 'barrel_b', 'barrel_c']], ['mould_rack', ['mould_rack', 'mould_rack_b'], ['mould_rack', 'mould_rack_b']], ['table', ['table'], ['table', 'table_b']]];
 /** These burn. No more than so many in one hall: it has one light. */
@@ -61,6 +67,15 @@ export function clutter(d: DungeonData, place = 'pouring'): Clutter {
       u += step;
     }
   }
+  // The other halls have something of their own at the foot of their walls, and gaps between.
+  const elsewhere = (x: number, z: number) => { const r = d.roomOf[Math.floor(z) * W + Math.floor(x)]; return r && d.tile[Math.floor(z) * W + Math.floor(x)] ? d.rooms[r - 1]!.place : ''; };
+  for (let i = 0; i < P.count; i++) {
+    const n = d.pieceNames[P.piece[i]!]!, x = P.x[i]!, z = P.z[i]!, rot = P.rot[i]!, s = Math.sin(rot), c = Math.cos(rot); if (!/^wall_(a|b|c)$/.test(n)) continue;
+    const list = ELSEWHERE[elsewhere(x + s * 0.5, z + c * 0.5)]; if (!list || !rng.chance(0.42)) continue;
+    let k = rng.range(0, list.reduce((a, q) => a + q[1], 0)), pick = list[0]![0]; for (const [m, w] of list) { pick = m; k -= w; if (k <= 0) break; }
+    const f = FOOT.find((q) => q[0] === pick)!, u = rng.range(-0.3, 0.3), X = x + c * u + s * (f[2] + 0.09), Z = z - s * u + c * (f[2] + 0.09); if (pick === last[0] || !clear(X, Z, f[1] * 0.42)) continue;
+    out.push([id(pick), f[2] ? X : x + c * u, 0, f[2] ? Z : z - s * u, rot + (f[2] ? rng.range(-0.12, 0.12) : 0), 1, 0]); taken.push(X, Z, f[1] * 0.40); last = [pick, last[0] ?? ''];
+  }
   // Round what the work is done at: straw, stubs, a bucket within reach.
   for (let i = 0; i < P.count; i++) {
     const n = d.pieceNames[P.piece[i]!]!, x = P.x[i]!, z = P.z[i]!; if (!floor(x, z) || !/^(vat|mould_rack|table|crate)$/.test(n) || P.y[i]! > 0.2) continue;
@@ -92,6 +107,12 @@ export function clutter(d: DungeonData, place = 'pouring'): Clutter {
       let pick = may[rng.int(0, may.length)]!; for (const n of may) if (near(n) > near(pick)) pick = n;
       all.piece[i] = id(pick); had.push(id(pick), x, z);
     }
+  }
+  // Underfoot: graves with nobody's name on them in the Row of Names, a floor of boards where the ringers stood.
+  for (let i = 0; i < P.count; i++) {
+    const n = d.pieceNames[P.piece[i]!]!; if (n !== 'floor_a' && n !== 'floor_b' && n !== 'floor_c') continue; const x = P.x[i]!, z = P.z[i]!, place = elsewhere(x, z);
+    if (place === 'names' && (n === 'floor_c' || rng.chance(0.16))) all.piece[i] = id('floor_name');
+    else if (place === 'belfry' && noise(x * 0.19 + 5, z * 0.19 + 11) > 0.56) { all.piece[i] = id('floor_board'); all.rot[i] = rng.chance(0.5) ? 0 : Math.PI; }
   }
   out.forEach((q, i) => { const o = P.count + i; all.piece[o] = q[0]!; all.x[o] = q[1]!; all.y[o] = q[2]!; all.z[o] = q[3]!; all.rot[o] = q[4]!; all.scale[o] = q[5]!; all.lit![o] = q[6]!; });
   return { pieces: all, pieceNames: names, holes };

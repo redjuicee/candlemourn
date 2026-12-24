@@ -13,7 +13,7 @@ import masonry
 from kit_props import candle, glow, wick
 from kit_stone import AW, ARAD, ASPR, arch_x, cluster, orient, pointed, quad
 from masonry import CARVED, HEAD, TIMBER, courses
-from mesh import A, PI, Field, Part, Piece, face_normals, lathe, rng_of, stone, tube, xf
+from mesh import A, PI, Field, Part, Piece, face_normals, lathe, panel_stone, rng_of, stone, tube, xf
 
 ground = lambda v: v[:, 1] < 0.004
 N = masonry.N
@@ -568,10 +568,10 @@ def rack_of(name, seed, kind):
                 continue
             x = -0.60 + i * 0.24 + r.uniform(-0.010, 0.010)
             lift, lean = r.choice([0, 0, 0, 0.05, 0.10]), r.uniform(-3, 3)
-            p.add(lathe([(0.042, 0.70), (0.050, 0.90), (0.068, 0.93), (0.046, 0.925)], 7, 'iron', angle=40, tint=0.9), m=xf((x, lift, z)) @ xf(rz=lean))
-            p.add(lathe([(0.030, 0.42), (0.036, 0.72)], 5, 'iron', angle=60, tint=0.8), m=xf((x, lift, z)) @ xf(rz=lean))
+            p.add(lathe([(0.044, 0.76), (0.052, 0.90), (0.068, 0.93), (0.046, 0.925)], 6, 'iron', angle=40, tint=0.9), m=xf((x, lift, z)) @ xf(rz=lean))
+            p.add(lathe([(0.030, 0.42), (0.036, 0.74)], 4, 'iron', angle=60, tint=0.8), m=xf((x, lift, z)) @ xf(rz=lean))
             if (i + j + kind) % 3 != 2:
-                p.add(lathe([(0.048, 0.918), (0.0, 0.94)], 7, 'pour', tint=0.8), m=xf((x, lift, z)) @ xf(rz=lean))
+                p.add(lathe([(0.048, 0.918), (0.0, 0.94)], 6, 'pour', tint=0.8), m=xf((x, lift, z)) @ xf(rz=lean))
     for i in range(9):
         if i in ((3, 4), (6,))[kind]:
             continue
@@ -951,7 +951,119 @@ def wall_arch():
     return arched('wall_arch', 1701, 'wall_foot', inner)
 
 
-MASONRY = [wall_a, wall_b, wall_c, wall_arch, wall_low, wall_low_b, wall_low_c, corner, corner_low, pillar, pillar_broken, table, table_b, bench, crate, crate_b, crate_c, barrel, barrel_b, barrel_c, mould_rack, mould_rack_b,
+# ---- underfoot, wherever the floor is not laid stone by stone (world/paving.ts) ---------------------------------------------------------
+
+def flags(r, x0, z0, x1, z1, rows=3, sunk=0.16):
+    """Worn flags in uneven courses over a rectangle. The outer edges are straight, for the next piece; inside no joint is."""
+    out = []
+    cut = np.sort(np.concatenate([[0, 1], (np.arange(1, rows) + r.uniform(-0.16, 0.16, rows - 1)) / rows]))
+    zs = z0 + (z1 - z0) * cut
+    wave = {}
+    at = lambda x, k: zs[k] if k in (0, rows) else zs[k] + 0.030 * math.sin(x * 2.6 + 9 * k + wave.setdefault(k, r.uniform(0, 6)))
+    for k in range(rows):
+        xs = [x0]
+        while x1 - xs[-1] > 0.95:
+            xs.append(xs[-1] + r.uniform(0.42, 0.98))
+        if x1 - xs[-1] < 0.30:
+            xs.pop()
+        xs.append(x1)
+        lean = [0 if i in (0, len(xs) - 1) else r.uniform(-0.05, 0.05) for i in range(len(xs))]
+        for i in range(len(xs) - 1):
+            a, b = xs[i], xs[i + 1]
+            g = 0.007
+            P = [(a - lean[i] + g, at(a, k) + g), (b - lean[i + 1] - g, at(b, k) + g), (b + lean[i + 1] - g, at(b, k + 1) - g), (a + lean[i] + g, at(a, k + 1) - g)]
+            top = -0.004 - r.uniform(0, 0.010) - (r.uniform(0.012, 0.024) if r.random() < sunk else 0)
+            ang, o = r.uniform(0, 6.28), r.random(2)
+            uv = lambda q, c=math.cos(ang) / 2, s=math.sin(ang) / 2, o=o: np.stack([q[:, 0] * c - q[:, 1] * s + o[0], q[:, 0] * s + q[:, 1] * c + o[1]], 1)
+            parts = [P]
+            if (b - a) > 0.62 and r.random() < 0.25:         # split, and each half has gone its own way
+                t, u = r.uniform(0.35, 0.65), r.uniform(0.35, 0.65)
+                p = lambda i, j, t: tuple(A(P[i]) + (A(P[j]) - A(P[i])) * t)
+                parts = [[P[0], p(0, 1, t - 0.008), p(3, 2, u - 0.008), P[3]], [p(0, 1, t + 0.008), P[1], P[2], p(3, 2, u + 0.008)]]
+            shade = r.uniform(0, 0.55)
+            for q in parts:
+                s = panel_stone(q, top - r.uniform(0, 0.006), -0.050, r, bevel=0.020, chip=0.22, nick=0.10, tilt=0.005, bulge=-0.004, uvmap=uv, plane='xz', layer='flag', soot=shade, tint=r.random())
+                s.wear = 0.5
+                out.append(s)
+    return out
+
+
+def earth_under():
+    return quad((-1, -0.046, -1), (-1, -0.046, 1), (1, -0.046, 1), (1, -0.046, -1), 'grit', wear=0, soot=0.2, tint=0.4)
+
+
+def floor_of(name, seed, rows=3):
+    p = Piece(name, ground=False, tile='floor', ao_reach=0.30, ao_power=0.7)
+    return p.add(flags(rng_of(seed), -1, -1, 1, 1, rows), orient(earth_under(), (0, 1, 0)))
+
+
+def floor_a():
+    return floor_of('floor_a', 1801)
+
+
+def floor_b():
+    return floor_of('floor_b', 1811, 2)
+
+
+def ledger(name, seed, stones):
+    """Slabs over graves among the flags: (slab, x, z, half width, half length). Whose they were has been scraped off."""
+    r = rng_of(seed)
+    p = Piece(name, ground=False, tile='floor', ao_reach=0.30, ao_power=0.7)
+    p.add(orient(earth_under(), (0, 1, 0)))
+    x = -1.0
+    for j, cx, cz, a, b in stones:
+        if cx - a - x > 0.08:
+            p.add(flags(r, x, -1, cx - a, 1, 3))
+        u0, y0 = j * 2 / 3, CARVED['slabs'][0]
+        P = [(cx - a + 0.008, cz - b + 0.008), (cx + a - 0.008, cz - b + 0.008), (cx + a - 0.008, cz + b - 0.008), (cx - a + 0.008, cz + b - 0.008)]
+        uv = lambda q, u0=u0, y0=y0, cx=cx, cz=cz, a=a, b=b: np.stack([(u0 + 0.012 + ((q[:, 0] - cx) / a * 0.5 + 0.5) * 0.643) / 2, (y0 + 0.012 + ((q[:, 1] - cz) / b * 0.5 + 0.5) * 0.876) / 2], 1)
+        s = panel_stone(P, -0.004, -0.050, r, bevel=0.018, chip=0.3, nick=0, tilt=0.004, bulge=-0.006, uvmap=uv, plane='xz', layer='carved', tint=r.uniform(0.3, 0.8), soot=r.uniform(0.05, 0.3))
+        s.wear = 0.4
+        p.add(s)
+        for z0, z1 in ((-1, cz - b), (cz + b, 1)):
+            if z1 - z0 > 0.08:
+                p.add(flags(r, cx - a, z0, cx + a, z1, 1))
+        x = cx + a
+    if 1 - x > 0.08:
+        p.add(flags(r, x, -1, 1, 1, 3))
+    return p
+
+
+def floor_c():
+    return ledger('floor_c', 1821, [(2, 0.06, -0.06, 0.50, 0.72)])
+
+
+def floor_name():
+    return ledger('floor_name', 1823, [(0, -0.50, -0.10, 0.46, 0.66), (1, 0.50, 0.10, 0.46, 0.66)])
+
+
+def floor_board():
+    """A ringers' floor: boards on joists, one gone, one broken, and what birds leave under where they sit."""
+    r = rng_of(1831)
+    p = Piece('floor_board', ground=False, tile='floor', ao_reach=0.30, ao_power=0.8)
+    p.add(orient(earth_under(), (0, 1, 0)))
+    x = -1.0
+    ws = [0.22, 0.20, 0.24, 0.185, 0.22, 0.20, 0.24, 0.185, 0.31]
+    for i, (w, st) in enumerate(zip(ws, ('plank0', 'plank1', 'plank2', 'plank3', 'plank0', 'plank1', 'plank2', 'plank3', 'plank2'))):
+        c = x + w / 2
+        x += w
+        runs = [(-1, 1)] if i not in (3, 6) else [(-1, r.uniform(-0.2, 0.1))] if i == 3 else [(-1, -0.32), (0.05, 1)]
+        for a, b in runs:
+            p.add(board((c, -0.020 - r.uniform(0, 0.007), a), (c, -0.020 - r.uniform(0, 0.007), b), w - 0.008, 0.028, r, st, 'rail0', up=(0, 1, 0), drop=True, ends=False, soot=r.uniform(0, 0.4)))
+    for z in (-0.55, 0.55):
+        p.add(board((-1, -0.042, z), (1, -0.042, z), 0.12, 0.02, r, 'beam0', 'rail0', up=(0, 1, 0), drop=True, ends=False, soot=0.6))
+    for k in range(9):
+        cx, cz, q = r.uniform(-0.85, 0.85), r.uniform(-0.85, 0.85), r.uniform(0.015, 0.055)
+        a = np.arange(6) * PI / 3 + r.uniform(0, 1)
+        d = q * r.uniform(0.6, 1.3, 6)
+        v = [(cx + math.sin(t) * e, -0.0045, cz + math.cos(t) * e) for t, e in zip(a, d)] + [(cx, -0.003, cz)]
+        s = orient(Part(v, [(i, (i + 1) % 6, 6) for i in range(6)], 'cloth_bone', half=0, wear=0, tint=1.0, angle=80), (0, 1, 0))
+        s.pale = 0.8
+        p.add(s)
+    return p
+
+
+MASONRY = [floor_a, floor_b, floor_c, floor_name, floor_board, wall_a, wall_b, wall_c, wall_arch, wall_low, wall_low_b, wall_low_c, corner, corner_low, pillar, pillar_broken, table, table_b, bench, crate, crate_b, crate_c, barrel, barrel_b, barrel_c, mould_rack, mould_rack_b,
            ladder, hoist, memorial_a, memorial_b]
-MASONRY_LIMIT = dict(wall_a=700, wall_b=700, wall_c=800, wall_arch=1500, wall_low=640, wall_low_b=640, wall_low_c=640, corner=420, corner_low=330, pillar=1300, pillar_broken=1400, table=300, table_b=300, bench=140, crate=200, crate_b=330, crate_c=220,
-                     barrel=280, barrel_b=400, barrel_c=400, mould_rack=950, mould_rack_b=950, ladder=140, hoist=520, memorial_a=720, memorial_b=720)
+MASONRY_LIMIT = dict(floor_a=230, floor_b=200, floor_c=230, floor_name=230, floor_board=190, wall_a=700, wall_b=700, wall_c=800, wall_arch=1500, wall_low=640, wall_low_b=640, wall_low_c=640, corner=420, corner_low=380, pillar=1300, pillar_broken=1400, table=300, table_b=300, bench=140, crate=200, crate_b=330, crate_c=220,
+                     barrel=280, barrel_b=400, barrel_c=400, mould_rack=1150, mould_rack_b=1150, ladder=140, hoist=520, memorial_a=720, memorial_b=720)
