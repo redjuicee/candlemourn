@@ -2,7 +2,7 @@ import { Rng, clamp, smooth } from '../core/math.ts';
 import { JobId } from '../game/data/jobs.ts';
 import { solidDistance } from './build.ts';
 import { SUNK } from './kit.ts';
-import { PACK, TILE, noise, type Paving, type Square } from './paving.ts';
+import { PACK, noise, tileOf, type Paving, type Square } from './paving.ts';
 import { jobAtTheRiver, onTheHill } from './paving_jobs.ts';
 import type { DungeonData } from './types.ts';
 
@@ -250,9 +250,9 @@ export function paveWeir(d: DungeonData): Paving[] {
     }
     const nearW = Math.ceil(sw / 2), nearH = Math.ceil(sh / 2), near = new Uint8Array(nearW * nearH), row = new Uint8Array(sw * sh), R = 4; for (let i = 0; i < row.length; i++) row[i] = Math.min(255, Math.max(sheet[i * 4]! + Math.ceil(NEAR.weed / DEPTH.span * 255), sheet[i * 4 + 1]! + Math.ceil(NEAR.water / DEPTH.span * 255)));
     const wide = new Uint8Array(nearW * sh); for (let b = 0; b < sh; b++) for (let a = 0; a < nearW; a++) { let m = 0; for (let k = Math.max(0, a * 2 - R); k <= Math.min(sw - 1, a * 2 + 1 + R); k++) m = Math.max(m, row[b * sw + k]!); wide[b * nearW + a] = m; } for (let b = 0; b < nearH; b++) for (let a = 0; a < nearW; a++) { let m = 0; for (let k = Math.max(0, b * 2 - R); k <= Math.min(sh - 1, b * 2 + 1 + R); k++) m = Math.max(m, wide[k * nearW + a]!); near[b * nearW + a] = m; }
-    out.push({ parts: [], x: x0, z: z0, w: sw / PER, d: sh / PER, sheet, sheetW: sw, sheetH: sh, near, nearW, nearH, instead: instead.slice(), place, per: PER }); // its own copy: each goes to the page by itself
+    out.push({ parts: [], x: x0, z: z0, w: sw / PER, d: sh / PER, sheet, sheetW: sw, sheetH: sh, near, nearW, nearH, instead: instead.slice(), place, per: PER, tile: tileOf(d) }); // its own copy: each goes to the page by itself
   });
-  const across = Math.ceil(W / TILE), rows = Math.ceil(H / TILE), squares = new Map<number, number[]>();
+  const TILE = tileOf(d), across = Math.ceil(W / TILE), rows = Math.ceil(H / TILE), squares = new Map<number, number[]>();
   for (let i = 0; i < idx.length; i += 3) {
     let x = 0, z = 0; for (let k = 0; k < 3; k++) { x += pos[idx[i + k]! * 3]! / 3; z += pos[idx[i + k]! * 3 + 2]! / 3; } let whose = of(x, z); if (!whose) for (const [a, b] of [[0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3], [0.3, 0.3], [-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3]] as const) if ((whose = of(x + a, z + b))) break; if (!whose) continue;
     const key = whose * 10000 + clamp(Math.floor(z / TILE), 0, rows - 1) * across + clamp(Math.floor(x / TILE), 0, across - 1); let q = squares.get(key); if (!q) squares.set(key, (q = [])); q.push(idx[i]!, idx[i + 1]!, idx[i + 2]!);

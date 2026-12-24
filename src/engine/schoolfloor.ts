@@ -35,7 +35,7 @@ export class SchoolFloor {
     for (const [p, [X, Y]] of at) for (const s of p.parts) {
       const g = new BufferGeometry();
       g.setAttribute('position', new BufferAttribute(s.position, 3, true)); g.setAttribute('normal', new BufferAttribute(s.normal, 3, true)); g.setAttribute('uv', new BufferAttribute(s.uv, 2, true)); g.setAttribute('stone', new BufferAttribute(s.stone, 4, true));
-      g.setIndex(new BufferAttribute(s.index, 1)); g.boundingSphere = new Sphere(new Vector3(0, 0, 0), TILE * 0.95 / PACK.reach);
+      g.setIndex(new BufferAttribute(s.index, 1)); g.boundingSphere = new Sphere(new Vector3(0, 0, 0), (p.tile ?? TILE) * 0.95 / PACK.reach);
       const m = new Tile(g, this.material); m.name = 'school floor'; m.receiveShadow = true; m.castShadow = false; m.matrixAutoUpdate = false;
       m.frame.set((X - p.x * p.per) / W, (Y - p.z * p.per) / H, p.per / W, p.per / H);
       m.position.set(s.x, 0, s.z); m.scale.setScalar(PACK.reach); m.updateMatrix(); m.updateMatrixWorld(true);

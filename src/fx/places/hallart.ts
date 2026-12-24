@@ -1,5 +1,5 @@
 /** What is whole on the Night of the Notice and made in code (docs/NOTICE.md): shelves, niches, bells in their frame, banners, the stone along the low walls, a window with light in it, and what lies outside in the morning. */
-import { BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CylinderGeometry, ExtrudeGeometry, LatheGeometry, LinearFilter, LinearMipmapLinearFilter, PlaneGeometry, Shape, SphereGeometry, TorusGeometry, Vector2 } from 'three/webgpu';
+import { BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CylinderGeometry, ExtrudeGeometry, LatheGeometry, LinearFilter, LinearMipmapLinearFilter, OctahedronGeometry, PlaneGeometry, Shape, SphereGeometry, TorusGeometry, Vector2 } from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Rng } from '../../core/math.ts';
 import { CROWN, DOWN, NICHE, SHELF } from '../../world/hallnet.ts';
@@ -119,15 +119,33 @@ export function morningGeometry(): BufferGeometry {
   }
   const flat = g.toNonIndexed(); flat.computeVertexNormals();
   list.push(part(flat, (x, _y, z) => {
-    const side = Math.abs(x - bend(z)), t = 0.86 + 0.16 * Math.sin(x * 2.1 + z * 0.7) * Math.sin(z * 1.7 - x), k = Math.max(0, Math.min(1, (side - 1.5) / 0.9)), rut = side > 0.5 && side < 1.05 ? 0.78 : 1, dry = Math.max(0, Math.sin(x * 0.45 + 1.2) * Math.sin(z * 0.31 + x * 0.12) + 0.25);
-    return { c: [(0.200 * rut * (1 - k) + (0.120 + dry * 0.09) * k) * t, (0.172 * rut * (1 - k) + (0.140 + dry * 0.05) * k) * t, (0.130 * rut * (1 - k) + 0.082 * k) * t], rough: 0.96, metal: 0 };
+    const side = Math.abs(x - bend(z)), t = 0.86 + 0.16 * Math.sin(x * 2.1 + z * 0.7) * Math.sin(z * 1.7 - x), k = Math.max(0, Math.min(1, (side - 1.5) / 0.9)), rut = (side > 0.5 && side < 1.05 ? 0.52 : 0.88 + 0.12 * Math.sin(z * 3.1 + x * 5)), dry = Math.max(0, Math.sin(x * 0.45 + 1.2) * Math.sin(z * 0.31 + x * 0.12) + 0.25);
+    return { c: [(0.150 * rut * (1 - k) + (0.058 + dry * 0.05) * k) * t, (0.124 * rut * (1 - k) + (0.070 + dry * 0.03) * k) * t, (0.092 * rut * (1 - k) + 0.036 * k) * t], rough: rut < 0.6 ? 0.55 : 0.94, metal: 0 };
   }));
-  // Tufts by the road, grey with dew, and a low dry wall on both hands with gaps in it.
-  for (let i = 0; i < 1500; i++) {
-    const z = rng.range(9, 52), s = rng.chance(0.5) ? 1 : -1, x = bend(z) + s * (1.8 + rng.next() * rng.next() * 11), h = rng.range(0.10, 0.42), a = rng.range(0, 6.28), c = rng.range(0.8, 1.25), y = low + (Math.abs(x) > 8 ? (Math.abs(x) - 8) * 0.1 : 0) + 0.12;
-    for (let q = 0; q < 3; q++) { const b = a + q * 2.1, lean = rng.range(0.06, 0.16), bg = new BufferGeometry(); bg.setAttribute('position', new BufferAttribute(new Float32Array([x - Math.cos(b) * 0.03, y, z + Math.sin(b) * 0.03, x + Math.cos(b) * 0.03, y, z - Math.sin(b) * 0.03, x + Math.sin(b) * lean, y + h, z + Math.cos(b) * lean]), 3)); bg.setAttribute('normal', new BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0]), 3)); list.push(part(bg, { c: [0.20 * c, 0.215 * c, 0.115 * c], rough: 0.9, metal: 0 })); }
+  // Grass, blade by blade: thin on the crown of the road, long under the walls, bent the way the wind has gone all night, and grey at its tips with dew.
+  const lie = (x: number, z: number) => { const side = Math.abs(x - bend(z)), k = Math.max(0, Math.min(1, (side - 2.4) / 2.6)), bank = k * k * (3 - 2 * k); return low + bank * (0.16 + 0.10 * Math.sin(x * 0.7 + z * 0.35)) + Math.max(0, side - 8) * 0.10; };
+  const BLADES = 27000, at = new Float32Array(BLADES * 9), up = new Float32Array(BLADES * 9), dye = new Float32Array(BLADES * 9), what = new Float32Array(BLADES * 12); let n = 0;
+  for (let tries = 0; n < BLADES && tries < BLADES * 4; tries++) {
+    const z = rng.range(8.6, 51), far = rng.next(), s = rng.chance(0.5) ? 1 : -1, x = bend(z) + (rng.chance(0.03) ? rng.range(-0.4, 0.4) : s * (1.15 + far * Math.sqrt(far) * 11.5)), side = Math.abs(x - bend(z)), clump = Math.sin(x * 2.7 + Math.sin(z * 1.9) * 2) * Math.sin(z * 2.3 + Math.sin(x * 1.3) * 2);
+    if (side < 2.2 && rng.next() > (side - 1.0) * 0.8) continue; if (clump < -0.35 && rng.chance(0.6)) continue;
+    const wall = Math.exp(-(((side - 6.1) / 0.7) ** 2)), h = (0.07 + 0.10 * rng.next() + Math.max(0, clump) * 0.13 + wall * 0.20) * Math.min(1, 0.45 + side * 0.16), a = rng.range(0, 6.283), wide = rng.range(0.010, 0.020), y = lie(x, z) - 0.02, lx = 0.35 * h + Math.sin(a) * h * 0.4, lz = 0.18 * h + Math.cos(a) * h * 0.4, o = n * 9;
+    at.set([x - 0.71 * wide, y, z + 0.71 * wide, x + 0.71 * wide, y, z - 0.71 * wide, x + lx, y + h, z + lz], o); up.set([-0.2, 0.95, 0, -0.2, 0.95, 0, -0.35, 0.85, 0.1], o);
+    const dry = Math.max(0, Math.min(1, 0.35 + 0.5 * Math.sin(x * 0.45 + 1.2) * Math.sin(z * 0.31 + x * 0.12) + rng.range(-0.3, 0.3))), k = rng.range(0.75, 1.2), r = (0.075 + 0.19 * dry) * k, g = (0.125 + 0.075 * dry) * k, bl = (0.045 + 0.025 * dry) * k, dew = rng.chance(0.25) ? 0.09 : 0.02;
+    dye.set([r * 0.35, g * 0.38, bl * 0.4, r * 0.35, g * 0.38, bl * 0.4, r * 1.15 + dew, g * 1.15 + dew, bl * 1.1 + dew], o); for (let q = 0; q < 3; q++) what[n * 12 + q * 4] = 0.72; n++;
   }
-  for (const s of [-1, 1]) for (let z = 11; z < 50; z += 0.62) { if ((z > 26.5 && z < 35) || (z > 21 && z < 23.4)) continue; const h = rng.range(0.55, 0.68); for (let q = 0; q < 2; q++) { const c = rng.range(0.8, 1.15); list.push(part(new BoxGeometry(rng.range(0.4, 0.5), h / 2 - 0.02, rng.range(0.52, 0.62)).rotateY(rng.range(-0.08, 0.08)).translate(s * 6.1 + rng.range(-0.04, 0.04), low + 0.2 + h / 2 * (q + 0.5), z), { c: [0.27 * c, 0.27 * c, 0.255 * c], rough: 0.93, metal: 0 })); } }
+  const sward = new BufferGeometry(); sward.setAttribute('position', new BufferAttribute(at, 3)); sward.setAttribute('normal', new BufferAttribute(up, 3)); sward.setAttribute('dye', new BufferAttribute(dye, 3)); sward.setAttribute('stuff', new BufferAttribute(what, 4)); list.push(sward);
+  // What the wheels have not pressed in yet.
+  for (let i = 0; i < 620; i++) { const z = rng.range(8.6, 50), x = bend(z) + rng.range(-1, 1) * rng.range(0.2, 2.3), r = rng.range(0.018, 0.055) * (rng.chance(0.06) ? 2 : 1), c = rng.range(0.10, 0.26); list.push(part(new OctahedronGeometry(r, 0).scale(1.2, 0.6, 1).rotateY(rng.range(0, 6)).translate(x, lie(x, z) + 0.004, z), { c: [c, c * 0.96, c * 0.88], rough: 0.8, metal: 0 })); }
+  // Dry walls on both hands, with gaps where they have come down: three courses of what the field gave, and flat ones set on edge along the top.
+  const rubble = (x: number, y: number, z: number, w: number, h: number, d: number, turn: number) => {
+    const g = new BoxGeometry(w, h, d, 2, 1, 2), q = g.getAttribute('position'), own = rng.range(0, 9), c = rng.range(0.085, 0.215), warm = rng.range(-0.012, 0.022), moss = rng.next() * 0.8;
+    for (let i = 0; i < q.count; i++) { const X = q.getX(i), Y = q.getY(i), Z = q.getZ(i), k = 1 - 0.16 * (Math.abs(X) / w * Math.abs(Y) / h + Math.abs(Z) / d * Math.abs(Y) / h) * 4 + 0.05 * Math.sin(X * 19 + Y * 23 + Z * 17 + own); q.setXYZ(i, X * k, Y * k, Z * k); } g.computeVertexNormals(); g.rotateY(turn).translate(x, y, z);
+    list.push(part(g, (X, Y, Z) => { const top = Math.max(0, Math.min(1, (Y - y) / h + 0.5)), m = moss * top * Math.max(0, 0.4 + Math.sin(X * 11 + Z * 13 + own)), k = (0.45 + 0.6 * top) * (0.9 + 0.2 * Math.sin(X * 31 + Z * 27)); return { c: [((c + warm) * (1 - m) + 0.085 * m) * k, (c * (1 - m) + 0.115 * m) * k, ((c - warm) * (1 - m) + 0.035 * m) * k], rough: 0.92, metal: 0 }; }));
+  };
+  for (const s of [-1, 1]) for (let course = 0; course < 4; course++) for (let z = 11 + rng.range(0, 0.3); z < 50;) {
+    const edge = course === 3, long = edge ? rng.range(0.13, 0.22) : rng.range(0.28, 0.62), m = z + long / 2; z += long + 0.012; if ((m > 26.5 - course * 0.25 && m < 35 + course * 0.3) || (m > 21 - course * 0.2 && m < 23.4 + course * 0.25)) continue;
+    const y = lie(s * 6.1, m) - 0.04, x = s * 6.1 + Math.sin(m * 0.5) * 0.10 + rng.range(-0.035, 0.035); if (edge) rubble(x, y + 0.66, m, rng.range(0.34, 0.44), rng.range(0.17, 0.26), long, rng.range(-0.12, 0.12)); else rubble(x, y + 0.10 + course * 0.195, m, rng.range(0.40, 0.52) - course * 0.03, 0.205, long, rng.range(-0.1, 0.1));
+  }
   // Thorns that have lost their leaves, a stone that says how far it is, and a heap of what was left over from the wall.
   const branch = (x: number, y: number, z: number, dx: number, dy: number, dz: number, long: number, thick: number, deep: number) => {
     const l = Math.hypot(dx, dy, dz) || 1; dx /= l; dy /= l; dz /= l; const X = x + dx * long, Y = y + dy * long, Z = z + dz * long, c = new CylinderGeometry(thick * 0.6, thick, long, 5, 1, true).translate(0, long / 2, 0).rotateZ(-Math.acos(Math.max(-1, Math.min(1, dy)))).rotateY(Math.atan2(-dz, dx)).translate(x, y, z);

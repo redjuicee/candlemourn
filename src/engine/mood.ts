@@ -48,7 +48,7 @@ const LONGWAY: Look = { fog: new Color(0.040, 0.054, 0.094), density: 0.014, haz
 const DUSK_BLUE: Look = { fog: new Color(0.052, 0.078, 0.180), density: 0.014, haze: 0.22, tint: new Color(0.88, 1.10, 1.95), night: 1.12, saturation: 1.06, vignette: 0.32, exposure: 1.12, near: 1, moon: new Color(0.80, 0.50, 0.92).multiplyScalar(4.6), shafts: 0.9 };
 const GOLDEN: Look = { fog: new Color(0.088, 0.064, 0.056), density: 0.012, haze: 0.30, tint: new Color(2.7, 1.42, 0.98), night: 1.0, saturation: 1.08, vignette: 0.32, exposure: 1.14, near: 1, moon: new Color(0.26, 0.46, 1).multiplyScalar(8), shafts: 1.2, contrast: 0.34, ao: 1.6, mirror: 0.4, beam: { air: 0.013, low: 0.20, top: 8 } };
 const GONE: Look = { fog: new Color(0.016, 0.020, 0.030), density: 0.030, haze: 0.16, tint: new Color(0.55, 0.66, 0.9), night: 0.34, saturation: 0.82, vignette: 0.52, exposure: 1, near: 1, moon: new Color(0.42, 0.52, 0.95).multiplyScalar(0.5), shafts: 0.3 };
-const GREY: Look = { fog: new Color(0.42, 0.46, 0.50), density: 0.012, haze: 0.2, tint: new Color(1.92, 1.76, 1.52), night: 2.8, saturation: 0.86, vignette: 0.2, exposure: 1.06, near: 1, moon: new Color(1, 0.90, 0.78).multiplyScalar(2.6), shafts: 0.12 };
+const GREY: Look = { fog: new Color(0.30, 0.36, 0.44), density: 0.012, haze: 0.2, tint: new Color(1.22, 1.42, 1.72), night: 2.2, saturation: 0.96, vignette: 0.24, exposure: 1.1, near: 1, moon: new Color(1, 0.72, 0.42).multiplyScalar(6.5), shafts: 0.3 };
 /** How fast the air of the next room is there, a second. */
 const TURNS = 1.5;
 function towards(l: Look, to: Look, k: number) {

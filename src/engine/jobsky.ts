@@ -34,7 +34,9 @@ function overTheLip(d: DungeonData): SkyHole[] {
 /** Tall windows down the one side of every hall, two lights each, with the last blue of the day in them; over the porch only the sky; and in the morning all of it. */
 function windows(d: DungeonData, plan: readonly SkyHole[]): SkyHole[] {
   const N = d.notice; if (!N) return []; const { g, rot } = along(DUSK), porch = N.rooms[HallRoom.Porch]!, road = N.rooms[HallRoom.Road]!, inside = (h: SkyHole, r: typeof porch, m: number) => Math.abs(h.x - r.x) < r.w / 2 + m && Math.abs(h.z - r.z) < r.d / 2 + m;
-  const out = plan.filter((h) => inside(h, porch, 3) || inside(h, road, 12));
+  const out = plan.filter((h) => inside(h, porch, 3) || inside(h, road, 12)).map((h) => (inside(h, porch, 3) ? h : { ...h, strength: h.strength * 0.45 }));
+  // In the morning the sun is just over the hill and comes along the road between trees nobody sees.
+  { const longX = road.w >= road.d, long = (longX ? road.w : road.d) + 8, wide = longX ? road.d : road.w; for (let u = 0, k = 0; u < long; k++) { const w = 0.5 + dice(k, d.seed) * 1.9, c = u + w / 2; u += w + 0.8 + dice(k + 40, d.seed) * 2.2; const q = c - long / 2, v = (dice(k + 80, d.seed) - 0.5) * wide * 0.5; out.push({ x: road.x + (longX ? q : v), z: road.z + (longX ? v : q), w, d: 9 + dice(k + 120, d.seed) * 9, rot, shape: 0, strength: 0.85 }); } }
   N.rooms.forEach((r, i) => {
     if (i === HallRoom.Porch || i === HallRoom.Road) return; const longX = r.w >= r.d, long = longX ? r.w : r.d, wide = longX ? r.d : r.w, rnd = (k: number) => dice(i * 97 + k, d.seed), bay = i === HallRoom.Pouring || i === HallRoom.Names ? 6.2 : 5.4;
     for (let u = bay * 0.55, k = 0; u < long - 1.5; u += bay, k++) for (const side of i === HallRoom.Ninth ? [0.42] : [0.24, 0.74]) {

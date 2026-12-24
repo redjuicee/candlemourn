@@ -34,6 +34,7 @@ export interface Paving {
   instead: Uint8Array;
   /** Whose hall it is, and how many texels of the sheet go to a metre. */
   place: string; per: number;
+  /** Side of its squares, where that is not TILE. */ tile?: number;
 }
 /** Layers of the abbey's own textures (tools/art/layout.py). */
 export const FLAG = 8, GRIT = 9, POUR = 10, FURNACE = 11, BONE = 7, TIMBER = 16, CARVED = 17;
@@ -41,6 +42,8 @@ export const FLAG = 8, GRIT = 9, POUR = 10, FURNACE = 11, BONE = 7, TIMBER = 16,
 export const PACK = { uv: 32, /** how far from its middle a square may reach, metres */ reach: 8 } as const;
 /** Side of a square that is drawn or not, metres. */
 export const TILE = 9;
+/** The jobs' grounds, which have more small things lying about, are cut into fewer. */
+export const tileOf = (d: DungeonData) => (d.job || d.notice ? 10.5 : TILE);
 /**
  * What makes the halls differ. `per`: texels of the sheet to a metre. `patch`: how much of the floor somebody mended with cobbles (the smaller the more). `wet`: from
  * where to where of the clouds rain has gathered. `crack`: how often a flag has broken. `gone`: how often one is missing.
@@ -454,11 +457,11 @@ export function pave(d: DungeonData, place = 'pouring', job?: JobFloor): Paving 
   for (let b = 0; b < sh; b++) for (let a = 0; a < nearW; a++) { let m = 0; for (let k = Math.max(0, a * 2 - R); k <= Math.min(sw - 1, a * 2 + 1 + R); k++) m = Math.max(m, row[b * sw + k]!); wide[b * nearW + a] = m; }
   for (let b = 0; b < nearH; b++) for (let a = 0; a < nearW; a++) { let m = 0; for (let k = Math.max(0, b * 2 - R); k <= Math.min(sh - 1, b * 2 + 1 + R); k++) m = Math.max(m, wide[k * nearW + a]!); near[b * nearW + a] = m; }
 
-  const across = Math.ceil((x1 - x0) / TILE), rows = Math.ceil((z1 - z0) / TILE), squares: number[][] = Array.from({ length: across * rows }, () => []);
-  for (let i = 0; i < idx.length; i += 3) { const a = idx[i]! * 3; squares[clamp(Math.floor((pos[a + 2]! - z0) / TILE), 0, rows - 1) * across + clamp(Math.floor((pos[a]! - x0) / TILE), 0, across - 1)]!.push(idx[i]!, idx[i + 1]!, idx[i + 2]!); }
+  const tile = tileOf(d), across = Math.ceil((x1 - x0) / tile), rows = Math.ceil((z1 - z0) / tile), squares: number[][] = Array.from({ length: across * rows }, () => []);
+  for (let i = 0; i < idx.length; i += 3) { const a = idx[i]! * 3, b = idx[i + 1]! * 3, c = idx[i + 2]! * 3, X = job ? (pos[a]! + pos[b]! + pos[c]!) / 3 : pos[a]!, Z = job ? (pos[a + 2]! + pos[b + 2]! + pos[c + 2]!) / 3 : pos[a + 2]!; squares[clamp(Math.floor((Z - z0) / tile), 0, rows - 1) * across + clamp(Math.floor((X - x0) / tile), 0, across - 1)]!.push(idx[i]!, idx[i + 1]!, idx[i + 2]!); }
   const parts: Square[] = [], mine = new Int32Array(pos.length / 3).fill(-1);
   squares.forEach((q, i) => {
-    if (!q.length) return; const cx = x0 + ((i % across) + 0.5) * TILE, cz = z0 + (Math.floor(i / across) + 0.5) * TILE, had: number[] = [], index = new Uint16Array(q.length);
+    if (!q.length) return; const cx = x0 + ((i % across) + 0.5) * tile, cz = z0 + (Math.floor(i / across) + 0.5) * tile, had: number[] = [], index = new Uint16Array(q.length);
     q.forEach((c, k) => { if (mine[c]! < 0) { mine[c] = had.length; had.push(c); } index[k] = mine[c]!; });
     const n = had.length, position = new Int16Array(n * 3), normal = new Int8Array(n * 3), uv = new Uint16Array(n * 2), stone = new Uint8Array(n * 4); if (n > 65535) throw new Error('too many corners in a square of floor');
     had.forEach((c, k) => {
@@ -470,7 +473,7 @@ export function pave(d: DungeonData, place = 'pouring', job?: JobFloor): Paving 
     });
     parts.push({ x: cx, z: cz, position, normal, uv, stone, index });
   });
-  return { parts, x: x0, z: z0, w: sw / PER, d: sh / PER, sheet, sheetW: sw, sheetH: sh, near, nearW, nearH, instead, place: job?.as ?? place, per: PER };
+  return { parts, x: x0, z: z0, w: sw / PER, d: sh / PER, sheet, sheetW: sw, sheetH: sh, near, nearW, nearH, instead, place: job?.as ?? place, per: PER, tile };
 }
 /** Every hall's floor, in the order of PLACES. */
 /** Whose floors are laid otherwise, by AreaId. */
