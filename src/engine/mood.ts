@@ -55,7 +55,7 @@ function towards(l: Look, to: Look, k: number) {
  * The Pouring Hall (engine/hallfloor.ts) is lit by its vats, and the night comes in only where the vault is open: factors on whatever the weather is. `falls` is how
  * fast the haze thins out upwards: it lies on the floor there, and the vats burn in it.
  */
-const POURING = { night: 0.60, tint: new Color(0.76, 0.96, 1.28), moon: 1.35, fog: new Color(0.42, 0.44, 0.52), density: 1.30, haze: 1.15, shafts: 1.25, falls: 0.85, saturation: 1.08, vignette: 0.10, exposure: 1.20, ao: 1.75, contrast: 0.42, /** Her lantern, beside such fires. */ lantern: 0.66 } as const;
+const POURING = { night: 0.60, tint: new Color(0.76, 0.96, 1.28), moon: 1.0, fog: new Color(0.42, 0.44, 0.52), density: 1.30, haze: 1.15, shafts: 1.25, falls: 0.85, saturation: 1.08, vignette: 0.10, exposure: 1.20, ao: 1.75, contrast: 0.42, /** Her lantern, beside such fires. */ lantern: 0.66 } as const;
 const AT_WORK: readonly Look[] = [ABBEY, ROAD, PIT, BLOSSOM, SALT, VIGIL, LONGWAY, ABBEY];
 /** Seconds the sun takes for either. */
 const SINKS = 3.2;

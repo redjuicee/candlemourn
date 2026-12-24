@@ -74,7 +74,9 @@ function floorMaterial(paving: Paving, q: Quality, { albedo, normal, orm, soft }
   // Thin wax is a brown skin that the stone shows through; where it is thick it is its own colour, pale along the edge it stopped at, black where it is trodden.
   const lip: N = smoothstep(0.0, 0.004, wax).mul(smoothstep(0.004, 0.016, wax).oneMinus()).mul(drop.oneMinus());
   const poured: N = mix(own.mul(vec3(0.92, 0.55, 0.24)).add(vec3(0.018, 0.009, 0.003)), wread.mul(vec3(1.44, 1.62, 1.84)), thick).mul(lip.mul(0.30).add(1)).mul(soot.mul(0.40).oneMinus()).mul(way.mul(0.22).oneMinus()).toVar();
-  const lying: N = open.mul(0.62).add(0.38).mul(standing.mul(0.62).add(0.38));
+  // Where the moon falls full on it wax would be a white hole in the picture: it takes less of that light than stone does of the same.
+  const moonlit: N = sky.opening(p).mul(waxed).mul(0.42).oneMinus().clamp(0.4, 1);
+  const lying: N = moonlit.mul(open.mul(0.62).add(0.38)).mul(standing.mul(0.62).add(0.38));
   m.colorNode = mix(own, poured, waxed).mul(lying);
 
   const bare: N = mix(rough.g, 0.30, damp.mul(0.75)).add(soot.mul(0.18));
@@ -94,7 +96,7 @@ function floorMaterial(paving: Paving, q: Quality, { albedo, normal, orm, soft }
     };
     const over: N = mix(up, n, drop.mul(0.9)).toVar(), stoneN: N = lay(st, t, n, wet.mul(0.94).oneMinus().mul(damp.mul(0.35).oneMinus())).toVar();
     stoneN.assign(mix(stoneN, up, wet.mul(0.92)));
-    const waxN: N = lay(wst, w, over, float(0.75)).toVar();
+    const waxN: N = lay(wst, w, over, float(0.55)).toVar();
     // The rounded edge of a pool, out of how high the sheet says it stands beside this point.
     if (detail) {
       const e = 0.055, l0: N = s.r, dx: N = look(p.xz.add(nudge).add(vec2(e, 0))).r.sub(l0), dz: N = look(p.xz.add(nudge).add(vec2(0, e))).r.sub(l0), flat: N = smoothstep(0.012, 0.030, wax).oneMinus().mul(0.8).add(0.2);

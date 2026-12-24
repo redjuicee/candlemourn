@@ -231,7 +231,7 @@ def cap_wax():
         z0 = 0.055 if s > 0 else -0.555
         F.run([(x, 0.88, -0.25 + s * 0.12), (x, 0.90, z0 - s * 0.09), (x + 0.005, 0.85, z0), (x + 0.012, 0.80 - L * 0.4, z0 - s * 0.012), (x + 0.02, 0.82 - L, z0 - s * 0.012)], k * 0.75, k, 1.4, 0.05)
     tips = [candle(F, r, x, z, h, k, y0=0.90, drips=4, k=0.02) for x, z, h, k in spots]
-    p.add(F.mesh(1700, layer='wax', tint=0.45, emit=glow([tips[0], tips[3], tips[7]], 0.6, 0.12), soot=lambda v: 0.22 + 0.2 * np.clip(0.8 - v[:, 1], 0, 0.6)))
+    p.add(F.mesh(1700, layer='wax', tint=0.45, emit=glow([tips[0], tips[3], tips[7]], 0.6, 0.12), soot=lambda v: 0.42 + 0.25 * np.clip(0.8 - v[:, 1], 0, 0.6)))
     for i, (x, y, z) in enumerate(tips):
         p.add(wick(x, y, z))
         if i in (0, 3, 7):
