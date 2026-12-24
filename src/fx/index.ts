@@ -328,7 +328,7 @@ export class Fx implements Presenter {
       this.solids.chips(WAX, 0.7, 7 * k, x, mid, z, y, dx * 3.5, dz * 3.5, 2.2, 3.4, big ? 0.17 : 0.11, 2.8);
       p.burst(this.fine ? R.gob : R.moltenDrop, 8 * k, x, mid, z, 0.2, 2.2, 2.6, dx * 2, dz * 2);
       p.burst(R.dust, 3 * k, x, y + 0.35, z, 0.25, 0.9, 0.3, dx, dz, k);
-      p.burst(R.paleMote, 5 * k, x, mid, z, 0.3, 0.7, 0.8);
+      if (this.fine) p.burst(R.emberFall, 5 * k, x, mid, z, 0.3, 1.2, 1.2, dx, dz); else p.burst(R.paleMote, 5 * k, x, mid, z, 0.3, 0.7, 0.8);
       // Rung: the dust jumps off them all round before they know it.
       if (how === Fate.Rung) { p.ring(R.dust, 9 * k, x, mid, z, 0.22 * k, 1.7, 0.2, 0.5); p.ring(R.paleMote, 10 * k, x, mid + 0.25, z, 0.25 * k, 1.5, 0.3); }
       if (e >= 0 && this.how !== null) this.comesDown(e, i, k, y);
@@ -370,7 +370,7 @@ export class Fx implements Presenter {
     // All six from one place, so it is put down once (`go` in particles.ts).
     const o = p.o; o[0] = ax; o[1] = ay; o[2] = az; o[3] = o[4] = o[5] = o[7] = 0; o[6] = 0.7 + 0.2 * k; if (!this.fine) p.go(R.paleFlare);
     o[4] = 0.4; o[6] = 1; for (let n = 0; n < 5; n++) { o[3] = spread(0.06); o[5] = spread(0.06); o[7] = 0.08 + n * 0.09; p.go(R.wisp); }
-    this.leave(R.soul, ax, ay, az);
+    this.leave(this.fine ? R.soulThread : R.soul, ax, ay, az);
     if (!this.fine) this.stamp(D.Puddle, x + dx * 0.4, y, z + dz * 0.4, 0.55 * k, 0, 1, 0, MOLTEN, 0.2, 0.8, 5);
   }
 
@@ -512,7 +512,7 @@ export class Fx implements Presenter {
     p.spawn(R.column, x, y, z, 0, 7.5, 0, 2.3); p.spawn(R.column, x, y, z, 0, 5.5, 0, 0.9);
     if (this.fine) {
       // Three rings, one inside the other: the wall of it, large and slow to die; tongues that run ahead; and what is left burning on the floor.
-      p.ring(R.fireBig, 22, x, y + 0.5, z, 0.9, r * 2.2, 1.6, 1.25); p.ring(R.fireBig, 14, x, y + 0.3, z, 0.5, r * 1.3, 2.2, 1.0, 0.05); p.ring(R.fire, 22, x, y + 0.3, z, r * 0.3, r * 2.5, 0.8, 1.3, 0.03);
+      p.ring(R.fireBig, 20, x, y + 0.5, z, 0.9, r * 2.1, 1.6, 1.6); p.ring(R.fireBig, 10, x, y + 0.3, z, 0.5, r * 1.35, 2.2, 1.25, 0.05); p.ring(R.flung, 60, x, y + 0.5, z, 0.6, r * 3, 3.5, 1.5, 0.02);
       for (let s = 0; s < 14; s++) { const a = s * 0.4488 + spread(0.2), q = Math.sin(a), c = Math.cos(a); p.spawn(R.burst, x + q * 0.4, y + 0.5, z + c * 0.4, q, 0.12, c, 2.6 + rnd() * 1.6); }
       for (let s = 0; s < 34 * p.share; s++) { const a = rnd() * TAU, d = r * (0.25 + 0.65 * Math.sqrt(rnd())); p.spawn(R.tatter, x + Math.sin(a) * d, y + 0.12, z + Math.cos(a) * d, spread(0.4), 0.7, spread(0.4), 1.2, 0.14 + rnd() * 0.5); }
     } else p.ring(R.fireBig, 34, x, y + 0.4, z, 0.7, r * 2.3, 1.2, 0.8);
@@ -902,7 +902,7 @@ export class Fx implements Presenter {
         this.owed[e] = this.owed[e]! - 1;
         const back = rnd() * speed * this.dt, kind = rnd();
         const o = p.o; o[0] = x - dx * back + spread(0.07); o[1] = y + spread(0.07); o[2] = z - dz * back + spread(0.07); o[3] = dx * 2 + spread(0.8); o[4] = spread(0.6); o[5] = dz * 2 + spread(0.8); o[6] = 0.9; o[7] = 0;
-        p.go(this.fine ? (kind < 0.30 ? R.tatter : kind < 0.80 ? R.flung : R.emberFall) : kind < 0.55 ? R.fireSmall : kind < 0.72 ? R.spark : kind < 0.92 ? R.emberFall : R.soot);
+        p.go(this.fine ? (kind < 0.10 ? R.tatter : kind < 0.82 ? R.flung : R.emberFall) : kind < 0.55 ? R.fireSmall : kind < 0.72 ? R.spark : kind < 0.92 ? R.emberFall : R.soot);
       }
       this.lights.hold(key, x, y + 0.25, z, FLAME_HOT, 3.4, 8, LightFlag.Dynamic);
       this.decals.push(D.Glow, x, 0, z, 1.5, 0, 1, 0, FLAME, 0.12, 0, 0);

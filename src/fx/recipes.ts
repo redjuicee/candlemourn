@@ -31,6 +31,8 @@ export const paleFlare: Spec = { ...flare, color: gain([1.5, 1.35, 1.0], 1.2), l
 export const gather: Spec = { kind: P.Glow, color: gain(FLAME_HOT, 0.8), life: 0.55, size: 0.055, end: 0.03, homing: Homing.Player, vary: 0.12 };
 export const soul: Spec = { kind: P.Glow, color: gain(SOUL, 1.6), life: 0.85, size: 0.09, end: 0.045, gravity: -2.4, drag: 1.6, homing: Homing.Player, vary: 0 };
 export const stolen: Spec = { ...soul, color: gain(FLAME_HOT, 1.2), life: 1.15, size: 0.15, end: 0.07, homing: Homing.Boss };
+/** The same as threads of light instead of beads: drawn out along their way to whoever takes them. */
+export const soulThread: Spec = { ...soul, kind: P.Spark, color: [2.0, 1.5, 0.85], size: 0.024, end: 0.012, stretch: 0.05, gravity: -1.6 };
 export const mote: Spec = { kind: P.Glow, color: gain(HEAL, 1.2), life: 1.2, size: 0.045, end: 0.015, gravity: -1.5, drag: 1.2, wobble: 0.35, vary: 0.4 };
 export const paleMote: Spec = { ...mote, color: SOUL };
 export const airDust: Spec = { kind: P.Smoke, color: [0.9, 0.85, 0.75], life: 6, size: 0.022, end: 0.022, gravity: 0.02, drag: 0.05, wobble: 0.7, cover: 0.5, soft: 0.1 };
@@ -58,7 +60,7 @@ export const gob: Spec = { ...moltenDrop, color: [2.5, 0.60, 0.08], life: 0.75, 
 export const flung: Spec = { ...spark, color: [3.2, 0.95, 0.14], life: 0.5, size: 0.026, end: 0.010, stretch: 0.05, gravity: 7, drag: 2.6, vary: 0.6 };
 /** Out of the floor, towards the middle of what is coming. */
 export const kindle: Spec = { ...ember, color: gain(EMBER, 1.3), life: 0.6, size: 0.034, end: 0.012, gravity: -0.6, drag: 0.6, wobble: 0.18, vary: 0.5 };
-export const tatter: Spec = { ...fireSmall, life: 0.42, size: 0.20, end: 0.42, drag: 4, cover: 0.2, gravity: -2 };
+export const tatter: Spec = { ...fireSmall, life: 0.36, size: 0.17, end: 0.40, drag: 4, cover: 0.15, gravity: -2.6, vary: 0.5 };
 const HOT: Rgb = [2.7, 0.80, 0.125];
 export const slash1: Swing = { kind: A.Slash, color: HOT, gain: 1.05, cover: 0.85, from: 1.35, to: -1.35, r0: 0.34, h0: 1.18, r1: 1, h1: 0.92, roll: 0.1, sweep: 0.12, linger: 0.24, tail: 0.95, light: 3.4, sheds: 260 };
 export const slash2: Swing = { ...slash1, from: -1.35, to: 1.35, roll: -0.12 };

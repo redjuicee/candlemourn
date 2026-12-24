@@ -268,8 +268,10 @@ export class Particles {
             view.addAssign(axis.mul(corner.y.mul(len)).add(side.mul(corner.x.mul(size))));
           });
         }).Else(() => {
-          const round: N = a2.z.add(a2.w.mul(age)), r: N = fine ? select(kind.greaterThan(P.Fire - 0.5).and(kind.lessThan(P.Smoke + 0.5)), a2.z.sub(3.14).mul(0.28).add(a2.w.mul(age).mul(0.3)), round) : round, c: N = sin(r.add(1.5708)), s: N = sin(r);
-          view.xy.addAssign(vec2(corner.x.mul(c).sub(corner.y.mul(s)), corner.x.mul(s).add(corner.y.mul(c))).mul(size));
+          const round: N = a2.z.add(a2.w.mul(age)), r: N = fine ? select(kind.greaterThan(P.Fire - 0.5).and(kind.lessThan(P.Smoke + 0.5)), a2.z.sub(3.14).mul(0.42).add(a2.w.mul(age).mul(0.3)), round) : round, c: N = sin(r.add(1.5708)), s: N = sin(r);
+          // One film for all of them, so each is squeezed its own way.
+          const at: N = fine ? corner.xy.mul(select(kind.greaterThan(P.Fire - 0.5).and(kind.lessThan(P.Smoke + 0.5)), vec2(fract(sd.mul(37.3)).mul(0.60).add(0.72), fract(sd.mul(53.9)).mul(0.60).add(0.78)), vec2(1))).toVar() : corner.xy;
+          view.xy.addAssign(vec2(at.x.mul(c).sub(at.y.mul(s)), at.x.mul(s).add(at.y.mul(c))).mul(size));
         });
 
         const col: N = a3.xyz.toVar();
