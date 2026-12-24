@@ -34,3 +34,16 @@ The Tallowed (`tallowed_a.py`, `tallowed_b.py`; steps `sculpt bake paint poses`,
 | --- | --- | --- | --- | --- |
 | `tallowed_a` | 9 143 (was 4 209) | 8 648 | 3 x 1024, about 4 MB (was none) | 3.2 MB |
 | `tallowed_b` | 9 823 (was 4 318) | about 9 000 | 3 x 1024, about 4 MB (was none) | 3.1 MB |
+## Larger bodies: what chandler.py and tollman.py added
+
+| file | content |
+| --- | --- |
+| `body.py` | strands of wax, sheets of cloth, `split` (a cloth's lining becomes a piece of its own with little room in the texture), colours by number, and the row of steps every body goes through: `sculpt [piece,...]`, `grey`, `bake`, `paint`, `film`, `all` |
+| `charts.py` | our own unwrap: patches that grow over smoothed normals, opened by Blender, packed by outline. On the Chandler: 260 islands instead of about 1000, 58% of the square used instead of 23 to 34%. `TIGHT=1` packs well (about 40 s), without it xatlas packs (about 46%) |
+| `pose.py` | a body in its clips as a sheet of pictures, without the game, in 15 to 40 s: the quickest way to see cloth tear or a hand go through a sleeve |
+| `bench/portrait.mjs` | bodies alone in the hall's own light, from three sides |
+
+- Every piece is kept in `/tmp/hi_<name>/`, so one can be sculpted again alone. Triangles per piece: `SHARE` in chandler.py, the `Piece(...)` lines in tollman.py (sculpt that piece again after a change).
+- Weights are functions of place (`w_robe`, `w_arm`, `chain`), not the nearest old skin: nothing tears where limbs lie close together.
+- `Piece`s whose cloth comes from a sheet need `<piece>_sheet.npz` beside them: `split` and the trims read it.
+- What did not work: Blender's cloth for a stiff apron over deep folds (it falls through; a height field over the crests is better and takes a second), xatlas on lumpy wax, wax as pale as the noise allows (at 150 pixels it turns into zebra stripes: few heavy runs, dark cloth between them).
