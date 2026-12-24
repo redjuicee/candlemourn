@@ -255,8 +255,8 @@ export function pave(d: DungeonData, place = 'pouring'): Paving | null {
     sheet[o + 2] = clamp(Math.max(soot[i]!, foot * 1.05 * (0.55 + clouds(x * 1.2, z * 1.2))) + smooth(0.52, 0.74, clouds(x * 0.5 + 50, z * 0.5)) * 0.5, 0, 1) * 255;
     sheet[o + 3] = clamp(dark[i]! * (1 - 0.74 * foot), 0.06, 1) * 255;
   }
-  const across = Math.ceil((x1 - x0) / TILE), squares: number[][] = Array.from({ length: across * Math.ceil((z1 - z0) / TILE) }, () => []);
-  for (let i = 0; i < idx.length; i += 3) { const a = idx[i]! * 3; squares[clamp(Math.floor((pos[a + 2]! - z0) / TILE), 0, 99) * across + clamp(Math.floor((pos[a]! - x0) / TILE), 0, across - 1)]!.push(idx[i]!, idx[i + 1]!, idx[i + 2]!); }
+  const across = Math.ceil((x1 - x0) / TILE), rows = Math.ceil((z1 - z0) / TILE), squares: number[][] = Array.from({ length: across * rows }, () => []);
+  for (let i = 0; i < idx.length; i += 3) { const a = idx[i]! * 3; squares[clamp(Math.floor((pos[a + 2]! - z0) / TILE), 0, rows - 1) * across + clamp(Math.floor((pos[a]! - x0) / TILE), 0, across - 1)]!.push(idx[i]!, idx[i + 1]!, idx[i + 2]!); }
   const index = new Uint32Array(idx.length), parts: Paving['parts'] = []; let n = 0;
   squares.forEach((q, i) => { if (!q.length) return; index.set(q, n); parts.push({ from: n, count: q.length, x: x0 + ((i % across) + 0.5) * TILE, z: z0 + (Math.floor(i / across) + 0.5) * TILE }); n += q.length; });
   return { parts, position: new Float32Array(pos), normal: new Float32Array(nor), uv: new Float32Array(tex), stone: new Float32Array(sto), index, x: x0, z: z0, w: sw / PER, d: sh / PER, sheet, sheetW: sw, sheetH: sh, instead };

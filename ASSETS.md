@@ -8,6 +8,8 @@ Everything you see and hear in Candlemourn was made for this project. The art co
 | --- | --- |
 | `public/assets/kit.glb` | `tools/art/kit.py` with `kit_stone.py`, `kit_props.py` and `kit_house.py` (Blender as a Python module) |
 | `public/assets/tex/albedo.ktx2`, `normal.ktx2`, `orm.ktx2` | `tools/art/textures.py` (numpy), encoded with Basis Universal |
+| `public/assets/kit_abbey.glb` | `tools/art/kit.py --abbey` with `kit_abbey.py` |
+| `public/assets/tex/abbey_albedo.ktx2`, `abbey_normal.ktx2`, `abbey_orm.ktx2` | `tools/art/textures.py --abbey` |
 | `public/assets/tex/*_fine.ktx2` | the finest level of those, cut off by `tools/splitktx.mjs` |
 | `public/assets/kit_weir.glb` | `tools/art/kit.py --weir` with `kit_weir.py` |
 | `public/assets/kit_field.glb` | `tools/art/kit.py --field` with `kit_field.py` |

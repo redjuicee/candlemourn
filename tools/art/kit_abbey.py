@@ -120,7 +120,7 @@ def curtain(name, seed, w, n, tris, reach):
     ph = r.uniform(0, 6, 6)
     face = lambda y: float(face_of(A([y]))[0])
     # how far down the sheet has come, along the wall
-    hang = lambda x: 2.05 + 0.34 * np.sin(x * 3.1 + ph[0]) + 0.24 * np.sin(x * 7.3 + ph[1]) + 0.55 * (np.abs(x) / w) ** 2.2
+    hang = lambda x: 1.85 + 0.20 * np.sin(x * 3.1 + ph[0]) + 0.26 * np.sin(x * 8.3 + ph[1]) + 0.45 * (np.abs(x) / w) ** 2.2
     wx = F.X + 0.05 * np.sin(F.Y * 1.9 + ph[2])
     fold = 0.062 + 0.034 * np.sin(wx * 9 + ph[3]) + 0.018 * np.sin(wx * 21 + ph[4])
     low = (F.Y - hang(F.X))

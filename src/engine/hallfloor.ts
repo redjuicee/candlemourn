@@ -73,7 +73,7 @@ function floorMaterial(paving: Paving, q: Quality, { albedo, normal, orm, soft }
     .mul(foot.mul(0.90).add(0.10)).mul(soot.mul(0.80).oneMinus()).mul(way.mul(0.20).add(0.92)).mul(damp.mul(0.45).oneMinus()).mul(wet.mul(0.35).oneMinus());
   // Thin wax is a brown skin that the stone shows through; where it is thick it is its own colour, pale along the edge it stopped at, black where it is trodden.
   const lip: N = smoothstep(0.0, 0.004, wax).mul(smoothstep(0.004, 0.016, wax).oneMinus()).mul(drop.oneMinus());
-  const poured: N = mix(own.mul(vec3(0.92, 0.55, 0.24)).add(vec3(0.018, 0.009, 0.003)), wread.mul(vec3(1.34, 1.42, 1.50)), thick).mul(lip.mul(0.30).add(1)).mul(soot.mul(0.40).oneMinus()).mul(way.mul(0.22).oneMinus()).toVar();
+  const poured: N = mix(own.mul(vec3(0.92, 0.55, 0.24)).add(vec3(0.018, 0.009, 0.003)), wread.mul(vec3(1.44, 1.62, 1.84)), thick).mul(lip.mul(0.30).add(1)).mul(soot.mul(0.40).oneMinus()).mul(way.mul(0.22).oneMinus()).toVar();
   const lying: N = open.mul(0.62).add(0.38).mul(standing.mul(0.62).add(0.38));
   m.colorNode = mix(own, poured, waxed).mul(lying);
 
