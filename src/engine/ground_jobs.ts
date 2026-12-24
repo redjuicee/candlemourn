@@ -8,7 +8,13 @@ import type { DungeonData } from '../world/types.ts';
  * three roads meet; the Top Orchard and the green in Sallow are grass, and nobody ever ploughed them.
  */
 export function jobSoil(d: DungeonData, out: Uint8Array) {
-  const { w, h, roomOf } = d, job = d.job; if (!job || d.area !== AreaId.Field || d.road) return;
+  const { w, h, roomOf } = d, job = d.job; if (!job || d.area !== AreaId.Field) return;
+  if (d.road) {
+    // The road began somewhere: on it goes behind her, out under the hedge, or its two ruts would meet where she sets out.
+    const a = d.start, b = d.road.rooms[0]!, l = Math.hypot(b.x - a.x, b.z - a.z) || 1, ux = (a.x - b.x) / l, uz = (a.z - b.z) / l;
+    for (let u = 0; u < 14; u++) for (let v = -2; v <= 2; v++) { const x = Math.floor(a.x + ux * u - uz * v), z = Math.floor(a.z + uz * u + ux * v); if (x >= 0 && z >= 0 && x < w && z < h) { const o = (z * w + x) * 3; out[o] = Math.max(out[o]!, v ? 255 * (1 - smooth(0.7, 2.3, Math.abs(v))) : 255); } }
+    return;
+  }
   const wave = (x: number, z: number) => Math.sin(x * 0.53 + Math.sin(z * 0.29 + d.seed) * 2.1) * Math.sin(z * 0.47 + Math.sin(x * 0.23) * 2.3), M = job.marks, grass = job.id !== JobId.Toll;
   /** Where carts come from: the roads, to the middle and out at the other side. */
   const roads = job.id === JobId.Orchard ? [d.start] : job.id === JobId.Wake ? M.slice(1, 5) : M.slice(0, 4), stop = job.id === JobId.Wake ? 2.6 : 0;

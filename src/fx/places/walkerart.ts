@@ -26,32 +26,42 @@ const lathe = (pts: readonly (readonly [number, number])[], n = 14) => new Lathe
 const cloth = (c: Rgb, rough = 0.92): Stuff => ({ c, rough, metal: 0 });
 const box = (w: number, h: number, d: number, x: number, y: number, z: number, rx = 0, rz = 0) => new BoxGeometry(w, h, d).rotateX(rx).rotateZ(rz).translate(x, y, z);
 
+/** Cloth that hangs: the same turned shape, in folds that are deeper the further down, dark in their valleys and muddy at the hem. What each corner gets of its colour goes along in `userData.fold`. */
+const folded = (pts: readonly (readonly [number, number])[], folds = 9, deep = 0.085, n = 26, from = 0, wide = 6.28319): BufferGeometry => {
+  const end = pts[pts.length - 1]!;
+  const lo = Math.min(pts[0]![1], end[1]), hi = Math.max(pts[0]![1], end[1]), g = new LatheGeometry(pts.map(([x, y]) => new Vector2(x, y)), n, from, wide), p = g.getAttribute('position'), f = new Float32Array(p.count), own = pts[0]![0] * 97 + lo * 31;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(x, z), down = (hi - y) / Math.max(0.01, hi - lo), w = Math.sin(a * folds + 1.1 * Math.sin(a * 2 + own) + down * 0.9), k = 1 + deep * (0.25 + 0.75 * down) * w; p.setXYZ(i, x * k, y, z * k); f[i] = (0.70 + 0.42 * (w * 0.5 + 0.5)) * (1 - 0.5 * Math.exp(-(y - Math.min(lo, 9)) / 0.09) * (lo < 0.3 ? 1 : 0.35)); }
+  g.computeVertexNormals(); const ix = g.index!, out = g.toNonIndexed(), fold = new Float32Array(ix.count); for (let i = 0; i < ix.count; i++) fold[i] = f[ix.getX(i)]!; out.userData = { fold }; return out;
+};
 export function walkersGeometry(): BufferGeometry {
   const list: BufferGeometry[] = [];
   const add = (who: number, g: BufferGeometry, s: Stuff, limb: Limb = TRUNK) => {
-    const a = part(g.index ? g.toNonIndexed() : g, s), n = a.getAttribute('position').count, l = new Float32Array(n * 4), w = new Float32Array(n);
+    const fold = g.userData['fold'] as Float32Array | undefined, a = part(g.index ? g.toNonIndexed() : g, s), n = a.getAttribute('position').count, dye = a.getAttribute('dye'), P = a.getAttribute('position'), pale = Math.min(s.c[0], s.c[1], s.c[2]) > 0.36 && !s.glow ? 0.64 : 1;
+    // Washed linen is grey by night; and no cloth is one colour.
+    if (!s.glow) for (let i = 0; i < n; i++) { const k = (fold ? fold[i]! : 0.92) * pale * (0.93 + 0.13 * Math.sin(P.getX(i) * 47 + P.getY(i) * 29 + who) * Math.sin(P.getZ(i) * 41 - P.getY(i) * 37)); dye.setXYZ(i, dye.getX(i) * k, dye.getY(i) * k, dye.getZ(i) * k); }
+    a.userData = {}; const l = new Float32Array(n * 4), w = new Float32Array(n);
     for (let i = 0; i < n; i++) l.set(limb, i * 4); w.fill(who); a.setAttribute('limb', new BufferAttribute(l, 4)); a.setAttribute('whose', new BufferAttribute(w, 1)); list.push(a);
   };
   const skin = cloth([0.52, 0.33, 0.22], 0.7), boot = cloth([0.045, 0.032, 0.024], 0.6), iron: Stuff = { c: [0.09, 0.08, 0.075], rough: 0.45, metal: 0.6 }, wood = cloth([0.2, 0.12, 0.06], 0.8);
   /** One body: a coat or a skirt, arms, a head, boots. `tall` 1 is a grown man of 1.7 m. */
   const body = (who: number, coat: Rgb, more: { skirt?: Rgb; tall?: number; wide?: number; hair?: Rgb; apron?: Rgb; dx?: number; dz?: number; lantern?: boolean }) => {
     const t = more.tall ?? TALL[who]!, w = more.wide ?? 1, dx = more.dx ?? 0, dz = more.dz ?? 0, at = (g: BufferGeometry) => g.scale(1, t, 1).translate(dx, 0, dz), long = more.skirt !== undefined;
-    if (long) add(who, at(lathe([[0.30 * w, 0.06], [0.285 * w, 0.2], [0.23 * w, 0.52], [0.17 * w, 0.86], [0.15 * w, 0.95]], 16)), cloth(more.skirt!), SKIRT);
+    if (long) add(who, at(folded([[0.31 * w, 0.05], [0.285 * w, 0.2], [0.23 * w, 0.52], [0.17 * w, 0.86], [0.15 * w, 0.95]], 8)), cloth(more.skirt!), SKIRT);
     else for (const s of [-1, 1]) add(who, at(new CylinderGeometry(0.085 * w, 0.07, 0.66, 7).translate(s * 0.095, 0.47, 0)), cloth([coat[0] * 0.5, coat[1] * 0.5, coat[2] * 0.5]), s < 0 ? LEFT : RIGHT);
     for (const s of [-1, 1]) add(who, at(new SphereGeometry(0.1, 8, 6).scale(0.8, 0.62, 1.4).translate(s * 0.095, 0.07, 0.05)), boot, s < 0 ? LEFT : RIGHT);
-    add(who, at(lathe([[0.23 * w, long ? 0.84 : 0.66], [0.215 * w, 0.9], [0.205 * w, 1.1], [0.2 * w, 1.24], [0.13, 1.34], [0.06, 1.37]], 14).scale(1, 1, 0.78)), cloth(coat));
+    add(who, at(folded([[0.24 * w, long ? 0.84 : 0.60], [0.215 * w, 0.9], [0.205 * w, 1.1], [0.2 * w, 1.24], [0.13, 1.34], [0.06, 1.37]], 5, 0.05, 18).scale(1, 1, 0.78)), cloth(coat));
     add(who, at(new CylinderGeometry(0.06, 0.05, 0.56, 7).translate(0, -0.27, 0).rotateZ(0.16).translate(0.21 * w, 1.24, 0)), cloth(coat), ARM); add(who, at(new SphereGeometry(0.055, 7, 6).translate(0.3 * w, 0.7, 0)), skin, ARM);
     add(who, at(new CylinderGeometry(0.06, 0.05, 0.42, 7).translate(0, -0.2, 0).rotateX(-0.75).rotateZ(-0.24).translate(-0.21 * w, 1.24, 0)), cloth(coat), HELD); add(who, at(new SphereGeometry(0.055, 7, 6).translate(-0.31 * w, 0.93, 0.29)), skin, HELD);
     add(who, at(new SphereGeometry(0.125, 12, 9).scale(0.94, 1.12, 1).translate(0, 1.5, 0.015)), skin); add(who, at(new SphereGeometry(0.03, 6, 5).translate(0, 1.485, 0.14)), skin);
     if (more.hair) add(who, at(new SphereGeometry(0.134, 11, 8, 0, 6.2832, 0, 1.75).scale(0.96, 1.1, 1).rotateX(-0.42).translate(0, 1.515, -0.005)), cloth(more.hair));
-    if (more.apron) add(who, at(new LatheGeometry(([[0.285, 0.26], [0.25, 0.52], [0.192, 0.86], [0.18, 0.95]] as const).map(([r, y]) => new Vector2(r * w, y)), 9, -0.75, 1.5)), cloth(more.apron), SKIRT);
+    if (more.apron) add(who, at(folded(([[0.300, 0.24], [0.262, 0.52], [0.200, 0.86], [0.186, 0.95]] as const).map(([r, y]) => [r * w, y] as const), 9, 0.085, 12, -0.75, 1.5)), cloth(more.apron), SKIRT);
     if (more.lantern !== false) {
       const [lx, , lz] = LANTERN, y = LANTERN[1] * t - 0.03; add(who, new TorusGeometry(0.05, 0.007, 4, 9).translate(lx, y + 0.13, lz), iron, HELD); add(who, new ConeGeometry(0.075, 0.06, 7).translate(lx, y + 0.095, lz), iron, HELD); add(who, new CylinderGeometry(0.066, 0.066, 0.02, 7).translate(lx, y - 0.075, lz), iron, HELD);
       add(who, new CylinderGeometry(0.05, 0.055, 0.13, 8).translate(lx, y, lz), { c: [0.9, 0.85, 0.7], rough: 0.3, metal: 0, glow: 1 }, HELD);
     }
   };
   const hat = (who: number, brim: number, high: number, top: number, c: Rgb, y = 1.56, tip = -0.08) => { add(who, lathe([[0.0001, 0.02], [brim * 0.6, 0.012], [brim, -0.012], [brim, 0], [0.13, 0.02], [top, high], [0.0001, high + 0.015]], 16).rotateX(tip).translate(0, y, 0), cloth(c)); };
-  const shawl = (who: number, c: Rgb) => { add(who, lathe([[0.3, 0.92], [0.27, 1.08], [0.23, 1.24], [0.15, 1.36], [0.13, 1.4]], 14).scale(1, 1, 0.86), cloth(c)); };
+  const shawl = (who: number, c: Rgb) => { add(who, folded([[0.31, 0.88], [0.27, 1.08], [0.23, 1.24], [0.15, 1.36], [0.13, 1.4]], 8, 0.07, 24).scale(1, 1, 0.86), cloth(c)); };
   const kerchief = (who: number, c: Rgb) => { add(who, new SphereGeometry(0.145, 12, 9, 0, 6.2832, 0, 1.9).scale(0.98, 1.1, 1.02).rotateX(-0.5).translate(0, 1.505, -0.01), cloth(c)); add(who, new ConeGeometry(0.07, 0.14, 6).rotateX(2.5).translate(0, 1.38, -0.12), cloth(c)); };
 
   // 0 the baker: white cap and apron, a basket on her arm with a cloth over it.
