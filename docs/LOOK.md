@@ -73,3 +73,13 @@ Every kind stays one draw, one model and three textures. What differs is one row
 - **Shine.** Where a normal map shrinks, its averaged normals get shorter; that loss is added to the roughness, so steel and wet wax don't flicker.
 
 `node bench/crowd.mjs OUT` draws six of each kind in a row, twenty and sixty, and prints what the bodies cost; `--only film` is a tenth of a second between pictures.
+
+## The keeper and the dogs (`osmer.py`, `wickhound.py`)
+
+- **Osmer's cope** is one sheet of 1000 by 560 numbers round him (`make_robe`): a profile swept round, then folds, the open front, the gold bands and the wax pressed out of it along its normal. It takes 2 seconds, needs no cloth solver, and cannot tear. Where wax lies is a map painted flat (`arches`: runs with round ends beside one another; `rise`: what crept up the folds from the floor); its thickness comes from the distance to its own edge, so every edge is rounded.
+- **His face is two pieces.** `man` is an old man, `melted` the same face as wax has pulled it down. The mask is `_PART` 1; `Characters.wears` leaves it off from the third part of the fight on. Its hollows have a dark floor of their own in front of the man's eyes, or he would look out of them. It darkens nothing in the bake (`some=('mask',)`).
+- **His crown** is built from the flame bones down: candle, ring, cap, and a pool of what they have melted, which glows. Move a bone and the candle follows.
+- **What lies on the floor does not lie on his train**: bodies write `Crowd.clean` into the picture's alpha (0.92 for him, 1 for all others, 0 for whoever is played), and `fx/decals.ts` keeps off anything under 0.93.
+- **The Wickhound** is a dark dog under a pale ridge: at sixty pixels only those two are left of it, and the glowing wicks. Its ribs are a wave in the field (`rib`). Two sets of stubs are parts of their own, so four dogs are four outlines.
+- Trap: a closed shell that `charts.py` starts as a single patch cannot be opened and lies over itself in the texture. `Piece.charts` has to be more than the number of closed shells in a piece (`CHARTS`).
+- `node bench/keeping.mjs OUT [--dawn 0,0.5,1] [--only alone,sweep,floor,reach,snuff,frenzy] [--eye 0.5]` finds a moment of his fight and shows it at any hour of the morning.

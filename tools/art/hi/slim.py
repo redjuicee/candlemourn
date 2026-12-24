@@ -20,7 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); CHAR = os.path.normpath(os.pa
 BASISU = os.environ.get('BASISU', '/root/tools/basis_universal/bin/basisu')
 HEROES = ('mourner', 'ringer', 'sexton', 'teller', 'bidder', 'eater')
 KEEPERS = ('osmer',)          # three metres tall, met alone and looked at for a minute and a half: colour as fine as a hero's, packed harder
-KEEPER = dict(color=1024, normal=512, surface=256)
+KEEPER = dict(color=768, normal=512, surface=256)
 DEAD = dict(color=512, normal=512, surface=256); HERO = dict(color=1024, normal=512, surface=512)
 ETC = ['-comp_level', '3', '-max_threads', '2']; UASTC = ['-uastc', '-uastc_level', '2', '-uastc_rdo_l', '2', '-uastc_rdo_d', '32768', '-ktx2_zstandard_level', '20', '-max_threads', '2']
 
@@ -39,7 +39,8 @@ def unpack(path):
 def smaller(im, to, light):
     x = im.astype(np.float32) / 255
     if light: x[..., :3] = np.where(x[..., :3] <= 0.04045, x[..., :3] / 12.92, ((x[..., :3] + 0.055) / 1.055) ** 2.4)
-    while x.shape[0] > to: x = (x[::2, ::2] + x[1::2, ::2] + x[::2, 1::2] + x[1::2, 1::2]) / 4
+    while x.shape[0] >= to * 2: x = (x[::2, ::2] + x[1::2, ::2] + x[::2, 1::2] + x[1::2, 1::2]) / 4
+    if x.shape[0] > to: x = np.dstack([np.asarray(Image.fromarray(x[..., c]).resize((to, to), Image.BOX)) for c in range(4)])          # 1024 to 768
     if light: x[..., :3] = np.where(x[..., :3] <= 0.0031308, x[..., :3] * 12.92, 1.055 * np.maximum(x[..., :3], 1e-9) ** (1 / 2.4) - 0.055)
     return (np.clip(x, 0, 1) * 255 + 0.5).astype(np.uint8)
 
@@ -54,10 +55,10 @@ def slim(name, dry=False, finest=False):
     was = now = 0; said = []
     for k, to in want.items():
         p = os.path.join(CHAR, f'{name}_{k}.ktx2'); b = os.path.getsize(p); was += b; s = side(p)
-        if s <= to and not (finest and k == 'normal' and s == to) and not (name in KEEPERS and b > 4e5): now += b; said.append(f'{k} {s} left alone'); continue
+        if s <= to and not (finest and k == 'normal' and s == to): now += b; said.append(f'{k} {s} left alone'); continue
         if dry: said.append(f'{k} {s} to {to}'); continue
         im = smaller(unpack(p), to, k == 'color')
-        encode(im, p, UASTC + ['-linear'] if k == 'normal' else ETC + ['-q', '230' if name in HEROES else '45' if name in KEEPERS and k == 'color' else '200'] + ([] if k == 'color' else ['-linear']))
+        encode(im, p, UASTC + ['-linear'] if k == 'normal' else ETC + ['-q', '230' if name in HEROES else '20' if name in KEEPERS and k == 'color' else '200'] + ([] if k == 'color' else ['-linear']))
         if k == 'normal' and finest: subprocess.run(['node', os.path.join(HERE, '../../splitktx.mjs'), '--any', p], check=True, capture_output=True)
         now += os.path.getsize(p); said.append(f'{k} {s} to {to}, {b // 1000} to {os.path.getsize(p) // 1000} KB')
     print(f'{name}: {was // 1000} to {now // 1000} KB ({"; ".join(said)})', flush=True)

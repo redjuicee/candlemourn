@@ -83,7 +83,7 @@ function dye(g: BufferGeometry, id: number) {
 }
 
 /** What one draw of the crowd needs to know: its first row in the texture, and how tall the model is. */
-class Crowd extends Mesh { base = 0; tall = 1; casters = 0; private all = 0;
+class Crowd extends Mesh { base = 0; tall = 1; casters = 0; /** Under 1 where nothing that is laid on the floor may lie on it too (fx/decals.ts): a train that belongs to its wearer. */ clean = 1; private all = 0;
   /** Which triangles are drawn, by Rig.levels: 0 as it was made, 1, 2; and 3 for the shadow. One for everybody of a kind, so that a kind stays one draw. */
   level = 0; levels!: Uint32Array;
   /** From the points of the file to metres (Rig.metres), and where its wick stands, in metres. */
@@ -262,7 +262,7 @@ export class Characters implements Presenter {
       flat.setIndex(lies ?? index); low.levels = lies ? Uint32Array.of(0, lies.count, 0, lies.count, 0, lies.count, 0, lies.count) : levels; mesh.levels = levels; low.use(2);
       const m0 = rig.metres ?? [1, 0, 0, 0], wick = rig.socket.get('flame');
       for (const m of [mesh, low]) { m.metres.set(m0[0], m0[1], m0[2], m0[3]); if (wick) m.wick.set(wick.x * m0[0] + m0[1], wick.y * m0[0] + m0[2], wick.z * m0[0] + m0[3]); }
-      for (const m of [mesh, low]) { m.tall = rig.height; m.frustumCulled = false; m.receiveShadow = true; m.count = m.casters = 1; m.matrixAutoUpdate = false; v.scene.add(m); }
+      for (const m of [mesh, low]) { m.tall = rig.height; m.clean = id === ModelId.Osmer ? 0.92 : 1; m.frustumCulled = false; m.receiveShadow = true; m.count = m.casters = 1; m.matrixAutoUpdate = false; v.scene.add(m); }
       if (!HEROES.has(id)) {
         const o = (this.outlines[id] = new Mesh(g, line));
         o.name = `outline ${MODEL_FILES[id]}`; o.frustumCulled = false; o.matrixAutoUpdate = false; o.renderOrder = 28; v.fxScene.add(o);
@@ -396,7 +396,8 @@ export class Characters implements Presenter {
     // Thin wax and frayed cloth let through what falls on their far side: every flame, and the moon or the sun.
     if (paint) { letsThrough(m, told.z.mul(0.4)); m.emissiveNode = (m.emissiveNode as N).add(sunThrough(this.sky, told.z, nw, skinColor)); }
     // Marks the Mourner's own pixels, so that what hides them can be told from themselves.
-    m.outputNode = vec4(output.rgb, hero.oneMinus());
+    const clean: N = (uniform(1) as N).onObjectUpdate((f: { object: Crowd }) => f.object.clean);
+    m.outputNode = vec4(output.rgb, hero.oneMinus().mul(clean));
     return m;
   }
 

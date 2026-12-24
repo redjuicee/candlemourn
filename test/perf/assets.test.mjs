@@ -24,7 +24,7 @@ const TRIS = { mourner: 14000, tallowed_a: 4500, tallowed_b: 4500, wickhound: 40
  * most triangles (the common dead carry every build of theirs in one mesh, so that a crowd of them stays one draw), most kB of its three pictures before the door, and how large those may be: colour, normal, what it is made of. The pictures are as fine as
  * the nearest camera sees them (tools/art/hi/slim.py), and no finer.
  */
-const PAINT = { hero: [26000, 900, [1024, 512, 512]], common: [13500, 480, [512, 512, 256]], big: [14000, 480, [512, 512, 256]], keeper: [24000, 480, [1024, 512, 256]] };
+const PAINT = { hero: [26000, 900, [1024, 512, 512]], common: [13500, 480, [512, 512, 256]], big: [14000, 480, [512, 512, 256]], keeper: [24000, 480, [768, 512, 256]] };
 const PAINT_OF = { mourner: 'hero', tallowed_a: 'common', tallowed_b: 'common', chandler: 'big', tollman: 'big', osmer: 'keeper', wickhound: 'common' };
 const EVERYONE = ['idle', 'walk', 'run', 'hit', 'death', 'alert'];
 const TALLOWED = ['attack', 'attack2', 'rise', 'sit'];
