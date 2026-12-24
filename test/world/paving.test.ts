@@ -4,7 +4,7 @@ import test from 'node:test';
 import { generate } from '../../src/world/gen.ts';
 import { PACK, PLACES, paveAll } from '../../src/world/paving.ts';
 import { clutter } from '../../src/world/clutter.ts';
-import { lighterFloors } from '../../src/world/lighter.ts';
+import { lighterFloors } from '../../src/engine/lighter.ts';
 
 const SEEDS = [1207, 2, 3, 5, 8, 13, 21, 34, 55, 99];
 test('every floor of the abbey: whole numbers, nothing above the floor of the rules, every square within its reach, and a sheet to each', () => {

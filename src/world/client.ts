@@ -1,8 +1,7 @@
 import { NavBase, PATH_SLOTS } from './localnav.ts';
 import type { FromWorker, ToWorker } from './messages.ts';
 import { MAX_POINTS } from './navcore.ts';
-import { expectPaving, paved, whoMakesLighter } from './paved.ts';
-import { pavingBuffers } from './paving.ts';
+import { expectPaving, paved } from './paved.ts';
 import { expectWhite, whitened } from './paving_snow.ts';
 import type { DungeonData, Nav } from './types.ts';
 
@@ -25,7 +24,6 @@ export function createWorldClient(): Promise<WorldClient> {
     else if (m.t === 'error') { waiting.get(m.id)?.no(new Error(m.message)); waiting.delete(m.id); }
     else nav?.receive(m);
   };
-  whoMakesLighter((seed, p) => worker.postMessage({ t: 'lighter', seed, p } satisfies ToWorker, p.flatMap(pavingBuffers) as Transferable[]));
   worker.onerror = (e) => { for (const w of waiting.values()) w.no(new Error(e.message || 'the world worker did not start')); waiting.clear(); };
   return Promise.resolve({
     generate(seed, area = 0, job = 0) { return new Promise((ok, no) => { const id = next++; waiting.set(id, { ok, no }); areas.set(id, area); worker.postMessage({ t: 'generate', id, seed, area, job } satisfies ToWorker); }); },

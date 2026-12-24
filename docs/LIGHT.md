@@ -1,6 +1,6 @@
 # Light
 
-What falls into the picture from outside: the moon, the morning's sun, the haze they hang in. Flames are `engine/lights.ts`, places are `engine/mood.ts`.
+What falls into the picture from outside: the moon, the morning's sun, the haze they hang in. Flames are `engine/lights.ts` (what a surface gives back of them: `engine/shine.ts`), places are `engine/mood.ts`.
 
 ## Beams
 

@@ -58,6 +58,9 @@ node bench/garbage.mjs --draw        # garbage a frame for each hero, ours alone
 node bench/firsts.mjs --list         # what is made, first drawn with, bound or sent for the first time in the middle of a fight, every place and class; --q ways=right,q,w,e,r
 node bench/asked.mjs                 # each of the fifteen asked after in a crowd of fifty: garbage, draws, triangles, anything made late
 node bench/long.mjs --class ringer   # single long frames of the main thread: a fight and the rare things (lamps, chests, doors, pages), the shortest of three runs
+node bench/lamps.mjs --fight            # small lights in the list of a floor pixel, within its reach, and giving it anything, in every hall
+node bench/quads.mjs [--tier low --w 1152 --h 648]   # how many pixels of floor a card shades for each one that is seen
+node bench/late.mjs                     # what still comes over the line in a fight, and with CHROME what a real browser does in the one long gap of a first visit
 node bench/leaf.mjs                     # a leaf of the almanack with a real mouse: board, lent things, closed and opened again, score, copy, home
 node bench/sitting.mjs --stairs 9       # a long evening: stair after stair with a real save, then a long stay; sizes of saves and memory
 # warm, tris, long and load take --area weir|field|school; garbage takes --on with places and jobs
@@ -101,6 +104,27 @@ With `CHROME` the timed run has the young heap every player has, so pauses for c
 **The same picture?** Staged fight at 1280x720, before and after each step, out of 255: the floor 1.0, 0.6 and 0.8 on average (quiet, wide, near; over 12 on 2.1, 1.2 and 1.4% of the pixels, all on the rims of cobbles, bricks and drops); shadows and marks 0.000; bodies' pictures 0.14, 0.24 and 0.72 (over 12 on 0.2, 0.3 and 0.9%); the floor's breaks at 512, 0.00, 0.02 and 0.06. All together at 1920x1080: 1.1, 0.8 and 1.7, over 12 on 2.2, 1.5 and 3.1%.
 
 `?bench=hall` was run through here once, two seconds a tier, to see that it goes from tier to tier and ends in its table. With 76 of the dead in the hall high had 121 draws, 1.30 M triangles and 163 MB. Its times mean nothing.
+
+## Dec 24, night: less work for the card
+
+**Software drawing (SwiftShader, 4 shared cores); no graphics card has drawn this, so no frame time and no frame rate.** It draws four pixels at a time, works out what a branch leaves out, and so shows little of these savings: they are counted from the lists, the shadow rows and the shaders. What a card gains by them is **not known**.
+
+| Pouring Hall, staged fight, high | Before | Now |
+| --- | --- | --- |
+| Small lights in the list of a floor pixel / within its reach (`bench/lamps.mjs`) | 7.83 / 6.71 | 7.65 / 6.65 |
+| the same, twelve halls on average | 6.75 / 5.50 | 5.82 / 5.11 |
+| Readings for them, a pixel: fight / halls | 36 / 30 | 15 / 12 |
+| Readings for the haze, a pixel of its quarter picture, at most | 145 | 82 |
+| Readings of a pixel of smoke | 4 | 3 |
+| Readings of the beams' two blurs where no beam is near | 10 and 10 | 5 and 5 |
+| On low: triangles of floor in the picture / pixels shaded for each one seen | 183 k / 1.97 | 101 k / 1.71 |
+| Pictures of keepsakes and kindnesses, behind the door | 1912 KB | 1081 KB |
+
+- **Small lights** (`engine/lights.ts`, `engine/shine.ts`): the list of a tile is one texel, a light is one texel, both rays of its shadow are one texel. A light behind a face is not asked for its shadow, one in the dark not for its sum. The sum is three.js's own GGX with what stays the same from light to light worked out once.
+- **The moon's sum** is left out where the moon does not fall: nine floors in ten of the abbey.
+- **Order of drawing** is right as it is: 1.04 pixels of floor pass for each one seen. What costs are the edges of triangles, 1.64 shaded for one seen at 1920x1080. Lighting the floor afterwards from kept normals and colours would save that for the lights only, and pays for it with two more pictures of 16 MB each; worked out, not built.
+- **The same picture**: 1280x720 quiet, wide, near and four halls at 960x540, before and after: 0.011 to 0.015 of 255 on average, over 12 on at most 0.001% of the pixels; medium and low on WebGL 2 0.012 and 0.010. The low tier's lighter floor by itself: 1.7 and 1.1, over 12 on 4.5 and 2.9%, all on the rims of stones.
+- **Not found**: the one long gap on a real card's first visit (60 and 43 ms). In the fight of the Pouring Hall nothing is made, bound, sent or first drawn with (`bench/firsts.mjs --on abbey --class mourner --q at=pouring`), and nothing comes over the line. So it is the driver's or the browser's. `CHROME=... node bench/late.mjs` lists every task over 12 ms of all threads, the graphics process's too, with its second.
 
 ## The five heroes
 

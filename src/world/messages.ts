@@ -8,9 +8,7 @@ export type ToWorker =
   | { t: 'load'; d: DungeonData }
   | { t: 'path'; run: number; slot: number; x0: number; z0: number; x1: number; z1: number; radius: number; points: Float32Array }
   | { t: 'goal'; run: number; x: number; z: number; flow: Uint16Array }
-  | { t: 'gate'; index: number; open: boolean }
-  /** The floors once more, for fewer triangles (lighter.ts). They come back as `paving`. */
-  | { t: 'lighter'; seed: number; p: Paving[] };
+  | { t: 'gate'; index: number; open: boolean };
 export type FromWorker =
   | { t: 'dungeon'; id: number; d: DungeonData }
   /** The floor of the same place, a moment later: it takes longer than all the rest of it. */

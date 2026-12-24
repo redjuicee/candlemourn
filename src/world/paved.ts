@@ -15,12 +15,7 @@ export function expectPaving(d: DungeonData, area: number) {
 export function paved(of: number, p: Paving[] | null) { seed = of; floor = p; came?.(); came = null; }
 /** Done when the floor is here, or when none is on its way. The worker always says something: nothing, if it could not lay it, and then the page does. */
 export const pavingCame = (): Promise<void> => coming ?? Promise.resolve();
-let ask: ((seed: number, p: Paving[]) => void) | null = null;
-export function whoMakesLighter(f: (seed: number, p: Paving[]) => void) { ask = f; }
-/** The same for a picture too small for all of its triangles: the floors go back to the worker and come again with fewer. */
-export async function lighterPavingCame(): Promise<void> {
-  await pavingCame(); if (!floor || !ask) return;
-  const p = floor, of = seed; floor = null; coming = new Promise((ok) => { came = ok; }); ask(of, p); await coming;
-}
+/** Done when somebody has been over the floors before they are taken (engine/lighter.ts). */
+export async function pavingThrough(f: (p: Paving[]) => Promise<Paving[] | null>): Promise<void> { await pavingCame(); if (floor) { const p = floor; floor = null; floor = await f(p); } }
 /** The floor of this plan, once: whoever takes it keeps it. */
 export function takePaving(d: DungeonData): Paving[] | null { const p = seed === d.seed ? floor : null; floor = null; return p; }

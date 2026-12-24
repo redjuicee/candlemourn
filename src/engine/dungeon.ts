@@ -29,7 +29,8 @@ import { RIVER } from '../world/kit.ts';
 import { HallFloor } from './hallfloor.ts';
 import { SchoolFloor } from './schoolfloor.ts';
 import { isPaved, paveAll } from '../world/paving.ts';
-import { lighterPavingCame, pavingCame, takePaving } from '../world/paved.ts';
+import { lightened } from './lighter.ts';
+import { pavingCame, pavingThrough, takePaving } from '../world/paved.ts';
 import { clutter } from '../world/clutter.ts';
 import { weirClutter } from '../world/clutter_weir.ts';
 import { Winter, drift, glint, trodden } from './snow.ts';
@@ -184,7 +185,7 @@ export class Dungeon implements Presenter {
   readonly usesStandIns: boolean;
 
   static async load(v: View, sky: Sky, flames: Flames, area = 0, mended = false) {
-    const [surfaces, kit, , white] = await Promise.all([loadSurfaces(v.renderer, v.quality.anisotropy, area), loadKit(v.quality.lightModels, area, mended), (v.quality.lightModels ? lighterPavingCame() : pavingCame()).then(whiteCame), area === AreaId.Snow ? loadSnowGround(v.renderer, v.quality.anisotropy) : null]);
+    const [surfaces, kit, , white] = await Promise.all([loadSurfaces(v.renderer, v.quality.anisotropy, area), loadKit(v.quality.lightModels, area, mended), (v.quality.lightModels ? pavingThrough(lightened) : pavingCame()).then(whiteCame), area === AreaId.Snow ? loadSnowGround(v.renderer, v.quality.anisotropy) : null]);
     const d = new Dungeon(v, sky, flames, surfaces, kit, area); d.white = white; return d;
   }
   private constructor(v: View, sky: Sky, flames: Flames, surfaces: Surfaces, kit: (n: string) => KitPiece, area: number) {

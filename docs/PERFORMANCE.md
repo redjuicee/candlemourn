@@ -60,6 +60,12 @@ In the heavy fight (Teller, Weir, 76 alive) a frame costs 1.1 ms before three.js
 - Corn lies back up only where it was pushed: 1.0 ms a frame became 0.2, against the same neighbours on a busy machine. The rings in the water about a fifth less.
 - Water on low: four texture reads and a short highlight, instead of five and a long one.
 
+## When the card is slow
+
+In this order: smoke and dust that only fills the air (`roomFor` in `fx/particles.ts`, from the first step down, at 0.7 of the size two fifths of it), the size of the picture (`engine/drs.ts`), and on the next visit a tier lower (`tooMuch`). Never a warning, a spark of a blow, a wick, or anything of the hero's.
+
+The probe that picks the tier asks a slow card for a third of a second: a laptop's lies asleep at a fifth of its speed and used to be asked for 10 ms (`moreProbing`). And whoever draws three minutes of fights at full size within 1.7 ms (low) or 6 ms (medium) gets one tier more the next time (`hasRoom`).
+
 ## Loading
 
 At 50 Mbit/s and 30 ms, low level, on this machine, a first visit until the door opens (`bench/load.mjs`). Before and now were measured in turn, with little else running; most of what is left of the wait is drawing in software.
@@ -75,6 +81,8 @@ All that a first night fetches in the end was 11.2 MB on 23 Dec, the other five 
 
 - **Models are packed once more** when the game is built (`tighter` in `vite.config.ts`, unpacked in `engine/arrive.ts`): their own packing leaves names and lists as they are. A third less. The kits' texture coordinates are rounded to half a millimetre first, or their last digits are noise.
 - **The finest level of the stone** (normals and roughness), two thirds of the textures, is a file of its own (`tools/splitktx.mjs`) and comes behind the open door, since 24 Dec only for a picture that can show it (over 1080 lines, or nearer than the camera stands by itself). Until then every reading is held on the levels that are there, by no more than it has to be; then it sharpens over ten frames. The texture on the card has its full size from the start, so nothing is made late. If it never comes the night goes on without it.
+- It goes to the card two layers a frame, half a megabyte; all at once it was 5 MB in one.
+- **The keepsakes' sheet** and the kindnesses' come as AVIF, half as large; the WebP beside it is the source and for browsers that can't (`tools/art/icons/smaller.py`).
 - **One hero**, not six (`modelsWith` in `game/ids.ts`). The page's first line reads in the save who it is.
 - **Keepsakes, kindnesses and portraits** come behind the door; the bar and the slot marks have a small sheet of their own (`tools/art/icons/build_marks.py`, to be run after `build.py`; a test says so).
 
