@@ -107,7 +107,7 @@ export function runnerGeometry(): BufferGeometry {
 
 /** Out of doors in the morning, from the foot of the abbey's wall along +z: the ground beside the steps, the road, its grass and its walls. The steps begin at z = 0 and are eight metres long. */
 export function morningGeometry(): BufferGeometry {
-  const rng = new Rng(29), W = 34, L = 62, low = -8 * DOWN - 0.03, list: BufferGeometry[] = [], g = new PlaneGeometry(W, L, 68, 124).rotateX(-Math.PI / 2).translate(0, 0, L / 2 - 3.4), p = g.getAttribute('position');
+  const rng = new Rng(29), W = 34, L = 62, low = -8 * DOWN - 0.03, list: BufferGeometry[] = [], g = new PlaneGeometry(W, L, 136, 124).rotateX(-Math.PI / 2).translate(0, 0, L / 2 - 3.4), p = g.getAttribute('position');
   const bend = (z: number) => Math.sin(Math.max(0, z - 10) * 0.12) * 0.7;
   for (let i = 0; i < p.count; i++) {
     // Its last metres are drawn out on both hands and at the end, as far as one can see from the road: no edge to the world.
@@ -119,8 +119,8 @@ export function morningGeometry(): BufferGeometry {
   }
   const flat = g.toNonIndexed(); flat.computeVertexNormals();
   list.push(part(flat, (x, _y, z) => {
-    const side = Math.abs(x - bend(z)), t = 0.86 + 0.16 * Math.sin(x * 2.1 + z * 0.7) * Math.sin(z * 1.7 - x), k = Math.max(0, Math.min(1, (side - 1.5) / 0.9)), rut = (side > 0.5 && side < 1.05 ? 0.52 : 0.88 + 0.12 * Math.sin(z * 3.1 + x * 5)), dry = Math.max(0, Math.sin(x * 0.45 + 1.2) * Math.sin(z * 0.31 + x * 0.12) + 0.25);
-    return { c: [(0.150 * rut * (1 - k) + (0.058 + dry * 0.05) * k) * t, (0.124 * rut * (1 - k) + (0.070 + dry * 0.03) * k) * t, (0.092 * rut * (1 - k) + 0.036 * k) * t], rough: rut < 0.6 ? 0.55 : 0.94, metal: 0 };
+    const side = Math.abs(x - bend(z)), t = 0.86 + 0.16 * Math.sin(x * 2.1 + z * 0.7) * Math.sin(z * 1.7 - x), k = Math.max(0, Math.min(1, (side - 1.5) / 0.9)), rut = 0.88 + 0.12 * Math.sin(z * 3.1 + x * 5) - 0.42 * Math.exp(-(((side - 0.80 + 0.10 * Math.sin(z * 0.9)) / 0.20) ** 2)), dry = Math.max(0, Math.sin(x * 0.45 + 1.2) * Math.sin(z * 0.31 + x * 0.12) + 0.25);
+    return { c: [(0.150 * rut * (1 - k) + (0.058 + dry * 0.05) * k) * t, (0.124 * rut * (1 - k) + (0.070 + dry * 0.03) * k) * t, (0.092 * rut * (1 - k) + 0.036 * k) * t], rough: 0.94, metal: 0 };
   }));
   // Grass, blade by blade: thin on the crown of the road, long under the walls, bent the way the wind has gone all night, and grey at its tips with dew.
   const lie = (x: number, z: number) => { const side = Math.abs(x - bend(z)), k = Math.max(0, Math.min(1, (side - 2.4) / 2.6)), bank = k * k * (3 - 2 * k); return low + bank * (0.16 + 0.10 * Math.sin(x * 0.7 + z * 0.35)) + Math.max(0, side - 8) * 0.10; };
@@ -129,7 +129,8 @@ export function morningGeometry(): BufferGeometry {
     const z = rng.range(8.6, 51), far = rng.next(), s = rng.chance(0.5) ? 1 : -1, x = bend(z) + (rng.chance(0.03) ? rng.range(-0.4, 0.4) : s * (1.15 + far * Math.sqrt(far) * 11.5)), side = Math.abs(x - bend(z)), clump = Math.sin(x * 2.7 + Math.sin(z * 1.9) * 2) * Math.sin(z * 2.3 + Math.sin(x * 1.3) * 2);
     if (side < 2.2 && rng.next() > (side - 1.0) * 0.8) continue; if (clump < -0.35 && rng.chance(0.6)) continue;
     const wall = Math.exp(-(((side - 6.1) / 0.7) ** 2)), h = (0.07 + 0.10 * rng.next() + Math.max(0, clump) * 0.13 + wall * 0.20) * Math.min(1, 0.45 + side * 0.16), a = rng.range(0, 6.283), wide = rng.range(0.010, 0.020), y = lie(x, z) - 0.02, lx = 0.35 * h + Math.sin(a) * h * 0.4, lz = 0.18 * h + Math.cos(a) * h * 0.4, o = n * 9;
-    at.set([x - 0.71 * wide, y, z + 0.71 * wide, x + 0.71 * wide, y, z - 0.71 * wide, x + lx, y + h, z + lz], o); up.set([-0.2, 0.95, 0, -0.2, 0.95, 0, -0.35, 0.85, 0.1], o);
+    // The plan may lie either way: turned to the side they are seen from both.
+    at.set([x + 1.3 * wide, y, z, x - 1.3 * wide, y, z, x + lx, y + h, z + lz], o); up.set([-0.2, 0.95, 0, -0.2, 0.95, 0, -0.35, 0.85, 0.1], o);
     const dry = Math.max(0, Math.min(1, 0.35 + 0.5 * Math.sin(x * 0.45 + 1.2) * Math.sin(z * 0.31 + x * 0.12) + rng.range(-0.3, 0.3))), k = rng.range(0.75, 1.2), r = (0.075 + 0.19 * dry) * k, g = (0.125 + 0.075 * dry) * k, bl = (0.045 + 0.025 * dry) * k, dew = rng.chance(0.25) ? 0.09 : 0.02;
     dye.set([r * 0.35, g * 0.38, bl * 0.4, r * 0.35, g * 0.38, bl * 0.4, r * 1.15 + dew, g * 1.15 + dew, bl * 1.1 + dew], o); for (let q = 0; q < 3; q++) what[n * 12 + q * 4] = 0.72; n++;
   }
@@ -143,8 +144,8 @@ export function morningGeometry(): BufferGeometry {
     list.push(part(g, (X, Y, Z) => { const top = Math.max(0, Math.min(1, (Y - y) / h + 0.5)), m = moss * top * Math.max(0, 0.4 + Math.sin(X * 11 + Z * 13 + own)), k = (0.45 + 0.6 * top) * (0.9 + 0.2 * Math.sin(X * 31 + Z * 27)); return { c: [((c + warm) * (1 - m) + 0.085 * m) * k, (c * (1 - m) + 0.115 * m) * k, ((c - warm) * (1 - m) + 0.035 * m) * k], rough: 0.92, metal: 0 }; }));
   };
   for (const s of [-1, 1]) for (let course = 0; course < 4; course++) for (let z = 11 + rng.range(0, 0.3); z < 50;) {
-    const edge = course === 3, long = edge ? rng.range(0.13, 0.22) : rng.range(0.28, 0.62), m = z + long / 2; z += long + 0.012; if ((m > 26.5 - course * 0.25 && m < 35 + course * 0.3) || (m > 21 - course * 0.2 && m < 23.4 + course * 0.25)) continue;
-    const y = lie(s * 6.1, m) - 0.04, x = s * 6.1 + Math.sin(m * 0.5) * 0.10 + rng.range(-0.035, 0.035); if (edge) rubble(x, y + 0.66, m, rng.range(0.34, 0.44), rng.range(0.17, 0.26), long, rng.range(-0.12, 0.12)); else rubble(x, y + 0.10 + course * 0.195, m, rng.range(0.40, 0.52) - course * 0.03, 0.205, long, rng.range(-0.1, 0.1));
+    const edge = course === 3, long = edge ? rng.range(0.24, 0.58) : rng.range(0.28, 0.62), m = z + long / 2; z += long + 0.012; if ((m > 26.5 - course * 0.25 && m < 35 + course * 0.3) || (m > 21 - course * 0.2 && m < 23.4 + course * 0.25)) continue;
+    const y = lie(s * 6.1, m) - 0.04, x = s * 6.1 + Math.sin(m * 0.5) * 0.10 + rng.range(-0.035, 0.035); if (edge) rubble(x, y + 0.66, m, rng.range(0.42, 0.56), rng.range(0.09, 0.15), long, rng.range(-0.16, 0.16)); else rubble(x, y + 0.10 + course * 0.195, m, rng.range(0.40, 0.52) - course * 0.03, 0.205, long, rng.range(-0.1, 0.1));
   }
   // Thorns that have lost their leaves, a stone that says how far it is, and a heap of what was left over from the wall.
   const branch = (x: number, y: number, z: number, dx: number, dy: number, dz: number, long: number, thick: number, deep: number) => {
@@ -152,7 +153,7 @@ export function morningGeometry(): BufferGeometry {
     list.push(part(c, { c: [0.085, 0.074, 0.062], rough: 0.95, metal: 0 })); if (deep > 0) for (let i = 0, n = deep > 1 ? 3 : 2; i < n; i++) branch(X, Y, Z, dx + rng.range(-0.9, 0.9), dy + rng.range(-0.15, 0.6), dz + rng.range(-0.9, 0.9), long * rng.range(0.55, 0.85), thick * 0.58, deep - 1);
   };
   for (const [x, z] of [[-8.6, 13], [8.2, 17.5], [-9.4, 23.5], [9.6, 25], [-8, 44], [8.8, 43]] as const) branch(x, low + 0.1, z, rng.range(-0.2, 0.2), 1, rng.range(-0.2, 0.2), rng.range(1, 1.4), 0.15, 4);
-  list.push(part(new CylinderGeometry(0.2, 0.24, 0.75, 9).scale(1.1, 1, 0.6).translate(2.7, low + 0.42, 13.5), { c: [0.33, 0.33, 0.31], rough: 0.9, metal: 0 })); for (let i = 0; i < 9; i++) list.push(part(new SphereGeometry(rng.range(0.14, 0.27), 6, 4).scale(1.2, 0.7, 1).translate(rng.range(4.6, 5.7), low + 0.2, rng.range(21, 23.4)), { c: [0.25, 0.25, 0.235], rough: 0.95, metal: 0 }));
+  list.push(part(new CylinderGeometry(0.2, 0.24, 0.75, 9).scale(1.1, 1, 0.6).translate(2.7, low + 0.42, 13.5), { c: [0.17, 0.17, 0.155], rough: 0.9, metal: 0 })); for (let i = 0; i < 9; i++) list.push(part(new SphereGeometry(rng.range(0.14, 0.27), 6, 4).scale(1.2, 0.7, 1).translate(rng.range(4.6, 5.7), low + 0.2, rng.range(21, 23.4)), { c: [0.13, 0.13, 0.118], rough: 0.95, metal: 0 }));
   return all(list.map((q) => (q.index ? q.toNonIndexed() : q)));
 }
 
