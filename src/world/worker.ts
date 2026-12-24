@@ -26,6 +26,11 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
         send({ t: 'paving', seed: d.seed, p }, p ? p.flatMap(pavingBuffers) : []);
       } catch (err) { send({ t: 'error', id: m.id, message: String(err) }, []); }
       break;
+    case 'lighter': {
+      const back = () => send({ t: 'paving', seed: m.seed, p: m.p }, m.p.flatMap(pavingBuffers));
+      import('./lighter.ts').then((l) => l.lighterFloors(m.p)).catch((e) => console.warn('the floor stays as fine as it was', e)).then(back);
+      break;
+    }
     case 'load': core = new NavCore(m.d); break;
     case 'gate': core?.setGate(m.index, m.open); break;
     case 'path': {

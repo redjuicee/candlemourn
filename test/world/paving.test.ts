@@ -4,6 +4,7 @@ import test from 'node:test';
 import { generate } from '../../src/world/gen.ts';
 import { PACK, PLACES, paveAll } from '../../src/world/paving.ts';
 import { clutter } from '../../src/world/clutter.ts';
+import { lighterFloors } from '../../src/world/lighter.ts';
 
 const SEEDS = [1207, 2, 3, 5, 8, 13, 21, 34, 55, 99];
 test('every floor of the abbey: whole numbers, nothing above the floor of the rules, every square within its reach, and a sheet to each', () => {
@@ -44,4 +45,10 @@ test('clutter is made of what there is, on the floor of its hall, out of doorway
     }
     assert.ok(lit <= 18, `${lit}`);
   }
+});
+test('the floors of the low tier: at most two thirds of the triangles, over the same corners, no hole at the rim of a square', async () => {
+  const p = paveAll(generate(1207)), was = p.map((f) => f.parts.map((q) => q.index)), count = (l: Uint16Array[][]) => l.flat().reduce((n, x) => n + x.length / 3, 0);
+  await lighterFloors(p); const now = p.map((f) => f.parts.map((q) => q.index)); assert.ok(count(now) < count(was) * 0.67 && count(now) > count(was) * 0.3, `${count(was)} to ${count(now)}`);
+  const alone = (x: Uint16Array) => { const n = new Map<number, number>(); for (let t = 0; t < x.length; t += 3) for (let k = 0; k < 3; k++) { const a = x[t + k]!, b = x[t + (k + 1) % 3]!, e = Math.min(a, b) * 65536 + Math.max(a, b); n.set(e, (n.get(e) ?? 0) + 1); } return [...n.values()].filter((v) => v === 1).length; };
+  p.forEach((f, i) => f.parts.forEach((q, k) => { for (const c of q.index) assert.ok(c < q.position.length / 3); assert.ok(alone(q.index) <= alone(was[i]![k]!) , `${f.place}, square ${k}`); }));
 });

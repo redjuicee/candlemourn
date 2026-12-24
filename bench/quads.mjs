@@ -1,11 +1,11 @@
 // A card shades four pixels at a time, and at the edge of every triangle some of the four are thrown away. This counts, triangle by triangle on the processor, how many pixels
 // of the floor are shaded for each one that is seen.
-//   npx vite build && node bench/quads.mjs [--dist dist] [--area abbey] [--at 44,84] [--w 1920 --h 1080]
+//   npx vite build && node bench/quads.mjs [--dist dist] [--area abbey] [--at 44,84] [--w 1920 --h 1080] [--tier high]
 import { launch, open, serve } from './browser.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; };
 const site = await serve(opt('dist', 'dist')), browser = await launch(false);
 try {
-  const area = opt('area', 'abbey'), { page } = await open(browser, `${site.url}?still&ui&tier=high&seed=1207&class=mourner${area === 'abbey' ? '' : `&area=${area}`}`, 640, 360);
+  const area = opt('area', 'abbey'), { page } = await open(browser, `${site.url}?still&ui&tier=${opt('tier', 'high')}&seed=1207&class=mourner${area === 'abbey' ? '' : `&area=${area}`}`, 640, 360);
   console.log(JSON.stringify(await page.evaluate(async ([[x, z], W, H]) => {
     const cm = window.__cm, { g, T } = cm, p = g.player, o = new Float32Array(2); g.nav.nearestFree(x, z, 0.5, o); T.x[p] = T.px[p] = o[0]; T.z[p] = T.pz[p] = o[1]; cm.rig.snap(o[0], o[1]); await cm.advance(0.02);
     const cam = cm.rig.camera, V = cam.matrixWorldInverse.elements, P = cam.projectionMatrix.elements, floor = cm.presenters.find((q) => q.name === 'dungeon').floor, all = {};
