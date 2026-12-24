@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, Mesh, MeshBasicNodeMaterial, Vector4, type DataTexture } from 'three/webgpu';
-import { Discard, Fn, If, Loop, abs, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cross, dFdx, dFdy, dot, float, floor, fract, max, min, mix, mod, saturate, select, sign, sin, sqrt, step, texture, uniform, uniformArray, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, If, Loop, abs, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cross, dFdx, dFdy, dot, float, floor, fract, max, min, mix, mod, saturate, select, sign, sin, sqrt, step, texture, uniform, uniformArray, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
 import { ramp } from './ramp.ts';
 import { FLOOR, levelOf, type Art } from './art.ts';
 import type { LightGrid } from '../engine/lights.ts';
@@ -40,6 +40,8 @@ export const D = {
 export const Manner = { Breaks: 0, Bow: 1, Seeps: 2, Rush: 3 } as const;
 export type D = (typeof D)[keyof typeof D];
 
+/** Metres outside a warning's line beyond which nothing of it is drawn. */
+const HEM = 0.18;
 const NAMES = ['d0', 'd1', 'd2', 'd3'] as const, F = NAMES.length * 4;
 
 /**
@@ -52,6 +54,8 @@ const NAMES = ['d0', 'd1', 'd2', 'd3'] as const, F = NAMES.length * 4;
  */
 /** How many warnings know of each other at once. */
 export const TOGETHER = 12;
+/** In place of a warning's own number among them: no other reaches it, so it need not ask. */
+export const APART = -99;
 export class Decals {
   /** The warnings that are out now, two vectors each: x, z, radius (half width), shape; dx, dz, length (half angle), 1. Every one is drawn without its edge where it lies in another. */
   readonly together: Vector4[]; readonly many: { value: number };
@@ -152,10 +156,17 @@ export class Decals {
       ground.assign(max(ground, over));
       // Metres of floor under one pixel, for picking the level of a picture. At the foot of a wall it jumps, so it is held.
       const foot: N = sqrt(max(min(dot(hx.xz, hx.xz) as N, dot(hy.xz, hy.xz) as N), 1e-8)).clamp(0.001, 0.08).toVar();
-      Discard(ground.lessThan(0.01));
       const rel: N = hit.xz.sub(v0.xz), R: N = max(v0.w, 1e-3), dir: N = v1.xy, kind: N = floor(v1.w.add(0.5)).toVar(), t: N = v3.x, seed: N = v3.y, len: N = v1.z;
       const lx: N = rel.x.mul(dir.y).sub(rel.y.mul(dir.x)).toVar(), lz: N = rel.x.mul(dir.x).add(rel.y.mul(dir.y)).toVar();
       const dist: N = sqrt(max(dot(rel, rel), 1e-8)).toVar(), rn: N = dist.div(R).toVar();
+      // Done here with whatever lies outside its shape: walls, bodies, the corners of the square, and of a sweep all that is beside it. (`Discard`
+      // would throw the pixel away only at the end: the card goes on working it out until then.) Everything below asks for its levels itself, so nobody needs its neighbours.
+      const warns: N = kind.greaterThan(0.5).and(kind.lessThan(4.5)).or(kind.equal(D.WarnArc)), half: N = max(len, 0.05);
+      const beside: N = select(kind.equal(D.WarnCone).or(kind.equal(D.WarnArc)).and(half.lessThan(1.57)), abs(lx).mul(sin(half.add(1.5708))).sub(lz.mul(sin(half))), float(-1));
+      const beyond: N = select(kind.equal(D.WarnLine), max(abs(lx).sub(R), abs(lz).sub(len)), max(dist.sub(R), select(lz.lessThan(0), min(beside, dist), beside)));
+      const out: N = select(warns, beyond.greaterThan(HEM), select(kind.equal(D.Splat), max(abs(lx), abs(lz)).greaterThan(R), float(0).greaterThan(1)));
+      const all: N = vec4(0).toVar();
+      If(ground.greaterThanEqual(0.01).and(out.not()), () => {
       const base: N = v2.xyz, cover: N = v2.w;
       const rgb: N = vec3(0).toVar(), a: N = float(0).toVar();
       const off: N = vec2(seed.mul(3.7), seed.mul(8.3));
@@ -188,7 +199,7 @@ export class Decals {
         if (forged) {
           // How deep this place lies in any other warning: there only the outline of all of them together burns, and the strands of each give way to the breaks they share.
           const deep: N = float(-1).toVar(), list: N = uniformArray(this.together, 'vec4');
-          Loop({ start: 0, end: this.many as N, type: 'int', condition: '<' }, ({ i }: N) => {
+          Loop({ start: 0, end: select(v3.w.lessThan(APART + 1), 0, this.many as N), type: 'int', condition: '<' }, ({ i }: N) => {
             const p: N = list.element(i.mul(2)).toVar(), q: N = list.element(i.mul(2).add(1)).toVar();
             If(abs(float(i).sub(v3.w)).greaterThan(0.5), () => {
               const r: N = hit.xz.sub(p.xy).toVar(), x: N = abs(r.x.mul(q.y).sub(r.y.mul(q.x))).toVar(), z: N = r.x.mul(q.x).add(r.y.mul(q.y)).toVar(), round: N = p.z.sub(sqrt(max(dot(r, r) as N, 1e-8)));
@@ -362,7 +373,9 @@ export class Decals {
       // Fire and wax underfoot burn low round whoever is played. Warnings and her own ring never do.
       const under: N = hit.xz.sub(hero.xz), quiet: N = kind.lessThan(0.5).or(kind.greaterThan(4.5).and(kind.lessThan(7.5))).or(kind.greaterThan(8.5).and(kind.lessThan(10.5)));
       rgb.mulAssign(select(quiet, ramp(0.55, 1.6, sqrt(max(dot(under, under), 1e-6))).oneMinus().mul(hero.w).mul(0.78).oneMinus(), float(1)));
-      return vec4(max(rgb, vec3(0)), saturate(a)).mul(ground);
+      all.assign(vec4(max(rgb, vec3(0)), saturate(a)).mul(ground));
+      });
+      return all;
     })();
     return m;
   }

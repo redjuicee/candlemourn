@@ -1,7 +1,7 @@
 import { AmbientLight, ColorManagement, DirectionalLight, HalfFloatType, NoToneMapping, NodeMaterial, PCFShadowMap, QuadMesh, RenderTarget, RGBAFormat, WebGPURenderer, type Scene } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
-import { Fn, Loop, cos, float, positionWorld, sin, uv, vec3, vec4 } from './tsl.ts';
+import { Fn, If, Loop, cos, float, positionWorld, sin, uv, vec3, vec4 } from './tsl.ts';
 import { GridLighting, type LightGrid } from './lights.ts';
 import { lean } from './lean.ts';
 import type { Quality } from './quality.ts';
@@ -40,7 +40,15 @@ export function keyLight(scene: Scene, sky: Sky, q: Quality): DirectionalLight {
   key.shadow.mapSize.set(q.shadowSize, q.shadowSize);
   key.shadow.camera.near = 1; key.shadow.camera.far = 90;
   key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03; key.shadow.radius = 1.6;
-  if (!q.softShadows) (key.shadow as N).filterNode = (TSL as N).BasicShadowFilter;
+  const filter = q.softShadows ? (TSL as N).PCFShadowFilter : (TSL as N).BasicShadowFilter;
+  if (!q.softShadows) (key.shadow as N).filterNode = filter;
+  // Under a vault most of the picture has no moon at all, and nobody can stand in the way of none: one small reading there in place of five
+  // of the shadow and their turning about. Out in the open every pixel would pay for the question.
+  if (!(sky as N).open) (key.shadow as N).filterNode = Fn(({ depthTexture, shadowCoord, shadow, depthLayer }: N) => {
+    const through: N = float(1).toVar();
+    If(sky.opening(positionWorld).greaterThan(0.001), () => { through.assign(filter({ depthTexture, shadowCoord, shadow, depthLayer })); });
+    return through;
+  });
   // The lens is long and the far plane close, so the cascades split what is actually on screen.
   key.shadow.shadowNode = new CSMShadowNode(key, { cascades: q.cascades, maxFar: 34, mode: 'custom', lightMargin: 24, customSplitsCallback: (n: number, _near: number, _far: number, out: number[]) => { if (n === 1) out.push(1); else out.push(0.64, 1); } } as N) as N;
   (key as N).colorNode = sky.irradianceAt(positionWorld);

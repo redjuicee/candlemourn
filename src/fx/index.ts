@@ -15,7 +15,7 @@ import { clipLength } from '../game/anim.ts';
 import { anchor, anchorTo, at, Bone } from './anchors.ts';
 import { A, Arcs, type Swing } from './arcs.ts';
 import { fetchArt, loadArt } from './art.ts';
-import { D, Decals, Manner, TOGETHER } from './decals.ts';
+import { D, Decals, Manner, APART, TOGETHER } from './decals.ts';
 import { setNotHero } from './depth.ts';
 import { forAllbright, type AllbrightFx } from './allbright.ts';
 import { forPerrin, type PerrinFx } from './perrin.ts';
@@ -1053,6 +1053,13 @@ export class Fx implements Presenter {
       this.wSlot[i] = n++;
     }
     this.decals.many.value = n;
+    // Whoever lies clear of all the others is told so: its pixels do not go through the list.
+    for (let i = 0; i < WARNINGS; i++) {
+      if (!this.wOn[i]) continue;
+      const line = this.wShape[i] === TelegraphShape.Line, r = line ? Math.sqrt(this.wR[i]! * this.wR[i]! + this.wLen[i]! * this.wLen[i]!) : this.wR[i]!; let near = false;
+      for (let k = 0; k < n && !near; k++) { if (k === this.wSlot[i]) continue; const a = list[k * 2]!, b = list[k * 2 + 1]!, far = r + (a.w === TelegraphShape.Line ? Math.sqrt(a.z * a.z + b.z * b.z) : a.z) + 0.3, dx = a.x - this.wX[i]!, dz = a.y - this.wZ[i]!; near = dx * dx + dz * dz < far * far; }
+      if (!near) this.wSlot[i] = APART;
+    }
   }
   private readonly wSlot = new Int8Array(WARNINGS);
   /** How the floor gives way under a blow, by what the blow is. */
