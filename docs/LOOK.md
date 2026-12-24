@@ -14,3 +14,17 @@ A body used to be a smooth mesh with colours in its corners. Now it is sculpted 
 `tools/art/hi/hi.py` is the whole way: `sculpt` (a field in metres to a fine mesh), `drape` (Blender's cloth), `thick`, `fuse`, `fewer`, `low` (xatlas), `bake`, `curve`, `bump`, `weights`, `ship`, `look`. `wax.py`: wax that runs down a body and hangs, skulls, hands, ropes. `glb.py`: another body on the old bones. `rigs/<id>.glb`: the old bodies, for their bones, clips and weights. `tallowed_a.py` shows how it all goes together: `sculpt` about 45 s, `bake` 10 s, painting and pictures 40 s; one step at a time by its first argument.
 
 Budgets: a hero 2048 and at most 26k triangles; the common dead 1024 and 6 to 10k; big ones 1024 to 2048 and 14k. All textures of one body under 3 MB of download, 1024 ones under 2.
+
+## Larger bodies: what chandler.py and tollman.py added
+
+| file | content |
+| --- | --- |
+| `body.py` | strands of wax, sheets of cloth, `split` (a cloth's lining becomes a piece of its own with little room in the texture), colours by number, and the row of steps every body goes through: `sculpt [piece,...]`, `grey`, `bake`, `paint`, `film`, `all` |
+| `charts.py` | our own unwrap: patches that grow over smoothed normals, opened by Blender, packed by outline. On the Chandler: 260 islands instead of about 1000, 58% of the square used instead of 23 to 34%. `TIGHT=1` packs well (about 40 s), without it xatlas packs (about 46%) |
+| `pose.py` | a body in its clips as a sheet of pictures, without the game, in 15 to 40 s: the quickest way to see cloth tear or a hand go through a sleeve |
+| `bench/portrait.mjs` | bodies alone in the hall's own light, from three sides |
+
+- Every piece is kept in `/tmp/hi_<name>/`, so one can be sculpted again alone. Triangles per piece: `SHARE` in chandler.py, the `Piece(...)` lines in tollman.py (sculpt that piece again after a change).
+- Weights are functions of place (`w_robe`, `w_arm`, `chain`), not the nearest old skin: nothing tears where limbs lie close together.
+- `Piece`s whose cloth comes from a sheet need `<piece>_sheet.npz` beside them: `split` and the trims read it.
+- What did not work: Blender's cloth for a stiff apron over deep folds (it falls through; a height field over the crests is better and takes a second), xatlas on lumpy wax, wax as pale as the noise allows (at 150 pixels it turns into zebra stripes: few heavy runs, dark cloth between them).
