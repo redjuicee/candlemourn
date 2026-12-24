@@ -172,7 +172,9 @@ def plaster(r, x0, y0, x1, y1, z=-0.05, n=1):
             a = j * (n + 1) + i
             f += [(a, a + 1, a + n + 2), (a, a + n + 2, a + n + 1)]
     so = lambda q: np.clip(0.10 + 0.40 * np.clip((q[:, 1] - 2.5) / 1.1, 0, 1) + 0.25 * np.clip((1.5 - q[:, 1]) / 0.5, 0, 1), 0, 1)
-    return Part(v, f, 'cloth_bone', half=1, soot=so, tint=r.random(), uvoff=(r.random(), 0), angle=60, wear=0)
+    q = Part(v, f, 'trim', dye=LINEN, soot=so, tint=0.4 + 0.6 * r.random(), uvoff=(r.random(), r.random()), angle=60, wear=0)          # lime over clay, not cloth: that wore a weave
+    q.pale = 0.75
+    return q
 
 
 def shell(top=H - 0.02, gap=None):
@@ -321,7 +323,8 @@ def hearth():
     r = rng_of(757)
     p = Piece('hearth', ao_reach=1.0)
     W, D, ow, oh = 1.30, 0.62, 0.74, 1.12
-    p.add(stone((2.72, 0.10, 0.62), r, bevel=0.025, chips=2, chipsize=0.10, drop=('-y', '-z'), layer='slab'), m=xf((0, 0.05, D + 0.28)))
+    for a, b in ((-1.36, -0.52), (-0.51, 0.47), (0.48, 1.36)):          # three flags, the middle one hollowed by whoever stood there to stir, and ash on all of them
+        p.add(stone((b - a, 0.10 - 0.008 * (a == -0.51), 0.62 + r.uniform(-0.015, 0.015)), r, bevel=0.024, chips=1, chipsize=0.10, drop=('-y', '-z'), layer='trim', tint=r.uniform(0.1, 0.5), soot=lambda v: 0.34 + 0.40 * np.clip((0.10 - v[:, 2]) / 0.35, 0, 1), wear=0.5), m=xf(((a + b) / 2, 0.05, D + 0.28)))
     # the jambs: field stone in courses, no two alike, black where the smoke has leaned out
     black = lambda v: 0.10 + 0.62 * np.clip((ow + 0.13 - np.abs(v[:, 0])) / 0.16, 0, 1) + 0.25 * np.clip((v[:, 1] - 0.9) / 0.6, 0, 1)
     for s in (-1, 1):
@@ -347,9 +350,11 @@ def hearth():
         n = 3
         for i in range(n):
             x0, x1 = -1 + 2 * i / n, -1 + 2 * (i + 1) / n
-            p.add(orient(quad((x0 * a[0], a[1], a[2]), (x1 * a[0], a[1], a[2]), (x1 * b[0], b[1], b[2]), (x0 * b[0], b[1], b[2]), 'cloth_bone', half=1, soot=so, tint=0.5, wear=0, angle=60), (0, 0, 1)))
+            p.add(orient(quad((x0 * a[0], a[1], a[2]), (x1 * a[0], a[1], a[2]), (x1 * b[0], b[1], b[2]), (x0 * b[0], b[1], b[2]), 'trim', dye=LINEN, soot=so, tint=0.7, wear=0, angle=60), (0, 0, 1)))
         for s in (-1, 1):
-            p.add(orient(quad((s * a[0], a[1], 0), (s * a[0], a[1], a[2]), (s * b[0], b[1], b[2]), (s * b[0], b[1], 0), 'cloth_bone', half=1, soot=so, tint=0.3, wear=0), (s, 0, 0)))
+            p.add(orient(quad((s * a[0], a[1], 0), (s * a[0], a[1], a[2]), (s * b[0], b[1], b[2]), (s * b[0], b[1], 0), 'trim', dye=LINEN, soot=so, tint=0.5, wear=0), (s, 0, 0)))
+    for q in p.parts[-10:]:
+        q.pale = 0.75
     p.add(orient(quad((-wd[2], H, 0), (wd[2], H, 0), (wd[2], H, dp[2]), (-wd[2], H, dp[2]), 'rough', soot=0.9), (0, 1, 0)))
     # the fire's own room
     lit = lambda v: 0.42 * np.exp(-(((v[:, 0]) / 0.45) ** 2 + ((v[:, 1] - 0.22) / 0.42) ** 2))
@@ -877,16 +882,13 @@ def dress_form():
     p.add(tube([(0, 0.14, 0), (0, 0.80, 0)], 0.022, 5, 'wood', caps=False, tint=0.6))
     p.add(lathe([(0.13, 0.80), (0.165, 0.86), (0.155, 0.96), (0.115, 1.08), (0.15, 1.24), (0.165, 1.34), (0.12, 1.42), (0.05, 1.45), (0.045, 1.51), (0.0, 1.52)], 10, 'cloth_bone', squash=(1.12, 0.78), half=1, tint=0.7, soot=0.06, wear=0, angle=70))
     p.add(lathe([(0.02, 1.515), (0.035, 1.55), (0.0, 1.59)], 6, 'wood', tint=0.4))
-    # the work pinned round it: one shoulder and a long skirt, open at the side
-    ph = 0.6
-
+    # the work pinned round it: one shoulder and a long gathered skirt, open at the side
     def fn(s, t):
-        a = -2.3 + 4.6 * s
-        y = 1.12 - 0.86 * t
-        k = 0.125 + 0.145 * t ** 0.8
-        q = 1 + 0.10 * t * math.sin(a * 6 + ph)
-        return (math.sin(a) * k * 1.12 * q, y + 0.02 * math.sin(a * 5) * t, math.cos(a) * k * 0.9 * q)
-    a, b = sheet(fn, 11, 5, (0, 0, 1), two=True, soot=0.10, dye=MUSTARD, tint=0.6)
+        a = -2.45 + 4.9 * s
+        k = 0.128 + 0.030 * min(1, t * 6) + 0.150 * t ** 0.9
+        q = 1 + (0.02 + 0.12 * t) * math.sin(a * 8 + 0.6 + 0.5 * math.sin(a * 3))
+        return (math.sin(a) * k * 1.10 * q, 1.125 - 0.90 * t + 0.022 * math.sin(a * 5) * t, math.cos(a) * k * 0.92 * q)
+    a, b = sheet(fn, 30, 6, (0, 0, 1), two=True, soot=lambda v: 0.02 + 0.55 * np.clip(0.5 + 0.5 * np.sin(-(np.arctan2(v[:, 0] / 1.10, v[:, 2] / 0.92) * 8 + 0.6 + 0.5 * np.sin(np.arctan2(v[:, 0] / 1.10, v[:, 2] / 0.92) * 3))) - 0.35, 0, 1) * np.clip((1.10 - v[:, 1]) / 0.25, 0, 1), dye=INDIGO, tint=0.8)
     # `orient` weighs by the front, which is most of it
     p.add(a, b)
 
@@ -895,7 +897,7 @@ def dress_form():
         x = 0.16 - 0.30 * t
         y = 1.40 - 0.28 * t + (s - 0.5) * 0.10
         return (x, y, 0.145 * math.sqrt(max(0.05, 1 - (x / 0.21) ** 2)) * k)
-    p.add(sheet(sash, 1, 6, (0, 0, 1), soot=0.10, dye=MUSTARD, tint=0.6))
+    p.add(sheet(sash, 2, 8, (0, 0, 1), soot=0.05, dye=INDIGO, tint=0.8))
     return p
 
 
@@ -960,4 +962,4 @@ def notice_board():
 HOUSE = [door_frame, door_light, house_floor, house_wall, house_wall_window, house_wall_low, house_corner, house_door, beam, hearth, armchair, counter, shelf_clothes, shelf_things, dipping_pot,
          cupboard, table_laid, stool, rug, hanging_lamp, firewood, coat_pegs, kettle, dress_form, bundle, pennies, notice_board]
 HOUSE_LIMIT = dict(door_frame=700, door_light=400, house_floor=200, house_wall=300, house_wall_window=600, house_wall_low=250, house_corner=250, house_door=500, beam=350, hearth=1900, armchair=1000, counter=900,
-                   shelf_clothes=1350, shelf_things=1350, dipping_pot=2300, cupboard=1000, table_laid=1250, stool=200, rug=400, hanging_lamp=350, firewood=700, coat_pegs=1500, kettle=200, dress_form=500, bundle=520, pennies=250, notice_board=760)
+                   shelf_clothes=1350, shelf_things=1350, dipping_pot=2300, cupboard=1000, table_laid=1250, stool=200, rug=400, hanging_lamp=350, firewood=700, coat_pegs=1500, kettle=200, dress_form=1100, bundle=520, pennies=250, notice_board=760)
