@@ -59,8 +59,8 @@ function towards(l: Look, to: Look, k: number) {
 const POURING = { night: 0.60, tint: new Color(0.76, 0.96, 1.28), moon: 1.0, fog: new Color(0.42, 0.44, 0.52), density: 1.30, haze: 1.15, shafts: 1.25, falls: 0.85, saturation: 1.08, vignette: 0.10, exposure: 1.20, ao: 1.75, contrast: 0.42, /** Her lantern, beside such fires. */ lantern: 0.66 } as const;
 const AT_WORK: readonly Look[] = [ABBEY, ROAD, PIT, BLOSSOM, SALT, VIGIL, LONGWAY, ABBEY];
 /**
- * Beams (Pipeline.beamNode). `moon` and `sun`: the dust that shows in them, `air`, up to `top` metres (the moon's as it is beside the vats; the other halls have half as much again), and what the low haze is worth in them. `field`: how deep the lanes are that scarecrows, trees and stooks cut into the
- * evening of the Long Field; 0 gives back the picture it had without them, to the bit. `inRain`: what a wet morning leaves of the sun.
+ * Beams (Pipeline.beamNode). `moon` and `sun`: the dust that shows in them, `air`, up to `top` metres (the moon's as it is beside the vats; the other halls have half as much again), and what the low haze is worth in them. `field`: how deep scarecrows, trees and ricks cut into the
+ * rays of the Long Field (sunrays.ts); 0: not at all. `inRain`: what a wet morning leaves of the sun.
  */
 const BEAMS = { moon: { air: 0.0125, low: 0.32, top: 9 }, sun: { air: 0.0046, low: 0.15, top: 10.5 }, field: 0.94, inRain: 0.35 } as const;
 /** Seconds the sun takes for either. */

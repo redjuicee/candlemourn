@@ -1,4 +1,4 @@
-import { InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3, type Color, type Mesh, type MeshBasicNodeMaterial, type MeshStandardNodeMaterial } from 'three/webgpu';
+import { DoubleSide, InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3, type Color, type Mesh, type MeshBasicNodeMaterial, type MeshStandardNodeMaterial } from 'three/webgpu';
 import { Fn, bool, int, cameraViewMatrix, cross, dFdx, dFdy, dot, float, interleavedGradientNoise, length, max, min, mix, normalView, output, positionLocal, positionView, positionWorld, saturate, screenCoordinate, select, sin, smoothstep, sqrt, texture, uniform, attribute, uv, varying, vec2, vec3, vec4 } from './tsl.ts';
 import type { Feet } from './feet.ts';
 import { LEAFY, leafOf, sprays } from './spray.ts';
@@ -277,6 +277,7 @@ export class Dungeon implements Presenter {
     if (!floor) m.maskNode = interleavedGradientNoise(screenCoordinate.xy).greaterThanEqual(smoothstep(0.3, 0.7, gone).mul(1.02));
     m.maskShadowNode = bool(true);
     if (leafy) {
+      m.shadowSide = DoubleSide; // a card has no thickness
       const leaf = leafOf(extra.x, st, paint.a), was = { c: m.colorNode as N, r: m.roughnessNode as N, a: m.aoNode as N, k: m.metalnessNode as N, n: m.normalNode as N, mask: m.maskNode as N };
       m.colorNode = mix(was.c, leaf.colour.mul(soot.mul(0.85).oneMinus()).mul(dim), leaf.is) as N; m.roughnessNode = mix(was.r, float(0.62), leaf.is); m.metalnessNode = was.k.mul(leaf.is.oneMinus()); m.aoNode = mix(was.a, paint.r.mul(0.6).add(0.4), leaf.is); m.normalNode = select(leaf.is.greaterThan(0.5), normalView, was.n); m.maskNode = was.mask.and(leaf.there); m.maskShadowNode = leaf.there;
     }

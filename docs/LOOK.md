@@ -115,3 +115,18 @@ The table, headstone, skep, bell frame and grave keep their colours in the corne
 - **The Wickhound** is a dark dog under a pale ridge: at sixty pixels only those two are left of it, and the glowing wicks. Its ribs are a wave in the field (`rib`). Two sets of stubs are parts of their own, so four dogs are four outlines.
 - Trap: a closed shell that `charts.py` starts as a single patch cannot be opened and lies over itself in the texture. `Piece.charts` has to be more than the number of closed shells in a piece (`CHARTS`).
 - `node bench/keeping.mjs OUT [--dawn 0,0.5,1] [--only alone,sweep,floor,reach,snuff,frenzy] [--eye 0.5]` finds a moment of his fight and shows it at any hour of the morning.
+
+## The Long Field (`gleaner.py`, `harvey.py`, `mower.py`, `crowman.py`)
+
+| | triangles | pictures | file |
+| --- | --- | --- | --- |
+| `gleaner` | 11 663 all parts on (was 2.1k) | 452 kB | 295 KB |
+| `crowman` | 13 843 (was 4.3k) | 448 kB | 301 KB |
+| `mower` | 13 930 (was 6k) | 444 kB | 316 KB |
+| `harvey` | 22 241 (was 13k) | 474 kB | 556 KB |
+
+- `fieldhand.py` is what the men share. `Hand(name)`: the old bones, weights down a limb, bare arms, a fist round a shaft, corduroy tied with straw, boots, the scythe, a straw hat. `Table`: one painter each for cloth, wax, leather, wood, a whetted blade, straw, a hat, iron.
+- The ground there is gold and the light comes from low on the left, so from above only the top of a head, the shoulders and one long shadow are left of anybody. Every one has a shape of its own there: a bent back with a sheaf on it, a wide straw disc, a pale stump on a pair of shoulders, a black hat over a cross.
+- A candle on a head is a stump with a rim and a pool, never a cone: from this camera a cone is a horn.
+- Looks and coats are in `src/engine/looks_field.ts`; the numbers in `G` are `PART` in `gleaner.py`. The Crowman and the Mower have coats only.
+- `node bench/field.mjs OUT --only row --kinds 25,26,27` puts them side by side, `near`, `fight` and `heavy` let them loose, `keeper` is Harvey.
