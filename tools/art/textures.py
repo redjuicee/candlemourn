@@ -1051,6 +1051,9 @@ def save(name):
 SHIP = 512
 
 
+MASONRY = ABBEY_LAYERS[4:]
+
+
 def shipped(kind, i):
     """One layer at the size the game uses: averaged as light, as directions or as plain numbers."""
     a = np.asarray(Image.open(f'{OUT}/{kind}_{i}.png').convert('RGB'), np.float32) / 255
@@ -1062,7 +1065,12 @@ def shipped(kind, i):
         a = np.where(a <= 0.0031308, a * 12.92, 1.055 * np.maximum(a, 1e-6) ** (1 / 2.4) - 0.055)
     elif kind == 'normal':
         d = a * 2 - 1
+        if LAYERS[i] in MASONRY:                              # no camera comes near enough to see its last grain, which was half of the file
+            d = gaussian_filter(d, (0.65, 0.65, 0), mode='wrap')
         a = d / np.maximum(np.linalg.norm(d, axis=-1, keepdims=True), 1e-6) * 0.5 + 0.5
+    elif LAYERS[i] in MASONRY:                                # nobody asks how high a wall stands, and its shine changes slowly: a third of the bytes
+        a = gaussian_filter(a, (1.0, 1.0, 0), mode='wrap')
+        a[..., 2] = 0.5
     dst = f'{OUT}/ship_{kind}_{i}.png'
     Image.fromarray(np.clip(a * 255 + 0.5, 0, 255).astype(np.uint8)).save(dst)
     return dst
@@ -1077,7 +1085,7 @@ def encode(first=0, count=len(COMMON), prefix=''):
         'orm': ['-uastc', '-uastc_level', '2', '-uastc_rdo_l', '1.5', '-uastc_rdo_m', '-linear', '-mip_linear'],
     }
     if prefix == 'abbey_':                                     # ten layers, much of it rough stone: nobody sees the loss, and it is a third less to fetch
-        jobs['normal'][jobs['normal'].index('0.6')], jobs['orm'][jobs['orm'].index('1.5')] = '1.6', '4.0'
+        jobs['normal'][jobs['normal'].index('0.6')], jobs['orm'][jobs['orm'].index('1.5')] = '3.0', '5.0'
     for k, opt in jobs.items():
         files = [shipped(k, i) for i in range(first, first + count)]
         dst = os.path.abspath(f'{TEX}/{prefix}{k}.ktx2')

@@ -400,8 +400,9 @@ def table_of(name, seed, long=1.80, broken=False):
         p.add(board((sx * 0.70, 0.23, -0.05), (sx * 0.70, 0.23, 0.05), 0.030, 0.12, r, 'rail0', 'rail1', up=(0, 1, 0), ends=False))
     top = 0.80
     x = -0.30 if broken else 0.42
-    p.add(drip_on(r, ((-1.0, 0.45, -0.6), (1.0, 0.95, 0.62)), [((x, top, 0.26), (0.17, 0.012, 0.12)), ((x + 0.18, top, 0.35), (0.12, 0.012, 0.09)), ((x - 0.2, top, 0.36), (0.09, 0.010, 0.08))], 120, cut=lambda v: v[:, 1] < 0.792,
-                  runs=[([(x + d, top, 0.36), (x + d, top + 0.004, 0.447), (x + d + 0.005, 0.74, 0.462), (x + d + 0.01, 0.80 - L, 0.460)], k) for d, L, k in ((0.0, 0.16, 0.017), (0.13, 0.26, 0.021), (0.24, 0.12, 0.014), (-0.22, 0.20, 0.018))] if not broken else []))
+    if not broken:                                           # what ran off its edge; the drops on it are in the picture
+        p.add(drip_on(r, ((x - 0.55, 0.45, 0.20), (x + 0.45, 0.90, 0.56)), [((x, top - 0.004, 0.42), (0.13, 0.012, 0.06)), ((x + 0.14, top - 0.004, 0.41), (0.09, 0.012, 0.05)), ((x - 0.2, top - 0.004, 0.43), (0.07, 0.010, 0.04))], 170, vox=0.013,
+                      runs=[([(x + d, top - 0.004, 0.40), (x + d, top, 0.447), (x + d + 0.005, 0.74, 0.462), (x + d + 0.01, 0.80 - L, 0.460)], k) for d, L, k in ((0.0, 0.16, 0.017), (0.13, 0.26, 0.021), (0.24, 0.12, 0.014), (-0.22, 0.20, 0.018))]))
     return p
 
 
@@ -1065,5 +1066,5 @@ def floor_board():
 
 MASONRY = [floor_a, floor_b, floor_c, floor_name, floor_board, wall_a, wall_b, wall_c, wall_arch, wall_low, wall_low_b, wall_low_c, corner, corner_low, pillar, pillar_broken, table, table_b, bench, crate, crate_b, crate_c, barrel, barrel_b, barrel_c, mould_rack, mould_rack_b,
            ladder, hoist, memorial_a, memorial_b]
-MASONRY_LIMIT = dict(floor_a=230, floor_b=200, floor_c=230, floor_name=230, floor_board=190, wall_a=700, wall_b=700, wall_c=800, wall_arch=1500, wall_low=640, wall_low_b=640, wall_low_c=640, corner=420, corner_low=380, pillar=1300, pillar_broken=1400, table=300, table_b=300, bench=140, crate=200, crate_b=330, crate_c=220,
+MASONRY_LIMIT = dict(floor_a=230, floor_b=200, floor_c=230, floor_name=230, floor_board=190, wall_a=700, wall_b=700, wall_c=800, wall_arch=1500, wall_low=640, wall_low_b=640, wall_low_c=640, corner=420, corner_low=380, pillar=1300, pillar_broken=1400, table=340, table_b=300, bench=140, crate=200, crate_b=330, crate_c=220,
                      barrel=280, barrel_b=400, barrel_c=400, mould_rack=1150, mould_rack_b=1150, ladder=140, hoist=520, memorial_a=720, memorial_b=720)

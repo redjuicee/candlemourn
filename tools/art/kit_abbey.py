@@ -214,7 +214,7 @@ def skirt():
         d = r.uniform(0.62, 0.82)
         b = r.uniform(0.18, 0.32)
         mound.append((math.sin(a) * d, math.cos(a) * d, b, b, r.uniform(0.06, 0.24)))
-    return bank('skirt', 740, spots, mound, 1600, (0, 5, 9, 16, 22), (1.15, 0.75, 1.15), vox=0.019, cut=lambda v: (v[:, 1] < 0.004) | (np.hypot(v[:, 0], v[:, 2]) < 0.44))
+    return bank('skirt', 740, spots, mound, 2000, (0, 5, 9, 16, 22), (1.15, 0.75, 1.15), vox=0.019, cut=lambda v: (v[:, 1] < 0.004) | (np.hypot(v[:, 0], v[:, 2]) < 0.44))
 
 
 def cap_wax():
@@ -232,7 +232,7 @@ def cap_wax():
         z0 = 0.055 if s > 0 else -0.555
         F.run([(x, 0.88, -0.25 + s * 0.12), (x, 0.90, z0 - s * 0.09), (x + 0.005, 0.85, z0), (x + 0.012, 0.80 - L * 0.4, z0 - s * 0.012), (x + 0.02, 0.82 - L, z0 - s * 0.012)], k * 0.75, k, 1.4, 0.05)
     tips = [candle(F, r, x, z, h, k, y0=0.90, drips=4, k=0.02) for x, z, h, k in spots]
-    p.add(F.mesh(1000, layer='wax', tint=0.45, emit=glow([tips[0], tips[3], tips[7]], 0.6, 0.12), soot=lambda v: 0.42 + 0.25 * np.clip(0.8 - v[:, 1], 0, 0.6)))
+    p.add(F.mesh(1500, layer='wax', tint=0.45, emit=glow([tips[0], tips[3], tips[7]], 0.6, 0.12), soot=lambda v: 0.42 + 0.25 * np.clip(0.8 - v[:, 1], 0, 0.6)))
     for i, (x, y, z) in enumerate(tips):
         p.add(wick(x, y, z))
         if i in (0, 3, 7):

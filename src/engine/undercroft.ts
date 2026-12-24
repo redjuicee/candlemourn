@@ -105,7 +105,7 @@ export function undercroftMaterial(albedo: Texture, sky: Sky, time: N, foot: num
     const read: N = (texture(albedo, st) as N).depth(select(roof.greaterThan(0.5).or(water.greaterThan(0.5)), float(slate), float(foot)).toInt()).rgb.toVar(), tone: N = dot(read, vec3(0.35, 0.45, 0.2)).toVar();
     const night: N = sky.night.mul(sky.tint).toVar(), flicker = (q: N): N => sin(time.mul(7.3).add(q.mul(90))).mul(sin(time.mul(3.1).add(q.mul(50)))).mul(0.12).add(0.92);
     // The night comes from above and from the camera's right, as it does upstairs.
-    const cold: N = mix(vec3(0.045, 0.056, 0.074), vec3(0.16, 0.22, 0.31), saturate(n.y.mul(0.55).add(0.45))).add(vec3(0.145, 0.20, 0.275).mul(saturate(dot(n, vec3(0.86, 0.30, 0.40))))).mul(night).toVar();
+    const cold: N = mix(vec3(0.034, 0.041, 0.052), vec3(0.120, 0.160, 0.215), saturate(n.y.mul(0.55).add(0.45))).add(vec3(0.078, 0.104, 0.138).mul(saturate(dot(n, vec3(0.86, 0.30, 0.40))))).mul(night).toVar();
 
     // ---- the great walls: niches, and in one of four a candle
     const k: N = across.div(DEEP.every).toVar(), r: N = down.sub(0.9).div(DEEP.row).toVar(), which: N = floor(k).add(floor(r).mul(17)).add(s.mul(41)).toVar(); // shader-ok: two fixed lengths
@@ -121,16 +121,18 @@ export function undercroftMaterial(albedo: Texture, sky: Sky, time: N, foot: num
     const row: N = v.div(0.30).toVar(), line: N = floor(row).toVar(), tile: N = u.div(0.36).add(line.mul(0.5)).toVar(), own: N = chance(floor(tile).add(line.mul(31)).add(s.mul(97))).toVar(); // shader-ok: two fixed lengths
     const slates: N = own.mul(0.75).add(0.55).mul(smoothstep(0.0, 0.22, fract(row)).mul(0.65).add(0.35)).mul(smoothstep(0.02, 0.10, min(fract(tile), fract(tile).oneMinus())).mul(0.4).add(0.6)).mul(smoothstep(0.93, 0.95, own).mul(0.75).oneMinus());
     const has: N = smoothstep(0.99, 1.0, s).mul(house).toVar(), wx: N = fract(u.div(2.1).add(0.5)).sub(0.5).mul(2.1).toVar(), room: N = smoothstep(0.55, 0.60, chance(floor(u.div(2.1).add(0.5)).add(s.mul(13)))).mul(has).toVar(); // shader-ok: a fixed length
-    const pane: N = smoothstep(0.24, 0.20, wx.abs()).mul(smoothstep(0.36, 0.40, v)).mul(smoothstep(1.16, 1.12, v)).mul(room).mul(smoothstep(0.015, 0.03, wx.abs()).mul(smoothstep(0.015, 0.03, v.sub(0.72).abs())));
+    const pane: N = smoothstep(0.20, 0.24, wx.abs()).oneMinus().mul(smoothstep(0.36, 0.40, v)).mul(smoothstep(1.12, 1.16, v).oneMinus()).mul(room).mul(smoothstep(0.015, 0.03, wx.abs()).mul(smoothstep(0.015, 0.03, v.sub(0.72).abs())));
     const spill: N = vec3(1, 0.47, 0.15).mul(room).mul(exp(wx.mul(wx).add(v.sub(0.8).mul(v.sub(0.8))).mul(-2.2))).mul(read).mul(1.6);
-    const treads: N = smoothstep(0.05, 0.5, fract(v)).mul(0.75).add(0.35), stair: N = stone.mul(smoothstep(-0.5, -0.9, s));
+    const treads: N = smoothstep(0.05, 0.5, fract(v)).mul(0.75).add(0.35), stair: N = stone.mul(smoothstep(-0.9, -0.5, s).oneMinus());
 
     // ---- the water: black, the sky in long broken streaks on it, and the windows
     const wave: N = sin(p.x.mul(1.9).add(p.z.mul(0.7)).add(time.mul(0.5)).add(tone.mul(9))).mul(sin(p.z.mul(2.3).sub(p.x.mul(0.6)).sub(time.mul(0.4)).add(tone.mul(7)))).toVar();
-    const sheen: N = smoothstep(0.0, 1.0, wave).mul(0.42).add(0.20), streak: N = exp(wx.mul(wx).mul(-9)).mul(smoothstep(0, 0.4, v)).mul(smoothstep(4.4, 0.6, v)).mul(wave.mul(0.45).add(0.55)).mul(smoothstep(0.55, 0.60, chance(floor(u.div(2.1).add(0.5)).add(s.add(1).mul(13)))));
+    const sheen: N = smoothstep(0.0, 1.0, wave).mul(0.42).add(0.20), streak: N = exp(wx.mul(wx).mul(-9)).mul(smoothstep(0, 0.4, v)).mul(smoothstep(0.6, 4.4, v).oneMinus()).mul(wave.mul(0.45).add(0.55)).mul(smoothstep(0.55, 0.60, chance(floor(u.div(2.1).add(0.5)).add(s.add(1).mul(13)))));
     const pool: N = vec3(0.020, 0.032, 0.046).mul(night).mul(sheen).add(vec3(1, 0.42, 0.12).mul(streak).mul(glow).mul(0.10));
 
-    const body: N = read.mul(cold).mul(rim.mul(0.5).add(1)).mul(inside.mul(0.84).oneMinus()).mul(mix(float(1), slates.mul(0.9), roof)).mul(mix(float(1), treads.mul(1.3), stair)).mul(mix(float(1), 0.62, house));
+    // Everything that overhangs keeps the first metre under it dark, and the damp runs down in streaks.
+    const under: N = mix(float(1), smoothstep(0.0, 1.5, down).mul(0.65).add(0.35).mul(sin(across.mul(5.1).add(sin(across.mul(1.7)).mul(2.6))).mul(sin(across.mul(0.83))).mul(0.28).add(0.86)), max(wall, stone));
+    const body: N = read.mul(read.g.mul(3.2).add(0.62)).mul(under).mul(cold).mul(rim.mul(0.5).add(1)).mul(inside.mul(0.84).oneMinus()).mul(mix(float(1), slates.mul(0.9), roof)).mul(mix(float(1), treads.mul(1.3), stair)).mul(mix(float(1), 0.62, house));
     const seen: N = mix(body, pool, water).toVar();
     // Mist lies on the water and thins upwards; it moves, slowly, and takes the light of the night.
     const wisp: N = sin(p.x.mul(0.31).add(p.z.mul(0.17)).add(time.mul(0.07)).add(sin(p.z.mul(0.43).sub(time.mul(0.05))).mul(1.3))).mul(0.5).add(0.5).toVar();
