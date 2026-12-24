@@ -89,13 +89,14 @@ def lay(pieces, size=2048, gap=3, cost=7.0):
             at = xatlas.Atlas(); at.add_mesh(a.astype(np.float32), b.astype(np.uint32), n.astype(np.float32)); c = xatlas.ChartOptions(); c.max_iterations = 4; c.normal_deviation_weight = 1.0; c.max_cost = cost; o = xatlas.PackOptions(); o.texels_per_unit = 1000; o.padding = 2; at.generate(c, o); m, f, uv = at[0]; m, f, uv = m.astype(int), f.astype(int), uv * [at.width, at.height] / 1000
         parts.append((a, b, n, m, uv * p.density, f))
     area = sum(np.abs(np.cross(np.c_[q[4][q[5][:, 1]] - q[4][q[5][:, 0]], np.zeros(len(q[5]))], np.c_[q[4][q[5][:, 2]] - q[4][q[5][:, 0]], np.zeros(len(q[5]))])[:, 2]).sum() / 2 for q in parts); lo, hi_ = size * math.sqrt(.35 / area), size * math.sqrt(.92 / area); best = None
+    held = [(q[4].astype(np.float32), q[5].astype(np.uint32)) for q in parts]   # kept: xatlas takes two meshes at the same address for one and the same
     for k in range(7):
-        mid = (lo + hi_) / 2; at = xatlas.Atlas(); [at.add_uv_mesh(q[4].astype(np.float32), q[5].astype(np.uint32)) for q in parts]; o = xatlas.PackOptions(); o.resolution = size; o.padding = gap; o.bilinear = True; o.rotate_charts = True; o.texels_per_unit = mid; o.bruteForce = False; at.generate(xatlas.ChartOptions(), o)
+        mid = (lo + hi_) / 2; at = xatlas.Atlas(); [at.add_uv_mesh(*q) for q in held]; o = xatlas.PackOptions(); o.resolution = size; o.padding = gap; o.bilinear = True; o.rotate_charts = True; o.texels_per_unit = mid; o.bruteForce = False; at.generate(xatlas.ChartOptions(), o)
         if at.atlas_count > 1 or max(at.width, at.height) > size: hi_ = mid
         else: lo, best = mid, at
     at = best; L = Low(); vs, ns, us, fs, ps, n = [], [], [], [], [], 0
     for k, (a, b, nn, m0, _, _) in enumerate(parts): m, f, uv = at[k]; m = m0[m.astype(int)]; vs.append(a[m]); ns.append(nn[m]); us.append(uv * [at.width / size, at.height / size]); fs.append(f.astype(int) + n); ps.append(np.full(len(m), k)); n += len(m)
     L.v, L.n, L.uv, L.f, L.piece = np.concatenate(vs), np.concatenate(ns), np.concatenate(us), np.concatenate(fs), np.concatenate(ps)
     e, g = L.v[L.f[:, 1]] - L.v[L.f[:, 0]], L.v[L.f[:, 2]] - L.v[L.f[:, 0]]; good = np.linalg.norm(np.cross(e, g), axis=1) > 1e-9; L.f = L.f[good]; t = L.uv[L.f]; e, g = t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]; L.used = float(np.abs(e[:, 0] * g[:, 1] - e[:, 1] * g[:, 0]).sum() / 2)
-    lost = (L.uv[L.f] == 0).all(2).any(1); L.f = L.f[~lost]
+    edge = lambda a: np.linalg.norm(a[L.f] - a[L.f][:, [1, 2, 0]], axis=2); dens = np.array([p.density for p in pieces])[L.piece[L.f[:, 0]]][:, None]; lost = (L.uv[L.f] == 0).all(2).any(1) | (edge(L.uv) > 6 * edge(L.v) * dens * lo / size + .012).any(1); L.f = L.f[~lost]   # what the packer left out lies at the corner of the square
     print(f'lay: {lost.sum()} slivers dropped, {len(L.f)} triangles, {len(L.v)} corners, {L.used:.0%} of the square used, {at.chart_count} islands, {1000 / lo:.2f} mm a texel at density 1'); return L

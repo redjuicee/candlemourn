@@ -14,3 +14,17 @@ A body used to be a smooth mesh with colours in its corners. Now it is sculpted 
 `tools/art/hi/hi.py` is the whole way: `sculpt` (a field in metres to a fine mesh), `drape` (Blender's cloth), `thick`, `fuse`, `fewer`, `low` (xatlas), `bake`, `curve`, `bump`, `weights`, `ship`, `look`. `wax.py`: wax that runs down a body and hangs, skulls, hands, ropes. `glb.py`: another body on the old bones. `rigs/<id>.glb`: the old bodies, for their bones, clips and weights. `tallowed_a.py` shows how it all goes together: `sculpt` about 45 s, `bake` 10 s, painting and pictures 40 s; one step at a time by its first argument.
 
 Budgets: a hero 2048 and at most 26k triangles; the common dead 1024 and 6 to 10k; big ones 1024 to 2048 and 14k. All textures of one body under 3 MB of download, 1024 ones under 2.
+
+## The Mourner (`tools/art/hi/mourner.py`)
+
+`make [part ...]` sculpts and drapes and keeps every part in `/tmp/hi_mourner/<part>.pkl`, so one part can be made again in seconds (the mantle takes 45 s, the skirt 35, the rest 1 to 6); `clay [part ...]` is a grey picture of them (30 s); `bake` unwraps, bakes, paints and ships (2 to 3 min); `paint` only the last half. `node bench/turn.mjs OUT.png --faces 0.8,3.9 --clips idle,7:0.18,13:0.6` shows her from close by in the staged fight's light, turned and held in any clip (number in `CLIPS`, second): the quickest honest look at a body.
+
+Cloth goes by `tools/art/hi/cloth.py`: a sheet is a grid of rows and columns. `hang` lets Blender's solver drop it on what is under it, the next layer lies on the last one (hoop and body, six panels of the skirt, back panel, mantle). `cloth` gives it a thickness, tears the hem, and makes two pieces of it: outside with rim, and a lining with a sixth of the triangles and little room in the texture. Every corner keeps its place in the cloth (u, v) through the lowering, because the numbers ride along as vertex groups. So each sheet lies in the square as it was cut, one island and no crumbs (`lay`), and the painter knows threads, seams, the distance to the hem and where a mark is stitched. What the solver wants: bending 4 to 18 for heavy wool (under 2 it crumples like paper), fullness from the cut and not from shrinking, a coarse grid (2 to 3 cm) and smooth subdivision after it.
+
+Two traps: `xatlas` takes two UV meshes for the same one if their arrays had the same address, so they are held until it is done; and what it cannot pack it leaves at (0, 0), which draws a thin line across the whole square (`lay` throws such triangles away).
+
+Colour: the lights of the abbey bleach. Madder is painted at 0.026 to 0.10 linear in red and under 0.006 in the other two, steel at 0.12, brass at 0.10. Folds are darkened from the curvature at two widths, planes that look up are lighter.
+
+What she wears can be dyed again: the third number of `JOINTS_0` (no weight, no cost) says which part a corner is: 1 hood, 2 shroud (mantle, back panel, skirt), 3 gloves, 4 boots, 5 the lantern's frame, 0 everything else. That is `PARTS` of `src/engine/worn.ts` plus one. `rigFromGltf` does not read it yet, and a painted body is not redressed yet.
+
+The colour and surface maps are ETC1S and the normals 1024: 2.9 MB together instead of 11, and no difference at the nearest camera.
