@@ -8,6 +8,7 @@ import { CLASSES } from '../../game/text.ts';
 import { KINDNESSES, NIGHTS_UI } from '../../game/words/nights.ts';
 import { h, screen } from '../dom.ts';
 import { handText } from '../caps.ts';
+import { sheetOf } from '../atlas.ts';
 
 interface Sheet { cols: number; rows: number; kindnesses: Record<string, readonly [number, number]> }
 const FOLDER = new URL(`${import.meta.env.BASE_URL}assets/icons/`, document.baseURI).href;
@@ -24,8 +25,7 @@ export function loadKind(): Promise<void> {
 export function paintKind(): Promise<void> {
   return (painting ??= (async () => {
     try {
-      const blob = await fetch(`${FOLDER}kind.webp`).then((r) => r.blob()), img = new Image(); await loadKind();
-      img.src = URL.createObjectURL(blob); await img.decode();
+      const img = await sheetOf('kind'); await loadKind();
       const { style } = document.documentElement; style.setProperty('--kind', `url("${img.src}")`); if (sheet) style.setProperty('--kind-size', `${sheet.cols * 100}% ${sheet.rows * 100}%`);
       keepKind = img;
     } catch (e) { painting = null; console.warn('The pictures of the kindnesses did not load', e); }

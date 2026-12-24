@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import test from 'node:test';
 import zlib from 'node:zlib';
@@ -42,6 +43,11 @@ test('whose bodies are painted is known before anything is fetched', () => {
 test('the small sheet of pictures has every skill and mark of the large one', () => {
   const read = (f: string) => JSON.parse(fs.readFileSync(`public/assets/icons/${f}.json`, 'utf8')) as Record<string, Record<string, unknown>>, a = read('atlas'), m = read('marks');
   for (const k of ['skills', 'slots']) assert.deepEqual(Object.keys(m[k]!), Object.keys(a[k]!), 'run tools/art/icons/build_marks.py');
+});
+
+test('the sheets that come behind the door are the small ones, and made of what they stand for', () => {
+  const of = JSON.parse(fs.readFileSync('tools/art/icons/smaller.json', 'utf8')) as Record<string, string>, at = (n: string, k: string) => fs.readFileSync(`public/assets/icons/${n}.${k}`);
+  for (const [n, hash] of Object.entries(of)) { assert.equal(crypto.createHash('sha256').update(at(n, 'webp')).digest('hex').slice(0, 16), hash, `${n}.webp has changed: run tools/art/icons/smaller.py`); assert.ok(at(n, 'avif').length < at(n, 'webp').length * 0.65, n); }
 });
 
 test('the first code of the page is the title and nothing else', () => {

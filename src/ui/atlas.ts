@@ -24,9 +24,8 @@ let parcel: Promise<[Marks, Atlas, Blob]> | null = null;
 /** Sends for the small sheet and the two lists, once. The page does so on its first line, long before anything needs them. */
 export const fetchPictures = () => (parcel ??= Promise.all([json<Marks>('marks.json'), json<Atlas>('atlas.json'), fetch(`${FOLDER}marks.webp`).then((r) => r.blob())]));
 /** Unpacks a sheet and gives it to the styles. Used from memory under one address: the browser may otherwise load and unpack it a second time for the styles. */
-async function hang(name: string, blob: Blob, a: Sheet) {
-  const sheet = new Image(), { style } = document.documentElement;
-  sheet.src = URL.createObjectURL(blob); await sheet.decode();
+function hang(name: string, sheet: HTMLImageElement, a: Sheet) {
+  const { style } = document.documentElement;
   style.setProperty(`--${name}`, `url("${sheet.src}")`); style.setProperty(`--${name}-size`, `${a.cols * 100}% ${a.rows * 100}%`);
   keep.push(sheet);
 }
@@ -45,16 +44,26 @@ export function loadPictures(): Promise<void> {
   return (loading ??= (async () => {
     try {
       const [m, a, blob] = await fetchPictures();
-      await Promise.all([hang('marks', blob, m), forgeLook()]);
+      const small = new Image(); small.src = URL.createObjectURL(blob);
+      await Promise.all([small.decode(), forgeLook()]); hang('marks', small, m);
       marks = m; atlas = a;
     } catch (e) { console.warn('The interface pictures did not load', e); }
   })());
+}
+/** A sheet that comes behind the open door: the small one of the two (tools/art/icons/smaller.py), or for a browser that can't read that, the other. */
+export async function sheetOf(name: string): Promise<HTMLImageElement> {
+  for (const kind of ['avif', 'webp']) {
+    const r = await fetch(`${FOLDER}${name}.${kind}`); if (!r.ok) continue;
+    const img = new Image(), url = (img.src = URL.createObjectURL(await r.blob()));
+    try { await img.decode(); return img; } catch { URL.revokeObjectURL(url); }
+  }
+  throw new Error(`no ${name}`);
 }
 /** The keepsakes, once the door is open. Whatever shows one before that has its frame, and the picture comes into it by itself. */
 export function loadKeepsakes(): Promise<void> {
   return (rest ??= (async () => {
     void loadWays();
-    try { const [, a] = await fetchPictures(); await hang('atlas', await fetch(`${FOLDER}atlas.webp`).then((r) => r.blob()), a); } catch (e) { rest = null; console.warn('The pictures of the keepsakes did not load', e); }
+    try { const [, a] = await fetchPictures(); hang('atlas', await sheetOf('atlas'), a); } catch (e) { rest = null; console.warn('The pictures of the keepsakes did not load', e); }
   })());
 }
 /** Held so that the browser never throws a decoded sheet away. */
