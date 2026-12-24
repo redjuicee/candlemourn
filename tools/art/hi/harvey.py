@@ -18,7 +18,7 @@ def shirt(p):
     y, a = p[:, 1], ang(p); d = trunk(p, .012) - crease(p, a * 7 + y * 6, 3, .020) * smooth(2.1, 1.8, y) - crease(p, y * 26 + a * 2, 5, .013) * smooth(1.75, 1.45, y) * smooth(1.30, 1.42, y); s = sym(p); hole = ball(s, (.365, 2.03, .03), (.075, .150, .130)); rag = np.abs(hole - .010 * noise(p, 40, 4)) - .012; d = np.minimum(d, smax(rag, .27 - s[:, 0], .006)); v = (np.abs(p[:, 0]) - .050 * smooth(1.80, 2.08, y) - .006); open_ = smax(v, 1.80 - y, .01); d = smax(d, -smax(smax(open_, -p[:, 2], .01), -(trunk(p) + .004), .004), .006); return d
 def vest(p):
     """A waistcoat over it, open in front, its back bleached by one side of the sky."""
-    y, a = p[:, 1], ang(p); edge = lerp(.36, .62, smooth(1.35, 2.0, y)) + .05 * np.sin(y * 9); front = (np.abs(a) - edge) * .28; s = sym(p); hole = ball(s, (.36, 2.00, .03), (.100, .185, .160)); low = y - 1.215 - .035 * np.cos(a * 2) - .02 * noise(p, 14, 3) - .10 * smooth(.22, .0, np.abs(np.abs(a) - .62)) * .4; off = trunk(p, .040 + .030 * smooth(1.45, 1.22, y)) - crease(p, a * 6 + y * 4, 8, .024) * smooth(1.9, 1.4, y) - crease(p, y * 22 - a * 3, 9, .016) * smooth(1.75, 1.5, y) * smooth(1.28, 1.4, y); d = np.abs(off) - .010; neck = 2.10 - y - .03 * np.cos(a)
+    y, a = p[:, 1], ang(p); edge = lerp(.36, .62, smooth(1.35, 2.0, y)) + .05 * np.sin(y * 9); front = (np.abs(a) - edge) * .28; s = sym(p); hole = ball(s, (.36, 2.00, .03), (.100, .185, .160)); low = y - 1.215 - .035 * np.cos(a * 2) - .02 * noise(p, 14, 3) - .10 * smooth(.22, .0, np.abs(np.abs(a) - .62)) * .4; off = trunk(p, .040 + .030 * smooth(1.45, 1.22, y)) - crease(p, a * 6 + y * 4, 8, .024) * smooth(1.9, 1.4, y) - crease(p, y * 22 - a * 3, 9, .016) * smooth(1.75, 1.5, y) * smooth(1.28, 1.4, y); d = np.abs(off) - .010; neck = ball(p, (0, 2.19, .10), (.165, .125, .150))
     return smax(smax(smax(smax(d, -front, .010), -hole, .012), -low, .010), -neck, .010)
 def tails():
     """The shirt has come out behind."""
@@ -38,7 +38,7 @@ def beard(p):
     return d - .006 * (noise(q, (60, 9, 60), 5) - .5)
 def headF(p):
     q = tilt(p); b, k = wax.skull(q / BIG, mouth=.020, gaunt=.9); b = b * BIG; b = smin(b, limb(q, (0, .035, .150), (.006, -.055, .196), .018, .034), .018); s = sym(q); b = smin(b, ball(s, (.142, -.02, -.01), (.020, .052, .036)), .012); b = smin(b, limb(p, (0, 2.06, .05), (0, 2.24, .23), .092, .082), .035); sd, r = HD.at(np.arctan2(q[:, 0], q[:, 2] + .02) * RH, q[:, 1]); d = b - coat(sd, np.maximum(r, rivers(q, .012, 16, 3, 6)), .015, .016, .5)
-    d = smin(d, limb(p, WICK - V(0, .245, -.02), WICK - V(0, .020, 0), .105, .056), .030); d = smax(d, -ball(p, WICK + V(0, .004, 0), (.036, .026, .036)), .010); bd = beard(p); return smin(d, bd, .014), np.maximum(sd, smooth(.012, -.004, bd) * .02), k * smooth(.002, .014, bd)
+    a = np.arctan2(p[:, 0] - WICK[0], p[:, 2] - WICK[2]); c = limb(p, WICK - V(0, .245, -.02), WICK - V(0, .034, 0), .098, .066) - .016 * np.maximum(noise(np.stack([a * 2.6, p[:, 1] * 5, 0 * a], 1), 1.0, 31) - .42, 0) * 2 * smooth(0, -.05, p[:, 1] - WICK[1]); c = smax(c, p[:, 1] - WICK[1] - .004 + .022 * np.sin(a + 1.) ** 2, .010); c = smax(c, -ball(p, WICK + V(0, .010, 0), (.046, .034, .046)), .008); d = smin(d, c, .022); bd = beard(p); return smin(d, bd, .014), np.maximum(np.maximum(sd, smooth(.012, -.004, bd) * .02), smooth(.014, -.004, c) * .02), k * smooth(.002, .014, bd)
 HAT = F.hat(V(0, 2.475, .225), (6, -5), .475, .165, .175, 7, WICK, bite=2.3, hole=.070)
 def rag(p):
     """A red spotted handkerchief once; the sun has had it."""
@@ -51,7 +51,7 @@ def make():
     v, f = tails(); F.mesh(v, f, 'tails', 1000, .75)
     for n, c in (('L', LF), ('R', RF)):
         A, B, C = J['arm' + n], J['fore' + n], J['hand' + n]; lo = np.minimum(np.minimum(A, B), np.minimum(C, c)) - .16; hi_ = np.maximum(np.maximum(A, B), np.maximum(C, c)) + .16; g = lambda p: smin(F.forearm(p, n, 1.12, True), F.fist(p, c, D0, n, 1.42), .012); rv = lambda p: rivers(p, .012, 17, 3, 7 if n == 'L' else 12)
-        F.add(lambda p: g(p) - rv(p), lo, hi_, .0050, 'arm' + n, 2150, 1.0, lambda q: np.stack([wx(rv(q) - .0045) * .9, z(q), z(q), .35 * np.ones(len(q))], 1))
+        F.add(lambda p: g(p) - rv(p), lo, hi_, .0050, 'arm' + n, 2150, 1.0, lambda q: np.stack([wx(rv(q) - .0045) * .9, z(q), z(q), .16 * np.ones(len(q))], 1))
         F.add(lambda p: smin(F.leg_(p, n, .150), ball(p, (0, 1.27, -.12), (.235, .15, .205)) + .012, .05) if n == 'L' else F.leg_(p, n, .150), (-.02 if n == 'L' else -.42, .10, -.36), (.42 if n == 'L' else .02, 1.44, .24), .0062, 'leg' + n, 950, .70); F.add(lambda p: F.tie_(p, n, .150), J['shin' + n] + V(-.25, -.42, -.24), J['shin' + n] + V(.25, .10, .24), .0050, 'tie' + n, 260, .6, None, 9); F.add(lambda p: F.boot_(p, n, 1.36, 1 if n == 'L' else -1), J['foot' + n] + V(-.16, -.16, -.18), J['foot' + n] + V(.16, .20, .34), .0055, 'boot' + n, 620, .75, None, 5)
     F.add(SHAFT, *SB, .0052, 'shaft', 1000, .75, None, 5); F.add(BLADE, *BB, .0050, 'blade', 700, .95); F.add(rag, J['rag'] + V(-.14, -.40, -.20), J['rag'] + V(.14, .14, .14), .0050, 'rag', 260, .7)
     F.add(lambda p: limb(p, WICK - V(0, .03, 0), WICK + V(.005, .045, .004), .013, .008), WICK - .08, WICK + .08, .004, 'wick', 30, .8); return F.keep(F.done())
