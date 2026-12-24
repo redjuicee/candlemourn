@@ -8,7 +8,7 @@ import { Anim, Corpse, Fighter, Folk, Model, Motion, Transform } from '../game/c
 import { clipLength } from '../game/anim.ts';
 import { wearsSecond } from '../game/coats.ts';
 import { kitFor } from '../game/player/kits/index.ts';
-import { BODY_OF, CLASS_COUNT, ClassId, MODEL_FILES, ModelId, Side, modelsBehind, modelsOfAll, modelsOfPlace, modelsWith } from '../game/ids.ts';
+import { AreaId, BODY_OF, CLASS_COUNT, ClassId, MODEL_FILES, ModelId, Side, modelsBehind, modelsOfAll, modelsOfPlace, modelsWith } from '../game/ids.ts';
 import { fromAll, JobId } from '../game/data/jobs.ts';
 import { STEP, type Game } from '../game/game.ts';
 import { ForPlayer, arrive } from './arrive.ts';
@@ -23,6 +23,7 @@ import { uniformArray as uniforms } from 'three/tsl';
 import type { Presenter, View } from './view.ts';
 import { Clip } from '../game/ids.ts';
 import { isSmall } from '../game/enemies/mind.ts';
+import { SCHOOL_LIFT } from './looks_school.ts';
 import { Bodies } from './bodies.ts';
 import { Gaits, Limbs } from './gait.ts';
 import { ALL_PARTS, HABITS, LOOKS, Wardrobe } from './looks.ts';
@@ -196,6 +197,8 @@ export class Characters implements Presenter {
     this.query = g.world.query(Transform, Model, Anim);
     this.clock = v.time; this.wax = this.material(solid(v.quality)); this.line = this.outline(v);
     this.hers = isHers(g.home.candles);
+    // Dark wool on dark boards under a grey window: the School's stand in more of the two lights that only bodies have (looks_school.ts).
+    if (g.run.area === AreaId.School) { this.crowdKey.value.multiplyScalar(SCHOOL_LIFT.key); this.crowdRim.value.copy(SCHOOL_LIFT.rim); }
     await Promise.all([this.fetch(v, fromAll(g.run.job, g.run.area) ? modelsOfAll(this.hers) : modelsOfPlace(g.run.area, this.hers).filter((id) => !this.behind || !modelsBehind(g.run.area).includes(id))), this.hero(v, g.ps.cls), g.run.with >= 0 ? this.hero(v, (this.along = g.run.with)) : null,
       // The Night of the Notice: all six are in the abbey, whoever is played, and none of them brings their things.
       g.run.job === JobId.Notice ? this.fetch(v, BODY_OF.filter((_, c) => c !== g.ps.cls)) : null]);
@@ -238,7 +241,7 @@ export class Characters implements Presenter {
         this.painted[id] = this.material(solid(v.quality), await loadPaint(v.renderer, file!, v.quality.anisotropy), this.dyes[id]);
       }
       dye(rig.geometry, id); this.bodies.lies[id] = liesOf(rig);
-      if (id === ModelId.FerryDog && rig.socket.has('bowl')) this.dog = new DogParts(rig, this.hers);
+      if (id === ModelId.FerryDog && rig.socket.has('bowl')) this.dog = new DogParts(rig);
       if (HEROES.has(id) && rig.socket.has('foreL')) this.petting[id] = new Petting(rig);
       if (rig.painted) { light[id] = [await fewer(rig.geometry, LIGHTER[0], STRAY[0]), await fewer(rig.geometry, LIGHTER[1], STRAY[1])]; if (Limbs.fits(rig) && HABITS[id]) this.limbs[id] = new Limbs(rig); }
       else if (v.quality.lightModels) { const less = await fewer(rig.geometry); if (less) rig.geometry.setIndex(new BufferAttribute(less, 1)); } else thin[id] = await fewer(rig.geometry, FALLEN_SHARE);
@@ -461,7 +464,6 @@ export class Characters implements Presenter {
     }
     this.visible = row;
     this.feet.end();
-    this.dog?.dye(g);
     this.marks(g, dt);
     this.tex.needsUpdate = true;
   }
@@ -577,7 +579,7 @@ export class Characters implements Presenter {
     this.sample(rig.clips[Anim.clip[e]!]!, Anim.loop[e]!, rig.bones, o + HEAD * 4);
     if (w < 1) { at[0] = Anim.prevTime[e]!; if (own) this.gaits.clock(e, true, at); at[1] = 1 - w * w * (3 - 2 * w); this.sample(rig.clips[Anim.prevClip[e]!]!, 0, rig.bones, o + HEAD * 4); }
     if (own) { this.gaits.long[0] = clipLength[Model.id[e]!]![Anim.clip[e]!]!; this.gaits.write(limbs, data, o + HEAD * 4, g, e); }
-    else if (Model.id[e] === ModelId.FerryDog) this.dog?.fold(g, e, data, o + HEAD * 4);
+    else if (Model.id[e] === ModelId.FerryDog) this.dog?.fold(g, e, data, o + HEAD * 4, o + 20);
     else if (e === p && farthing.lean > 0) { const him = g.world.deref(farthing.ref), pet = this.petting[Model.id[e]!]; if (him >= 0 && pet) { headOf(him, e, s, this.his); pet.bend(data, o + HEAD * 4, farthing.lean, g.time, this.his[0]!, this.his[1]!, this.his[2]!); } }
     else if (e === p) { const pet = this.petting[Model.id[e]!]; if (pet) this.manners.write(pet, data, o + HEAD * 4); }
   }
