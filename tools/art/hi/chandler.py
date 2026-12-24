@@ -5,36 +5,14 @@ in /tmp/hi_chandler/<piece>.pkl, so one can be made again alone."""
 import os, pickle, sys, time
 import numpy as np
 from hi import *
-import charts, glb, wax
+import glb, wax, body
+from body import path, strands, tube_sheet, mirrored, tone, frame, fitted, split, WAX, IRON
 NAME = 'chandler'; OLD = glb.load(os.path.join(HERE, 'rigs', NAME + '.glb')); T = f'/tmp/hi_{NAME}'; os.makedirs(T, exist_ok=True)
 J = {k: V(*OLD.rest[i]) for i, k in enumerate(OLD.names)}; ID = OLD.index
 UP = V(0, 1, 0); LAD = norm(V(.60, -.52, .22)); CUP = J['weapon'] + LAD * .60; POT = J['pot'] - UP * .36
 
-# ------------------------------------------------------------------------------------------------ helpers
-def mirrored(p): return np.stack([np.abs(p[:, 0]), p[:, 1], p[:, 2]], 1)
-def path(p, pts, rs, k=.03):
-    d = limb(p, pts[0], pts[1], rs[0], rs[1])
-    for i in range(1, len(pts) - 1): d = smin(d, limb(p, pts[i], pts[i + 1], rs[i], rs[i + 1]), k)
-    return d
-def strands(lines, step=.005):
-    """Beads along bent lines: every line is a list of (x, y, z, r)."""
-    P, R = [], []
-    for l in lines:
-        l = np.asarray(l, float); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(l[:, :3], axis=0), axis=1))]; t = np.linspace(0, s[-1], max(2, int(s[-1] / step))); from_ = [np.interp(t, s, l[:, k]) for k in range(4)]; q = np.stack(from_, 1); k = max(3, int(.03 / step)); pad = np.concatenate([np.repeat(q[:1], k, 0), q, np.repeat(q[-1:], k, 0)]); q = np.stack([np.convolve(pad[:, c], np.ones(2 * k + 1) / (2 * k + 1), 'valid') for c in range(4)], 1); P.append(q[:, :3]); R.append(q[:, 3])
-    return np.concatenate(P), np.concatenate(R)
-def tube_sheet(rings):
-    """A sheet from rings (m, n, 3), closed round, outward."""
-    m, n = len(rings), len(rings[0]); return np.concatenate(rings), np.array([[i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j] for i in range(m - 1) for j in range(n)])
-def frame(x, fwd):
-    """Axes of a hand: x along what it holds, -y where the fingers point; the back of the hand looks up."""
-    x = norm(np.asarray(x, float)); y = -norm(np.asarray(fwd, float) - x * (np.asarray(fwd, float) @ x)); z = np.cross(x, y)
-    if z[1] < 0: x = -x; z = np.cross(x, y)
-    return np.stack([x, y, z], 1)
-
 # ------------------------------------------------------------------------------------------------ bones
-def two(m):
-    """The two strongest of a dict of shares."""
-    k = list(m); A = np.stack([np.asarray(m[q], float) for q in k], 1); o = np.argsort(-A, 1)[:, :2]; w = np.take_along_axis(A, o, 1); return np.array([ID[q] for q in k])[o], w / np.maximum(w.sum(1, keepdims=True), 1e-9)
+two = lambda m: body.two(ID, m)
 def w_robe(v):
     t = smooth(-.15, .13, v[:, 2]); u = 1 - smooth(.82, 1.00, v[:, 1]); c = smooth(1.02, 1.22, v[:, 1]); return two({'skirtF': t * u, 'skirtB': (1 - t) * u, 'hips': (1 - u) * (1 - c), 'chest': (1 - u) * c})
 w_head = chain(OLD, ['chest', 'neck', 'head', 'hood1', 'hood2'], lambda v: v[:, 1], [1.33, 1.41, 1.52, 1.80, 1.98])
@@ -45,14 +23,6 @@ def w_sleeve(s):
     def f(v): e = smooth(-.085, .085, (v - B) @ norm(a + b)); c = (1 - smooth(-.06, .06, (v - A) @ a)) * (1 - e); return two({'chest': c, 'arm' + s: (1 - e) * (1 - c), 'fore' + s: e})
     return f
 
-def split(p, sheet, density):
-    """The lining of a cloth becomes a piece of its own with little room in the texture: nobody looks there. `sheet` (v, f): the cloth before it had two sides."""
-    a, b = fewer(p.v, p.f, int(p.tris * 1.72)); sv, sf = sheet; nn = vnormals(sv, sf); nn = nn * np.sign(np.einsum('ij,ij->i', nn, sv - AXIS[p.tag](sv)).mean()); c = a[b].mean(1); i = cKDTree(sv).query(c)[1]; fn = np.cross(a[b[:, 1]] - a[b[:, 0]], a[b[:, 2]] - a[b[:, 0]]); inner = (np.einsum('ij,ij->i', c - sv[i], nn[i]) < 0) & (np.einsum('ij,ij->i', norm(fn), nn[i]) < -.3)
-    out = Piece(p.v, p.f, p.tag, p.bones, p.mask, p.tris, p.density); lin = Piece(p.v, p.f, p.tag, p.bones, p.mask, p.tris, density); out.low, lin.low = (a, b[~inner]), (a, b[inner])
-    for q in (out, lin):
-        if q is lin: q.low = fewer(a, b[inner], int(p.tris * .20))
-        u, k = np.unique(q.low[1], return_inverse=True); q.low = (q.low[0][u], k.reshape(-1, 3)); q.weights = p.weights; q.charts = max(3, len(q.low[1]) // 90)
-    print(p.tag, len(out.low[1]), 'outside', len(lin.low[1]), 'lining'); return [out, lin]
 def _arm(s):
     A, B, C = J['arm' + s], J['fore' + s], J['hand' + s]
     def f(v): a, b = [x + np.clip(((v - x) @ (y - x)) / ((y - x) @ (y - x)), 0, 1)[:, None] * (y - x) for x, y in ((A, B), (B, C))]; return np.where((np.linalg.norm(v - a, axis=1) < np.linalg.norm(v - b, axis=1))[:, None], a, b)
@@ -212,7 +182,7 @@ def pot_iron(p):
     arch = [V(-.176, .092, 0), V(-.150, .235, 0), V(-.085, .325, 0), V(0, .360, 0), V(.085, .325, 0), V(.150, .235, 0), V(.176, .092, 0)]; d = np.minimum(d, path(q, arch, [.0105] * 7, .004)); return d + .0025 * (fbm(p, 26, 3, 2) - .5)
 def make_pot():
     L = []; rs = np.random.default_rng(7)
-    for a, l, r in ((.12, .21, .0135), (.40, .13, .0105), (.62, .08, .009), (1.45, .15, .012), (2.3, .22, .0135), (2.55, .12, .009), (3.6, .10, .010), (4.3, .17, .012), (5.35, .10, .010), (5.62, .23, .0145)):
+    for a, l, r in ((.30, .23, .0150), (1.35, .08, .011), (2.2, .20, .0135), (3.5, .07, .010), (4.4, .13, .012), (5.50, .07, .011)):
         d = V(np.sin(a), 0, np.cos(a)); R = lambda y: np.interp(y, [-.155, -.12, -.06, .0, .05, .085, .12], [.085, .128, .163, .172, .160, .150, .152]) + .006; pts = [POT + d * .125 + UP * (LEVEL + .008), POT + d * .152 + UP * (RIM + .010), POT + d * .168 + UP * (RIM - .008)]; line = [(*x, r) for x in pts]
         for t in np.linspace(.15, 1, 6): y = RIM - .01 - l * t; line.append((*(POT + d * R(y) + UP * y), r * (lerp(.95, .60, t) if t < 1 else .85)))
         L.append(line)
@@ -235,18 +205,13 @@ def pieces():
     out = []
     for k in MAKE:
         p = get(k); p.tris, p.density = SHARE[k]
-        if k in SHEETS: z = np.load(f'{T}/{k}_sheet.npz'); out += split(p, (z['v'], z['f']), SHEETS[k])
+        if k in SHEETS: z = np.load(f'{T}/{k}_sheet.npz'); out += split(p, (z['v'], z['f']), SHEETS[k], AXIS[k])
         else: out.append(p)
     return out
 # Triangles, and how much more room a piece gets in the texture than its size asks for.
-SHARE = dict(head=(2900, 1.25), wick=(40, 1), skirt=(1850, .95), cape=(1150, 1.05), sleeveL=(560, .95), sleeveR=(560, .95), torso=(420, .8), apron=(520, 1.0), handL=(340, 1.3), handR=(340, 1.3), belt=(180, .9), dips=(640, 1.05), tools=(190, .9), feet=(90, .4), pot=(1100, 1.3), ladle=(440, 1.15))
+SHARE = dict(head=(2850, 1.25), wick=(40, 1), skirt=(1720, .95), cape=(1090, 1.05), sleeveL=(560, .95), sleeveR=(560, .95), torso=(420, .8), apron=(520, 1.0), handL=(340, 1.3), handR=(340, 1.3), belt=(180, .9), dips=(640, 1.05), tools=(190, .9), feet=(90, .4), pot=(1100, 1.3), ladle=(440, 1.15))
 
 # ------------------------------------------------------------------------------------------------ paint
-def tone(*stops):
-    """tone(t, colour, t, colour, ...) -> f(x): colours between stops."""
-    ts, cs = np.array(stops[::2], float), np.array(stops[1::2], float); return lambda x: np.stack([np.interp(x, ts, cs[:, k]) for k in range(3)], -1).astype(np.float32)
-WAX = tone(0, (.060, .030, .012), .28, (.175, .105, .047), .55, (.330, .235, .125), .8, (.500, .400, .250), 1, (.68, .60, .44))
-IRON = tone(0, (.008, .008, .009), .5, (.024, .023, .025), .8, (.060, .055, .052), 1, (.17, .165, .165))
 WOOL = tone(0, (.0045, .0038, .0045), .35, (.017, .0135, .0135), .7, (.043, .036, .036), 1, (.105, .100, .105))
 MOLTEN = tone(0, (.10, .022, .006), .4, (.55, .14, .025), .75, (.95, .42, .08), 1, (1.0, .74, .30))
 
@@ -255,7 +220,7 @@ def rim_of(k, last=True):
     z = np.load(f'{T}/{k}_sheet.npz'); v, f = z['v'], z['f']; e = np.sort(np.concatenate([f[:, :2], f[:, 1:], f[:, [2, 0]]]), 1); u, c = np.unique(e, axis=0, return_counts=True); b = np.unique(u[c == 1]); far = np.linalg.norm(v[b] - (V(0, 1.5, 0) if k == 'cape' else J['arm' + k[-1]]), axis=1); b = b[far > (.17 if k == 'cape' else .20)]; tree = cKDTree(v[b]); return lambda p: tree.query(p, workers=2)[0]
 def trim(d, p, c, h, i, cv):
     """A border of pale tape, sewn on with two rows, and worn through."""
-    on = smooth(.027, .024, d) * smooth(.18, .30, fbm(p, 24, 88) + .12); x = .5 + (fbm(p, 60, 7, 3) - .5) * .9 + cv * .5 - smooth(.55, .8, fbm(p, 13, 41)) * .5; t = tone(0, (.030, .022, .017), .5, (.120, .092, .066), 1, (.30, .25, .19))(x); row = smooth(.0035, .0015, np.abs(d - .021)) + smooth(.0035, .0015, np.abs(d - .006)); return lerp(c, t * (1 - .5 * row * (np.sin((p[:, 0] + p[:, 1] - p[:, 2]) * 500) > 0))[:, None], on[:, None]), h + on * .0035 - row * .0015 * on
+    on = smooth(.027, .024, d) * smooth(.18, .30, fbm(p, 24, 88) + .12); x = .5 + (fbm(p, 60, 7, 3) - .5) * .9 + cv * .5 - smooth(.55, .8, fbm(p, 13, 41)) * .5; t = tone(0, (.030, .022, .017), .5, (.175, .135, .098), 1, (.42, .35, .27))(x); row = smooth(.0035, .0015, np.abs(d - .021)) + smooth(.0035, .0015, np.abs(d - .006)); return lerp(c, t * (1 - .5 * row * (np.sin((p[:, 0] + p[:, 1] - p[:, 2]) * 500) > 0))[:, None], on[:, None]), h + on * .0035 - row * .0015 * on
 
 def paint(M, tags):
     n = len(M.P); P, N, ao = M.P, M.N, M.ao; is_ = lambda *t: np.isin(M.piece, [k for k, x in enumerate(tags) if x in t]); col = np.zeros((n, 3), np.float32); rough = np.full(n, .85, np.float32); metal = np.zeros(n, np.float32); glow = np.zeros(n, np.float32); thin = np.zeros(n, np.float32); h = np.zeros(n, np.float32); cv, wide, broad = curve(M, 2.5), curve(M, 7), curve(M, 18); up = N[:, 1]
@@ -292,26 +257,14 @@ def paint(M, tags):
     i = is_('dips'); p = P[i]; w = smooth(.4, .6, M.mask[i, 0]); wc, wr, wh = waxen(p, i, pale=.10); wood = tone(0, (.02, .011, .006), .5, (.075, .042, .022), 1, (.17, .105, .06))(.5 + (fbm(p, (20, 120, 20), 4, 3) - .5) * 1.0 + wide[i] * .4); col[i] = lerp(wood, wc, w[:, None]); rough[i] = lerp(.85, wr, w); h[i] = wh * w; thin[i] = w * .75
     # --- the pot: a crust of cold wax over iron, a skin that cracks over what is still running
     i = is_('pot'); p = P[i]; iron(i, p, -.02); q = p - POT; m = M.mask[i]; wc, wr, wh = waxen(p, i, pale=-.10, dirt=.14); lip = m[:, 0] * (1 - m[:, 1]); a = np.arctan2(q[:, 0], q[:, 2]); hot = np.zeros(len(p), np.float32)
-    for a0, l in ((.12, .20), (2.3, .19), (5.62, .21)): da = np.abs(np.angle(np.exp(1j * (a - a0)))); hot = np.maximum(hot, smooth(.075, .02, da + (noise(p, 60, 4) - .5) * .05) * smooth(RIM - l, RIM - l + .12, q[:, 1]))
+    for a0, l in ((.30, .22), (2.2, .19), (4.4, .12)): da = np.abs(np.angle(np.exp(1j * (a - a0)))); hot = np.maximum(hot, smooth(.075, .02, da + (noise(p, 60, 4) - .5) * .05) * smooth(RIM - l, RIM - l + .12, q[:, 1]))
     hot *= lip * smooth(-.3, .2, cv[i] + wide[i] + .2); c = lerp(col[i], wc, lip[:, None]); rough[i] = lerp(rough[i], wr, lip); metal[i] *= 1 - lip; h[i] = lerp(h[i], wh, lip)
     d1, d2 = cells(q * V(1, 0, 1) + (fbm(p, 40, 8)[:, None] - .5) * .02, 12, 4); f1, f2 = cells(q * V(1, 0, 1), 40, 9); r = np.linalg.norm(q[:, [0, 2]], axis=1); gap = d2 - d1; open_ = smooth(.100, .020, np.linalg.norm(q - V(.012, LEVEL, .030), axis=1) + (fbm(p, 22, 5) - .5) * .09); heat = np.maximum.reduce([.72 * smooth(.20, .04, gap + (noise(p, 30, 11) - .5) * .16), .55 * smooth(.10, .0, f2 - f1) * smooth(.55, .25, gap), open_ * lerp(.55, 1.15, fbm(p, 26, 7))]); heat = np.maximum(heat, smooth(.120, .134, r) * .55 * noise(p, 26, 5)); s_ = smooth(.4, .6, m[:, 1]); crust = tone(0, (.030, .012, .006), .5, (.085, .038, .016), 1, (.19, .10, .045))(.35 + (fbm(p, 34, 2) - .5) * .9 + gap * .4); surf = lerp(crust, MOLTEN(heat), smooth(.15, .6, heat)[:, None])
-    c = lerp(c, surf, s_[:, None]); c = lerp(c, MOLTEN(hot * .9), smooth(.1, .6, hot)[:, None]); col[i] = c; rough[i] = lerp(rough[i], lerp(.55, .18, heat), s_); metal[i] *= 1 - s_; glow[i] = np.maximum(s_ * (.70 * heat ** 2.2 + .10 * smooth(.05, .3, heat)), hot ** 1.6 * .50); h[i] = lerp(h[i], (1 - heat) * .004 + (fbm(p, 60, 3) - .5) * .002, s_); thin[i] = lip * .6
+    c = lerp(c, surf, s_[:, None]); c = lerp(c, MOLTEN(hot * .9), smooth(.05, .5, hot)[:, None]); col[i] = c; rough[i] = lerp(rough[i], lerp(.55, .18, heat), s_); metal[i] *= 1 - s_; glow[i] = np.maximum(s_ * (.70 * heat ** 2.2 + .10 * smooth(.05, .3, heat)), hot ** 1.6 * .50); h[i] = lerp(h[i], (1 - heat) * .004 + (fbm(p, 60, 3) - .5) * .002, s_); thin[i] = lip * .6
     # --- the ladle
     i = is_('ladle'); p = P[i]; iron(i, p, .20); m = M.mask[i]; lip = m[:, 0] * (1 - m[:, 1]); wc, wr, wh = waxen(p, i, pale=.0); c = lerp(col[i], wc, lip[:, None]); s_ = smooth(.4, .6, m[:, 1]); heat = sat(.55 + (fbm(p, 40, 3) - .5) * 1.2 + smooth(.03, .09, np.linalg.norm(p - CUP, axis=1)) * -.35); c = lerp(c, MOLTEN(heat), s_[:, None]); run = lip * m[:, 2]; c = lerp(c, MOLTEN(.4 + run * .6), smooth(.1, .7, run)[:, None]); col[i] = c; rough[i] = lerp(lerp(rough[i], wr, lip), .2, np.maximum(s_, run)); metal[i] *= (1 - lip) * (1 - s_); glow[i] = np.maximum(s_ * heat ** 1.8 * .75, run ** 1.5 * .70); thin[i] = lip * .6
     crease = smooth(-.55, .0, wide) * smooth(-.8, -.05, cv); col *= lerp(.45, 1, np.maximum(crease, glow))[:, None]
     return dict(colour=col, rough=np.clip(rough, .10, 1), metal=metal, glow=np.clip(glow, 0, 1), thin=np.clip(thin, 0, 1), normal=bump(M, h), ao=np.clip(ao * lerp(.72, 1, smooth(-.6, .1, broad)), 0, 1))
 
-if __name__ == '__main__':
-    what = sys.argv[1] if len(sys.argv) > 1 else 'all'; S = int(os.environ.get('SIZE', 1024))
-    if what in ('all', 'sculpt'):
-        for k in (sys.argv[2].split(',') if len(sys.argv) > 2 else MAKE): t = time.time(); p = MAKE[k](); put(p); print(k, len(p.f), p.v.min(0).round(2), p.v.max(0).round(2), f'{time.time() - t:.0f} s', flush=True)
-    if what == 'film':          # python3 chandler.py film: the finished body in its clips
-        import pose; L, M, tags, (jj, ww) = pickle.load(open(f'{T}/bake.pkl', 'rb')); from PIL import Image; im = np.flipud(np.asarray(Image.open(f'{T}/color.png'))[..., :3] / 255.) ** 2.2; k = (L.uv * M.size).astype(int).clip(0, M.size - 1); c = im[k[:, 1], k[:, 0]]; pose.film(OLD, L.v, L.f, jj, ww, pose.CHANDLER, f'{T}/film.png', c * 1.6 + .01, (300, 380), 8, yaw=float(sys.argv[2]) if len(sys.argv) > 2 else 25, tilt=48)
-    if what == 'grey':
-        import pose; P = [get(k) for k in MAKE if os.path.exists(f'{T}/{k}.pkl')]; v, f, c, n = [], [], [], 0; COL = dict(head=(.5, .47, .42), handL=(.6, .55, .5), handR=(.6, .55, .5), pot=(.25, .2, .18), ladle=(.4, .4, .42), apron=(.35, .22, .14), dips=(.6, .52, .4))
-        for p in P: a, b = fewer(p.v, p.f, p.tris * 8); v.append(a); f.append(b + n); n += len(a); c.append(np.tile(COL.get(p.tag, (.13, .12, .13)), (len(a), 1)))
-        v, f, c = map(np.concatenate, (v, f, c)); h = np.zeros((len(v), 2), int); pose.film(OLD, v, f, h, h, [(None, 0, a) for a in (20, 110, 200, 290)], f'{T}/grey.png', c, (460, 620), 12, tilt=52 if len(sys.argv) < 3 else float(sys.argv[2]), tall=1.62)
-    if what in ('all', 'bake'): P = pieces(); L = charts.low(P, S, tight=os.environ.get('TIGHT', '0') == '1'); M = bake(L, P, S); pickle.dump((L, M, [p.tag for p in P], weights(L, P, OLD)), open(f'{T}/bake.pkl', 'wb')); print([(p.tag, int((L.piece[L.f[:, 0]] == k).sum())) for k, p in enumerate(P)])
-    if what in ('all', 'bake', 'paint'):
-        L, M, tags, (jj, ww) = pickle.load(open(f'{T}/bake.pkl', 'rb')); C = paint(M, tags); ship(NAME, L, jj, ww, M, C, OLD)
-        if os.environ.get('LOOK', '1') == '1': look(NAME, L, f'{T}/look.png', w=620, h=860, views=(20, 135, 250), tall=1.95, zoom=1.12, spp=14)
+CLIPS = [('idle', 0), ('walk', .15), ('walk', .45), ('run', .1), ('run', .3), ('hit', .12), ('alert', .3), ('attack', .3), ('attack', .5), ('attack', .62), ('attack', .8), ('attack2', .2), ('attack2', .4), ('attack2', .55), ('death', .5), ('death', 1.4)]
+if __name__ == '__main__': fitted(NAME, T, OLD, MAKE, put, get, pieces, paint, CLIPS, tall=1.95, size=int(os.environ.get('SIZE', 1024)), grey=dict(head=(.5, .47, .42), handL=(.6, .55, .5), handR=(.6, .55, .5), pot=(.25, .2, .18), ladle=(.4, .4, .42), apron=(.35, .22, .14), dips=(.6, .52, .4)))

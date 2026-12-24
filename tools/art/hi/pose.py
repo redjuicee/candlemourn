@@ -36,6 +36,5 @@ def film(o, v, f, j, w, wants, path, colour=None, size=(230, 290), spp=6, yaw=25
         cam.location = mathutils.Vector((0, tall * .6, .05)) + d * tall * 4.2; z = d; X = mathutils.Vector((0, 1, 0)).cross(z).normalized(); Y = z.cross(X); cam.rotation_mode = 'QUATERNION'; cam.rotation_quaternion = mathutils.Matrix((X, Y, z)).transposed().to_quaternion(); sc.render.filepath = '/tmp/hi_film.png'; b.ops.render.render(write_still=True); out.append(Image.open('/tmp/hi_film.png').convert('RGB'))
     rows = math.ceil(len(out) / cols); im = Image.new('RGB', (size[0] * min(cols, len(out)), size[1] * rows)); [im.paste(x, (i % cols * size[0], i // cols * size[1])) for i, x in enumerate(out)]; im.save(path); print(path)
 
-CHANDLER = [('idle', 0), ('walk', .15), ('walk', .45), ('run', .1), ('run', .3), ('hit', .12), ('alert', .3), ('attack', .3), ('attack', .5), ('attack', .62), ('attack', .8), ('attack2', .2), ('attack2', .4), ('attack2', .55), ('death', .5), ('death', 1.4)]
 if __name__ == '__main__':
-    p = sys.argv[1]; o = glb.load(p); film(o, o.v, o.f, o.j, o.w, CHANDLER, sys.argv[2], yaw=float(sys.argv[3]) if len(sys.argv) > 3 else 25)
+    p = sys.argv[1]; o = glb.load(p); film(o, o.v, o.f, o.j, o.w, [(a['name'], t) for a in o.doc['animations'] for t in (.2, .6)], sys.argv[2])
