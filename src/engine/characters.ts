@@ -579,7 +579,7 @@ export class Characters implements Presenter {
       data[o + 20] = c.wax[0]; data[o + 21] = c.wax[1]; data[o + 22] = c.wax[2]; data[o + 23] = l.parts[w.look[e]!]!; data[o + 24] = c.cloth[0]; data[o + 25] = c.cloth[1]; data[o + 26] = c.cloth[2]; data[o + 27] = c.grime;
     }
     // In her second and third swing the lower end of the shaft would come out of her back: her sleeve has it for that moment.
-    if (Model.id[e] === ModelId.Mourner) { const c = Anim.clip[e], t = Anim.time[e]!; if ((c === Clip.reap2 && t < 0.235) || (c === Clip.reap3 && t > 0.05 && t < 0.31)) data[o + 23] = ALL_PARTS & ~(1 << BUTT); }
+    if (Model.id[e] === ModelId.Mourner) { const c = Anim.clip[e], t = Anim.time[e]!; if ((c === Clip.reap2 && t < 0.4) || (c === Clip.reap3 && t > 0.05 && t < 0.31)) data[o + 23] = ALL_PARTS & ~(1 << BUTT); }
     this.gaits.hang(e, data, o + 28); data[o + 30] = 0.022; data[o + 31] = w.own[e]! * 6.28;
   }
 

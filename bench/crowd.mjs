@@ -1,5 +1,5 @@
 // The dead of the abbey together: six of each kind in a row, asleep; twenty and sixty round the hero; and what that costs.   npx vite build first
-//   node bench/crowd.mjs OUT [--dist dist] [--only row-1,row-2,row-4,row-5,twenty,sixty,close] [--w 1920 --h 1080] [--webgl] [--tier high] [--at 44,84] [--seconds 1.2]
+//   node bench/crowd.mjs OUT [--dist dist] [--only row-1,row-2,row-4,row-5,twenty,sixty,close] [--w 1920 --h 1080] [--webgl] [--tier high] [--at 44,84] [--seconds 1.2]   film: [--hp 60: of the five nearest] [--steps 6: between two pictures]
 import fs from 'node:fs'; import { launch, open, serve } from './browser.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, out = a[0], only = opt('only', 'row-1,row-2,row-4,row-5,twenty,sixty').split(','), gl = a.includes('--webgl');
 fs.mkdirSync(out, { recursive: true });
@@ -24,12 +24,12 @@ try {
   for (const name of only) {
     if (name === 'film') {
       // Eight pictures, a tenth of a second apart: they come, are struck, and the nearest fall.
-      await page.evaluate(async () => {
+      await page.evaluate(async (hp) => {
         const cm = window.__cm, { g } = cm, C = window.candlemourn.components, [x, z] = window.at, kinds = [1, 1, 2, 1, 1, 2, 1, 4]; window.clear(); window.put(x, z); cm.rig.snap(x, z); cm.rig.eye = 0.52; window.them = [];
-        for (let i = 0; i < 12; i++) { const k = i * 0.52 + 0.2, r = i < 5 ? 2 : 4.4 + (i % 3) * 0.7, e = cm.spawnEnemy(g, kinds[i % 8], x + Math.sin(k) * r, z + Math.cos(k) * r, k + Math.PI, -1, 'idle', 3); if (e >= 0) { cm.wake(g, e, 0); C.Health.hp[e] = C.Health.max[e] = i < 5 ? 14 : 1e4; window.them.push(e); } }
+        for (let i = 0; i < 12; i++) { const k = i * 0.52 + 0.2, r = i < 5 ? 2 : 4.4 + (i % 3) * 0.7, e = cm.spawnEnemy(g, kinds[i % 8], x + Math.sin(k) * r, z + Math.cos(k) * r, k + Math.PI, -1, 'idle', 3); if (e >= 0) { cm.wake(g, e, 0); C.Health.hp[e] = C.Health.max[e] = i < 5 ? hp : 1e4; window.them.push(e); } }
         g.input.aimX = x + 1.6; g.input.aimZ = z + 1.2; for (let i = 0; i < 14; i++) await cm.tick(false, false);
-      });
-      for (let f = 0; f < 8; f++) { await page.evaluate(async (f) => { const cm = window.__cm; for (let i = 0; i < 6; i++) { cm.g.input.held |= 257; if (i === 0) cm.g.input.pressed |= 257; await cm.tick(false, false); } await cm.advance(0.001); }, f); await page.screenshot({ path: `${out}/film-${f}.png`, timeout: 180000, style: '#loading,#ui{display:none!important}' }); }
+      }, +opt('hp', 60));
+      for (let f = 0; f < 8; f++) { await page.evaluate(async ([f, n]) => { const cm = window.__cm; for (let i = 0; i < n; i++) { cm.g.input.held |= 257; if (i === 0) cm.g.input.pressed |= 257; await cm.tick(false, false); } await cm.advance(0.001); }, [f, +opt('steps', 6)]); await page.screenshot({ path: `${out}/film-${f}.png`, timeout: 180000, style: '#loading,#ui{display:none!important}' }); }
       console.log('film', ((Date.now() - t0) / 1000).toFixed(0), 's'); continue;
     }
     if (name.startsWith('row-')) {
