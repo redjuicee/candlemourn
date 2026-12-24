@@ -4,10 +4,10 @@ import type { Coat, Looks } from './looks.ts';
 
 /** The dead of the Ferry School (looks.ts has what it all means): the coats they were buried in, and who has a cap, a cape, a shawl over the head or somebody's muffler. */
 /** What only bodies get here: times the crowd's light from beside the camera, and the edge from behind, as pale as the fog in the windows. */
-export const SCHOOL_LIFT = { key: 2.1, rim: new Color(0.62, 0.72, 0.86) } as const;
+export const SCHOOL_LIFT = { key: 2.4, rim: new Color(0.92, 0.96, 1.0) } as const;
 type Three = readonly [number, number, number];
 /** All their cloth a step lighter than it was painted: it was matched to the abbey's lantern, and here the floor is as dark as they are. */
-const STEP = 1.45;
+const STEP = 1.65;
 const on = (...parts: number[]) => parts.reduce((m, p) => m | (1 << p), 1), coat = (wax: Three, cloth: Three, grime: number): Coat => ({ wax, cloth: [cloth[0] * STEP, cloth[1] * STEP, cloth[2] * STEP], grime });
 /** `PART` in tools/art/hi/slate.py. Everybody has one of the three things that are written on a slate. */
 const S = { cape: 1, muffler: 2, cap: 3, shawl: 4, satchel: 5, sum1: 6, sum2: 7, sum3: 8, hair: 9 };

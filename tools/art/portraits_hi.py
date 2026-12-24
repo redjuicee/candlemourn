@@ -11,8 +11,8 @@ import glb, pose, slim
 from hi import norm, obj, sat, smooth
 REPO = os.path.normpath(os.path.join(HERE, '../..')); W, H = 480, 640; CLASSES = ('mourner', 'ringer', 'sexton', 'teller', 'bidder', 'eater')
 # yaw of the body, what the camera looks at, metres from top to bottom of the picture, and how high it looks from
-FRAME = dict(mourner=(24, (-.20, 1.24, 0), 2.10, 4), ringer=(20, (-.10, 1.30, 0), 2.05, 4), sexton=(26, (0, 1.12, .10), 1.85, 0), teller=(-38, (-.10, 1.14, 0), 2.15, 14), bidder=(20, (-.10, 1.36, 0), 2.10, 2), eater=(16, (-.04, 1.14, 0), 2.05, 6))
-LOOK = dict(mourner=-14, ringer=-22, sexton=-26, teller=-20, bidder=-10, eater=-20)   # degrees the head comes up
+FRAME = dict(mourner=(24, (-.20, 1.24, 0), 2.10, 4), ringer=(20, (-.14, 1.42, 0), 2.40, 3), sexton=(26, (0, 1.12, .10), 1.85, 0), teller=(-38, (-.10, 1.14, 0), 2.15, 14), bidder=(20, (-.10, 1.45, 0), 2.36, 1), eater=(16, (-.04, 1.14, 0), 2.05, 6))
+LOOK = dict(mourner=-14, ringer=-22, sexton=-26, teller=-20, bidder=-10, eater=-36)   # degrees the head comes up
 LAMP = dict(eater=1.7); LIGHT = dict(mourner=1.0)
 
 def turned(axis, deg, at):

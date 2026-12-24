@@ -11,7 +11,7 @@ const WAX = ['waxH', 'waxC', 'waxP'], SCARF = ['scarf', 'scarfT'], BOWL = 'bowl'
 /** Metres to his left at which the bowl is modelled (BOWL in tools/art/lib/school_people.py). */
 const APART = 1.6;
 /** Each scarf's wool. Dark and full, because the lantern bleaches. */
-const WOOL: readonly (readonly [number, number, number])[] = [[0.03, 0.085, 0.24], [0.46, 0.24, 0.018], [0.05, 0.13, 0.035]];
+const WOOL: readonly (readonly [number, number, number])[] = [[0.036, 0.072, 0.165], [0.36, 0.185, 0.022], [0.048, 0.092, 0.034]];
 
 /** What his coat is times: wet through, as he was found and when he has been in the river; dry it is as it was painted. */
 const WET = [0.70, 0.62, 0.54] as const;
