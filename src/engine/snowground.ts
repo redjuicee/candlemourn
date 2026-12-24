@@ -73,7 +73,7 @@ export class Snowground {
     const keep = (type: string, name: string): N => property(type, `snowg${name}`), kRough: N = keep('float', 'Rough'), kLean: N = keep('vec2', 'Lean'), kOpen: N = keep('float', 'Open'), kIce: N = keep('float', 'Ice'), kFresh: N = keep('float', 'Fresh');
     m.colorNode = Fn(() => {
       const deep: N = vLies.x, open: N = vLies.w.toVar(), dirt: N = vLean.z, lean: N = vec2(0).toVar(), rough: N = float(0.8).toVar(), c: N = vec3(0).toVar();
-      const crust: N = see(CRUST, xz.div(METRES[CRUST])).toVar();
+      const crust: N = see(CRUST, xz.div(METRES[CRUST])).toVar(); // shader-ok: a fixed size
       // One's own noise, finer than any corner, decides where the edge of a way runs.
       const crumb: N = crust.z.sub(0.5).toVar(), snow: N = smoothstep(0.36, 0.56, deep.add(crumb.mul(0.34).mul(deep.oneMinus().mul(deep).mul(4)))).toVar();
       const frozen: N = smoothstep(0.47, 0.53, vLies.y.add(crumb.mul(0.10))).mul(snow.oneMinus()).toVar(), setts: N = smoothstep(0.42, 0.62, vLies.z.add(crumb.mul(0.45))).toVar();
@@ -82,13 +82,13 @@ export class Snowground {
 
       If(snow.lessThan(0.995), () => {
         // Prints: some that have been here since the morning, and those of the last minute and a half.
-        const old: N = see(TRODDEN, vec2(xz.x.mul(0.96).add(xz.y.mul(0.28)), xz.y.mul(0.96).sub(xz.x.mul(0.28))).div(METRES[TRODDEN])).toVar(), oldLean: N = old.xy.mul(2).sub(1).toVar(); // turned by 16 degrees
+        const old: N = see(TRODDEN, vec2(xz.x.mul(0.96).add(xz.y.mul(0.28)), xz.y.mul(0.96).sub(xz.x.mul(0.28))).div(METRES[TRODDEN])).toVar(), oldLean: N = old.xy.mul(2).sub(1).toVar(); // shader-ok: a fixed size; turned by 16 degrees
         oldLean.assign(vec2(oldLean.x.mul(0.96).sub(oldLean.y.mul(0.28)), oldLean.x.mul(0.28).add(oldLean.y.mul(0.96))));
-        const mud: N = see(MUD, xz.div(METRES[MUD])).toVar();
+        const mud: N = see(MUD, xz.div(METRES[MUD])).toVar(); // shader-ok: a fixed size
         // Packed snow, and what shows where it has been walked away: earth in the lane, setts in the yard.
         const under: N = mix(vec3(0.030, 0.026, 0.024).mul(mud.z.mul(1.2).add(0.6)), vec3(0.105, 0.105, 0.115), smoothstep(0.5, 0.75, mud.w)).toVar(), underLean: N = mud.xy.mul(2).sub(1).toVar(), underRough: N = float(0.86).toVar(), stand: N = mud.z.mul(0.55).toVar();
         If(setts.greaterThan(0.01), () => {
-          const s: N = see(SETTS, xz.div(METRES[SETTS])).toVar(), stone: N = mix(vec3(0.050, 0.058, 0.075), vec3(0.135, 0.125, 0.115), s.w.mul(s.w)).mul(s.z.mul(0.7).add(0.45));
+          const s: N = see(SETTS, xz.div(METRES[SETTS])).toVar(), stone: N = mix(vec3(0.050, 0.058, 0.075), vec3(0.135, 0.125, 0.115), s.w.mul(s.w)).mul(s.z.mul(0.7).add(0.45)); // shader-ok: a fixed size
           under.assign(mix(under, stone, setts)); underLean.assign(mix(underLean, s.xy.mul(2).sub(1).mul(1.2), setts)); underRough.assign(mix(underRough, 0.44, setts)); stand.assign(mix(stand, s.z, setts));
         });
         const lies: N = old.z.mul(0.55).add(crumb.mul(0.35)).add(mix(float(0.62), float(0.20), setts)).sub(dirt.mul(0.82)).add(deep.mul(1.6)).toVar(), cover: N = smoothstep(-0.10, 0.12, lies.sub(stand.mul(0.62))).toVar();
@@ -99,12 +99,12 @@ export class Snowground {
 
         If(frozen.greaterThan(0.004), () => {
           // Down through it: the breaks stand in the ice like glass, and the eye goes past them at a slant.
-          const ray: N = p.sub(cameraPosition), slide: N = ray.xz.div(max(ray.y.negate(), 0.1)).mul(0.62).toVar(), base: N = xz.add(vec2(sin(xz.y.mul(0.31)), sin(xz.x.mul(0.27))).mul(0.4)).toVar(), top: N = see(FROZEN, base.div(METRES[FROZEN])).toVar();
+          const ray: N = p.sub(cameraPosition), slide: N = ray.xz.div(max(ray.y.negate(), 0.1)).mul(0.62).toVar(), base: N = xz.add(vec2(sin(xz.y.mul(0.31)), sin(xz.x.mul(0.27))).mul(0.4)).toVar(), top: N = see(FROZEN, base.div(METRES[FROZEN])).toVar(); // shader-ok: a fixed size
           const light: N = top.w.mul(0.62).toVar();
-          if (detail) for (let i = 1; i < 5; i++) light.addAssign(see(FROZEN, base.add(slide.mul(i * 0.028)).div(METRES[FROZEN])).w.mul(0.30 - i * 0.055));
-          const deepIn: N = see(MUD, base.add(slide.mul(0.16)).div(METRES[MUD])).toVar(), air: N = smoothstep(0.52, 0.72, deepIn.w).mul(smoothstep(0.35, 0.6, crust.z));
+          if (detail) for (let i = 1; i < 5; i++) light.addAssign(see(FROZEN, base.add(slide.mul(i * 0.028)).div(METRES[FROZEN])).w.mul(0.30 - i * 0.055)); // shader-ok: a fixed size
+          const deepIn: N = see(MUD, base.add(slide.mul(0.16)).div(METRES[MUD])).toVar(), air: N = smoothstep(0.52, 0.72, deepIn.w).mul(smoothstep(0.35, 0.6, crust.z)); // shader-ok: a fixed size
           const water: N = mix(vec3(0.004, 0.013, 0.020), vec3(0.016, 0.050, 0.062), smoothstep(0.2, 0.8, see(CRUST, base.add(slide.mul(0.3)).mul(0.09)).z)).toVar();
-          const shore: N = smoothstep(0.86, 0.50, vLies.y), dust: N = smoothstep(0.42, 0.78, top.z.mul(0.75).add(shore.mul(0.75)).add(crumb.mul(0.4))).toVar();
+          const shore: N = smoothstep(0.50, 0.86, vLies.y).oneMinus(), dust: N = smoothstep(0.42, 0.78, top.z.mul(0.75).add(shore.mul(0.75)).add(crumb.mul(0.4))).toVar();
           const clear: N = water.add(vec3(0.20, 0.29, 0.34).mul(light)).add(vec3(0.05, 0.085, 0.095).mul(air));
           c.assign(mix(c, mix(clear, vec3(0.46, 0.51, 0.59), dust.mul(0.92)), frozen)); rough.assign(mix(rough, mix(float(0.13).add(light.mul(0.25)), float(0.72), dust), frozen));
           lean.assign(mix(lean, mix(top.xy.mul(2).sub(1).mul(1.1), crust.xy.mul(2).sub(1).mul(STEEP), dust), frozen)); open.assign(mix(open, 1, frozen)); kIce.assign(frozen.mul(dust.oneMinus()));
@@ -148,5 +148,5 @@ function crystals(p: N): N {
   const q: N = p.xz.mul(30).toVar(), c: N = q.floor().toVar(), h: N = fract(sin(dot(c.mod(289), vec2(12.9898, 78.233))).mul(4375.85)).toVar(), k: N = fract(h.mul(61.7));
   const turn: N = fract(k.add(cameraPosition.x.mul(0.23)).add(cameraPosition.z.mul(0.17))).sub(0.5).abs(), f: N = q.sub(c).sub(0.5), far: N = length(p.sub(cameraPosition));
   // Smaller than a pixel it would come and go with every step of the camera: further off there are none.
-  return smoothstep(0.955, 0.975, h).mul(smoothstep(0.03, 0.14, turn).oneMinus()).mul(smoothstep(0.02, 0.20, dot(f, f)).oneMinus()).mul(smoothstep(34, 24, far));
+  return smoothstep(0.955, 0.975, h).mul(smoothstep(0.03, 0.14, turn).oneMinus()).mul(smoothstep(0.02, 0.20, dot(f, f)).oneMinus()).mul(smoothstep(24, 34, far).oneMinus());
 }

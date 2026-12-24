@@ -235,7 +235,7 @@ def main():
         print(name, 'lean', float(np.abs(gx).mean() * STEEP).__round__(3), 'height mm', round(float(np.ptp(h)) * 1000), flush=True)
     Image.fromarray(np.concatenate(sheet, 1)).save(os.path.join(out, 'ground_sheet.png'))
     dst = os.path.abspath(os.path.join(T.TEX, 'snow_ground.ktx2'))
-    p = subprocess.run([T.BASISU, '-ktx2', '-tex_type', '2darray', '-mipmap', '-mip_filter', 'kaiser', '-uastc', '-uastc_level', '2', '-uastc_rdo_l', '2.0', '-uastc_rdo_m', '-linear', '-mip_linear', '-output_file', dst, *files], capture_output=True, text=True)
+    p = subprocess.run([T.BASISU, '-ktx2', '-tex_type', '2darray', '-mipmap', '-mip_filter', 'kaiser', '-uastc', '-uastc_level', '2', '-uastc_rdo_l', '3.0', '-uastc_rdo_d', '32768', '-ktx2_zstandard_level', '20', '-uastc_rdo_m', '-linear', '-mip_linear', '-output_file', dst, *files], capture_output=True, text=True)
     if p.returncode or not os.path.exists(dst):
         sys.exit(p.stdout[-3000:] + p.stderr[-2000:])
     print(f'snow_ground.ktx2 {os.path.getsize(dst) / 1e6:.2f} MB')

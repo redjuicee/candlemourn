@@ -52,7 +52,7 @@ export class Footprints {
   clear() { this.data.fill(0); this.gen.fill(-1); this.changed = true; }
 
   frame(g: Game, x: number, z: number, dt: number) {
-    if (this.world !== g.world) { this.world = g.world; this.all = g.world.query(Transform, Motion, Fighter); this.clear(); }
+    if (this.world !== g.world) { this.world = g.world; this.all = g.world.query(Transform, Motion, Fighter); this.clear(); } // alloc-ok: once for each night
     this.follow(x, z);
     const q = this.all!, { at } = this, half = PRINTS / PRINTS_PER / 2 - 0.6;
     for (let i = 0; i < q.count; i++) {

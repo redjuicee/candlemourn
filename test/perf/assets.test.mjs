@@ -191,7 +191,8 @@ test('textures: array textures of 8 layers with a full mip chain', (t) => {
     const k = ktx2(f), name = path.basename(f, '.ktx2'); gpu += k.gpuBytes;
     t.diagnostic(`${name}: ${k.width}x${k.height}, ${k.layers} layers, ${k.levels} mips, about ${(k.gpuBytes / MB).toFixed(1)} MB on the graphics card`);
     // The finest level of the normals and the roughness is a file of its own (tools/splitktx.mjs): the pair makes the whole chain.
-    const two = !name.endsWith('albedo'), fine = name.endsWith('_fine'), whole = two ? 512 >> (fine ? 0 : 1) : 512;
+    // The Round's ground (snowground.ts) has lean, height and colour of its own in one, and is read near the camera from edge to edge: whole, in one file.
+    const two = !name.endsWith('albedo') && name !== 'snow_ground', fine = name.endsWith('_fine'), whole = two ? 512 >> (fine ? 0 : 1) : 512;
     if (fine ? k.levels !== 1 : k.levels < Math.log2(Math.max(k.width, k.height)) + 1) bad.push(`${name} has ${k.levels} mip levels, so it will shimmer and read slowly`);
     if (['albedo', 'normal', 'orm'].includes(name) && k.layers !== 8) bad.push(`${name} has ${k.layers} layers, not 8`);
     if (k.width !== whole || k.height !== whole) bad.push(`${name} is ${k.width}x${k.height}, not ${whole}x${whole}`);
