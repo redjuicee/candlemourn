@@ -10,7 +10,8 @@ Places side by side, loading and long evenings: `docs/PERFORMANCE.md`.
 | --- | --- |
 | `?bench=heavy` | the abbey, the Mourner, high, 30 s. `&area=weir` or `field`, `&class=ringer` (sexton, teller, bidder, eater), `&tier=low` or `medium` for another. |
 | `?bench=all` | **20 s of each place with each of the five, 15 fights in about 8 minutes**, and one table at the end. `&tier=low` for another tier, `&seconds=10` to go faster. "Stop here" shows what there is so far |
-| `?bench=tiers` | the abbey on low, medium and high, about two minutes |
+| `?bench=tiers` | the round arena on low, medium and high, about two minutes |
+| **`?bench=hall`** | **the Pouring Hall itself on low, medium and high, silent, about two minutes and a half with loading, and one table with a copy button.** The one address to give somebody with a real card who has three minutes |
 
 `&mute` makes any of them silent, and stays on from one to the next. Make the window full screen (F11), plug the laptop in, close other tabs, leave it alone, press **Copy result**.
 
@@ -35,6 +36,7 @@ A pass that needed fewer pixels says so in its first line: PASSED, BUT ONLY AT A
 
 ```
 npm ci && npx vite build
+node bench/cost.mjs                  # the Pouring Hall quiet, in the staged fight and with sixty more dead: draws, triangles by who has them, memory, passes, main thread; --shaders: readings and sums written in each
 node bench/run.mjs --tier high       # the same fight and rules; also --tier medium|low, --webgl, --seconds 30
 CHROME="C:/Program Files/Google/Chrome/Application/chrome.exe" node bench/run.mjs   # with a real graphics card
 node bench/warm.mjs                  # a whole run; fails if a pipeline, texture or target is made after loading
@@ -66,6 +68,39 @@ DIST=/tmp/dbg node bench/alloc.mjs presentOnly 600   # who allocates; build with
 ```
 
 With `CHROME` the timed run has the young heap every player has, so pauses for collecting garbage count; garbage is then counted in a second browser with a large one. Without `CHROME` the browser draws on the processor and frame times are neither valid nor judged. `run.mjs` also fails above 12 KB of garbage a frame from our own code. three.js adds about 39 KB, 64 before `src/engine/lean.ts`. In the game: F3 or `?debug`. URL options: `tier`, `seed`, `scene=arena`, `webgl`, `scale=0.6` (fixed render scale), `bench`, `still`.
+
+## Dec 24: what the new look costs, and what was given back
+
+**Software drawing (SwiftShader) on 4 shared cores at 2.1 GHz. No graphics card has drawn this: no frame rate.** The same fight in the Pouring Hall every time, seed 1207, high, 1920x1080 (`bench/cost.mjs --n 0`, counted within minutes of each other; loading with `bench/load.mjs --rest`, 50 Mbit/s, a first visit).
+
+| | Before the new look | First round | Now |
+| --- | --- | --- | --- |
+| Draw calls, quiet hall / staged fight / sixty more dead (300) | 59 / 59 / 59 | 112 / 112 / 112 | 112 / 112 / 112 |
+| Triangles, the same three (1.5 M) | 0.26 / 0.30 / 0.56 M | 0.92 / 1.03 / 1.59 M | 0.83 / 0.94 / **1.50 M** |
+| of them in the fight: bodies / hall floor / kit, shadows included | 200 / 16 / 49 k | 482 / 286 / 213 k | 482 / 191 / 213 k |
+| Memory by three.js's count: all / textures and targets / shapes (1 GB) | 140 / 130 / 10 MB | 189 / 161 / 27 MB | 163 / 142 / 20 MB |
+| The floor's own readings on a pixel, most: large pictures and small ones | 3 and 2 | 6 and 5 | 5 and 6; on bare stone, half of it, 3 and 4 |
+| Readings of the moon's shadow where no moon falls | 5, 10 at a seam | 5, 10 at a seam | 0, one small reading instead |
+| Main thread in the fight, least of eight: a step / all that shows / handing over | 0.06 / 0.29 / 2.2 ms | 0.06 / 0.33 / 2.2 | 0.06 / 0.32 / 3.3 |
+| Laying the floor on the main thread | none | 0.35 to 0.5 s | none: the worker does it |
+| Download until “Go in”, code and interface included | 6.0 MB | 25.1 MB | 11.9 MB |
+| Everything a first night fetches, all six heroes included | 12.3 MB | 33.1 MB | 15.4 MB |
+| Pictures of the five painted bodies | none | 14.9 MB | 2.6 MB |
+
+“Sixty more dead” stand beside the dozen or so that the hall has by itself, and are at the limit. What is left to give back is in the bodies: two thirds of that picture. The new look's draws are the kit's: some fifty more kinds of things stand about. Handing over differs by a millisecond between runs of the same build.
+
+**Processor time of the software renderer**, staged fight, 1280x720: the scene without shadows 8110 and 8080 ms, of it the hall's floor 4450 and 4300, the marks on the floor 410 and 380, the warnings over them 370 and 450. That is no difference: the noise is about 5%. This renderer draws four pixels at a time and spends most on what every pixel does (small lights 1360 of 5850 ms at 960x540). So what the fewer readings are worth is **not known** before a real card has said so.
+
+- **The floor** asked for the pictures of wax on every pixel. Now a small sheet (110 KB) says how high wax or water could stand from anywhere within reach; where the stone is higher, 51 to 53% of the hall, nothing of theirs is read, and colour, normal and rounded edge only where wax really lies (13 to 15%).
+- **Its triangles**, 318,000 to 218,000: a cobble has one shoulder in place of an arris and a rim (24 for 40), a drop of wax of three pixels is a cone. A corner is 24 bytes, not 48. The flags are what they were, to the pixel.
+- **Marks and sprites** end where their shape ends, where a wall hides them, and in the corners of round ones: `discard` alone lets the card work on to the end. A warning that no other touches does not go through the list of the others.
+- **Pictures as large as they are seen.** From where the camera stands a metre is 110 pixels at 1080 lines, 190 at the nearest zoom; a painted body had 300 to 450 texels to a metre at 1024. The dead have 512 now, the Mourner 1024 for colour, and colour and surface are ETC1S (`tools/art/hi/slim.py`, to be run after every `ship`). Normals stay UASTC: ETC1S turned them by 9 degrees on average.
+- **The stone's finest level** (4 MB) is fetched only when a picture could show it: more than 1080 lines, or somebody who comes nearer (`Surfaces.seenFrom`). At 1080 lines from the usual distance only the lower edge of the picture would read a trace of it; without it every reading is pushed 0.2 of a level up. Seen side by side the wax glints a little less: 0.6 of 255 on average, over 12 on 0.5% of the pixels.
+- **One unpacker** for stone, bodies and effects, where there were four, each with half a megabyte of code and four workers.
+
+**The same picture?** Staged fight at 1280x720, before and after each step, out of 255: the floor 1.0, 0.6 and 0.8 on average (quiet, wide, near; over 12 on 2.1, 1.2 and 1.4% of the pixels, all on the rims of cobbles, bricks and drops); shadows and marks 0.000; bodies' pictures 0.14, 0.24 and 0.72 (over 12 on 0.2, 0.3 and 0.9%); the floor's breaks at 512, 0.00, 0.02 and 0.06. All together at 1920x1080: 1.1, 0.8 and 1.7, over 12 on 2.2, 1.5 and 3.1%.
+
+`?bench=hall` was run through here once, two seconds a tier, to see that it goes from tier to tier and ends in its table. With 76 of the dead in the hall high had 121 draws, 1.30 M triangles and 163 MB. Its times mean nothing.
 
 ## The five heroes
 

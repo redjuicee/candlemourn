@@ -13,7 +13,7 @@ A body used to be a smooth mesh with colours in its corners. Now it is sculpted 
 
 `tools/art/hi/hi.py` is the whole way: `sculpt` (a field in metres to a fine mesh), `drape` (Blender's cloth), `thick`, `fuse`, `fewer`, `low` (xatlas), `bake`, `curve`, `bump`, `weights`, `ship`, `look`. `wax.py`: wax that runs down a body and hangs, skulls, hands, ropes. `glb.py`: another body on the old bones. `rigs/<id>.glb`: the old bodies, for their bones, clips and weights. `tallowed_a.py` shows how it all goes together: `sculpt` about 45 s, `bake` 10 s, painting and pictures 40 s; one step at a time by its first argument.
 
-Budgets: a hero 2048 and at most 26k triangles; the common dead 1024 and 6 to 10k; big ones 1024 to 2048 and 14k. All textures of one body under 3 MB of download, 1024 ones under 2.
+Budgets: a hero at most 26k triangles, the common dead 6 to 10k, big ones 14k. Paint as large as you like (2048, 1024), then **run `python3 tools/art/hi/slim.py <id>` after `ship`**: it makes the pictures as large as the camera sees them (the dead 512, 512, 256; a hero 1024, 512, 512) and brings a body from 3 MB to under half a one, 0.9 for a hero. A new painted body also goes into `PAINTED` in `src/engine/files.ts`, so that its pictures are fetched with it and not after it. `test/perf` says so if either was forgotten.
 
 ## The Mourner (`tools/art/hi/mourner.py`)
 

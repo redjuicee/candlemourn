@@ -71,10 +71,10 @@ At 50 Mbit/s and 30 ms, low level, on this machine, a first visit until the door
 | Ready to go in, before and now | 6.9 s, 5.2 s | | | |
 | the same at 10 Mbit/s | 15.3 s, 8.8 s | | | |
 
-All that a first night fetches in the end is 11.2 MB, the other five heroes included. A later night fetches only hers.
+All that a first night fetches in the end was 11.2 MB on 23 Dec, the other five heroes included; with the new look it is 15.4, and 11.9 before the door opens (`docs/BENCHMARKS.md`, "what the new look costs"). A later night fetches only hers.
 
 - **Models are packed once more** when the game is built (`tighter` in `vite.config.ts`, unpacked in `engine/arrive.ts`): their own packing leaves names and lists as they are. A third less. The kits' texture coordinates are rounded to half a millimetre first, or their last digits are noise.
-- **The finest level of the stone** (normals and roughness), two thirds of the textures, is a file of its own (`tools/splitktx.mjs`) and comes behind the open door. Until then every reading is held on the levels that are there; then it sharpens over ten frames. The texture on the card has its full size from the start, so nothing is made late. If it never comes the night goes on without it.
+- **The finest level of the stone** (normals and roughness), two thirds of the textures, is a file of its own (`tools/splitktx.mjs`) and comes behind the open door, since 24 Dec only for a picture that can show it (over 1080 lines, or nearer than the camera stands by itself). Until then every reading is held on the levels that are there, by no more than it has to be; then it sharpens over ten frames. The texture on the card has its full size from the start, so nothing is made late. If it never comes the night goes on without it.
 - **One hero**, not six (`modelsWith` in `game/ids.ts`). The page's first line reads in the save who it is.
 - **Keepsakes, kindnesses and portraits** come behind the door; the bar and the slot marks have a small sheet of their own (`tools/art/icons/build_marks.py`, to be run after `build.py`; a test says so).
 
