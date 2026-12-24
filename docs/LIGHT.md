@@ -35,3 +35,10 @@ Shadows in the morning are cool on purpose (`DAY.tint`), so that the vats stay t
 ## The Long Field
 
 Its evening has not changed. `BEAMS.field` in `mood.ts` cuts lanes into its light where scarecrows, trees and barns stand; at 0 the picture is the old one.
+
+## The Ferry School
+
+- It has a sky of its own (`Sky.own`, `dawn_school.ts`): a high white sun through river fog that comes in at the tall windows, one patch of panes (`shape` 6) for every `window_wall` that looks towards it, and lights in the roof for the rooms that have too few. Outside the fog has long rents.
+- Its morning is the end of an afternoon: with the second lamp the sun has gone round, low and gold along the river (`SCHOOL_DAY.lamps`). The change takes as long as the abbey's, and in the middle of it there is only what burns.
+- Walls there throw no shadow of the key light: the panes are painted where the light comes through them, and a wall would close them again (`SCHOOL_WALL` in `dungeon.ts`).
+- Boards need a larger shadow bias than flagstones, or they throw shadows on themselves (`renderer.ts`).
