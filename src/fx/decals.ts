@@ -149,7 +149,7 @@ export class Decals {
       const hx: N = (dFdx(hit) as N).toVar(), hy: N = (dFdy(hit) as N).toVar(), face: N = (cross(hx, hy) as N).toVar(), level: N = abs(face.y).div(max(sqrt(max(dot(face, face) as N, 1e-20)), 1e-10));
       const life: N = floor(v1.w.add(0.5)).equal(D.Life).toVar();
       // Nothing of it lies on her own hem or on the knees of those who stand in it.
-      const ground: N = ramp(fine ? 0.34 : 0.62, fine ? 0.20 : 0.4, rise).mul(ramp(-0.9, -0.5, rise)).mul(select(known, max(ramp(0.45, 0.65, level), ramp(0.2, 0.1, rise)), float(1))).mul(fine ? notHero() : float(1)).toVar();
+      const ground: N = ramp(fine ? 0.34 : 0.62, fine ? 0.20 : 0.4, rise).mul(ramp(-0.9, -0.5, rise)).mul(select(known, max(ramp(0.45, 0.65, level), ramp(0.2, 0.1, rise)), float(1))).mul(fine ? ramp(0.93, 0.99, notHero()) : float(1)).toVar(); // nor on the keeper's train (Crowd.clean)
       // Her health shows, dimly, through whoever stands on it, but never on herself.
       const over: N = select(life.and(scene.lessThan(vWorld.w)), notHero().mul(v1.z.mul(0.3).add(0.5)), float(0)).toVar();
       hit.assign(select(over.greaterThan(ground), vWorld.xyz, hit));
