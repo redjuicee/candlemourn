@@ -201,7 +201,7 @@ export class Mood {
     const over = w * w * (3 - 2 * w), up = (0.18 + 0.82 * smooth(0, COMES_UP, this.since[1]!)) * (1 + UP.exposure * this.lift);
     pipeline.exposure.value = l.exposure * lerp(1, b.exposure, k) * a.exposure * (1 - DARK * over) * up * (this.since[0]! < DIP * 2 ? this.since[2]! : 1); pipeline.wash.value = calm ? 0 : over * GLOW;
     sky.tint.value.copy(l.tint).multiply(t.lerpColors(WHITE, b.night, k)); sky.night.value *= l.night * a.night * (1 + UP.night * this.lift) * (1 + BOLT.night * bolt); rig.closer = l.near;
-    const q = this.home ? 0 : this.poured, H = POURING; pipeline.aoStrength.value = lerp(1.15, H.ao, q); pipeline.contrast.value = H.contrast * q; pipeline.aoNear.value = 0.6 * q; pipeline.mirrored.value = 0.5 * q;
+    const q = this.home ? 0 : this.poured, H = POURING; pipeline.aoStrength.value = lerp(1.15, H.ao, q); pipeline.contrast.value = H.contrast * q; pipeline.aoNear.value = 0.6 * q; pipeline.mirrored.value = 0.38 * q;
     if (q > 0.001) {
       sky.tint.value.multiply(t.lerpColors(WHITE, H.tint, q)); sky.night.value *= lerp(1, H.night, q); sky.color.value.multiplyScalar(lerp(1, H.moon, q));
       pipeline.fogTint.value.multiply(t.lerpColors(WHITE, H.fog, q)); pipeline.fogDensity.value *= lerp(1, H.density, q); pipeline.fogLightStrength.value *= lerp(1, H.haze, q); pipeline.fogFall.value = lerp(pipeline.fogFall.value, H.falls, q); pipeline.shaftStrength.value *= lerp(1, H.shafts, q);

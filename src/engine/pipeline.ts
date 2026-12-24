@@ -465,7 +465,7 @@ export class Pipeline {
         const at: N = on(Q).toVar();
         If(at.x.lessThan(0).or(at.y.lessThan(0)).or(at.x.greaterThan(1)).or(at.y.greaterThan(1)), () => { Break(); });
         const under: N = z.sub(this.metres(this.depthAt(at))).toVar();
-        If(under.greaterThan(0.03).and(under.lessThan(s.mul(0.55).add(0.18))), () => {
+        If(under.greaterThan(0.03).and(under.lessThan(s.mul(0.24).add(0.07))), () => {
           const cut: N = mix(at, was, saturate(under.div(max(under.sub(min(before, 0)), 0.01)))).toVar();
           c.assign(mix(c, min(this.sceneBuf.at(cut).rgb.add(this.fxBuf.at(cut).rgb), 6), wet.mul(this.mirrored).mul(smoothstep(0.7, 1, s).oneMinus())));
           Break();
