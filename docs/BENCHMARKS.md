@@ -120,6 +120,8 @@ With `CHROME` the timed run has the young heap every player has, so pauses for c
 | On low: triangles of floor in the picture / pixels shaded for each one seen | 183 k / 1.97 | 101 k / 1.71 |
 | Pictures of keepsakes and kindnesses, behind the door | 1912 KB | 1081 KB |
 
+Processor time of the software renderer, the same fight at 1280x720, least of three, both builds one after the other (`bench/cost.mjs`): the small lights 2910 and 1520 ms, the scene without shadows 8120 and 6620, all passes 10.7 and 8.7 s. The first of these builds alone had taken 6890 and 7600 for the scene an hour before, so the lights are a finding and the rest is not much more than the noise. Our own garbage 7.7 and 8.0 KB a frame, the same within what two runs differ by; the lists of lights 0.12 and 0.11 ms of the main thread.
+
 - **Small lights** (`engine/lights.ts`, `engine/shine.ts`): the list of a tile is one texel, a light is one texel, both rays of its shadow are one texel. A light behind a face is not asked for its shadow, one in the dark not for its sum. The sum is three.js's own GGX with what stays the same from light to light worked out once.
 - **The moon's sum** is left out where the moon does not fall: nine floors in ten of the abbey.
 - **Order of drawing** is right as it is: 1.04 pixels of floor pass for each one seen. What costs are the edges of triangles, 1.64 shaded for one seen at 1920x1080. Lighting the floor afterwards from kept normals and colours would save that for the lights only, and pays for it with two more pictures of 16 MB each; worked out, not built.
