@@ -348,7 +348,7 @@ export class Characters implements Presenter {
     m.maskNode = patch.greaterThan(dissolve.mul(1.02).sub(0.01));
     const shade: N = mix(float(0.78), float(1.18), fract(seed.mul(7.31))).mul(paint ? float(1) : noise.mul(0.35).add(0.82));
     const warm: N = mix(vec3(0.94, 1.0, 1.06), vec3(1.08, 1.0, 0.9), fract(seed.mul(3.77)));
-    const wax: N = saturate(surface.w), hero: N = state2.y, back: N = state2.z.mul(0.55).oneMinus().mul(state2.w.mul(0.42).oneMinus()).toVar();
+    const wax: N = saturate(surface.w), hero: N = state2.y, back: N = state2.z.mul(0.55).oneMinus().mul(state2.w.mul(0.26).oneMinus()).toVar();
     // Where a pixel lies on the body as it was modelled, in metres, feet at 0.
     const size: N = paint ? (uniform(new Vector4(1, 0, 0, 0)) as N).onObjectUpdate((f: { object: Crowd }) => f.object.metres) : null, on: N = paint ? bind.mul(size.x).add(size.yzw).toVar() : bind;
     let grey: N = float(0);
@@ -377,7 +377,7 @@ export class Characters implements Presenter {
     // Wax is lit from inside by its own wick: strongest near the top of the body.
     // On a painted body as far as light goes into wax: a hand's breadth from its own flame, and the thinnest most.
     const flameAt: N = paint ? (uniform(new Vector3()) as N).onObjectUpdate((f: { object: Crowd }) => f.object.wick) : null;
-    const inner: N = paint ? surface.w.mul(max(flame, 0)).mul(exp(on.sub(flameAt).length().mul(-10))).mul(0.085).mul(back) : surface.w.mul(heat).mul(smoothstep(height.mul(0.5), height, bind.y)).mul(0.07);
+    const inner: N = paint ? surface.w.mul(max(flame, 0)).mul(exp(on.sub(flameAt).length().mul(-13))).mul(0.10).mul(back) : surface.w.mul(heat).mul(smoothstep(height.mul(0.5), height, bind.y)).mul(0.07);
     // Two lights only characters see, so they read against any floor: one from beside the camera that
     // shows their own colours, one from behind that draws their outline. No shadow, no texture read.
     const front: N = saturate(dot(nw, vec3(0.74, 0.60, 0.30)).mul(0.75).add(0.25));

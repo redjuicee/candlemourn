@@ -22,6 +22,16 @@ try {
   }).catch((e) => String(e).slice(0, 200));
   const shot = async (name, ui = false) => { await page.screenshot({ path: `${out}/${name}.png`, timeout: 180000, style: ui ? '#loading{display:none!important}' : '#loading,#ui{display:none!important}' }); console.log(name, ((Date.now() - t0) / 1000).toFixed(0), 's', JSON.stringify(await count())); };
   for (const name of only) {
+    if (name === 'film') {
+      // Eight pictures, a tenth of a second apart: they come, are struck, and the nearest fall.
+      await page.evaluate(async () => {
+        const cm = window.__cm, { g } = cm, C = window.candlemourn.components, [x, z] = window.at, kinds = [1, 1, 2, 1, 1, 2, 1, 4]; window.clear(); window.put(x, z); cm.rig.snap(x, z); cm.rig.eye = 0.52; window.them = [];
+        for (let i = 0; i < 12; i++) { const k = i * 0.52 + 0.2, r = i < 5 ? 2 : 4.4 + (i % 3) * 0.7, e = cm.spawnEnemy(g, kinds[i % 8], x + Math.sin(k) * r, z + Math.cos(k) * r, k + Math.PI, -1, 'idle', 3); if (e >= 0) { cm.wake(g, e, 0); C.Health.hp[e] = C.Health.max[e] = i < 5 ? 14 : 1e4; window.them.push(e); } }
+        g.input.aimX = x + 1.6; g.input.aimZ = z + 1.2; for (let i = 0; i < 14; i++) await cm.tick(false, false);
+      });
+      for (let f = 0; f < 8; f++) { await page.evaluate(async (f) => { const cm = window.__cm; for (let i = 0; i < 6; i++) { cm.g.input.held |= 256; if (i === 0) cm.g.input.pressed |= 256; await cm.tick(false, false); } await cm.advance(0.001); }, f); await page.screenshot({ path: `${out}/film-${f}.png`, timeout: 180000, style: '#loading,#ui{display:none!important}' }); }
+      console.log('film', ((Date.now() - t0) / 1000).toFixed(0), 's'); continue;
+    }
     if (name.startsWith('row-')) {
       await page.evaluate(async (kind) => {
         const cm = window.__cm, { g } = cm, [x, z] = window.at, s = Math.SQRT1_2, gap = kind === 5 ? 2.3 : kind === 2 ? 1.75 : 1.2; window.clear();

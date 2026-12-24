@@ -24,7 +24,7 @@ export const HANG = { by: 0.05, most: 0.2, stiff: 95, damp: 6.5, struck: 1.5 } a
 /** What a blow does: radians a second at the hips for a body of mass 1, its spring, and how far the head is behind. */
 export const REEL = { by: 3.6, stiff: 170, damp: 11, most: 0.42, head: 0.045 } as const;
 /** How far a head turns by itself (radians), and how fast. */
-export const TURNS = { most: 1.05, down: 0.22, speed: 5.5, seen: 11 } as const;
+export const TURNS = { most: 1.05, down: 0.08, speed: 5.5, seen: 11 } as const;
 
 /** The bones that turn together, by the joint they turn about. */
 export class Limbs {
@@ -77,8 +77,6 @@ export class Gaits {
     if (loops(clip)) c[e * 2] = (c[e * 2]! + dt * Anim.rate[e]! * (1 + PACE * (own * 2 - 1))) % Math.max(0.1, length);
     // What hangs trails behind the feet and swings on when they stop.
     const vx = dead ? 0 : (Transform.x[e]! - Transform.px[e]!) / STEP, vz = dead ? 0 : (Transform.z[e]! - Transform.pz[e]!) / STEP, v = Math.sqrt(vx * vx + vz * vz), k = v > 1e-3 ? Math.min(HANG.by, HANG.most / v) : 0;
-    s[o + SVX] = s[o + SVX]! + ((-vx * k - s[o + SX]!) * HANG.stiff - s[o + SVX]! * HANG.damp) * dt; s[o + SVZ] = s[o + SVZ]! + ((-vz * k - s[o + SZ]!) * HANG.stiff - s[o + SVZ]! * HANG.damp) * dt;
-    s[o + SX] = Math.max(-0.3, Math.min(0.3, s[o + SX]! + s[o + SVX]! * dt)); s[o + SZ] = Math.max(-0.3, Math.min(0.3, s[o + SZ]! + s[o + SVZ]! * dt));
     // A new blow: away from her.
     const flash = Model.flash[e]!;
     if (flash > s[o + STRUCK]! + 0.05 && p >= 0 && e !== p) {
@@ -88,8 +86,14 @@ export class Gaits {
       s[o + RVX] = s[o + RVX]! + (x / d - z / d * aside) * by; s[o + RVZ] = s[o + RVZ]! + (z / d + x / d * aside) * by; s[o + SVX] = s[o + SVX]! + x / d * HANG.struck; s[o + SVZ] = s[o + SVZ]! + z / d * HANG.struck; s[o + WOKE] = now;
     }
     s[o + STRUCK] = flash;
-    s[o + RVX] = s[o + RVX]! - (s[o + RX]! * REEL.stiff + s[o + RVX]! * REEL.damp) * dt; s[o + RVZ] = s[o + RVZ]! - (s[o + RZ]! * REEL.stiff + s[o + RVZ]! * REEL.damp) * dt;
-    s[o + RX] = Math.max(-REEL.most, Math.min(REEL.most, s[o + RX]! + s[o + RVX]! * dt)); s[o + RZ] = Math.max(-REEL.most, Math.min(REEL.most, s[o + RZ]! + s[o + RVZ]! * dt));
+    // In short steps, however long the picture took: a stiff spring given a tenth of a second at once would fly apart.
+    const n = Math.min(12, Math.ceil(dt / 0.017)), h = n > 0 ? dt / n : 0;
+    for (let i = 0; i < n; i++) {
+      s[o + SVX] = s[o + SVX]! + ((-vx * k - s[o + SX]!) * HANG.stiff - s[o + SVX]! * HANG.damp) * h; s[o + SVZ] = s[o + SVZ]! + ((-vz * k - s[o + SZ]!) * HANG.stiff - s[o + SVZ]! * HANG.damp) * h;
+      s[o + SX] = Math.max(-0.3, Math.min(0.3, s[o + SX]! + s[o + SVX]! * h)); s[o + SZ] = Math.max(-0.3, Math.min(0.3, s[o + SZ]! + s[o + SVZ]! * h));
+      s[o + RVX] = s[o + RVX]! - (s[o + RX]! * REEL.stiff + s[o + RVX]! * REEL.damp) * h; s[o + RVZ] = s[o + RVZ]! - (s[o + RZ]! * REEL.stiff + s[o + RVZ]! * REEL.damp) * h;
+      s[o + RX] = Math.max(-REEL.most, Math.min(REEL.most, s[o + RX]! + s[o + RVX]! * h)); s[o + RZ] = Math.max(-REEL.most, Math.min(REEL.most, s[o + RZ]! + s[o + RVZ]! * h));
+    }
     if (e === p) return;
     // Habits are for walking and standing about: out of them before a blow is seen coming.
     const free = !dead && (loops(clip) || clip === Clip.alert) ? 1 : 0; s[o + K] = s[o + K]! + (free - s[o + K]!) * Math.min(1, dt * (free ? 3.5 : 16));
@@ -114,6 +118,8 @@ export class Gaits {
     if (g.world.has(e, Corpse)) { this.lies(l, d, o, e); this.grown(l, d, o, e); return; }
     const phase = loops(Anim.clip[e]!) ? this.clocks[e * 2]! / Math.max(0.1, length) * TAU : 0, slow = Math.sin(this.time[0]! * (0.7 + own * 0.5) + own * 40), walks = Anim.clip[e] === Clip.walk || Anim.clip[e] === Clip.run;
     let bx = 0, bz = 0, hx = 0, hz = 0;
+    // Noticing her, the clip of the thin ones throws the head right over: some do, most only lift it.
+    if (Anim.clip[e] === Clip.alert && Model.id[e] === ModelId.TallowedA) hz = Math.sin(Math.PI * Math.min(1, Anim.time[e]! / Math.max(0.1, length))) * (0.35 + 0.75 * own);
     if (k > 0.01) {
       // Everybody leans a little his own way.
       bx = (own - 0.5) * 0.16 * k; hx = (((own * 7.7) % 1) - 0.5) * 0.4 * k; bz = (((own * 3.1) % 1) - 0.4) * 0.12 * k;
