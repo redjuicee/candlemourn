@@ -72,7 +72,7 @@ export function weirMaterial(q: Quality, { albedo, normal, orm, soft }: Surfaces
     const colour: N = own.mul(open.mul(0.62).add(0.38)).mul(standing.mul(0.62).add(0.38)).toVar();
     // Wet all over: what lies high has dried a little, what is trodden is polished.
     const bare: N = rough.g.mul(mix(float(0.92), float(0.74), wood)).sub(way.mul(0.05)).sub(damp.mul(0.16)).add(dirt.mul(0.16)).add(green.mul(0.12)).add(sky.opening(p).mul(0.12)); // under the moon itself wet stone would be white
-    const r: N = mix(mix(bare, wrough.g.mul(0.95).add(0.08), grownOver), float(0.12), wet).max(sky.opening(p).mul(0.44)).clamp(0.12, 1).toVar(); // nor is there a mirror for the moon to stand in, white
+    const r: N = mix(mix(bare, wrough.g.mul(0.95).add(0.08), grownOver), float(0.12), wet).max(smoothstep(0, 0.14, sky.opening(p)).mul(0.46)).clamp(0.12, 1).toVar(); // nor is there a mirror for the moon to stand in, white
     if (weather.wet) { const rain: N = weather.reaches(p).toVar(); colour.mulAssign(rain.mul(WET.dark).oneMinus()); r.assign(r.mul(rain.mul(WET.smooth).oneMinus()).clamp(0.09, 1)); }
     kRough.assign(r); kWeed.assign(grownOver); kWet.assign(wet); kDamp.assign(damp);
     kOpen.assign(min(mix(rough.r, wrough.r, grownOver), foot.mul(0.85).add(0.15)).mul(open).mul(standing));
