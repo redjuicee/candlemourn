@@ -6,7 +6,7 @@ import numpy as np
 from scipy.ndimage import gaussian_filter
 
 from kit_masonry import CARVED, SMOKE, STRING, TIMBER, along, behind, board, crown, dirt, face, line_of, loose, moulding, standing
-from kit_props import candle, glow, wick
+from kit_props import candle, glow, great_candle as _great_candle, wick
 from kit_stone import AW, ARAD, ASPR, arch_x, course, orient, pointed, quad
 from mesh import A, PI, Field, Part, Piece, lathe, panel_stone, rng_of, stone, tube, xf
 
@@ -625,5 +625,20 @@ def brazier():
     return p
 
 
-HALLS = [arch, sarcophagus, sarcophagus_open, wall_niches, tread_a, tread_b, chain, chest, chest_open, gate, bell_fallen, vigil_lamp, door_frame, lectern, brazier]
-HALLS_LIMIT = dict(arch=2850, sarcophagus=1500, sarcophagus_open=1300, wall_niches=2000, tread_a=60, tread_b=60, chain=1100, chest=1100, chest_open=1200, gate=1100, bell_fallen=2100, vigil_lamp=2850, door_frame=700, lectern=800, brazier=1200)
+def great_candle():
+    """The one of kit_props, with the poured wax of the floors on it: it is the same wax, and both are in one picture. Its glow stays under what the game takes for molten (engine/dungeon.ts)."""
+    p = _great_candle()
+    for q in p.parts:
+        if q.layer != 'wax':
+            continue
+        q.layer, q.uv = 'pour', None
+        e = q.emit
+        if callable(e):
+            q.emit = lambda v, e=e: np.minimum(e(v), 0.34)
+        else:
+            q.emit = np.minimum(e, 0.34) if np.ndim(e) else min(float(e), 0.34)
+    return p
+
+
+HALLS = [arch, sarcophagus, sarcophagus_open, wall_niches, tread_a, tread_b, chain, chest, chest_open, gate, bell_fallen, vigil_lamp, door_frame, lectern, brazier, great_candle]
+HALLS_LIMIT = dict(arch=2850, sarcophagus=1500, sarcophagus_open=1300, wall_niches=2000, tread_a=60, tread_b=60, chain=1100, chest=1100, chest_open=1200, gate=1100, bell_fallen=2100, vigil_lamp=2850, door_frame=700, lectern=800, brazier=1200, great_candle=5000)
