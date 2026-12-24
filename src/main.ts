@@ -154,6 +154,7 @@ async function boot() {
   const scene = new Scene(), fxScene = new Scene(), time = uniform(0), sky = new Sky(job?.id === JobId.Home ? ROAD_EDGE : job?.id === JobId.Notice ? HALL_EDGE : undefined), rig = new CameraRig(), camera = rig.camera;
   scene.matrixWorldAutoUpdate = true;
   if (area === AreaId.Field && !job) sky.evening();
+  if (area === AreaId.Snow && !job) sky.moonlit();
   sky.vault = area === AreaId.Abbey && !job;
   keyLight(scene, sky, quality);
   const pipeline = new Pipeline(renderer, quality, lights, sky, time);

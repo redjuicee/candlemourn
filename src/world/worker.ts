@@ -1,6 +1,7 @@
 import { buffersOf, generate } from './gen.ts';
 import type { FromWorker, ToWorker } from './messages.ts';
 import { NavCore } from './navcore.ts';
+import { groundOf, isWhite } from './paving_snow.ts';
 import { isPaved, paveAll, pavingBuffers } from './paving.ts';
 
 /** Level generation, paths and the flow field, away from the frame. */
@@ -13,6 +14,11 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
     case 'generate':
       try {
         const d = generate(m.seed, m.area, m.job);
+        if (isWhite(d)) {
+          send({ t: 'dungeon', id: m.id, d }, []);
+          let g = null; try { g = groundOf(d); } catch (e) { console.warn('the snow is laid by the page', e); }
+          send({ t: 'white', seed: d.seed, g }, g ? [g.form.buffer, g.worn.buffer] : []); break;
+        }
         if (!isPaved(d, m.area ?? 0)) { send({ t: 'dungeon', id: m.id, d }, buffersOf(d)); break; }
         // The page gets a copy, because the floors are laid from the same plan while it goes on. A second or two that no frame has to wait for.
         send({ t: 'dungeon', id: m.id, d }, []);

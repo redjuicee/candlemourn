@@ -81,6 +81,13 @@ export class Sky {
     this.open = true;
   }
   private open = false;
+  /** The Round lies open too, under a moon that stands low behind the roofs, so that every one of them, and whoever goes by, throws a long shadow over the snow. Before anything is built. */
+  moonlit() {
+    (this.direction.value as Vector3).set(-0.80, 0.74, -0.22).normalize(); // shader-ok: three fixed numbers
+    { const L = this.direction.value as Vector3; (this.slide.value as Vector2).set(L.x / L.y, L.z / L.y); }
+    this.open = this.white = true;
+  }
+  /** Whether it is the Round's sky: its cloud goes as the night does (dawn.ts, mood.ts). */ white = false;
 
   /** `d`: what the ground has been through goes into the three free channels (ground.ts). */
   paint(holes: SkyHole[], d: DungeonData) {
@@ -89,7 +96,7 @@ export class Sky {
     this.till(d, data, n);
     if (this.vault) this.pierce(holes, d);
     else for (const h of holes) stamp(h, data, n, TEXELS, 4, 0);
-    if (this.open) this.clouds(data, n);
+    if (this.white) this.breaks(data, n, d); else if (this.open) this.clouds(data, n);
     this.tex.needsUpdate = true;
     // Nobody stands past the edge of the plan, and a long narrow one leaves most of the sheet empty.
     if (!this.vault) this.survey(this.near, d);
@@ -142,6 +149,15 @@ export class Sky {
     for (let tz = 0; tz < n; tz++) for (let tx = 0; tx < n; tx++) {
       const x = tx / TEXELS, z = tz / TEXELS, u = x * 0.95 - z * 0.3, v = x * 0.3 + z * 0.95, k = Math.sin(v * 0.36 + Math.sin(u * 0.11) * 1.9) * Math.sin(u * 0.17 + Math.sin(v * 0.19 + 1) * 1.6), i = (tz * n + tx) * 4;
       data[i] = data[i]! * (0.66 + 0.40 * smooth(-0.5, 0.4, k));
+    }
+  }
+
+  /** Thin cloud before the moon: most of the ground has some of it, and where the cloud has torn it falls full. None gets into the Late House. */
+  private breaks(data: Uint8Array, n: number, d: DungeonData) {
+    const H = d.home ? d.rooms[d.home.room]! : null;
+    for (let tz = 0; tz < n; tz++) for (let tx = 0; tx < n; tx++) {
+      const x = tx / TEXELS, z = tz / TEXELS, u = x * 0.8 + z * 0.6, v = z * 0.8 - x * 0.6, k = Math.sin(u * 0.20 + Math.sin(v * 0.13) * 1.7) * Math.sin(v * 0.27 + Math.sin(u * 0.11 + 2) * 1.5), i = (tz * n + tx) * 4;
+      data[i] = H && x > H.x - 5 && x < H.x + H.w + 5 && z > H.z - 5 && z < H.z + H.d + 5 ? 0 : Math.min(255, 74 + 100 * smooth(-0.35, 0.55, k) + data[i]! * 0.35);
     }
   }
 

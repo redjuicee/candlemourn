@@ -21,7 +21,7 @@ export const filesWith = (cls: number): string[] => modelsWith(cls).flatMap(body
 /** All a night in `area` needs before the door opens, but for whoever goes in. */
 export const filesFor = (area: number, dog = false): string[] => [
   ...kitFiles(area).map((f) => `${f}.glb`), ...modelsOfPlace(area, dog).filter((id) => !modelsBehind(area).includes(id)).flatMap(body), ...FX,
-  ...TEX.map((t) => `tex/${t}.ktx2`), ...(ownTextures(area) ? TEX.map((t) => `tex/${ownTextures(area)!}${t}.ktx2`) : []),
+  ...TEX.map((t) => `tex/${t}.ktx2`), ...(ownTextures(area) ? TEX.map((t) => `tex/${ownTextures(area)!}${t}.ktx2`) : []), ...(PLACE_KEYS[area] === 'snow' ? ['tex/snow_ground.ktx2'] : []), // the last is what its ground is made of (snowground.ts)
 ];
 /** Whom she meets further in: fetched while the title is up (main.ts). */
 export const filesBehind = (area: number): string[] => modelsBehind(area).flatMap(body);
