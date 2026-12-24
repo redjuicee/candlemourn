@@ -39,8 +39,8 @@ WEIR_LAYERS = ['wet', 'tar', 'moss', 'mud']
 # What only the Long Field has (field_*.ktx2). The game puts them where the Weir's would be, so in a mesh they are 8 to 11 as well.
 FIELD_LAYERS = ['straw', 'earth', 'redbrick', 'board']
 
-# The Ferry School's four, in the same place on a night there.
-SCHOOL_LAYERS = ['lime', 'tarred', 'sett', 'slate']
+# The Ferry School's own, in the same place on a night there; the last three are painted by schoolroom.py and carry height in the third channel of `orm`, as the abbey's do.
+SCHOOL_LAYERS = ['lime', 'tarred', 'sett', 'slate', 'deal', 'sheets', 'desk']
 
 # The Round's four, in the same place on a night there.
 SNOW_LAYERS = ['snow', 'cob', 'trodden', 'ice']

@@ -3,6 +3,7 @@ import { clamp, damp, smooth } from '../core/math.ts';
 import { AreaId } from '../game/ids.ts';
 import type { Game } from '../game/game.ts';
 import type { DungeonData, SkyHole } from '../world/types.ts';
+import { SCHOOL_DAY } from './dawn_school.ts';
 
 /**
  * First light. A night in the abbey ends: "I am only keeping her until morning", says who keeps the great candle, so the sky pales a little with
@@ -34,6 +35,7 @@ export const DAY = { tint: new Color(0.92, 1.0, 1.16), night: 1.34, fog: new Col
 
 /** Where the morning is going in this night, 0..1. */
 export function morningOf(g: Game): number {
+  if (g.run.area === AreaId.School && !g.run.job && g.dungeon.seed !== 0) return g.level.state === 'ended' ? 1 : g.level.state === 'naming' ? SCHOOL_DAY.naming : SCHOOL_DAY.lamps[clamp(g.level.lampsLit, 0, 3)]!;
   if (g.run.area !== AreaId.Abbey || g.run.job || g.dungeon.notice || g.dungeon.seed === 0) return 0;
   return g.level.state === 'ended' ? 1 : g.level.state === 'naming' ? NAMING : BY_LAMPS[clamp(g.level.lampsLit, 0, 3)]!;
 }

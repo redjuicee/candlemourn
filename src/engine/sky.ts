@@ -26,7 +26,11 @@ const FINE = 8;
 export const FAR_LEVEL = 4;
 /** Where the moon stands. In the abbey it stands a little more to the left, so that its beams lean across the picture. */
 const MOON = new Vector3(-0.52, 1, -0.3).normalize(), LEANING = new Vector3(-0.66, 1, -0.12).normalize(); // shader-ok: three fixed numbers
+/** A place under a roof of its own: where its two lights stand, and what of them reaches the floor. */
+export interface OwnSky { first: Vector3; second: Vector3; early(d: DungeonData, plan: readonly SkyHole[]): SkyHole[]; late(d: DungeonData): SkyHole[] }
 export class Sky {
+  /** Set with `vault`, before anything is built: whose light it is, if not the abbey's. */
+  own: OwnSky | null = null;
   /** Unit vector towards the light. It comes from behind the scene, so shafts and edges face the camera. */
   readonly direction = uniform(MOON.clone()) as N;
   /** How far a point slides over the floor plan for every metre that it stands higher. */
@@ -104,9 +108,9 @@ export class Sky {
     }
     // From here on the moon stands where the abbey has it.
     this.turn((this.bySun.value as number) > 0.5, true);
-    const data = this.air.image.data as Uint8Array, morning = morningWindows(d);
+    const data = this.air.image.data as Uint8Array, morning = this.own ? this.own.late(d) : morningWindows(d);
     data.fill(0);
-    for (const h of (holes = moonHoles(holes, LEANING, d))) stamp(h, data, n, FINE, 2, 0);
+    for (const h of (holes = this.own ? this.own.early(d, holes) : moonHoles(holes, LEANING, d))) stamp(h, data, n, FINE, 2, 0);
     for (const h of morning) stamp(h, data, n, FINE, 2, 1);
     this.air.needsUpdate = true;
     this.moonPools = pools(holes); this.sunPools = pools(morning);
@@ -121,7 +125,7 @@ export class Sky {
   turn(sun: boolean, first = false): boolean {
     const by = sun ? 1 : 0, L = this.direction.value as Vector3;
     if (this.bySun.value === by && !first) return false;
-    this.bySun.value = by; (this.which.value as Vector2).set(1 - by, by); L.copy(sun ? EAST : LEANING); (this.slide.value as Vector2).set(L.x / L.y, L.z / L.y); grainOf(L, this.grain.value as Vector2);
+    this.bySun.value = by; (this.which.value as Vector2).set(1 - by, by); L.copy(sun ? this.own?.second ?? EAST : this.own?.first ?? LEANING); (this.slide.value as Vector2).set(L.x / L.y, L.z / L.y); grainOf(L, this.grain.value as Vector2);
     this.near = sun ? this.nearSun : this.nearMoon;
     if (this.key) { this.key.position.copy(L).multiplyScalar(30); this.key.updateMatrixWorld(); }
     return true;
@@ -203,6 +207,10 @@ function stamp(h: SkyHole, data: Uint8Array, n: number, per: number, stride: num
         // A pair of pointed lights with a bar between them.
         const lane = Math.abs(Math.abs(u) - 0.5) * 2, tip = v < -0.35 ? Math.hypot(lane, (v + 0.35) / 0.65) : Math.max(lane, Math.abs(v));
         k = edge(tip * 1.12);
+      } else if (h.shape === 6) {
+        // Three panes across and as many down as it is long: a bar is a texel wide, and what falls past it is softer than the edge.
+        const a = Math.abs(((u * 0.5 + 0.5) * 3 + 0.5) % 1 - 0.5) * h.w / 3, b = Math.abs(((v * 0.5 + 0.5) * Math.max(2, Math.round(h.d / 0.95)) + 0.5) % 1 - 0.5) * h.d / Math.max(2, Math.round(h.d / 0.95)), bar = smooth(0.0, 0.13, Math.min(Math.abs(u) > 0.9 ? 1 : a, Math.abs(v) > 0.95 ? 1 : b));
+        k = edge(Math.max(Math.abs(u), Math.abs(v))) * (0.30 + 0.70 * bar);
       } else if (h.shape === 5) k = edge(v < -0.62 ? Math.hypot(u, (v + 0.62) / 0.38) : Math.max(Math.abs(u), Math.abs(v)));
       else k = edge(Math.max(Math.abs(u), Math.abs(v)));
       if (h.shape === 4) { const r = Math.hypot(u, v) + Math.sin(dx * 1.1 + h.x) * Math.sin(dz * 0.9 + h.z) * 0.16; k = Math.max(0, 1 - r); k = k * k * (3 - 2 * k) * 1.25; }
