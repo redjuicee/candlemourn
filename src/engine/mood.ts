@@ -34,11 +34,11 @@ const ROAD: Look = { fog: new Color(0.030, 0.048, 0.098), density: 0.013, haze: 
 /** The Quarry: a hole with stone dust in the air, paler and drier than the abbey. */
 const PIT: Look = { fog: new Color(0.074, 0.080, 0.096), density: 0.016, haze: 0.25, tint: new Color(0.86, 0.96, 1.16), night: 0.72, saturation: 0.94, vignette: 0.40, exposure: 1.12, near: 1, moon: new Color(0.84, 0.92, 1).multiplyScalar(6.4), shafts: 1.15, contrast: 0.36, ao: 1.6, mirror: 0.42, beam: { air: 0.0085, low: 0.14, top: 9.5 } };
 /** The Top Orchard: a cold violet under white blossom. */
-const BLOSSOM: Look = { fog: new Color(0.064, 0.054, 0.120), density: 0.013, haze: 0.2, tint: new Color(0.98, 0.84, 1.52), night: 0.98, saturation: 1.04, vignette: 0.36, exposure: 1.12, near: 1, moon: new Color(0.84, 0.70, 1).multiplyScalar(6.6), shafts: 1, dust: 0.014, contrast: 0.28, ao: 1.5 };
+const BLOSSOM: Look = { fog: new Color(0.064, 0.054, 0.120), density: 0.013, haze: 0.2, tint: new Color(0.80, 0.80, 1.56), night: 0.74, saturation: 1.04, vignette: 0.36, exposure: 1.12, near: 1, moon: new Color(0.70, 0.68, 1).multiplyScalar(6.8), shafts: 1, dust: 0.015, contrast: 0.34, ao: 1.5 };
 /** The Sea Gate: salt green and wet, with the wind off the water. */
 const SALT: Look = { fog: new Color(0.026, 0.074, 0.088), density: 0.017, haze: 0.25, tint: new Color(0.70, 1.02, 1.10), night: 0.92, saturation: 1.0, vignette: 0.38, exposure: 1.12, near: 1, moon: new Color(0.56, 0.92, 1).multiplyScalar(5.8), shafts: 0.9 };
 /** The Wake: the middle of the night on the green, clear and still, with one warm thing in it. */
-const VIGIL: Look = { fog: new Color(0.034, 0.042, 0.084), density: 0.012, haze: 0.18, tint: new Color(0.70, 0.94, 1.34), night: 0.88, saturation: 1.04, vignette: 0.42, exposure: 1.12, near: 1, moon: new Color(0.50, 0.68, 1).multiplyScalar(4.6), shafts: 1, dust: 0.010, contrast: 0.32, ao: 1.5 };
+const VIGIL: Look = { fog: new Color(0.034, 0.042, 0.084), density: 0.012, haze: 0.18, tint: new Color(0.70, 0.94, 1.34), night: 0.88, saturation: 1.04, vignette: 0.42, exposure: 1.12, near: 1, moon: new Color(0.50, 0.68, 1).multiplyScalar(4.6), shafts: 1, dust: 0.015, contrast: 0.32, ao: 1.5 };
 /** The Long Way Home: late, no lamps, a small high moon behind thin cloud. What is lit is lit by whoever walks. */
 const LONGWAY: Look = { fog: new Color(0.028, 0.042, 0.086), density: 0.014, haze: 0.22, tint: new Color(0.72, 0.94, 1.38), night: 0.95, saturation: 1.0, vignette: 0.40, exposure: 1.12, near: 1, moon: new Color(0.56, 0.74, 1).multiplyScalar(5.6), shafts: 1, dust: 0.012, contrast: 0.30, ao: 1.5, mirror: 0.36 };
 /**

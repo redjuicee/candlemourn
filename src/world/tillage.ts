@@ -1,4 +1,5 @@
 import { clamp, smooth } from '../core/math.ts';
+import { JobId } from '../game/data/jobs.ts';
 import { noise } from './paving.ts';
 import type { DungeonData } from './types.ts';
 
@@ -37,7 +38,8 @@ export function till(d: DungeonData, soil: Uint8Array): Tillage {
   const cell = (x: number, z: number) => clamp(z, 0, H - 1) * W + clamp(x, 0, W - 1);
   // Boards, by the metre, and the Late House, which is no part of this.
   const boards = new Uint8Array(W * H), yard = new Uint8Array(W * H), home = d.home ? d.home.room + 1 : -1;
-  for (let i = 0; i < P.count; i++) if (/^(thresh|track)/.test(pieceNames[P.piece[i]!]!)) for (let b = -1; b < 1; b++) for (let a = -1; a < 1; a++) (pieceNames[P.piece[i]!]!.startsWith('track') ? yard : boards)[cell(Math.round(P.x[i]!) + a, Math.round(P.z[i]!) + b)] = 1;
+  const lawn = d.job?.id === JobId.Orchard; // the plan has boards there for the steps to sound on, and nobody ever saw them
+  for (let i = 0; i < P.count; i++) if ((lawn ? /^track/ : /^(thresh|track)/).test(pieceNames[P.piece[i]!]!)) for (let b = -1; b < 1; b++) for (let a = -1; a < 1; a++) (pieceNames[P.piece[i]!]!.startsWith('track') ? yard : boards)[cell(Math.round(P.x[i]!) + a, Math.round(P.z[i]!) + b)] = 1;
   // The middle of every way, laid down as a line: each step of it as much as it is long.
   const way = new Float32Array(w * h), on = (x: number, z: number) => x >= 0 && z >= 0 && x < W && z < H && soil[(z * W + x) * 3]! >= 254;
   const drop = (x: number, z: number, k: number) => { const X = Math.round((x + MARGIN) * PER), Z = Math.round((z + MARGIN) * PER), o = Z * w + X; if (o >= 0 && o < way.length) way[o] = Math.max(way[o]!, k); };

@@ -2,6 +2,7 @@ import { BufferAttribute, BufferGeometry, DataTexture, DynamicDrawUsage, FrontSi
 import { Fn, attribute, cameraViewMatrix, dot, float, floor, fract, length, max, mix, positionWorld, property, saturate, select, sin, smoothstep, texture, uniform, varying, vec2, vec3, vec4 } from './tsl.ts';
 import { Rng, clamp } from '../core/math.ts';
 import { CORN } from '../game/corn.ts';
+import { JobId } from '../game/data/jobs.ts';
 import type { Game } from '../game/game.ts';
 import { LIE, MUD, WOOD, till } from '../world/tillage.ts';
 import type { DungeonData } from '../world/types.ts';
@@ -41,9 +42,11 @@ export class FieldFloor {
   private readonly at = uniform(new Vector3(0, 0, 1)) as N;
   /** Where the sheet lies on the plan: its corner, and one over its size. */
   private readonly frame = uniform(new Vector4()) as N; private readonly texel = uniform(new Vector2()) as N;
+  /** Grass that was never corn: an orchard's, a village green's. */ private readonly lush: boolean;
   private lastX = 1e9; private lastZ = 1e9; private sum = -1; private lastReach = 0;
 
   constructor(v: View, d: DungeonData, surfaces: Surfaces, sky: Sky) {
+    this.lush = d.job?.id === JobId.Orchard || d.job?.id === JobId.Wake;
     const t = till(d, soil(d)), W = Math.round(Math.sqrt(t.data.length / 4 * t.w / t.h)), H = t.data.length / 4 / W;
     this.sheet = new DataTexture(t.data, W, H, RGBAFormat, UnsignedByteType); this.sheet.minFilter = this.sheet.magFilter = LinearFilter; this.sheet.generateMipmaps = false; this.sheet.needsUpdate = true;
     (this.frame.value as Vector4).set(t.x, t.z, 1 / t.w, 1 / t.h); (this.texel.value as Vector2).set(t.w / W, t.h / H);
@@ -87,6 +90,7 @@ export class FieldFloor {
       // What lies on top: the more there is of it the deeper it fills, over the clods last.
       const k: N = smoothstep(-0.10, 0.10, much.mul(1.9).sub(0.95).add(o1.b.sub(0.42).mul(0.95)).sub(o0.b.mul(0.40))).toVar();
       const strip: N = smoothstep(0.30, 0.62, been.z).toVar(), way: N = smoothstep(0.25, 0.85, been.x).toVar(), wet: N = saturate(mud.sub(0.45).mul(1.6)).mul(oak.oneMinus()).mul(saturate(float(0.62).sub(o0.b).mul(1.7))).toVar();
+      if (this.lush) c1.mulAssign(select(isTurf, vec3(0.56, 0.90, 0.66), vec3(1)));
       c0.mulAssign(mix(vec3(0.70, 0.76, 0.86), vec3(1.16, 1.18, 1.14), big).mul(way.mul(0.24).add(1)).mul(wet.mul(0.50).oneMinus()));
       c0.mulAssign(mix(vec3(1), mix(vec3(0.50, 0.44, 0.40), vec3(1.22, 1.05, 0.88), r2).mul(seam.mul(0.92).add(0.08)).mul(mid.mul(0.12).add(big.mul(0.25)).add(0.72)), oak));
       c1.assign(select(isTurf, mix(c1.mul(vec3(0.95, 0.92, 0.85)), dot(c1, vec3(0.30, 0.55, 0.15)).mul(vec3(1.75, 1.25, 0.42)), smoothstep(0.25, 0.8, big.add(mid.mul(0.25))).mul(0.55).add(0.12)), c1.mul(mix(vec3(0.74, 0.70, 0.68), vec3(1.12, 1.05, 0.92), strip))));
@@ -124,7 +128,8 @@ export class FieldFloor {
       const side: N = vec2(S, -S).add(vec2(S, S).mul(turn)).mul(c.x.mul(wide)), over: N = lie.mul(lean).add(vec2(0.84, 0.54).mul(wind)).mul(high).mul(c.y);
       const pale: N = smoothstep(0.30, 0.62, been.z);
       const straw: N = mix(mix(vec3(0.150, 0.098, 0.045), vec3(0.235, 0.155, 0.068), pale), mix(vec3(0.40, 0.275, 0.115), vec3(0.60, 0.43, 0.20), own), c.y).mul(two.mul(0.4).add(0.75));
-      const leaf: N = mix(vec3(0.030, 0.042, 0.010), mix(vec3(0.135, 0.165, 0.038), vec3(0.34, 0.27, 0.095), smoothstep(0.35, 0.9, big.add(own.mul(0.55)).sub(0.1))), c.y);
+      const leaf: N = mix(vec3(0.030, 0.042, 0.010), mix(vec3(0.135, 0.165, 0.038), vec3(0.34, 0.27, 0.095), smoothstep(0.35, 0.9, big.add(own.mul(0.55)).sub(0.1))), c.y).toVar();
+      if (this.lush) leaf.assign(leaf.mul(vec3(0.50, 0.92, 0.62)));
       vCol.assign(select(grass, leaf, straw)); vUp.assign(vec3(lie.x.mul(0.35).sub(0.30), 0.86, lie.y.mul(0.35).add(0.10)));
       const y: N = s.r.mul(LIE.span).add(LIE.low).add(c.y.mul(high).mul(flat.mul(0.86).oneMinus()));
       return select(shown, vec3(p.x.add(side.x).add(over.x), y, p.y.add(side.y).add(over.y)), vec3(p.x, -1, p.y));
