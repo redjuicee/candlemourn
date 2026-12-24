@@ -1,7 +1,8 @@
 // A short film of the staged fight at the game's own camera, drawn picture by picture (so it says nothing about speed).   npx vite build first
-//   node bench/clip.mjs out.mp4 [--dist dist] [--s 7] [--w 1280 --h 720] [--ui]      needs ffmpeg
+//   node bench/clip.mjs out.mp4 [--dist dist] [--s 7] [--w 1280 --h 720] [--ui] [--dawn 2.5,6: the sun comes up between these seconds]      needs ffmpeg
 import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { launch, open, serve } from './browser.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, out = path.resolve(a[0]), dir = `${out}.frames`, n = Math.round(+opt('s', 7) * 30), t0 = Date.now();
+const up = opt('dawn', '').split(',').map(Number), dawnAt = (t) => up.length < 2 ? null : Math.min(1, Math.max(0, (t - up[0]) / (up[1] - up[0])));
 fs.mkdirSync(dir, { recursive: true }); const site = await serve(opt('dist', 'dist')), browser = await launch(false);
 try {
   const { page } = await open(browser, `${site.url}?still&ui&tier=high&seed=1207&class=mourner`, +opt('w', 1280), +opt('h', 720));
@@ -24,6 +25,6 @@ try {
       await cm.advance(0);
     };
   });
-  for (let i = 0; i < n; i++) { await page.evaluate(() => window.go()); await page.screenshot({ path: `${dir}/${String(i).padStart(4, '0')}.jpg`, type: 'jpeg', quality: 95, timeout: 120000, style: a.includes('--ui') ? '#loading{display:none!important}' : '#loading,#ui{display:none!important}' }); if (i % 30 === 0) console.log(i, ((Date.now() - t0) / 1000).toFixed(0), 's'); }
+  for (let i = 0; i < n; i++) { await page.evaluate((d) => { if (d !== null) { const m = window.__cm.mood; m.held = true; m.dawn = d; } return window.go(); }, dawnAt(i / 30)); await page.screenshot({ path: `${dir}/${String(i).padStart(4, '0')}.jpg`, type: 'jpeg', quality: 95, timeout: 120000, style: a.includes('--ui') ? '#loading{display:none!important}' : '#loading,#ui{display:none!important}' }); if (i % 30 === 0) console.log(i, ((Date.now() - t0) / 1000).toFixed(0), 's'); }
 } finally { await browser.close(); site.close(); }
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '30', '-i', `${dir}/%04d.jpg`, '-c:v', 'libx264', '-crf', '17', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out]); console.log(out);

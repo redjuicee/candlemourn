@@ -73,21 +73,21 @@ With `CHROME` the timed run has the young heap every player has, so pauses for c
 
 **Software drawing (SwiftShader) on 4 shared cores at 2.1 GHz. No graphics card has drawn this: no frame rate.** The same fight in the Pouring Hall every time, seed 1207, high, 1920x1080 (`bench/cost.mjs --n 0`, counted within minutes of each other; loading with `bench/load.mjs --rest`, 50 Mbit/s, a first visit).
 
-| | Before the new look | First round | Now |
-| --- | --- | --- | --- |
-| Draw calls, quiet hall / staged fight / sixty more dead (300) | 59 / 59 / 59 | 112 / 112 / 112 | 112 / 112 / 112 |
-| Triangles, the same three (1.5 M) | 0.26 / 0.30 / 0.56 M | 0.92 / 1.03 / 1.59 M | 0.83 / 0.94 / **1.50 M** |
-| of them in the fight: bodies / hall floor / kit, shadows included | 200 / 16 / 49 k | 482 / 286 / 213 k | 482 / 191 / 213 k |
-| Memory by three.js's count: all / textures and targets / shapes (1 GB) | 140 / 130 / 10 MB | 189 / 161 / 27 MB | 163 / 142 / 20 MB |
-| The floor's own readings on a pixel, most: large pictures and small ones | 3 and 2 | 6 and 5 | 5 and 6; on bare stone, half of it, 3 and 4 |
-| Readings of the moon's shadow where no moon falls | 5, 10 at a seam | 5, 10 at a seam | 0, one small reading instead |
-| Main thread in the fight, least of eight: a step / all that shows / handing over | 0.06 / 0.29 / 2.2 ms | 0.06 / 0.33 / 2.2 | 0.06 / 0.32 / 3.3 |
-| Laying the floor on the main thread | none | 0.35 to 0.5 s | none: the worker does it |
-| Download until “Go in”, code and interface included | 6.0 MB | 25.1 MB | 11.9 MB |
-| Everything a first night fetches, all six heroes included | 12.3 MB | 33.1 MB | 15.4 MB |
-| Pictures of the five painted bodies | none | 14.9 MB | 2.6 MB |
+| | Before the new look | First round | Second round | All of it together, with the varied crowd, the new walls and the light |
+| --- | --- | --- | --- | --- |
+| Draw calls, quiet hall / staged fight / sixty more dead (300) | 59 / 59 / 59 | 112 / 112 / 112 | 112 / 112 / 112 | 108 / 107 / 107 |
+| Triangles, the same three (1.5 M) | 0.26 / 0.30 / 0.56 M | 0.92 / 1.03 / 1.59 M | 0.83 / 0.94 / **1.50 M** | 0.53 / 0.56 / **0.78 M** |
+| of them in the fight: bodies / hall floor / kit, shadows included | 200 / 16 / 49 k | 482 / 286 / 213 k | 482 / 191 / 213 k | 186 / 191 / 136 k |
+| Memory by three.js's count: all / textures and targets / shapes (1 GB) | 140 / 130 / 10 MB | 189 / 161 / 27 MB | 163 / 142 / 20 MB | 153 / 131 / 21 MB |
+| The floor's own readings on a pixel, most: large pictures and small ones | 3 and 2 | 6 and 5 | 5 and 6; on bare stone, half of it, 3 and 4 | the same |
+| Readings of the moon's shadow where no moon falls | 5, 10 at a seam | 5, 10 at a seam | 0, one small reading instead | the same |
+| Main thread in the fight, least of eight: a step / all that shows / handing over | 0.06 / 0.29 / 2.2 ms | 0.06 / 0.33 / 2.2 | 0.06 / 0.32 / 3.3 | 0.06 / 0.36 / 2.9 |
+| Laying the floor on the main thread | none | 0.35 to 0.5 s | none: the worker does it | none |
+| Download until “Go in”, code and interface included | 6.0 MB | 25.1 MB | 11.9 MB | 12.9 MB |
+| Everything a first night fetches, all six heroes included | 12.3 MB | 33.1 MB | 15.4 MB | 16.5 MB |
+| Pictures of the five painted bodies | none | 14.9 MB | 2.6 MB | 2.6 MB |
 
-“Sixty more dead” stand beside the dozen or so that the hall has by itself, and are at the limit. What is left to give back is in the bodies: two thirds of that picture. The new look's draws are the kit's: some fifty more kinds of things stand about. Handing over differs by a millisecond between runs of the same build.
+“Sixty more dead” stand beside the dozen or so that the hall has by itself. After the second round they were at the limit; now they take half of it, because who stands further off is drawn with the lighter bodies. The new look's draws are the kit's: some fifty more kinds of things stand about. Handing over differs by a millisecond between runs of the same build.
 
 **Processor time of the software renderer**, staged fight, 1280x720: the scene without shadows 8110 and 8080 ms, of it the hall's floor 4450 and 4300, the marks on the floor 410 and 380, the warnings over them 370 and 450. That is no difference: the noise is about 5%. This renderer draws four pixels at a time and spends most on what every pixel does (small lights 1360 of 5850 ms at 960x540). So what the fewer readings are worth is **not known** before a real card has said so.
 

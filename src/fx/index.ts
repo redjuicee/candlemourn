@@ -90,6 +90,8 @@ const CROWN = ['flame', 'flame1', 'flame2', 'flame3', 'flame4'] as const;
 const spreadOf = (seed: number, i: number) => ((seed * 7.7 + i * 0.618) % 1) * 2 - 1;
 /** Undyed cloth that has lain about: a thing on the floor must not outshine whoever stands there. */
 const BUNDLE: Rgb = [0.17, 0.12, 0.075];
+/** What breaks off set wax: the colour of the painted dead, not of a new candle, or splinters look like popcorn. */
+const SPLINTER: Rgb = [0.27, 0.185, 0.10];
 const STONE: Rgb = [0.13, 0.125, 0.12], EARTH: Rgb = [0.16, 0.1, 0.055], BLACK: Rgb = [0, 0, 0];
 
 /** How the other classes look when they do something, by ClassId. The Mourner's own are in this file. */
@@ -312,7 +314,7 @@ export class Fx implements Presenter {
     p.burst(R.spark, 6 * k, hx, y, hz, 0.06, 2.6, 1.8, dx * 5, dz * 5);
     p.burst(R.gob, 5 * k, hx, y, hz, 0.07, 1.4, 2.1, dx * 3.4, dz * 3.4);
     p.spawn(R.dust, x + dx * 0.2, floor + 0.12, z + dz * 0.2, dx * 1.1, 0.25, dz * 1.1, 0.55 * k);
-    this.solids.chips(WAX, 0.55, hard ? 6 : 3, hx, y, hz, floor, dx * 4.6, dz * 4.6, 1.5, 2.9, hard ? 0.10 : 0.075, 2.6);
+    this.solids.chips(SPLINTER, 0.30, hard ? 6 : 3, hx, y, hz, floor, dx * 4.6, dz * 4.6, 1.5, 2.9, hard ? 0.10 : 0.075, 2.6);
     if (rnd() < (hard ? 0.8 : 0.3) * p.share) this.stamp(D.Splat, x + dx * (0.45 + 0.35 * rnd()), floor, z + dz * (0.45 + 0.35 * rnd()), (hard ? 0.72 : 0.5) * (0.75 + 0.5 * rnd()), dx, dz, 4 + Math.floor(rnd() * 3.99), MOLTEN, 0.85, 0.95, 5 + rnd() * 3, 0.07);
   }
 
@@ -325,7 +327,7 @@ export class Fx implements Presenter {
     if (how === Fate.Burnt) this.burntUp(i, k, y, mid);
     else {
       if (this.fine) this.burstOpen(i, k, y, mid);
-      this.solids.chips(WAX, 0.7, 7 * k, x, mid, z, y, dx * 3.5, dz * 3.5, 2.2, 3.4, big ? 0.17 : 0.11, 2.8);
+      this.solids.chips(this.fine ? SPLINTER : WAX, this.fine ? 0.4 : 0.7, 7 * k, x, mid, z, y, dx * 3.5, dz * 3.5, 2.2, 3.4, big ? 0.17 : 0.11, 2.8);
       p.burst(this.fine ? R.gob : R.moltenDrop, 8 * k, x, mid, z, 0.2, 2.2, 2.6, dx * 2, dz * 2);
       p.burst(R.dust, 3 * k, x, y + 0.35, z, 0.25, 0.9, 0.3, dx, dz, k);
       if (this.fine) p.burst(R.emberFall, 5 * k, x, mid, z, 0.3, 1.2, 1.2, dx, dz); else p.burst(R.paleMote, 5 * k, x, mid, z, 0.3, 0.7, 0.8);
