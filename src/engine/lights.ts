@@ -37,6 +37,7 @@ export const LightFlag = {
   NoShadow: 8,
 } as const;
 
+const NOTHING = new Float32Array(0);
 const COS = new Float32Array(ANGLES), SIN = new Float32Array(ANGLES);
 for (let i = 0; i < ANGLES; i++) { const a = ((i + 0.5) / ANGLES - 0.5) * TAU; COS[i] = Math.cos(a); SIN[i] = Math.sin(a); }
 
@@ -84,6 +85,8 @@ export class LightGrid {
   private solidH = 1;
   private pillars: Float32Array = new Float32Array(0);
   private pillarCount = 0;
+  /** What stands lower than a light and is not a body: racks, tables, barrels. Its shadow is as long as a body's. */
+  private props: Float32Array = new Float32Array(0);
   /** Character occluders for this frame: x, z, radius. Filled by the character renderer. */
   readonly bodies = new Float32Array(128 * 3);
   bodyCount = 0;
@@ -93,6 +96,8 @@ export class LightGrid {
   private readonly chosen = new Uint8Array(MAX_LIGHTS);
   /** How far each light's rays get before a wall or a pillar, and where it stood when they were traced. */
   private readonly rows = Array.from({ length: MAX_LIGHTS }, () => new Float32Array(ANGLES)); // alloc-ok: once
+  /** The same with the props in the way as well. */
+  private readonly lows = Array.from({ length: MAX_LIGHTS }, () => new Float32Array(ANGLES)); // alloc-ok: once
   private readonly tracedX = new Float32Array(MAX_LIGHTS); private readonly tracedZ = new Float32Array(MAX_LIGHTS); private readonly tracedR = new Float32Array(MAX_LIGHTS);
   private readonly rowBodies = new Float32Array(ANGLES);
 
@@ -104,7 +109,8 @@ export class LightGrid {
   setPerCell(n: number) { this.perCell.value = Math.min(MAX_PER_CELL, n); }
 
   /** `solid` is row-major, one byte per 1 m cell, non-zero where a wall blocks light. */
-  setOccluders(solid: Uint8Array, w: number, h: number, pillars: Float32Array) {
+  setOccluders(solid: Uint8Array, w: number, h: number, pillars: Float32Array, props: Float32Array = NOTHING) {
+    this.props = props;
     this.solid = solid; this.solidW = w; this.solidH = h;
     this.pillars = pillars; this.pillarCount = pillars.length / 3;
     this.dirty.fill(1);
@@ -241,8 +247,8 @@ export class LightGrid {
   private trace(i: number, bodies: boolean, walls: boolean) {
     const range = this.radius[i]!, { rowBodies } = this, row = this.rows[i]!;
     this.from[0] = this.x[i]!; this.from[1] = this.z[i]!; this.from[2] = range;
-    if (walls) { this.wallsFrom(i, row); this.tracedX[i] = this.x[i]!; this.tracedZ[i] = this.z[i]!; this.tracedR[i] = range; }
-    rowBodies.set(row);
+    if (walls) { this.wallsFrom(i, row); this.tracedX[i] = this.x[i]!; this.tracedZ[i] = this.z[i]!; this.tracedR[i] = range; const low = this.lows[i]!; low.set(row); for (let p = 0; p < this.props.length; p += 3) this.circle(this.props, p / 3, low); }
+    rowBodies.set(this.lows[i]!);
     if (bodies && this.flags[i]! & LightFlag.CharacterShadows) for (let p = 0; p < this.bodyCount; p++) if (i !== this.carried || p !== this.carrier) this.circle(this.bodies, p, rowBodies);
     const o = i * ANGLES * 2, k = 255 / range;
     for (let a = 0; a < ANGLES; a++) { this.polar[o + a * 2] = Math.min(255, row[a]! * k); this.polar[o + a * 2 + 1] = Math.min(255, rowBodies[a]! * k); }

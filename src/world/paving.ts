@@ -181,15 +181,17 @@ export function pave(d: DungeonData, place = 'pouring'): Paving | null {
 
   // ---- cobbles wherever nothing else lies
   const free = (x: number, z: number, r: number) => { for (let k = 0; k < 7; k++) { const a = k * 1.0472, q = k === 6 ? 0 : r, X = Math.floor((x + Math.cos(a) * q - x0) * COV), Z = Math.floor((z + Math.sin(a) * q - z0) * COV); if (X >= 0 && Z >= 0 && X < covW && Z < covH && covered[Z * covW + X]) return false; } return true; };
-  const GAP = 0.158;
-  for (let j = 0, z = z0; z < z1; j++, z += GAP * 0.87) for (let x = x0 + (j % 2) * GAP * 0.5; x < x1; x += GAP) {
-    const X = x + rng.range(-0.022, 0.022) + (noise(x * 0.7, z * 0.7) - 0.5) * 0.3, Z = z + rng.range(-0.022, 0.022), r = rng.range(0.060, 0.079);
-    if (!at(X, Z) || inLane(X, Z) < HALF + KERB + r || !free(X, Z, r * 0.85)) continue;
-    const kept = cobbled(X, Z); if (kept < 0.40 && rng.chance(0.55)) continue; if (rng.chance(0.05)) continue;
-    let under = false; for (const v of vats) if (Math.hypot(X - v[0], Z - v[1]) < 0.62) under = true; if (under) continue;
-    const poly: P2[] = [], sides = rng.int(6, 8), a0 = rng.range(0, 6), long = rng.range(0.9, 1.22), lean = noise(X * 0.5 + 9, Z * 0.5) * 6;
-    for (let i = 0; i < sides; i++) { const a = a0 + i / sides * 6.2832, q = r * rng.range(0.9, 1.08), px = Math.cos(a) * q * long, pz = Math.sin(a) * q / long; poly.push([X + px * Math.cos(lean) - pz * Math.sin(lean), Z + px * Math.sin(lean) + pz * Math.cos(lean)]); }
-    lay(poly, -0.004 - noise(X * 0.8, Z * 0.8) * 0.018 - rng.range(0, 0.010), rng.range(0, 0.007), { round: 0, arris: 0.022, dish: -0.005, shade: rng.next() * 0.9, warm: rng.next(), scale: 0.62, plain: true });
+  // They were set in rows that sag, each stone as wide as the row and as long as it happened to be.
+  const ROW = 0.146;
+  for (let j = 0, z = z0; z < z1; j++, z += ROW) for (let x = x0 - rng.range(0, 0.2); x < x1;) {
+    const long = rng.range(0.125, 0.235), mx = x + long / 2, sag = (q: number) => z + ROW / 2 + (noise(q * 0.55, z * 0.35) - 0.5) * 0.62 + (noise(q * 1.7 + 9, z * 1.3) - 0.5) * 0.07, Z = sag(mx); x += long;
+    const r = ROW * 0.5, hx = long / 2 - rng.range(0.005, 0.010), hz = r - rng.range(0.003, 0.009);
+    if (!at(mx, Z) || inLane(mx, Z) < HALF + KERB + r || !free(mx, Z, r * 0.72)) continue;
+    const kept = cobbled(mx, Z); if (kept < 0.40 && rng.chance(0.55)) continue; if (rng.chance(0.045)) continue;
+    let under = false; for (const v of vats) if (Math.hypot(mx - v[0], Z - v[1]) < 0.62) under = true; if (under) continue;
+    const lean = Math.atan2(sag(mx + 0.1) - sag(mx - 0.1), 0.2) + rng.range(-0.07, 0.07), c = Math.cos(lean), t = Math.sin(lean), poly: P2[] = [];
+    for (const [px, pz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) { const a = px * hx + rng.range(-0.006, 0.006), q = pz * hz + rng.range(-0.006, 0.006); poly.push([mx + a * c - q * t, Z + a * t + q * c]); }
+    lay(poly, -0.003 - noise(mx * 0.8, Z * 0.8) * 0.020 - rng.range(0, 0.012), rng.range(0, 0.009), { round: 0.036, arris: 0.018, dish: -0.004, shade: rng.next() * 0.9, warm: rng.next(), scale: 0.62, plain: true });
   }
 
   // ---- drops of wax, on the ways they were carried, and thick ones where they were set down
@@ -222,11 +224,11 @@ export function pave(d: DungeonData, place = 'pouring'): Paving | null {
     for (let s = 0; s < long; s += 0.16) { const t = s / long, tip = Math.exp(-(((t - 0.94) / 0.05) ** 2)), r = wide * (1 - 0.55 * t) * (1 + 0.55 * tip) * (0.75 + noise(x * 1.7, z * 1.7) * 0.5); over(x, z, r * 2.2, (X, Z, i) => { const dx = X - x, dz = Z - z, q = Math.sqrt(dx * dx + dz * dz) / (r * (1 + (noise(X * 4.1, Z * 4.1) - 0.5) * 0.4)); if (q < 2.1) { const l = body(q, high * (1 - 0.45 * t)); if (l > wax[i]!) wax[i] = l; } }); a += (noise(x * 0.6 + 3, z * 0.6) - 0.5) * bend; x += Math.cos(a) * 0.16; z += Math.sin(a) * 0.16; }
   };
   vats.forEach((v, n) => {
-    pool(v[0], v[1], 1.95, 0.030, 1.0);
+    pool(v[0], v[1], 1.75, 0.047, 0.9); pool(v[0] + rng.range(-0.5, 0.5), v[1] + rng.range(-0.5, 0.5), 2.35, 0.022, 1.3);
     const down = alongX ? Math.PI / 2 : 0; // towards the channel and the camera
-    run(v[0], v[1], down + 0.15, 3.1, 0.62, 0.024, 0.2);
-    for (let k = 0; k < 4; k++) run(v[0], v[1], down + rng.range(-2.3, 2.3) + (k % 2) * Math.PI, rng.range(2.6, 5.4), rng.range(0.30, 0.52), 0.020);
-    if (n === 0 || vats.length === 1) for (const s of [-1, 1]) run(v[0], v[1], (alongX ? 0 : Math.PI / 2) + (s < 0 ? Math.PI : 0) + 0.45 * s, rng.range(6, 9), 0.55, 0.022, 0.45);
+    run(v[0], v[1], down + 0.15, 3.1, 0.66, 0.036, 0.2);
+    for (let k = 0; k < 4; k++) run(v[0], v[1], down + rng.range(-2.3, 2.3) + (k % 2) * Math.PI, rng.range(2.6, 5.4), rng.range(0.30, 0.52), 0.028);
+    if (n === 0 || vats.length === 1) for (const s of [-1, 1]) run(v[0], v[1], (alongX ? 0 : Math.PI / 2) + (s < 0 ? Math.PI : 0) + 0.45 * s, rng.range(6, 9), 0.55, 0.030, 0.45);
   });
   for (const c of candles) pool(c[0], c[1], c[2], 0.012, 0.9);
   // The channel is full of it, and has gone over.

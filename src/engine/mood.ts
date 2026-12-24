@@ -51,6 +51,11 @@ function towards(l: Look, to: Look, k: number) {
   l.fog.lerp(to.fog, k); l.tint.lerp(to.tint, k); l.moon.lerp(to.moon, k); l.density = lerp(l.density, to.density, k); l.haze = lerp(l.haze, to.haze, k); l.night = lerp(l.night, to.night, k);
   l.saturation = lerp(l.saturation, to.saturation, k); l.vignette = lerp(l.vignette, to.vignette, k); l.exposure = lerp(l.exposure, to.exposure, k); l.shafts = lerp(l.shafts, to.shafts, k);
 }
+/**
+ * The Pouring Hall (engine/hallfloor.ts) is lit by its vats, and the night comes in only where the vault is open: factors on whatever the weather is. `falls` is how
+ * fast the haze thins out upwards: it lies on the floor there, and the vats burn in it.
+ */
+const POURING = { night: 0.40, tint: new Color(0.86, 0.96, 1.18), moon: 1.55, fog: new Color(0.42, 0.44, 0.52), density: 1.45, haze: 1.9, shafts: 1.7, falls: 0.95, saturation: 1.08, vignette: 0.10, exposure: 1.10, ao: 1.75, contrast: 0.42 } as const;
 const AT_WORK: readonly Look[] = [ABBEY, ROAD, PIT, BLOSSOM, SALT, VIGIL, LONGWAY, ABBEY];
 /** Seconds the sun takes for either. */
 const SINKS = 3.2;
@@ -110,6 +115,8 @@ export class Mood {
   private lit = 0; private readonly by = new Color();
   /** Whose lamps these are, by AreaId, and what the clouds leave of the moon. */
   private lamplit = 0; private through = 1;
+  /** How far she is into the Pouring Hall, 0..1. */
+  private poured = 0;
   /** The light comes up for a moment, 0..1 (engine/moments.ts). */
   lift = 0;
   /** How brightly her lantern burns in this air. */
@@ -129,6 +136,8 @@ export class Mood {
     // The three halls and the ways to them have a lamp; the court between them has a third of each.
     const { lamps, place, lampsLit } = g.level; let has = lampsLit / 3 * 0.6;
     for (let i = 0; i < lamps.length; i++) if (g.dungeon.lamps[i]!.place === place) has = lamps[i]!.lit ? 1 : 0;
+    const wax = g.level.place === 'pouring' && g.run.area === AreaId.Abbey && !g.run.job && !g.dungeon.notice && !g.home.inside ? 1 : 0;
+    this.poured = g.world !== this.world ? wax : damp(this.poured, wax, 2.2, dt);
     // When she has turned the landing lamp down, the fog goes, and there is the other bank.
     if (!g.run.job && g.run.area === AreaId.School && g.level.state === 'ended') has = 1;
     this.lit = g.world !== this.world ? has : damp(this.lit, has, has > this.lit ? BRIGHTENS : LEAVES, dt);
@@ -181,5 +190,11 @@ export class Mood {
     const over = w * w * (3 - 2 * w), up = (0.18 + 0.82 * smooth(0, COMES_UP, this.since[1]!)) * (1 + UP.exposure * this.lift);
     pipeline.exposure.value = l.exposure * lerp(1, b.exposure, k) * a.exposure * (1 - DARK * over) * up * (this.since[0]! < DIP * 2 ? this.since[2]! : 1); pipeline.wash.value = calm ? 0 : over * GLOW;
     sky.tint.value.copy(l.tint).multiply(t.lerpColors(WHITE, b.night, k)); sky.night.value *= l.night * a.night * (1 + UP.night * this.lift) * (1 + BOLT.night * bolt); rig.closer = l.near;
+    const q = this.home ? 0 : this.poured, H = POURING; pipeline.aoStrength.value = lerp(1.15, H.ao, q); pipeline.contrast.value = H.contrast * q;
+    if (q > 0.001) {
+      sky.tint.value.multiply(t.lerpColors(WHITE, H.tint, q)); sky.night.value *= lerp(1, H.night, q); sky.color.value.multiplyScalar(lerp(1, H.moon, q));
+      pipeline.fogTint.value.multiply(t.lerpColors(WHITE, H.fog, q)); pipeline.fogDensity.value *= lerp(1, H.density, q); pipeline.fogLightStrength.value *= lerp(1, H.haze, q); pipeline.fogFall.value = lerp(pipeline.fogFall.value, H.falls, q); pipeline.shaftStrength.value *= lerp(1, H.shafts, q);
+      pipeline.saturation.value *= lerp(1, H.saturation, q); pipeline.vignette.value += H.vignette * q; pipeline.exposure.value *= lerp(1, H.exposure, q);
+    }
   }
 }

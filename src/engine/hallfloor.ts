@@ -72,12 +72,12 @@ function floorMaterial(paving: Paving, q: Quality, { albedo, normal, orm, soft }
     .mul(foot.mul(0.90).add(0.10)).mul(soot.mul(0.80).oneMinus()).mul(way.mul(0.20).add(0.92)).mul(damp.mul(0.45).oneMinus()).mul(wet.mul(0.35).oneMinus());
   // Thin wax is a brown skin that the stone shows through; where it is thick it is its own colour, pale along the edge it stopped at, black where it is trodden.
   const lip: N = smoothstep(0.0, 0.004, wax).mul(smoothstep(0.004, 0.016, wax).oneMinus()).mul(drop.oneMinus());
-  const poured: N = mix(own.mul(vec3(0.92, 0.55, 0.24)).add(vec3(0.018, 0.009, 0.003)), wread.mul(vec3(0.80, 0.66, 0.50)), thick).mul(lip.mul(0.45).add(1)).mul(soot.mul(0.62).oneMinus()).mul(way.mul(0.28).oneMinus()).toVar();
+  const poured: N = mix(own.mul(vec3(0.92, 0.55, 0.24)).add(vec3(0.018, 0.009, 0.003)), wread.mul(vec3(1.18, 0.98, 0.74)), thick).mul(lip.mul(0.45).add(1)).mul(soot.mul(0.40).oneMinus()).mul(way.mul(0.22).oneMinus()).toVar();
   const lying: N = open.mul(0.62).add(0.38).mul(standing.mul(0.62).add(0.38));
   m.colorNode = mix(own, poured, waxed).mul(lying);
 
   const bare: N = mix(rough.g, 0.30, damp.mul(0.75)).add(soot.mul(0.18));
-  let r: N = mix(mix(bare, wrough.g.mul(0.62).add(way.mul(0.16)).add(soot.mul(0.2)), waxed), 0.085, wet).clamp(0.08, 1);
+  let r: N = mix(mix(bare, wrough.g.mul(0.58).add(way.mul(0.12)).add(soot.mul(0.06)), waxed), 0.085, wet).clamp(0.08, 1);
   if (weather.wet) { const rain: N = weather.reaches(p).toVar(); m.colorNode = (m.colorNode as N).mul(rain.mul(WET.dark).oneMinus()); r = r.mul(rain.mul(WET.smooth).oneMinus()).clamp(0.09, 1); }
   if (detail) { const turn: N = max(dot(dFdx(normalView), dFdx(normalView)), dot(dFdy(normalView), dFdy(normalView))) as N, k: N = r.toVar(); r = sqrt(sqrt(k.mul(k).mul(k).mul(k).add(min(turn.mul(0.35), 0.10)))).min(1); } // shader-ok: a sum of fourth powers and squares
   m.roughnessNode = r; m.metalnessNode = float(0);

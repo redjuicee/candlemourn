@@ -88,6 +88,8 @@ export class Pipeline {
   readonly shaftStrength = uniform(1.5) as N;
   readonly fogLightStrength = uniform(0.22) as N;
   readonly aoStrength = uniform(1.15) as N;
+  /** Darks darker and lights lighter about the middle, 0 for none. */
+  readonly contrast = uniform(0) as N;
   /** 0 normal, 1 pulls colour out and closes the edges: low health, death. */
   readonly despair = uniform(0) as N;
   /** Adds warm light over everything for a moment: Dawnfall. */
@@ -349,6 +351,8 @@ export class Pipeline {
       const y: N = dot(t, vec3(0.2126, 0.7152, 0.0722)).toVar();
       t.assign(t.mul(mix(vec3(0.90, 0.99, 1.13), vec3(1.05, 1.0, 0.93), smoothstep(0.02, 0.45, y))));
       t.assign(max(mix(vec3(y), t, this.saturation.mul(float(1).sub(this.despair.mul(0.75)))), 0));
+      // A film's curve: a toe that lets go of the blacks, and the middle steeper.
+      { const u: N = saturate(t).toVar(); t.assign(mix(t, u.mul(u).mul(float(3).sub(u.mul(2))).mul(0.72).add(u.mul(u).mul(0.28)), this.contrast)); }
       // Lamplight on the sill of a door, soft all the way out.
       const sill: N = saturate(r2.mul(2.4).oneMinus());
       t.addAssign(vec3(1.0, 0.5, 0.18).mul(sill.mul(sill)).mul(this.wash));

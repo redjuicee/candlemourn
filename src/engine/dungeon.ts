@@ -42,6 +42,8 @@ interface Wick { x: number; y: number; z: number; size: number; seed: number; la
  * wide the light starts (LightGrid.soft).
  */
 const LIGHT_LOOK: Record<LightSpec['kind'], readonly [gain: number, soft: number]> = { torch: [13, 0.8], candle: [7, 0.5], brazier: [14, 2], lamp: [15, 3], vat: [9, 0.8], cold: [2.6, 3] };
+/** What a vat of molten wax throws into the hall it is the one great light of (hallfloor.ts), in place of the common gain. */
+const BLAZE = [30, 25, 19] as const;
 const CANDLES = /^candle/;
 /** A wick on the shelf of the hearth. */
 const CANDLE = 0.15;
@@ -83,6 +85,17 @@ const WINDOWS = { first: PEAL.from, each: PEAL.every, last: PEAL.last - PEAL.eve
 /** The warm light that falls out of an open door, and how fast the door opens. */
 const LATE = -0.78; // it waits 0.7 s, for the lamp to have its moment and for the line of light in fx/house.ts
 const DOOR_LIGHT = [15, 7.4, 2.7] as const;
+
+/** Where something stands about a metre high in the halls of the wax makers, as circles: x, z, radius. For shadows only. */
+function standing(d: DungeonData): Float32Array {
+  const out: number[] = [], P = d.pieces;
+  for (let i = 0; i < P.count; i++) {
+    const n = d.pieceNames[P.piece[i]!]!, x = P.x[i]!, z = P.z[i]!, k = P.scale[i] || 1, c = Math.cos(P.rot[i]!), s = Math.sin(P.rot[i]!);
+    if (P.y[i]! > 0.1 || P.y[i]! < -0.1) continue;
+    if (n === 'mould_rack' || n === 'table') for (const u of [-0.5, 0, 0.5]) out.push(x + c * u * k, z - s * u * k, 0.24 * k); else if (n === 'crate' || n === 'chest') out.push(x, z, 0.42 * k); else if (n === 'barrel') out.push(x, z, 0.33 * k); else if (n === 'lectern') out.push(x, z, 0.2 * k); else if (n === 'vat') out.push(x, z, 0.82);
+  }
+  return new Float32Array(out);
+}
 
 export class Dungeon implements Presenter {
   readonly name = 'dungeon';
@@ -193,7 +206,7 @@ export class Dungeon implements Presenter {
     m.colorNode = base.mul(iron.mul(0.9).add(1)).mul(tone).mul(wear.mul(0.9).add(1)).mul(soot.mul(0.62).oneMinus()).mul(dim).mul(stood.mul(0.6).add(0.4));
     m.roughnessNode = mix(rough.g.mul(mix(float(0.62), float(1.08), stain)).sub(wear.mul(0.18)).add(soot.mul(0.25)), rough.g.mul(0.5).add(0.16), floor && this.area === AreaId.Abbey ? this.poured(rough, been) : wax).clamp(0.1, 1);
     if (wet) { m.colorNode = (m.colorNode as N).mul(wet.mul(WET.dark).oneMinus()); m.roughnessNode = (m.roughnessNode as N).mul(wet.mul(smoothstep(0.2, 0.75, stain).mul(0.6).add(0.4)).mul(WET.smooth).oneMinus()).clamp(0.12, 1); }
-    m.metalnessNode = rough.b.mul(soot.mul(0.5).oneMinus()).mul(iron.mul(0.55).oneMinus());
+    m.metalnessNode = (this.area === AreaId.Abbey ? rough.b.mul(saturate(extra.x.sub(7.5).mul(4)).oneMinus()) : rough.b).mul(soot.mul(0.5).oneMinus()).mul(iron.mul(0.55).oneMinus());
     m.aoNode = min(rough.r, paint.r).mul(stood);
     m.emissiveNode = vec3(1, 0.42, 0.12).mul(extra.y).mul(burn.x).mul(sin(p.x.mul(9).add(p.z.mul(7))).mul(0.15).add(0.9)).mul(1.1)
       // Iron that carries a flame is lit by it from close by, closer than any light of the grid.
@@ -334,12 +347,13 @@ export class Dungeon implements Presenter {
 
     for (const id of this.ownLights) v.lights.free(id);
     this.ownLights.length = 0;
-    v.lights.setOccluders(d.opaque, d.w, d.h, d.pillars);
+    v.lights.setOccluders(d.opaque, d.w, d.h, d.pillars, this.floor ? standing(d) : undefined);
     for (const l of d.lights) {
       const id = v.lights.add(l.x, l.y, l.z, l.r, l.g, l.b, l.radius, this.flagsFor(l));
       if (id >= 0) this.ownLights.push(id); else console.warn('too many lights in the level');
       // The built-in hall (seed 0) already speaks in final brightness.
       if (id >= 0 && d.seed !== 0) { const [gain, soft] = LIGHT_LOOK[l.kind]; v.lights.r[id] = l.r * gain; v.lights.g[id] = l.g * gain; v.lights.b[id] = l.b * gain; v.lights.soft[id] = soft; }
+      if (id >= 0 && this.floor && l.kind === 'vat') { v.lights.r[id] = l.r * BLAZE[0]; v.lights.g[id] = l.g * BLAZE[1]; v.lights.b[id] = l.b * BLAZE[2]; v.lights.radius[id] = 11.5; v.lights.soft[id] = 1.7; v.lights.y[id] = 1.65; v.lights.flags[id] = LightFlag.Flicker | LightFlag.CharacterShadows; }
       if (id >= 0 && d.notice) this.eveningLights.push({ id, room: roomBy(l.x, l.z) });
       const lamp = l.kind === 'lamp' || l.kind === 'brazier' ? nearest(lamps, l.x, l.z, 1.6) : -1;
       if (l.kind === 'torch' && d.area === AreaId.Snow && !d.job) {
