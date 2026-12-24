@@ -519,5 +519,110 @@ def vigil_lamp():
     return p
 
 
-HALLS = [arch, sarcophagus, sarcophagus_open, wall_niches, tread_a, tread_b, chain, chest, chest_open, gate, bell_fallen, vigil_lamp]
-HALLS_LIMIT = dict(arch=2850, sarcophagus=1500, sarcophagus_open=1300, wall_niches=2000, tread_a=60, tread_b=60, chain=1100, chest=1100, chest_open=1200, gate=1100, bell_fallen=2100, vigil_lamp=2850)
+def door_frame():
+    """An ordinary kitchen door frame, painted every spring, and it has no business here. The same opening as ever: door_light stands in it."""
+    r = rng_of(2551)
+    p = Piece('door_frame', ao_reach=0.7)
+    w, h = 0.65, 2.40
+
+    def bit(a, b, wide, thick, st='plank2', up=(0, 0, 1), pale=0.30, **kw):
+        q = board(a, b, wide, thick, r, st, 'rail0', up=up, tint=r.uniform(0.55, 1.0), **kw)
+        q.pale = pale
+        p.add(q)
+    p.add(stone((1.50, 0.12, 0.66), r, bevel=0.03, chips=3, chipsize=0.10, drop=('-y',), layer='flag', tint=0.75), m=xf((0, 0.06, 0.03)))
+    for s in (-1, 1):
+        bit((s * (w - 0.065), 0.12, 0), (s * (w - 0.065), h - 0.15, 0), 0.13, 0.20, 'beam0', ends=False)
+        bit((s * (w - 0.145), 0.12, -0.045), (s * (w - 0.145), h - 0.15, -0.045), 0.035, 0.05, 'rail0', ends=False)
+        for sz in (-1, 1):
+            bit((s * (w - 0.030), 0.12, sz * 0.112), (s * (w - 0.030), h - 0.13, sz * 0.112), 0.125, 0.026, 'plank3', pale=0.45, ends=False)
+            bit((s * (w - 0.030), 0.12, sz * 0.130), (s * (w - 0.030), 0.36, sz * 0.130), 0.160, 0.030, 'plank1', pale=0.25)
+            bit((s * (w - 0.030), h - 0.20, sz * 0.130), (s * (w - 0.030), h, sz * 0.130), 0.155, 0.030, 'plank1', pale=0.40)
+        for y in (0.62, 1.86) if s < 0 else ():
+            p.add(board((s * (w - 0.15), y - 0.09, 0.085), (s * (w - 0.15), y + 0.09, 0.085), 0.05, 0.03, r, 'band0', side=None, up=(1, 0, 0)))
+    p.add(board((w - 0.137, 1.08, 0.02), (w - 0.137, 1.24, 0.02), 0.07, 0.016, r, 'band1', side=None, up=(1, 0, 0)))
+    bit((-w, h - 0.075, 0), (w, h - 0.075, 0), 0.15, 0.20, 'beam1', pale=0.3)
+    for sz in (-1, 1):
+        bit((-w - 0.05, h - 0.065, sz * 0.114), (w + 0.05, h - 0.065, sz * 0.114), 0.125, 0.028, 'plank0', pale=0.45)
+    bit((-w - 0.13, h + 0.020, 0), (w + 0.13, h + 0.020, 0), 0.32, 0.045, 'plank2', up=(0, 1, 0), pale=0.55, seg=2, sag=0.012)
+    a = np.radians(np.linspace(-215, 35, 10))                # a horseshoe over it, and candle ends on the ledge: somebody waits up
+    p.add(tube([(0.060 * math.cos(t), h - 0.065 + 0.066 * math.sin(t), 0.140) for t in a], 0.014, 4, 'iron', tint=1.0, wear=1.0))
+    F = Field((-0.8, 2.25, -0.2), (0.0, 2.70, 0.25), 0.014)
+    for x, z, k, q in ((-0.52, 0.03, 0.032, 0.13), (-0.42, -0.05, 0.036, 0.07), (-0.33, 0.05, 0.028, 0.10)):
+        F.ellipsoid((x, h + 0.040, z), (0.075, 0.014, 0.065), 0.02)
+        F.capsule((x, h + 0.04, z), (x, h + 0.04 + q, z), k, k * 0.92, 0.015)
+    for x, L in ((-0.50, 0.13), (-0.36, 0.08)):
+        F.run([(x, h + 0.045, 0.08), (x, h + 0.043, 0.160), (x, h + 0.01, 0.172), (x, h + 0.02 - L, 0.166)], 0.014, 0.014, 1.4, 0.015)
+    p.add(F.mesh(200, layer='pour', tint=0.6))
+    return p
+
+
+def lectern():
+    """A desk on a turned post, the book open on it, its pages swollen with wax."""
+    r = rng_of(2561)
+    p = Piece('lectern', ao_reach=0.5)
+    for k, a in enumerate((0, 90)):
+        p.add(board((-0.27, 0.045 + 0.002 * k, 0), (0.27, 0.045 + 0.002 * k, 0), 0.095, 0.085, r, 'beam0', 'beam2', up=(0, 1, 0)), m=xf(ry=a))
+        for sx in (-1, 1):                                    # a brace to every foot
+            p.add(board((sx * 0.21, 0.09, 0), (sx * 0.045, 0.34, 0), 0.055, 0.05, r, 'rail1', 'rail0', up=(0, 0, 1), ends=False), m=xf(ry=a))
+    y0, y1 = TIMBER['beam1']
+    prof = [(0.062, 0.08), (0.058, 0.30), (0.082, 0.34), (0.084, 0.38), (0.050, 0.42), (0.044, 0.70), (0.066, 0.76), (0.066, 0.80), (0.046, 0.84), (0.060, 0.94), (0.115, 1.02)]
+    q = lathe(prof, 9, 'timber', angle=40, tint=0.5)
+    th = np.arctan2(q.v[:, 0], q.v[:, 2])
+    uv = np.stack([q.v[:, 1] / 2 + 0.2, (y0 + 0.01 + (0.5 + 0.5 * np.sin(th)) * (y1 - y0 - 0.02)) / 2], 1)
+    q.uv = uv[q.f]
+    p.add(q)
+    m = xf((0, 1.04, 0.0), rx=28)
+    for k, (z, w, st) in enumerate(((-0.155, 0.150, 'plank1'), (0.0, 0.155, 'plank3'), (0.155, 0.150, 'plank0'))):
+        p.add(board((-0.32, 0.0, z), (0.32, 0.0, z), w, 0.036, r, st, 'rail0', up=(0, 1, 0)), m=m)
+    p.add(board((-0.32, 0.036, 0.232), (0.32, 0.036, 0.232), 0.05, 0.028, r, 'rail1', 'rail0', up=(0, 0, 1)), m=m)
+    p.add(board((-0.245, 0.024, 0), (0.245, 0.024, 0), 0.37, 0.012, r, 'plank2', 'rail0', up=(0, 1, 0), soot=0.55, tint=0.0), m=m)      # its boards, under leather gone black
+    n = 13
+    xs = np.linspace(-0.232, 0.232, n)
+    hs = 0.030 + 0.036 * np.sin(np.abs(xs) / 0.232 * PI * 0.80) ** 0.8
+    v, f = [], []
+    for z in (-0.172, -0.05, 0.07, 0.165):
+        v += [(x, h0 + 0.004 * math.sin(23 * x + 40 * z), z + 0.007 * math.sin(9 * x)) for x, h0 in zip(xs, hs)]
+    for j in range(3):
+        for i in range(n - 1):
+            a = j * n + i
+            f += [(a, a + n, a + n + 1), (a, a + n + 1, a + 1)]
+    b = [(-0.232, 0.026, 0.165)] + [(x, h0, 0.165) for x, h0 in zip(xs, hs)] + [(0.232, 0.026, 0.165)]
+    pages = orient(Part(A(v), f, 'cloth_bone', half=1, angle=50, tint=1.0), (0, 1, 0))
+    pages.pale = 0.2
+    p.add(pages, orient(Part(A(b), [(0, i, i + 1) for i in range(1, n + 1)], 'cloth_bone', half=1, tint=0.3), (0, 0, 1)), m=m)
+    F = Field((-0.4, 0.85, -0.35), (0.45, 1.50, 0.40), 0.012)
+    tip = candle(F, r, 0.265, -0.20, 0.10, 0.034, y0=1.135, drips=3, k=0.016)
+    F.run([(0.29, 1.14, -0.17), (0.325, 1.12, -0.12), (0.345, 1.06, -0.12), (0.340, 0.94, -0.12)], 0.016, 0.017, 1.4, 0.02)
+    F.ellipsoid((0.15, 1.095, -0.03), (0.075, 0.016, 0.055), 0.02)                      # and on the page
+    p.add(F.mesh(260, layer='pour', tint=0.6))
+    p.add(wick(*tip))
+    return p
+
+
+def brazier():
+    """A fire basket on three legs with feet like paws: hammered bowl, riveted rim, coals."""
+    r = rng_of(2571)
+    p = Piece('brazier', ao_reach=0.6)
+    seg = 18
+    p.add(lathe([(0.0, 0.70), (0.05, 0.705), (0.20, 0.735), (0.32, 0.81), (0.385, 0.91), (0.405, 0.985), (0.440, 0.995), (0.462, 1.01), (0.462, 1.05), (0.435, 1.065), (0.385, 1.055), (0.35, 0.96)], seg, 'iron', angle=36, tint=0.7, wear=0.8, soot=lambda v: np.clip((0.95 - v[:, 1]) * 0.8, 0, 0.35),
+                wobble=lambda a, y: 1 + 0.008 * np.sin(5 * a + 9 * y)))
+    for i in range(9):                                         # rivets on the rim
+        a = i * 2 * PI / 9
+        p.add(lathe([(0.020, 0.0), (0.016, 0.012), (0.0, 0.017)], 5, 'iron', tint=1.0, wear=1.0, angle=60), m=xf((math.sin(a) * 0.460, 1.03, math.cos(a) * 0.460), ry=math.degrees(a)) @ xf(rx=90))
+    p.add(lathe([(0.36, 0.985), (0.18, 1.045), (0.0, 1.06)], 12, 'rough', angle=30, emit=lambda v: 0.30 - 0.6 * np.hypot(v[:, 0], v[:, 2]), soot=0.85, tint=0))
+    for i in range(13):                                        # coals and the end of a log
+        a, d = i * 2.4 + 0.3, 0.30 * math.sqrt((i + 0.4) / 13)
+        k = r.uniform(0.08, 0.14)
+        q = stone((k * 1.2, k * 0.8, k), r, bevel=0, chips=1, jitter=0.28, drop=('-y',), layer='rough', emit=lambda v: np.clip(0.75 - (v[:, 1] - 1.02) * 5, 0.05, 0.9), soot=0.8, angle=15)
+        p.add(q, m=xf((math.sin(a) * d, 1.085 - d * 0.10, math.cos(a) * d), ry=r.uniform(0, 90), rx=r.uniform(-18, 18)))
+    for i in range(3):
+        a = i * 2 * PI / 3 + PI / 3
+        pts = [(0.43, 1.00), (0.455, 0.88), (0.42, 0.74), (0.29, 0.56), (0.235, 0.40), (0.27, 0.24), (0.40, 0.08), (0.47, 0.035), (0.54, 0.03)]
+        p.add(tube([(math.sin(a) * d, y, math.cos(a) * d) for d, y in pts], [0.026, 0.034, 0.036, 0.034, 0.030, 0.032, 0.036, 0.044, 0.020], 5, 'iron', turn=0.4, angle=70, wear=0.8))
+    p.add(lathe([(0.265, 0.385), (0.300, 0.40), (0.300, 0.435), (0.265, 0.45), (0.245, 0.418)], seg, 'iron', angle=30, wear=0.8), lathe([(0.0, 0.52), (0.035, 0.55), (0.062, 0.60), (0.040, 0.66), (0.05, 0.71)], 8, 'iron', angle=40))
+    p.flame(0, 1.10, 0)
+    return p
+
+
+HALLS = [arch, sarcophagus, sarcophagus_open, wall_niches, tread_a, tread_b, chain, chest, chest_open, gate, bell_fallen, vigil_lamp, door_frame, lectern, brazier]
+HALLS_LIMIT = dict(arch=2850, sarcophagus=1500, sarcophagus_open=1300, wall_niches=2000, tread_a=60, tread_b=60, chain=1100, chest=1100, chest_open=1200, gate=1100, bell_fallen=2100, vigil_lamp=2850, door_frame=700, lectern=800, brazier=1200)

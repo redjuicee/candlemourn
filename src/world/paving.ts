@@ -213,9 +213,14 @@ export function pave(d: DungeonData, place = 'pouring'): Paving | null {
   else if (place === 'keeping') { disc = [hx, hz, 10.6]; const ring = [0.9, 0.3, 0.62, 0.05, 0.62, 0.4, 0.75, 0.1, 0.62, 0.45, 0.8]; rings(hx, hz, 0.9, 5.0, 1.0, 1.25, (n) => ring[n]!); rings(hx, hz, 5.0, 5.44, 0.22, 0.25, () => 0.0); rings(hx, hz, 5.44, 10.2, 1.05, 1.4, (n) => ring[n + 4]!); rings(hx, hz, 10.2, 10.6, 0.4, 0.5, () => 0.0); const p: P2[] = []; for (let k = 0; k < 14; k++) p.push([hx + Math.cos(k / 14 * 6.2832) * 0.88, hz + Math.sin(k / 14 * 6.2832) * 0.88]); cover(p); lay(p, -0.008, 0.003, { round: 0.02, arris: 0.03, dish: 0.012, shade: 0.7, warm: 0.6 }); }
   else if (place === 'ninth') {
     // One corner to the next 0.62 m, a border of flags round them.
-    const m = 1.15, T = 0.62; let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+    const m = 0.66, T = 0.62; let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
     for (let z = hall.z; z < hall.z + hall.d; z++) for (let x = hall.x; x < hall.x + hall.w; x++) if (at(x + 0.5, z + 0.5)) { a0 = Math.min(a0, x); a1 = Math.max(a1, x + 1); b0 = Math.min(b0, z); b1 = Math.max(b1, z + 1); }
-    const box = { x: a0 + m, z: b0 + m, w: a1 - a0 - m * 2, d: b1 - b0 - m * 2 }; kept.push([box.x, box.z, box.x + box.w, box.z + box.d]);
+    const box = { x: a0 + m, z: b0 + m, w: a1 - a0 - m * 2, d: b1 - b0 - m * 2 };
+    // A kerb of long stones round them, up to the first step.
+    for (const [along, cz0] of [[true, b0], [true, b1 - m], [false, a0], [false, a1 - m]] as const) for (let u = along ? a0 : b0 + m, to = along ? a1 : b1 - m; u < to - 0.05;) {
+      let long = rng.range(0.85, 1.6); if (to - u - long < 0.5) long = to - u; const cu = u + long / 2, cx = along ? cu : cz0 + m / 2, cz = along ? cz0 + m / 2 : cu, p = along ? block(cx, cz, long, m, 0.008) : block(cx, cz, m, long, 0.008); u += long;
+      if (at(cx, cz)) { cover(p); lay(p, -0.007 - noise(cx * 0.45, cz * 0.45) * 0.012 - rng.range(0, 0.010), rng.range(0.001, 0.009), { round: 0.035, arris: rng.range(0.016, 0.030), dish: rng.range(0.003, 0.010), shade: clamp(0.5 + rng.range(-0.35, 0.35), 0, 1), warm: rng.next() }); }
+    } kept.push([a0, b0, a1, b1]);
     for (let j = 0; j <= Math.ceil(box.d / T) * 2; j++) for (let i = 0; i <= Math.ceil(box.w / T); i++) {
       const cx = box.x + (i + (j % 2) * 0.5) * T, cz = box.z + j * 0.5 * T, h = T / 2 - 0.006, p = within([[cx - h, cz], [cx, cz - h], [cx + h, cz], [cx, cz + h]], box, 0.004); if (p.length < 3 || Math.abs(area(p)) < 0.01 || !at(cx, cz)) continue;
       const bare = clouds(cx * 0.31 + 3, cz * 0.31 + 8); if (rng.chance(bare > 0.60 ? 0.62 : 0.02)) continue;
@@ -382,7 +387,7 @@ export function pave(d: DungeonData, place = 'pouring'): Paving | null {
   }
 
   // What somebody wrote or drew with a candle, for want of ink. `s` is how far a point lies from the middle of the stroke, metres.
-  const line = (x: number, z: number, i: number, s: number, thick: number, worn = 0.05) => { const l = thick - s * 0.95 - smooth(0.50, 0.74, clouds(x * 0.62 + 20, z * 0.62 + 4)) * worn; if (l > wax[i]!) wax[i] = l; };
+  const line = (x: number, z: number, i: number, s: number, thick: number, worn = 0.05) => { if (thick - s * 0.95 <= wax[i]!) return; const l = thick - s * 0.95 - smooth(0.50, 0.74, clouds(x * 0.62 + 20, z * 0.62 + 4)) * worn; if (l > wax[i]!) wax[i] = l; };
   if (place === 'names') {
     // The wall was full, so they went on in the nave, a name to a line, on either side of the way. It reads from where one looks.
     const room = hall, all = MORE_ABBEY.map((q) => q.name.replace('Brother ', '').toUpperCase()), STEP = 0.78, lamp = d.lamps.find((l) => l.place === place); let k = rng.int(0, all.length);

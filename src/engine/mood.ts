@@ -216,7 +216,7 @@ export class Mood {
     // Out of doors there is one number for the lanes in the light of the low sun, and it does nothing anywhere else.
     const lanes = this.outside === FIELD || this.outside === this.dusk ? this.lanes : 0;
     pipeline.beamLanes.value = Math.min(1, lanes); if (lanes > 0) pipeline.shaftStrength.value *= 1 + 3.4 * lanes;
-    { const b = d > TURNS_AT ? BEAMS.sun : BEAMS.moon; pipeline.beamAir.value = this.home ? 0 : b.air * (d > TURNS_AT ? 1 : lerp(1.6, 1, this.poured)); pipeline.beamLow.value = this.home ? 1 : b.low; pipeline.beamTop.value = b.top; }
+    { const b = d > TURNS_AT ? BEAMS.sun : BEAMS.moon; pipeline.beamAir.value = this.home ? 0 : b.air * (d > TURNS_AT ? lerp(0.78, 1, this.poured) : lerp(1.6, 1, this.poured)); pipeline.beamLow.value = this.home ? 1 : b.low; pipeline.beamTop.value = b.top; }
     if (d <= 0) return;
     const sun = sunUp(d), blue = smooth(0, TURNS_AT, d) * (1 - sun), through = this.weather.moon * (tonight.id === 1 ? BEAMS.inRain : 1);
     if (d > TURNS_AT) sky.color.value.lerpColors(RED_SUN, SUN, sun).multiplyScalar(sun * through); else sky.color.value.multiplyScalar(moonLeft(d));
