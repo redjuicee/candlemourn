@@ -599,8 +599,8 @@ export class Fx implements Presenter {
         if (this.fine) for (let s = -1; s <= 1; s++) { const a = yaw + s * 0.55 + spread(0.15), q = Math.sin(a), c = Math.cos(a); this.stamp(D.Splat, x + q * r * 0.85, floor, z + c * r * 0.85, 0.7 + rnd() * 0.25, q, c, 4 + Math.floor(rnd() * 3.99), MOLTEN, 1, 0.97, 9, 0.08 + 0.04 * (s + 1)); }
         for (let s = 0; s < 10 * p.share; s++) { const a = yaw + spread(1), q = Math.sin(a), c = Math.cos(a); p.spawn(R.moltenDrop, x + q * 1.4, floor + 0.9, z + c * 1.4, q * 2.5, 1.2, c * 2.5, 1, rnd() * 0.06); }
         break;
-      case SkillId.TollSlam: if (this.wShape[k] === TelegraphShape.Circle && e >= 0) this.smear(R.tollSlam, Transform.x[e]!, floor, Transform.z[e]!, yaw, 3, who); break;
-      case SkillId.TollSweep: case SkillId.HookSweep: case SkillId.HookBlow: this.smear(R.tollSweep, x, floor, z, yaw, r, who); p.burst(R.dust, 5, x + dx * r * 0.6, floor + 0.2, z + dz * r * 0.6, r * 0.4, 1, 0.4, dx * 1.5, dz * 1.5); break;
+      case SkillId.TollSlam: if (this.wShape[k] === TelegraphShape.Circle && e >= 0) this.smear(this.fine ? R.ironDown : R.tollSlam, Transform.x[e]!, floor, Transform.z[e]!, yaw, 3, who); break;
+      case SkillId.TollSweep: case SkillId.HookSweep: case SkillId.HookBlow: this.smear(this.fine && skill === SkillId.TollSweep ? R.ironSweep : R.tollSweep, x, floor, z, yaw, r, who); p.burst(R.dust, 5, x + dx * r * 0.6, floor + 0.2, z + dz * r * 0.6, r * 0.4, 1, 0.4, dx * 1.5, dz * 1.5); break;
       // The Long Field, in what there is until it has a look of its own.
       case SkillId.GleanerSnatch: this.smear(R.tallow, x, floor, z, yaw, r, who); break;
       case SkillId.CrowmanStrike: this.smear(R.claw, x, floor, z, yaw, r, who); break;

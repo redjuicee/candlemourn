@@ -73,6 +73,10 @@ export const slashDown: Swing = { ...slash1, gain: 1.3, from: 2.5, to: -0.42, r0
 export const slung: Swing = { kind: A.Slung, color: [2.4, 0.62, 0.09], gain: 0.8, cover: 0.62, from: 1.0, to: -1.0, r0: 0.52, h0: 1.2, r1: 1.0, h1: 0.82, sweep: 0.13, linger: 0.26, tail: 0.8, light: 1, sheds: 110 };
 export const slungLadle: Swing = { ...slung, gain: 1.25, from: -1.2, to: 1.1, r0: 0.42, h0: 1.15, h1: 0.66, sweep: 0.15, linger: 0.32, tail: 1, light: 2.4, sheds: 150 };
 
+/** Iron with old wax on it: dull, wide, with little light of its own. */
+export const ironDown: Swing = { ...slashDown, color: [1.7, 0.72, 0.26], gain: 0.62, cover: 0.7, from: 2.6, to: -0.5, h0: 1.6, h1: 1.6, r0: 0.62, sweep: 0.17, light: 1.2, sheds: 90 };
+export const ironSweep: Swing = { ...slash1, color: [1.7, 0.72, 0.26], gain: 0.7, cover: 0.75, from: 1.9, to: -1.7, r0: 0.45, h0: 1.2, h1: 0.55, sweep: 0.2, linger: 0.32, light: 1.8, sheds: 160 };
+
 // Swings. Radii are shares of the skill's reach, heights in metres. -------------------------------
 export const reap1: Swing = { kind: A.Blade, color: BLADE, gain: 1.5, cover: 0.1, from: 1.25, to: -1.25, r0: 0.38, h0: 1.12, r1: 1, h1: 0.92, roll: 0.1, sweep: 0.12, linger: 0.17, tail: 0.95 };
 export const reap2: Swing = { ...reap1, from: -1.25, to: 1.25, roll: -0.12 };

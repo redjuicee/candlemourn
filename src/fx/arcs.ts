@@ -233,7 +233,7 @@ export class Arcs {
         const L: N = vUv.z, old: N = saturate(back.div(tail)).toVar(), f: N = saturate(vInfo.z).toVar();
         const s1: N = (texture(art.strand, vec2(u.mul(L).mul(0.085).add(seed), v.mul(0.40).add(seed.mul(0.7)))) as N).level(0).toVar(), s2: N = (texture(art.strand, vec2(u.mul(L).mul(0.21).add(seed).sub(now.mul(0.9)), v.mul(0.85).add(old.mul(0.10)))) as N).level(0).toVar();
         // A crescent: a point in front, broad right behind it, thinning to threads. The inner side is torn.
-        const wide: N = ramp(-0.005, 0.13, back).mul(old.oneMinus().mul(old.oneMinus()).mul(0.62).add(0.36)).mul(ramp(1.0, 0.90, u)).mul(ramp(-0.02, 0.12, u)).add(0.02).toVar(), q: N = v.oneMinus().div(wide).toVar();
+        const wide: N = ramp(-0.005, 0.13, back).mul(old.oneMinus().mul(old.oneMinus()).mul(0.62).add(0.36)).mul(ramp(1.0, 0.90, u)).mul(ramp(-0.02, 0.12, u)).add(0.02).toVar(), q: N = v.oneMinus().div(wide).toVar(); // shader-ok: at least 0.02
         const lip: N = ramp(1.0, 0.972, v.add(s2.y.sub(0.5).mul(0.10).mul(old.mul(1.6).add(0.2)))).mul(step(0, back)).toVar();
         const die: N = f.oneMinus().mul(0.95).add(old.mul(0.34)).toVar(), fibre: N = s1.x.mul(0.55).add(s2.y.mul(0.50)).toVar();
         const body: N = ramp(1.05, 0.30, q.add(fibre.sub(0.5).mul(-1.1))).mul(ramp(die.sub(0.08), die.add(0.30), fibre.add(0.12))).mul(lip).toVar();

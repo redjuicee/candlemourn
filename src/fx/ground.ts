@@ -81,9 +81,9 @@ export function warned(c: Ctx, edge: N, flank: N, fill: N, within: N) {
 
 /** Burnt floor: soot thrown outwards, ash in it, seams that go on glowing. */
 export function scorched(c: Ctx) {
-  const turn: N = c.seed.mul(6.283), co: N = sin(turn.add(1.5708)), si: N = sin(turn), q: N = c.rel.div(c.R).toVar();
+  const turn: N = c.seed.mul(6.283), co: N = sin(turn.add(1.5708)), si: N = sin(turn), q: N = c.rel.div(c.R).toVar(); // shader-ok: R is at least 0.001 (decals.ts)
   const p: N = vec2(q.x.mul(co).sub(q.y.mul(si)), q.x.mul(si).add(q.y.mul(co))).toVar();
-  const m: N = mark(c.art.marks, p, select(c.seed.lessThan(0.5), float(M.Burn), float(M.Burn + 1)), levelOf(c.foot.div(c.R).mul(128))).toVar(), f: N = c.inFloor(c.hit.xz.add(c.off)).toVar();
+  const m: N = mark(c.art.marks, p, select(c.seed.lessThan(0.5), float(M.Burn), float(M.Burn + 1)), levelOf(c.foot.div(c.R).mul(128))).toVar(), f: N = c.inFloor(c.hit.xz.add(c.off)).toVar(); // shader-ok: R is at least 0.001 (decals.ts)
   const live: N = saturate(c.t.mul(2.4).oneMinus()).toVar(), grain: N = f.w.sub(0.5).mul(0.5).add(1);
   c.a.assign(saturate(m.x.mul(grain).mul(c.cover).mul(1.15)).mul(ramp(1, 0.6, c.t)));
   c.rgb.assign(c.lit.mul(vec3(0.030, 0.027, 0.026)).mul(ramp(0.5, 0.9, m.y)).mul(c.a));
@@ -143,9 +143,9 @@ export function shaken(c: Ctx) {
 
 /** Stone struck once: breaks with depth and light on their edges, and what is under them going out. */
 export function broken(c: Ctx) {
-  const turn: N = c.seed.mul(6.283), co: N = sin(turn.add(1.5708)), si: N = sin(turn), q: N = c.rel.div(c.R).toVar();
+  const turn: N = c.seed.mul(6.283), co: N = sin(turn.add(1.5708)), si: N = sin(turn), q: N = c.rel.div(c.R).toVar(); // shader-ok: R is at least 0.001 (decals.ts)
   const p: N = vec2(q.x.mul(co).sub(q.y.mul(si)), q.x.mul(si).add(q.y.mul(co))).toVar(), e: N = vec2(c.eye.x.mul(co).sub(c.eye.y.mul(si)), c.eye.x.mul(si).add(c.eye.y.mul(co)));
-  const which: N = select(fract(c.seed.mul(7)).lessThan(0.5), float(M.Blow), float(M.Blow + 1)).toVar(), lv: N = levelOf(c.foot.div(c.R).mul(128)).toVar(), wide: N = max(c.foot, 0.012).div(c.R).mul(1.3);
+  const which: N = select(fract(c.seed.mul(7)).lessThan(0.5), float(M.Blow), float(M.Blow + 1)).toVar(), lv: N = levelOf(c.foot.div(c.R).mul(128)).toVar(), wide: N = max(c.foot, 0.012).div(c.R).mul(1.3); // shader-ok: R is at least 0.001 (decals.ts)
   const m: N = mark(c.art.marks, p, which, lv).toVar(), m2: N = mark(c.art.marks, p.add(e.mul(wide)), which, lv).toVar(), f: N = c.inFloor(c.hit.xz).toVar();
   const live: N = saturate(c.t.mul(2.6).oneMinus()).toVar(), stay: N = ramp(1, 0.75, c.t);
   // The far side of a break catches the light, and plates have tilted.
@@ -180,7 +180,7 @@ export function lifeLeft(c: Ctx) {
 
 /** Thrown wax that has landed. */
 export function splattered(c: Ctx) {
-  const q: N = vec2(c.lx, c.lz).div(c.R).toVar(), which: N = floor(c.len.add(0.5)).toVar(), lv: N = levelOf(c.foot.div(c.R).mul(128)).toVar(), wide: N = max(c.foot, 0.010).div(c.R);
+  const q: N = vec2(c.lx, c.lz).div(c.R).toVar(), which: N = floor(c.len.add(0.5)).toVar(), lv: N = levelOf(c.foot.div(c.R).mul(128)).toVar(), wide: N = max(c.foot, 0.010).div(c.R); // shader-ok: R is at least 0.001 (decals.ts)
   const m: N = mark(c.art.marks, q, which, lv).toVar(), mx: N = mark(c.art.marks, q.add(vec2(wide, 0)), which, lv).y.sub(m.y), my: N = mark(c.art.marks, q.add(vec2(0, wide)), which, lv).y.sub(m.y);
   // From the picture's own axes back to the floor's: lx = x dz - z dx, lz = x dx + z dz.
   const dir: N = c.rel.mul(c.lz).add(vec2(c.rel.y.negate(), c.rel.x).mul(c.lx)).div(max(c.dist.mul(c.dist), 1e-4)).toVar();
@@ -188,7 +188,7 @@ export function splattered(c: Ctx) {
   const cool: N = ramp(0, 0.16, c.t).toVar(), e: N = m.x.mul(ramp(1, 0.86, c.t)).toVar(), hot: N = saturate(c.t.mul(6.5).oneMinus()).toVar();
   c.a.assign(e.mul(c.cover));
   c.rgb.assign(skin(c, mix(vec3(0.17, 0.125, 0.085), WAX, cool.mul(0.8)), m.y, slope).mul(c.a));
-  c.rgb.addAssign(blaze(c.base, hot.mul(m.z.mul(0.50).add(0.34)).mul(c.n.x.mul(0.6).add(0.66))).mul(e));
+  c.rgb.addAssign(blaze(c.base, hot.mul(m.z.mul(0.40).add(0.52)).mul(hot.mul(0.3).add(0.7)).mul(c.n.x.mul(0.6).add(0.66))).mul(e));
 }
 
 /** The path of a heavy blade, burnt into the stone: scratches side by side, soot, and embers in them for a second. */
