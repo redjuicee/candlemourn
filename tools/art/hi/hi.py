@@ -138,14 +138,15 @@ def fewer(v, f, tris, group=None):
 
 # ------------------------------------------------------------------------------------------------ low, unwrap, bake
 class Low: pass
-def low(pieces, size=1024, gap=3):
-    """All pieces lowered and unwrapped into one square (xatlas). Gives v, n, uv, f with corners split at the seams, and `piece` per vertex."""
+def low(pieces, size=1024, gap=3, cost=3.2, bend=1.2, brute=False):
+    """All pieces lowered and unwrapped into one square (xatlas). Gives v, n, uv, f with corners split at the seams, and `piece` per vertex. A higher `cost` and a lower `bend` make fewer, larger islands."""
     import xatlas
     at = xatlas.Atlas(); keep = []
     for k, p in enumerate(pieces):
         a, b = p.low if p.low is not None else fewer(p.v, p.f, p.tris)
+        b = b[(b[:, 0] != b[:, 1]) & (b[:, 1] != b[:, 2]) & (b[:, 0] != b[:, 2])]; b = b[np.sort(np.unique(np.sort(b, 1), axis=0, return_index=True)[1])]          # Blender drops doubled triangles, and every map would slip by one
         n = vnormals(a, b); keep.append((a, b, n)); at.add_mesh((a * p.density).astype(np.float32), b.astype(np.uint32), n.astype(np.float32))
-    c = xatlas.ChartOptions(); c.max_iterations = 3; c.normal_deviation_weight = 1.2; c.max_cost = 3.2; o = xatlas.PackOptions(); o.resolution = size; o.padding = gap; o.bilinear = True; o.rotate_charts = True; o.create_image = False
+    c = xatlas.ChartOptions(); c.max_iterations = 3; c.normal_deviation_weight = bend; c.max_cost = cost; o = xatlas.PackOptions(); o.resolution = size; o.padding = gap; o.bilinear = True; o.rotate_charts = True; o.create_image = False; o.bruteForce = brute
     # One square: the scale is lowered until everything finds room in it.
     area = sum(np.linalg.norm(np.cross(a[b[:, 1]] - a[b[:, 0]], a[b[:, 2]] - a[b[:, 0]]), axis=1).sum() / 2 * p.density ** 2 for (a, b, _), p in zip(keep, pieces)); per = size * math.sqrt(.80 / area); L = Low(); vs, ns, us, fs, ps, n = [], [], [], [], [], 0
     o.texels_per_unit = per; at.generate(c, o)
