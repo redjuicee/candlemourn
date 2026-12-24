@@ -556,7 +556,7 @@ export class Characters implements Presenter {
     // The hero has weight. For those who are finished see `fall`.
     if (e === p) { data[o + 1] = this.bodies.leanX() * s; data[o + 9] = this.bodies.leanZ() * s; }
     data[o + 12] = hit; data[o + 13] = Math.max(Model.dissolve[e]!, this.gone[e]!); data[o + 14] = Model.flame[e]! * this.hush; data[o + 15] = Model.seed[e]!;
-    data[o + 16] = COLD.has(Model.id[e]!) || (Model.id[e] === ModelId.Wickhound && Fighter.side[e] !== Side.Dead) ? -1 : Model.glow[e]!; data[o + 17] = e === p ? 1 : g.world.ref(e) === farthing.ref && !g.home.inside ? HIS_LIGHT : isAlong(g.world, e) ? THEIR_LIGHT : 0;
+    data[o + 16] = COLD.has(Model.id[e]!) || (Model.id[e] === ModelId.Wickhound && Fighter.side[e] !== Side.Dead) ? -1 : Model.glow[e]!; data[o + 17] = e === p ? 1 : g.world.ref(e) === farthing.ref ? HIS_LIGHT : isAlong(g.world, e) ? THEIR_LIGHT : 0;
     // Whoever stands between the camera and the Mourner steps back into the dark a little.
     let veil = 0;
     if (e !== p && p >= 0) {
