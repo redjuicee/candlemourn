@@ -223,7 +223,9 @@ export function paveWeir(d: DungeonData): Paving[] {
   const step = 0.5, gw = W / step, gh = H / step, id = new Int32Array((gw + 1) * (gh + 1)).fill(-1), solid = (i: number, j: number) => at((i + 0.5) * step, (j + 0.5) * step) > 0;
   const deep = (x: number, z: number) => low.at(x, z) + BED + (noise(x * 1.3, z * 1.3) - 0.5) * 0.026 + (at(x, z) === SHINGLE ? 0.03 : 0);
   const ground = (i: number, j: number) => { const k = j * (gw + 1) + i; if (id[k]! < 0) { const x = i * step, z = j * step; id[k] = corner(x, deep(x, z), z, -(deep(x + 0.2, z) - deep(x - 0.2, z)) / 0.4, 1, -(deep(x, z + 0.2) - deep(x, z - 0.2)) / 0.4, x * 0.5 + 0.13, z * 0.5 + 0.31, SILT, 0.5, 0.5, 0); } return id[k]!; };
-  const mud = idx.length; for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) if (solid(i, j)) { const a = ground(i, j), b = ground(i + 1, j), c = ground(i + 1, j + 1), e = ground(i, j + 1); idx.push(a, e, c, a, c, b); }
+  // Half a metre of it goes in under the walls: otherwise the river shows along their feet.
+  const under = (i: number, j: number) => solid(i, j) || (i > 0 && solid(i - 1, j)) || (i < gw - 1 && solid(i + 1, j)) || (j > 0 && solid(i, j - 1)) || (j < gh - 1 && solid(i, j + 1));
+  for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) if (under(i, j)) { const a = ground(i, j), b = ground(i + 1, j), c = ground(i + 1, j + 1), e = ground(i, j + 1); idx.push(a, e, c, a, c, b); }
 
   // ---- each place its own share: triangles by where they lie, and the sheet
   const out: Paving[] = [], S = d.solids;
@@ -245,7 +247,6 @@ export function paveWeir(d: DungeonData): Paving[] {
     const wide = new Uint8Array(nearW * sh); for (let b = 0; b < sh; b++) for (let a = 0; a < nearW; a++) { let m = 0; for (let k = Math.max(0, a * 2 - R); k <= Math.min(sw - 1, a * 2 + 1 + R); k++) m = Math.max(m, row[b * sw + k]!); wide[b * nearW + a] = m; } for (let b = 0; b < nearH; b++) for (let a = 0; a < nearW; a++) { let m = 0; for (let k = Math.max(0, b * 2 - R); k <= Math.min(sh - 1, b * 2 + 1 + R); k++) m = Math.max(m, wide[k * nearW + a]!); near[b * nearW + a] = m; }
     out.push({ parts: [], x: x0, z: z0, w: sw / PER, d: sh / PER, sheet, sheetW: sw, sheetH: sh, near, nearW, nearH, instead: instead.slice(), place, per: PER }); // its own copy: each goes to the page by itself
   });
-  void mud;
   const across = Math.ceil(W / TILE), rows = Math.ceil(H / TILE), squares = new Map<number, number[]>();
   for (let i = 0; i < idx.length; i += 3) {
     let x = 0, z = 0; for (let k = 0; k < 3; k++) { x += pos[idx[i + k]! * 3]! / 3; z += pos[idx[i + k]! * 3 + 2]! / 3; } let whose = of(x, z); if (!whose) for (const [a, b] of [[0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3], [0.3, 0.3], [-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3]] as const) if ((whose = of(x + a, z + b))) break; if (!whose) continue;

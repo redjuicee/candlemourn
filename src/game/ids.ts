@@ -143,7 +143,7 @@ const ONLY_WITH: readonly (readonly ModelId[])[] = [
 /** The ModelIds a night in `area` needs whoever goes in, and those `cls` adds. */
 export const modelsOfPlace = (area: number, dog = false): ModelId[] => modelsFor(area, dog).filter((id) => !ONLY_WITH.some((who) => who.includes(id)));
 /** Whoever of a place is not met on its first stair and is large: fetched behind the title, once the door stands open, and there before anybody goes in (main.ts). */
-const BEHIND: readonly (readonly ModelId[])[] = [[ModelId.Chandler, ModelId.Tollman, ModelId.Osmer]];
+const BEHIND: readonly (readonly ModelId[])[] = [[ModelId.Chandler, ModelId.Tollman, ModelId.Osmer], [ModelId.Lockman, ModelId.Hester]];
 export const modelsBehind = (area: number): readonly ModelId[] => BEHIND[area] ?? [];
 /** Who may come to the Wake (jobs/wake.ts): the dead of the first four places and none of those who keep a light. Nobody comes from the Round: they are seeing each other home, and it is five bodies less to fetch. */
 export const modelsOfAll = (dog = false): ModelId[] => MODEL_FILES.map((_, id) => id as ModelId).filter((id) => (id !== ModelId.FerryDog || dog) && !ONLY_IN[AreaId.Snow]!.includes(id) && id !== ModelId.Osmer && id !== ModelId.Hester && id !== ModelId.Harvey && id !== ModelId.Allbright && !ONLY_WITH.some((who) => who.includes(id)));

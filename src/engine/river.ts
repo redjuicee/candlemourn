@@ -30,7 +30,7 @@ function lanes(out: SkyHole[], x: number, z: number, grain: Vector2, n: number, 
 }
 /** Where the moon comes through. The plan's broad soft pools stay, fainter, for what they show; the lanes are what one sees. */
 export function riverMoon(holes: readonly SkyHole[], moon: Vector3, d: DungeonData): SkyHole[] {
-  const grain = grainOf(moon, new Vector2()), out: SkyHole[] = holes.map((h) => ({ ...h, strength: h.strength * (Math.max(h.w, h.d) > 12 ? 0.8 : 0.27) }));
+  const grain = grainOf(moon, new Vector2()), out: SkyHole[] = holes.map((h) => ({ ...h, strength: h.strength * (Math.max(h.w, h.d) > 12 ? 0.45 : 0.27) }));
   for (const r of d.rooms) {
     if (r.place === 'house') continue; const keep = r.place === 'wheelhouse', step = r.w * r.d < 200 ? 8.5 : 9.5, rnd = (k: number) => dice(r.id * 71 + k * 17 + 5, d.seed); let k = 0;
     for (let x = r.x + 2.5; x < r.x + r.w; x += step) for (let z = r.z + 2.5 + (k % 2) * 3; z < r.z + r.d; z += step, k += 40) {

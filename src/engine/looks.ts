@@ -52,7 +52,7 @@ export const Habit = { Plain: 0, Drags: 1, Reaches: 2, Hangs: 3, Sways: 4 } as c
 /** By ModelId: what they may do. Whoever has his arms along a yoke can't reach. */
 export const HABITS: Partial<Record<number, readonly number[]>> = {
   [ModelId.TallowedA]: [Habit.Plain, Habit.Drags, Habit.Reaches, Habit.Hangs, Habit.Sways], [ModelId.TallowedB]: [Habit.Plain, Habit.Drags, Habit.Hangs, Habit.Sways],
-  [ModelId.Drowned]: [Habit.Plain, Habit.Drags, Habit.Hangs, Habit.Sways], [ModelId.Wickhound]: [Habit.Plain], [ModelId.Chandler]: [Habit.Plain, Habit.Hangs, Habit.Sways], [ModelId.Tollman]: [Habit.Plain, Habit.Sways],
+  [ModelId.Drowned]: [Habit.Plain, Habit.Drags, Habit.Hangs, Habit.Sways], [ModelId.Eelwife]: [Habit.Plain, Habit.Hangs, Habit.Sways], [ModelId.Lockman]: [Habit.Plain, Habit.Sways], [ModelId.Wickhound]: [Habit.Plain], [ModelId.Chandler]: [Habit.Plain, Habit.Hangs, Habit.Sways], [ModelId.Tollman]: [Habit.Plain, Habit.Sways],
 };
 /** How far builds differ, to either side of what was modelled: how broad above the hips, how large the head, how tall. */
 export const BUILD = { wide: 0.10, head: 0.09, tall: 0.055 } as const;

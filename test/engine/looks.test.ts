@@ -7,7 +7,7 @@ test('every kind of the abbey has at least four looks and three coats, and no lo
   for (const id of [ModelId.TallowedA, ModelId.TallowedB, ModelId.Chandler, ModelId.Tollman, ModelId.Wickhound]) { const l = LOOKS[id]!; assert.ok(l.parts.length >= 4 && l.coats.length >= 3); assert.equal(new Set(l.parts).size, l.parts.length); for (const p of l.parts) assert.ok((p & 1) === 1 && p <= ALL_PARTS); }
 });
 test('the numbers of the parts are those of the art scripts', () => {
-  const said = { tallowed_a: ModelId.TallowedA, tallowed_b: ModelId.TallowedB, chandler: ModelId.Chandler, tollman: ModelId.Tollman, wickhound: ModelId.Wickhound };
+  const said = { tallowed_a: ModelId.TallowedA, tallowed_b: ModelId.TallowedB, chandler: ModelId.Chandler, tollman: ModelId.Tollman, wickhound: ModelId.Wickhound, drowned: ModelId.Drowned, eelwife: ModelId.Eelwife, lockman: ModelId.Lockman };
   for (const [file, id] of Object.entries(said)) {
     const s = fs.readFileSync(new URL(`../../tools/art/hi/${file}.py`, import.meta.url), 'utf8'), n = [...s.match(/^PART = dict\((.*)\)$/m)![1]!.matchAll(/=(\d+)/g)].map((m) => +m[1]!), all = LOOKS[id]!.parts.reduce((m, p) => m | p, 0);
     for (let p = 1; p < 24; p++) if (all & (1 << p)) assert.ok(n.includes(p), `${file}: part ${p} is worn and not made`);

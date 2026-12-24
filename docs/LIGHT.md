@@ -35,3 +35,9 @@ Shadows in the morning are cool on purpose (`DAY.tint`), so that the vats stay t
 ## The Long Field
 
 Its evening has not changed. `BEAMS.field` in `mood.ts` cuts lanes into its light where scarecrows, trees and barns stand; at 0 the picture is the old one.
+
+## At the river
+
+`src/engine/river.ts` has the Weir's own numbers. There is no vault, so the sheet of light that the abbey pierces for its broken roof is used for what comes between clouds and willows: lanes two or three abreast along the moon's own direction (`riverMoon`), broader ones out on the water, and in the morning long rose ones along the bank (`riverMorning`). The plan's broad pools stay for what they show, weaker: on wet setts they turn white. There is always more air to see a beam in than in the abbey (`AIR`).
+
+The water is nearly black. What it shows it mirrors (`Pipeline.mirrorNode` with `sky.river`: the same picture-space mirror as the puddles, broken by `ripple`), or it is moonlight on the shoulder of a ripple. `shores` draws a finer edge of it than the plan's squares; `flooded` is where it stands on a floor. On WebGL 2 without ambient occlusion there is no mirror, and it is plain dark water.

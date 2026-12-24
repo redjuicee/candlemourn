@@ -589,19 +589,19 @@ def willow():
         path = [head + d * 0.25, head + d * R * 0.5 + (0, H * 0.6, 0), head + d * R + (0, H, 0)]
         p.add(tube(path, [0.075, 0.045, 0.02], 4, 'wet', caps=False, soot=0.2))
         tips += [(path[1], d), (path[2], d), ((path[1] + path[2]) / 2, d)]
-    for i in range(168):                                        # withies: out over the top, then straight down, in tufts with gaps between
+    for i in range(330):                                        # withies: out over the top, then straight down to the floor, in curtains with gaps between
         q, d = tips[i % len(tips)]
-        tuft = i % 7
-        a = math.atan2(d[0], d[2]) + (tuft - 3) * 0.24 + r.uniform(-0.09, 0.09)
+        tuft = i % 11
+        a = math.atan2(d[0], d[2]) + (tuft - 5) * 0.105 + 0.16 * math.sin(i * 0.7) + r.uniform(-0.05, 0.05)
         e = A([math.sin(a), 0, math.cos(a)])
-        R, L = r.uniform(0.35, 1.5), r.uniform(1.5, 3.2)
-        s = q + r.uniform(-0.12, 0.12, 3)
-        end = max(r.uniform(0.15, 0.7), s[1] - L)
-        top = s + e * R * 0.6 + (0, r.uniform(0.15, 0.45), 0)
+        R, L = r.uniform(0.5, 1.75), r.uniform(1.9, 3.9)
+        s = q + r.uniform(-0.10, 0.10, 3)
+        top = s + e * R * 0.62 + (0, r.uniform(0.10, 0.40) - 0.10 * R, 0)
+        end = max(r.uniform(0.10, 0.95), s[1] - L)
         drop = top[1] - end
-        sway = r.uniform(-0.08, 0.08, 3) * A([1, 0, 1])
-        path = [s, top, A([top[0], end + drop * 0.62, top[2]]) + e * R * 0.36 + sway, A([top[0], end + drop * 0.28, top[2]]) + e * R * 0.42 + sway * 1.6, A([top[0], end, top[2]]) + e * R * 0.36 + sway]
-        p.add(leafstrip(path, 0.03, r.uniform(0.055, 0.095), r, dye=MUSTARD if i % 5 == 0 else GREEN, soot=(lambda k: lambda v: np.clip(k + 0.30 - 0.16 * v[:, 1], 0, 0.5))(r.uniform(-0.1, 0.12)), wear=1.0 if i % 5 else 0.15))
+        sway = r.uniform(-0.07, 0.07, 3) * A([1, 0, 1])
+        path = [s, top, A([top[0], end + drop * 0.66, top[2]]) + e * R * 0.34 + sway, A([top[0], end + drop * 0.32, top[2]]) + e * R * 0.40 + sway * 1.8, A([top[0], end, top[2]]) + e * R * 0.37 + sway * 1.2]
+        p.add(leafstrip(path, 0.012, r.uniform(0.022, 0.046), r, dye=MUSTARD if i % 6 == 0 else GREEN, soot=(lambda k: lambda v: np.clip(k + 0.36 - 0.13 * v[:, 1], 0, 0.6))(r.uniform(-0.06, 0.16)), wear=0.7 if i % 6 else 0.15))
     return p
 
 
@@ -1060,6 +1060,6 @@ WEIR = [deck_a, deck_b, cobble_a, cobble_b, shingle_a, shingle_b, bed, kerb_ston
         quay_stone, quay_rope, post_tall, post_low, gateway, sluice_gate, willow, reeds_a, reeds_b, punt, hull, net_curtain, net_rack, net_floats, eel_tank, eel_traps, windlass, hatch, ferry_lantern, wall_lantern,
         great_wheel, mill_gear, millstone, sacks, boot_rack, oars, ferry_bell, boy_cap, sluice, washing]
 WEIR_LIMIT = dict(deck_a=120, deck_b=130, cobble_a=140, cobble_b=180, shingle_a=120, shingle_b=180, bed=140, kerb_stone=160, kerb_timber=120, river_wall_a=700, river_wall_b=700, paling_a=500, paling_b=700, log_wall=700,
-                  mill_wall_a=500, mill_wall_b=700, cottage_a=600, cottage_b=900, cottage_c=1200, quay_stone=500, quay_rope=500, post_tall=400, post_low=300, gateway=900, sluice_gate=640, willow=3400, reeds_a=300, reeds_b=360,
+                  mill_wall_a=500, mill_wall_b=700, cottage_a=600, cottage_b=900, cottage_c=1200, quay_stone=500, quay_rope=500, post_tall=400, post_low=300, gateway=900, sluice_gate=640, willow=7000, reeds_a=300, reeds_b=360,
                   punt=700, hull=900, net_curtain=1500, net_rack=900, net_floats=900, eel_tank=900, eel_traps=900, windlass=900, hatch=400, ferry_lantern=400, wall_lantern=300, great_wheel=3000, mill_gear=900, millstone=300,
                   sacks=700, boot_rack=900, oars=250, ferry_bell=500, boy_cap=200, sluice=600, washing=440)

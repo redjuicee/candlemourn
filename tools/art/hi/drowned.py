@@ -195,7 +195,7 @@ def paint(M, tags):
     b = is_('wick'); col[b] = V(.012, .010, .009); rough[b] = .95; glow[b] = smooth(J['flame'][1] - .012, J['flame'][1] + .010, P[b][:, 1])
     top = lerp(.70, 1.06, smooth(-.5, .8, N[:, 1])); return dict(colour=np.clip(col * top[:, None], 0, .85), rough=np.clip(rough, .10, 1), metal=metal, glow=glow, thin=np.clip(thin, 0, 1), normal=bump(M, h), ao=np.clip(ao * lerp(.6, 1, smooth(-.7, .1, wide)), 0, 1))
 SHOTS = [('idle', 0), ('walk', .25), ('walk', .75), ('run', .3), ('hit', .4), ('alert', .5), ('attack', .3), ('attack', .55), ('attack2', .4), ('attack2', .6), ('stuck', .3), ('rise', .35), ('rise', .7), ('death', .5), ('death', 1), ('sit', 1)]
-TRIS = dict(coat=2600, weed=1000, net=820, long=700, arms=1300, head=1450, hair=700, skirt=1150, hat=520, rope=460, legs=520)
+TRIS = dict(coat=2550, weed=1450, net=1080, long=700, arms=1300, head=1450, hair=700, skirt=1150, hat=520, rope=460, legs=520)
 def low_(P, S, gap):
     import charts
     for p in P: p.tris = TRIS.get(p.tag, p.tris)

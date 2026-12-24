@@ -115,3 +115,14 @@ The table, headstone, skep, bell frame and grave keep their colours in the corne
 - **The Wickhound** is a dark dog under a pale ridge: at sixty pixels only those two are left of it, and the glowing wicks. Its ribs are a wave in the field (`rib`). Two sets of stubs are parts of their own, so four dogs are four outlines.
 - Trap: a closed shell that `charts.py` starts as a single patch cannot be opened and lies over itself in the texture. `Piece.charts` has to be more than the number of closed shells in a piece (`CHARTS`).
 - `node bench/keeping.mjs OUT [--dawn 0,0.5,1] [--only alone,sweep,floor,reach,snuff,frenzy] [--eye 0.5]` finds a moment of his fight and shows it at any hour of the morning.
+
+## The Weir's four (`drowned.py`, `eelwife.py`, `lockman.py`, `hester.py`; `riverfolk.py`)
+
+- The old bodies are kept in `tools/art/hi/rigs`: bones, clips and what hangs on which bone come from there. Steps as for the others: `python3 tools/art/hi/<id>.py sculpt extras bake paint poses`, then `slim.py <id>`.
+- `riverfolk.py` has what they share: a fist round a shaft, `drape_` (a skirt whose hem is *moved*, never cut: Hester's old one was cut by a threshold and came out in square teeth), and `Paint`: drowned flesh, wool that drips, linen with old flour on it, iron, weed, rope, wood. `go()` hands a table of triangles and packs with `charts.low(tight=True)`: 12 to 13 thousand for the common ones, 22 for her.
+- Drowned: weed, net, sou'wester, long hair, rope, coat tails. Never hat and long hair together: it comes through the crown. Eelwife: net over the shoulder, shawl, eels out of the basket. Lockman: coil, weed, lantern, mussels, second cape. Who wears what: `src/engine/looks_weir.ts`.
+- Thin mats of weed do not survive being made lower: islands of a few triangles turn into blades. On a hem it is paint; as a piece of its own it wants to lie on something and be one piece.
+
+## The Weir's floors (`src/world/paving_weir.ts`, `src/engine/weirfloor.ts`, layers from `tools/art/weirstone.py`)
+
+Laid like the abbey's, by its own hands: setts in arches or courses, rings round the wheelhouse, two lines of flat stone where the horses went, boards at the nets, slabs at the landing. `Low` says how far a place has sunk: stones lean into it, some are gone, the puddle sheet stands in it, weed grows round it. What stands about for the eye alone is `src/world/clutter_weir.ts`: gear at the foot of walls, reeds where water has come in.
