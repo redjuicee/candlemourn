@@ -20,6 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); CHAR = os.path.normpath(os.pa
 BASISU = os.environ.get('BASISU', '/root/tools/basis_universal/bin/basisu')
 HEROES = ('mourner', 'ringer', 'sexton', 'teller', 'bidder', 'eater')
 DEAD = dict(color=512, normal=512, surface=256); HERO = dict(color=1024, normal=512, surface=512)
+OWN = dict(guest=dict(color=256, normal=256, surface=128))   # a guest may visit anybody, so every night fetches him: as fine as the usual camera sees, and no finer
 ETC = ['-comp_level', '3', '-max_threads', '2']; UASTC = ['-uastc', '-uastc_level', '2', '-uastc_rdo_l', '2', '-uastc_rdo_d', '32768', '-ktx2_zstandard_level', '20', '-max_threads', '2']
 
 def side(path):
@@ -47,7 +48,7 @@ def encode(im, dst, args):
         subprocess.run([BASISU, '-ktx2', '-mipmap', *args, '-file', src, '-output_file', dst], check=True, capture_output=True)
 
 def slim(name, dry=False, finest=False):
-    want = dict(HERO if name in HEROES else DEAD); finest = finest and name in HEROES
+    want = dict(HERO if name in HEROES else OWN.get(name, DEAD)); finest = finest and name in HEROES
     if finest: want['normal'] = 1024
     was = now = 0; said = []
     for k, to in want.items():
