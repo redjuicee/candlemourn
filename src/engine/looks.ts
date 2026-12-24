@@ -23,7 +23,7 @@ const C = { cape: 1, apron: 2, dips: 3, tools: 4, frame: 5, candles: 6 }, T = { 
 export const LOOKS: Partial<Record<number, Looks>> = {
   [ModelId.TallowedA]: {
     parts: [on(A.skirt, A.rope, A.pan), on(A.skirt, A.rope, A.hood), on(A.wrap, A.rope, A.candles), on(A.skirt, A.hat), on(A.wrap, A.hood, A.pan), on(A.skirt, A.candles), on(A.wrap, A.rope, A.hat)],
-    coats: [coat([1.12, 1.12, 1.12], [1, 1, 1], 0.15), coat([1.10, 0.88, 0.50], [2.7, 1.5, 0.62], 0.35), coat([0.92, 1.08, 1.28], [0.42, 0.50, 0.58], 0.0), coat([0.80, 0.64, 0.50], [0.34, 0.31, 0.30], -0.75), coat([1.10, 1.08, 0.94], [2.9, 2.5, 1.75], 0.75), coat([1.12, 1.00, 0.76], [1.5, 0.52, 0.36], 0.5)],
+    coats: [coat([1.12, 1.12, 1.12], [1, 1, 1], 0.15), coat([1.10, 0.88, 0.50], [2.7, 1.5, 0.62], 0.35), coat([0.92, 1.08, 1.28], [0.42, 0.50, 0.58], 0.0), coat([0.80, 0.64, 0.50], [0.34, 0.31, 0.30], -0.75), coat([1.10, 1.08, 0.94], [2.9, 2.5, 1.75], 0.75), coat([1.12, 1.00, 0.76], [1.05, 0.62, 0.52], 0.5)],
   },
   [ModelId.TallowedB]: {
     parts: [on(B.pailL, B.pailR, B.endL, B.endR, B.apron), on(B.pailL, B.endL, B.brokenR, B.apron, B.hood), on(B.endL, B.endR, B.rack, B.chainL, B.chainR), on(B.pailR, B.endR, B.brokenL, B.sheaf), on(B.brokenL, B.brokenR, B.rack, B.apron, B.hood), on(B.pailL, B.pailR, B.endL, B.endR, B.hood, B.sheaf), on(B.endL, B.brokenR, B.chainL, B.sheaf, B.apron)],

@@ -57,7 +57,7 @@ Every kind stays one draw, one model and three textures. What differs is one row
 - **Who gets what.** `Wardrobe.dress` runs once, when somebody is first drawn: the look, coat and habit that are seen least within 7 m. Build (breadth above the hips, head, height) comes from the handle.
 - **Movement.** Everybody walks on a clock of his own, 12% faster or slower; blows keep the world's time. Habits (one leg dragged, an arm held out, a hanging head, a sway) are turns of whole limbs over the clip and fade out before a blow. Heads turn to her first. A blow is a spring at the hips, away from her, the head a moment later. The dead lie with their limbs turned level with the floor.
 - **What hangs.** One spring for each body; the vertex shader moves a corner by it times `_LOOSE` squared.
-- **Triangles.** The index holds the model as made, 45%, about 20% and the shadow's, one after the other, made at load in about 0.2 s for all five. A kind is drawn with one of them at a time (`LEVEL`): whole over 330 pixels, the lightest under 105 or when there are more than 16 of it. So a kind is never two draws.
+- **Triangles.** The index holds the model as made, 45%, about 20% and the shadow's, one after the other, made at load in about 0.2 s for all five. A kind is drawn with one of them at a time (`LEVEL`): whole over 440 pixels, the lightest under 105 or when there are more than 16 of it. So a kind is never two draws.
 - **Outside the picture** nobody is posed or drawn, but for whoever's shadow may still fall into it, and the light of his wick stays.
 - **Shine.** Where a normal map shrinks, its averaged normals get shorter; that loss is added to the roughness, so steel and wet wax don't flicker.
 

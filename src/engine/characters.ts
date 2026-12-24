@@ -94,7 +94,7 @@ class Crowd extends Mesh { base = 0; tall = 1; casters = 0; private all = 0;
 /** Lighter triangles: what share of them each level keeps, and how far they may lie from where they were, in shares of the body's size. */
 const LIGHTER = [0.45, 0.2] as const, STRAY = [0.03, 0.06] as const;
 /** A body taller than `near` pixels is drawn as it was made; one under `far`, or one of a kind of which there are more than `many`, with the fewest triangles. */
-const LEVEL = { near: 330, far: 105, many: 16 } as const;
+const LEVEL = { near: 440, far: 105, many: 16 } as const;
 
 /** What the hero has on, for the shader (dresses.ts), and how the points of her file become metres. */
 interface Dyes { readonly now: ReturnType<typeof uniforms>; readonly values: Vector4[]; readonly metres: readonly [number, number, number, number] }
@@ -348,7 +348,7 @@ export class Characters implements Presenter {
     m.maskNode = patch.greaterThan(dissolve.mul(1.02).sub(0.01));
     const shade: N = mix(float(0.78), float(1.18), fract(seed.mul(7.31))).mul(paint ? float(1) : noise.mul(0.35).add(0.82));
     const warm: N = mix(vec3(0.94, 1.0, 1.06), vec3(1.08, 1.0, 0.9), fract(seed.mul(3.77)));
-    const wax: N = saturate(surface.w), hero: N = state2.y, back: N = state2.z.mul(0.55).oneMinus().mul(state2.w.mul(0.26).oneMinus()).toVar();
+    const wax: N = saturate(surface.w), hero: N = state2.y, back: N = state2.z.mul(0.55).oneMinus().mul(state2.w.mul(0.34).oneMinus()).toVar();
     // Where a pixel lies on the body as it was modelled, in metres, feet at 0.
     const size: N = paint ? (uniform(new Vector4(1, 0, 0, 0)) as N).onObjectUpdate((f: { object: Crowd }) => f.object.metres) : null, on: N = paint ? bind.mul(size.x).add(size.yzw).toVar() : bind;
     let grey: N = float(0);
@@ -381,10 +381,10 @@ export class Characters implements Presenter {
     // Two lights only characters see, so they read against any floor: one from beside the camera that
     // shows their own colours, one from behind that draws their outline. No shadow, no texture read.
     const front: N = saturate(dot(nw, vec3(0.74, 0.60, 0.30)).mul(0.75).add(0.25));
-    const key: N = mix(this.crowdKey, this.heroKey.mul(this.apart).mul(paint ? smoothstep(0.35, 1.25, on.y).oneMinus().mul(1.1).add(1) : 1), hero).mul(front.mul(front)).mul(color.a);
+    const key: N = mix(this.crowdKey, this.heroKey.mul(this.apart).mul(paint ? smoothstep(0.35, 1.25, on.y).oneMinus().mul(1.0).add(1.55) : 1), hero).mul(front.mul(front)).mul(color.a);
     const behind: N = saturate(dot(nw, vec3(-0.62, 0.50, -0.60)).mul(0.6).add(0.4));
     // A painted hero has edges of her own in every fold: the light behind her takes the colour of what it falls on, or red wool goes tan.
-    const edgeLight: N = mix(this.crowdRim, this.heroRim.mul(this.apart), hero).mul(rim.mul(rim).mul(behind)).mul(color.a.mul(0.6).add(0.4)).mul(paint ? mix(vec3(1), skinColor.mul(8).add(0.2), hero) : 1);
+    const edgeLight: N = mix(this.crowdRim, this.heroRim.mul(this.apart), hero).mul(rim.mul(rim).mul(behind)).mul(color.a.mul(0.6).add(0.4)).mul(paint ? mix(vec3(1), skinColor.mul(9).add(0.5), hero) : 1);
     m.emissiveNode = this.glowColor.mul(mix(vec3(1), this.lamp, hero)).mul(surface.z.add(loved.mul(0.085)).mul(heat.mul(0.85).add(0.15)).add(inner))
       .add(key.mul(skinColor)).add(edgeLight.mul(back))
       // A blow lights the edge of the body for a moment, as if the wax were struck like a match. Never the whole of it.
