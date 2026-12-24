@@ -1,7 +1,6 @@
 import { Rng, clamp, smooth } from '../core/math.ts';
 import { solidDistance } from './build.ts';
 import { write } from './handwriting.ts';
-import { onTheHill } from './paving_jobs.ts';
 import { PACK, TILE, noise, type Paving, type Square } from './paving.ts';
 import type { DungeonData } from './types.ts';
 
@@ -33,7 +32,7 @@ const NAMES = ['EDWIN', 'DORA', 'NAN', 'WILF', 'IVY', 'NED', 'TILLY', 'MARK', 'R
 export function paveSchool(d: DungeonData): Paving[] {
   const { w: W, h: H, pieces: P, pieceNames } = d, places = new Map<string, number[]>(), kind = new Uint8Array(W * H), fresh = new Uint8Array(W * H);
   for (let i = 0; i < P.count; i++) {
-    const n = pieceNames[P.piece[i]!]!, k = KIND[n], x = P.x[i]!, z = P.z[i]!; if (!k || onTheHill(d, P.y[i]!) || (P.scale[i] || 1) !== 1) continue;
+    const n = pieceNames[P.piece[i]!]!, k = KIND[n], x = P.x[i]!, z = P.z[i]!; if (!k || (P.scale[i] || 1) !== 1) continue;
     const room = d.roomOf[Math.floor(z - 0.5) * W + Math.floor(x - 0.5)] || d.roomOf[Math.floor(z) * W + Math.floor(x)]; if (!room) continue;
     for (let b = -1; b < 1; b++) for (let a = -1; a < 1; a++) { const c = (Math.round(z) + b) * W + Math.round(x) + a; kind[c] = k; if (n === 'stage_new') fresh[c] = 1; }
     const place = d.rooms[room - 1]!.place, list = places.get(place) ?? []; list.push(i); places.set(place, list);

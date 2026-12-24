@@ -1,5 +1,7 @@
 import { JobId } from '../game/data/jobs.ts';
 import { AreaId } from '../game/ids.ts';
+import { smooth } from '../core/math.ts';
+import { STEP } from './roadnet.ts';
 import type { DungeonData } from './types.ts';
 
 /**
@@ -35,5 +37,14 @@ export const jobAtTheRiver = (d: DungeonData) => d.area === AreaId.Weir && (d.jo
 export const jobAtSchool = (d: DungeonData) => d.area === AreaId.School && d.job?.id === JobId.Home;
 /** Whether worker and page have to lay one at all. */
 export const jobPaved = (d: DungeonData) => d.seed !== 0 && (!!d.notice || jobFloors(d) !== null || jobAtTheRiver(d) || jobAtSchool(d));
-/** The hill at the end of the Long Way Home goes up step by step, and the kit's own pieces stay on it. */
+/** Whether a piece lies on the hill at the end of the Long Way Home. Only under the snow do the kit's own stay there. */
 export const onTheHill = (d: DungeonData, y: number) => !!d.road && y > 0.015;
+/** Which way the hill goes up, and where it begins: along x (or z), down the axis from `top`, a step every two metres (`Road.raise`). */
+export function hillOf(d: DungeonData): { alongX: boolean; top: number } | null { const h = d.road?.hill; return h ? { alongX: h.w > h.d, top: (h.w > h.d ? h.x : h.z) + Math.max(h.w, h.d) / 2 } : null; }
+/** How much of the way from one step to the next is slope, to either side of its edge; the rest of it is level. */
+export const WORN = 0.14;
+/** How high the ground lies there: the steps of the rules, worn down at their edges. */
+export function hillAt(d: DungeonData): ((x: number, z: number) => number) | null {
+  const q = hillOf(d); if (!q) return null;
+  return (x, z) => { const t = (q.top - (q.alongX ? x : z)) / 2, k = Math.floor(t), f = t - k; if (t <= -WORN) return 0; return STEP * (Math.min(9, Math.max(0, k)) + (k >= -1 && k < 9 ? smooth(1 - WORN, 1 + WORN, f) : 0) - (k > 0 && k <= 9 ? 1 - smooth(-WORN, WORN, f) : 0)); };
+}

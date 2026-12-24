@@ -114,6 +114,6 @@ Every one of them is laid by the hands of the place whose kit it borrows, with a
 
 - `jobFloors(d)` says which of `paving.ts`'s patterns are laid and what is different; `JobFloor.like` is the pattern, `of` the place in the plan, `as` its name in `STONE` (`hallfloor.ts`). The fourth number there is moss; under 0 it is polish.
 - By night a lane is deeper than by day (`Sky.opening`, `everywhere`), because there is little else.
-- On the hill at the end of the long road the kit's own pieces stay (`onTheHill`).
+- The hill at the end of the long road goes up by `hillAt`: the steps of the rules with worn edges. Only under the snow do the kit's own pieces stay there (`onTheHill`).
 - Air and colours are in `mood.ts` by job; `Look.beam` is what hangs in the beams of a job with a sky of its own.
 - Pictures, always at the same spots: `node bench/jobground.mjs OUT --job quarry [--only mid,far,side,fight,near]`, `--job home --area snow --room 0,4`; `node bench/hall.mjs` for the Notice.

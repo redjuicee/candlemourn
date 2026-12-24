@@ -372,7 +372,7 @@ export class Dungeon implements Presenter {
     for (let i = 0; i < P.count; i++) {
       const b = batchOf[P.piece[i]!]!, k = slotOf[i]!, x = P.x[i]!, y = P.y[i]!, z = P.z[i]!, rot = P.rot[i]!, sc = P.scale[i] || 1;
       m.compose(pos.set(x, y, z), q.setFromAxisAngle(up, rot), s.set(sc, sc, sc)).toArray(b.matrices, k * 16);
-      b.x[k] = x; b.y[k] = y; b.z[k] = z; if (paved && i < d.pieces.count && paved.some((q) => q.instead[i])) b.shown[k] = 0; if (tilled && TILLED.test(b.name) && !onTheHill(d, y)) b.shown[k] = 0; if (white && UNDER.test(b.name) && !onTheHill(d, y)) b.shown[k] = 0;
+      b.x[k] = x; b.y[k] = y; b.z[k] = z; if (paved && i < d.pieces.count && paved.some((q) => q.instead[i])) b.shown[k] = 0; if (tilled && TILLED.test(b.name)) b.shown[k] = 0; if (white && UNDER.test(b.name) && !onTheHill(d, y)) b.shown[k] = 0;
       for (let f = 0; f + 2 < b.piece.flames.length; f += 3) {
         pos.fromArray(b.piece.flames, f).applyMatrix4(m);
         const lamp = b.name === 'vigil_lamp' || b.name === 'brazier' ? nearest(lamps, x, z, 1.2) : -1;

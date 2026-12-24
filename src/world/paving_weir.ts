@@ -3,7 +3,7 @@ import { JobId } from '../game/data/jobs.ts';
 import { solidDistance } from './build.ts';
 import { SUNK } from './kit.ts';
 import { PACK, noise, tileOf, type Paving, type Square } from './paving.ts';
-import { jobAtTheRiver, onTheHill } from './paving_jobs.ts';
+import { hillAt, jobAtTheRiver } from './paving_jobs.ts';
 import type { DungeonData } from './types.ts';
 
 /**
@@ -79,7 +79,7 @@ export class Low {
 export function paveWeir(d: DungeonData): Paving[] {
   const { w: W, h: H, pieces: P, pieceNames } = d, rng = new Rng((Math.imul(d.seed, 2654435761) ^ 0x3e17) >>> 0), kind = new Uint8Array(W * H), instead = new Uint8Array(P.count), low = new Low(d), seedAt = d.seed % 97;
   for (let i = 0; i < P.count; i++) {
-    const n = pieceNames[P.piece[i]!]!; if (onTheHill(d, P.y[i]!)) continue; if (n === 'kerb_stone' || n === 'kerb_timber') { instead[i] = 1; continue; }
+    const n = pieceNames[P.piece[i]!]!; if (n === 'kerb_stone' || n === 'kerb_timber') { instead[i] = 1; continue; }
     const k = /^cobble_/.test(n) ? SETTS : /^deck_/.test(n) ? WOOD : /^shingle_/.test(n) ? SHINGLE : 0; if (!k) continue; instead[i] = 1;
     const x = Math.round(P.x[i]!), z = Math.round(P.z[i]!); for (let b = -1; b < 1; b++) for (let a = -1; a < 1; a++) kind[(z + b) * W + x + a] = k;
   }
@@ -90,7 +90,7 @@ export function paveWeir(d: DungeonData): Paving[] {
 
   // ---- corners and triangles
   const pos: number[] = [], nor: number[] = [], tex: number[] = [], sto: number[] = [], idx: number[] = [];
-  const corner = (x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, v: number, l: number, shade: number, warm: number, wear: number) => { const k = 1 / Math.hypot(nx, ny, nz); pos.push(x, y, z); nor.push(nx * k, ny * k, nz * k); tex.push(u, v); sto.push(l, shade, warm, wear); return pos.length / 3 - 1; };
+  const hill = hillAt(d), corner = (x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, v: number, l: number, shade: number, warm: number, wear: number) => { if (hill) { const h = hill(x, z); y += h; if (ny > 0.5) { nx -= (hill(x + 0.1, z) - hill(x - 0.1, z)) * 5; nz -= (hill(x, z + 0.1) - hill(x, z - 0.1)) * 5; } } const k = 1 / Math.hypot(nx, ny, nz); pos.push(x, y, z); nor.push(nx * k, ny * k, nz * k); tex.push(u, v); sto.push(l, shade, warm, wear); return pos.length / 3 - 1; };
   const COV = 20, cw = W * COV, covered = new Uint8Array(cw * H * COV);
   const cover = (p: P2[]) => {
     let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (const [x, z] of p) { a0 = Math.min(a0, x); a1 = Math.max(a1, x); b0 = Math.min(b0, z); b1 = Math.max(b1, z); } const turn = area(p) < 0 ? -1 : 1;

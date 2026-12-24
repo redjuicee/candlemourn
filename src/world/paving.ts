@@ -5,7 +5,7 @@ import { solidDistance } from './build.ts';
 import { write } from './handwriting.ts';
 import { paveWeir, weirPaved } from './paving_weir.ts';
 import { paveSchool } from './paving_school.ts';
-import { jobFloors, jobPaved, type JobFloor } from './paving_jobs.ts';
+import { hillAt, jobFloors, jobPaved, type JobFloor } from './paving_jobs.ts';
 import type { DungeonData } from './types.ts';
 
 /**
@@ -110,7 +110,7 @@ export function pave(d: DungeonData, place = 'pouring', job?: JobFloor): Paving 
   let x0 = W, z0 = H, x1 = 0, z1 = 0;
   for (let i = 0; i < P.count; i++) {
     const n = pieceNames[P.piece[i]!]!, x = P.x[i]!, z = P.z[i]!;
-    if ((n !== 'floor_a' && n !== 'floor_b' && n !== 'floor_c') || (P.scale[i] || 1) !== 1 || Math.abs(P.y[i]!) > 0.015) continue;
+    if ((n !== 'floor_a' && n !== 'floor_b' && n !== 'floor_c') || (P.scale[i] || 1) !== 1 || (Math.abs(P.y[i]!) > 0.015 && !d.road)) continue;
     const room = d.roomOf[Math.floor(z - 0.5) * W + Math.floor(x - 0.5)] || d.roomOf[Math.floor(z) * W + Math.floor(x)]; if (!room || d.rooms[room - 1]!.place !== of) continue;
     instead[i] = 1;
     for (let b = -1; b < 1; b++) for (let a = -1; a < 1; a++) on[(Math.round(z) + b) * W + Math.round(x) + a] = 1;
@@ -132,7 +132,7 @@ export function pave(d: DungeonData, place = 'pouring', job?: JobFloor): Paving 
 
   // ---- corners and triangles
   const pos: number[] = [], nor: number[] = [], tex: number[] = [], sto: number[] = [], idx: number[] = [];
-  const corner = (x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, v: number, l: number, shade: number, warm: number, wear: number) => { const k = 1 / Math.hypot(nx, ny, nz); pos.push(x, y, z); nor.push(nx * k, ny * k, nz * k); tex.push(u, v); sto.push(l, shade, warm, wear); return pos.length / 3 - 1; };
+  const hill = hillAt(d), corner = (x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, v: number, l: number, shade: number, warm: number, wear: number) => { if (hill) { const h = hill(x, z); y += h; if (ny > 0.5) { nx -= (hill(x + 0.1, z) - hill(x - 0.1, z)) * 5; nz -= (hill(x, z + 0.1) - hill(x, z - 0.1)) * 5; } } const k = 1 / Math.hypot(nx, ny, nz); pos.push(x, y, z); nor.push(nx * k, ny * k, nz * k); tex.push(u, v); sto.push(l, shade, warm, wear); return pos.length / 3 - 1; };
   const COV = 25, covW = Math.ceil((x1 - x0) * COV), covH = Math.ceil((z1 - z0) * COV), covered = new Uint8Array(covW * covH);
   const cover = (p: P2[]) => {
     let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (const [x, z] of p) { a0 = Math.min(a0, x); a1 = Math.max(a1, x); b0 = Math.min(b0, z); b1 = Math.max(b1, z); }

@@ -6,32 +6,33 @@ import { JobId } from '../../src/game/data/jobs.ts';
 import { jobClutter } from '../../src/world/clutter_jobs.ts';
 import { generate } from '../../src/world/gen.ts';
 import { isPaved, PACK, paveAll, type Paving } from '../../src/world/paving.ts';
-import { onTheHill } from '../../src/world/paving_jobs.ts';
+import { hillAt } from '../../src/world/paving_jobs.ts';
 import { isWhite } from '../../src/world/paving_snow.ts';
 import { isTilled, LIE, till } from '../../src/world/tillage.ts';
 import type { DungeonData } from '../../src/world/types.ts';
 
 /** Job, area, and how many triangles its floor may have in all its squares. */
 const LAID = [[JobId.Quarry, 0, 110_000], [JobId.Gate, 1, 190_000], [JobId.Notice, 0, 460_000], [JobId.Home, 0, 1_600_000], [JobId.Home, 1, 1_000_000], [JobId.Home, 3, 800_000]] as const;
+// At school pages curl, and a board on the hill lies as its middle does.
 const plan = (d: DungeonData) => JSON.stringify([Array.from(d.pieces.x), Array.from(d.pieces.piece), Array.from(d.roomOf), d.solids && Array.from(d.solids)]);
 function check(d: DungeonData, all: Paving[], most: number, name: string) {
-  let n = 0, high = -9;
+  let n = 0, high = -9; const hill = hillAt(d);
   for (const p of all) {
     assert.equal(p.sheet.length, p.sheetW * p.sheetH * 4, name);
     for (const q of p.parts) {
       n += q.index.length / 3; const corners = q.position.length / 3; for (const c of q.index) if (c >= corners) assert.fail(`${name} ${p.place}: corner ${c} of ${corners}`);
       if (q.stone.some((v) => Number.isNaN(v))) assert.fail(name);
-      for (let c = 0; c < corners; c++) high = Math.max(high, q.position[c * 3 + 1]! / 32767 * PACK.reach);
+      for (let c = 0; c < corners; c++) high = Math.max(high, q.position[c * 3 + 1]! / 32767 * PACK.reach - (hill?.(q.x + q.position[c * 3]! / 32767 * PACK.reach, q.z + q.position[c * 3 + 2]! / 32767 * PACK.reach) ?? 0));
     }
   }
-  assert.ok(n > 5000 && n < most, `${name}: ${n} triangles`); assert.ok(high <= (d.area === 3 ? 0.03 : 0.012), `${name}: something stands ${high} m over the floor`);
+  assert.ok(n > 5000 && n < most, `${name}: ${n} triangles`); assert.ok(high <= (d.area === 3 ? 0.14 : 0.012), `${name}: something stands ${high} m over the floor`);
 }
 test('the floors of the jobs: whole numbers, never above the floor of the rules, not too many triangles, and the plan is left alone', () => {
   for (const [job, area, most] of LAID) for (const seed of job === JobId.Home ? [3] : [3, 12]) {
     const d = generate(seed, area, job), was = plan(d), name = `job ${job} in ${area}, ${seed}`; assert.ok(isPaved(d, area), name);
     const all = paveAll(d); check(d, all, most, name); jobClutter(d); assert.equal(plan(d), was, name);
-    // On the hill the kit's own steps stay.
-    if (d.road) for (const p of all) p.instead.forEach((v, i) => { if (v && onTheHill(d, d.pieces.y[i]!)) assert.fail(`${name}: a step of the hill is gone`); });
+    // The hill is as high as the rules have it, but for the worn edges of its steps.
+    const hill = hillAt(d); assert.equal(hill !== null, !!d.road); if (hill) for (let z = 0; z < d.h; z++) for (let x = 0; x < d.w; x++) if (d.roomOf[z * d.w + x] === d.road!.hill.room + 1) assert.ok(Math.abs(hill(x + 0.5, z + 0.5) - d.ground![z * d.w + x]!) < 0.02, `${name}: ${x}, ${z}`);
   }
 });
 test('the jobs in a field have its ground, with a road where there is one and grass where there is none, and it stays under the floor', () => {

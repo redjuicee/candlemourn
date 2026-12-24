@@ -5,6 +5,8 @@ import { CORN } from '../game/corn.ts';
 import { JobId } from '../game/data/jobs.ts';
 import type { Game } from '../game/game.ts';
 import { LIE, MUD, WOOD, till } from '../world/tillage.ts';
+import { hillOf, WORN } from '../world/paving_jobs.ts';
+import { STEP } from '../world/roadnet.ts';
 import type { DungeonData } from '../world/types.ts';
 import { solid } from './cheap.ts';
 import { soil } from './ground.ts';
@@ -46,7 +48,7 @@ export class FieldFloor {
   private lastX = 1e9; private lastZ = 1e9; private sum = -1; private lastReach = 0;
 
   constructor(v: View, d: DungeonData, surfaces: Surfaces, sky: Sky) {
-    this.lush = d.job?.id === JobId.Orchard || d.job?.id === JobId.Wake;
+    this.hill = hillOf(d); this.lush = d.job?.id === JobId.Orchard || d.job?.id === JobId.Wake;
     const t = till(d, soil(d)), W = Math.round(Math.sqrt(t.data.length / 4 * t.w / t.h)), H = t.data.length / 4 / W;
     this.sheet = new DataTexture(t.data, W, H, RGBAFormat, UnsignedByteType); this.sheet.minFilter = this.sheet.magFilter = LinearFilter; this.sheet.generateMipmaps = false; this.sheet.needsUpdate = true;
     (this.frame.value as Vector4).set(t.x, t.z, 1 / t.w, 1 / t.h); (this.texel.value as Vector2).set(t.w / W, t.h / H);
@@ -61,7 +63,13 @@ export class FieldFloor {
   dispose(v: View) { for (const m of [this.net, this.sward]) { v.scene.remove(m); m.geometry.dispose(); (m.material as MeshStandardNodeMaterial).dispose(); } this.sheet.dispose(); }
 
   private read(p: N): N { return texture(this.sheet as Texture, p.sub(this.frame.xy).mul(this.frame.zw)).level(0); }
-  private height(p: N): N { return this.read(p).r.mul(LIE.span).add(LIE.low); }
+  private height(p: N): N { return this.read(p).r.mul(LIE.span).add(LIE.low).add(this.raised(p)); }
+  /** The hill at the end of the long road, as `hillAt` has it (world/paving_jobs.ts); anywhere else nothing. */
+  private raised(p: N): N {
+    const q = this.hill; if (!q) return float(0);
+    const t: N = float(q.top).sub(q.alongX ? p.x : p.y).mul(0.5).toVar(), k: N = floor(t.add(0.5)).toVar(), f: N = t.sub(k); return k.sub(1).add(smoothstep(-WORN, WORN, f)).clamp(0, 9).mul(STEP);
+  }
+  private readonly hill: ReturnType<typeof hillOf>;
 
   private ground(v: View, { albedo, normal, orm, soft }: Surfaces, sky: Sky): MeshStandardNodeMaterial {
     const m = solid(v.quality); m.name = 'field ground'; m.side = FrontSide;
@@ -131,7 +139,7 @@ export class FieldFloor {
       const leaf: N = mix(vec3(0.030, 0.042, 0.010), mix(vec3(0.135, 0.165, 0.038), vec3(0.34, 0.27, 0.095), smoothstep(0.35, 0.9, big.add(own.mul(0.55)).sub(0.1))), c.y).toVar();
       if (this.lush) leaf.assign(leaf.mul(vec3(0.50, 0.92, 0.62)));
       vCol.assign(select(grass, leaf, straw)); vUp.assign(vec3(lie.x.mul(0.35).sub(0.30), 0.86, lie.y.mul(0.35).add(0.10)));
-      const y: N = s.r.mul(LIE.span).add(LIE.low).add(c.y.mul(high).mul(flat.mul(0.86).oneMinus()));
+      const y: N = s.r.mul(LIE.span).add(LIE.low).add(this.raised(p)).add(c.y.mul(high).mul(flat.mul(0.86).oneMinus()));
       return select(shown, vec3(p.x.add(side.x).add(over.x), y, p.y.add(side.y).add(over.y)), vec3(p.x, -1, p.y));
     })();
     m.colorNode = vCol; m.roughnessNode = float(0.72); m.metalnessNode = float(0);
