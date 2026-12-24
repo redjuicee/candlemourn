@@ -7,7 +7,7 @@ PN = dict(hemFL=48, hemSL=100, hemBL=153, hemBR=207, hemSR=260, hemFR=312)
 H = Hero('eater', 1.02, dx=.052, hx=.012, panels=PN, y2=.50); J = H.J; HR, HY = .205, .118
 
 # ------------------------------------------------------------------------------------------------ what is sewn on: (u, v, wide, high in metres, turned by, stuff)
-PATCH = dict(cape=[(.345, .47, .30, .25, 9, 1), (.615, .60, .33, .27, -8, 2), (.185, .60, .20, .24, -14, 3), (.815, .50, .22, .21, 11, 4), (.485, .84, .17, .13, 5, 4), (.44, .20, .13, .11, -16, 3)],
+PATCH = dict(cape=[(.345, .47, .30, .25, 9, 1), (.615, .60, .33, .27, -8, 2), (.185, .60, .20, .24, -14, 3), (.805, .52, .23, .26, 11, 2), (.485, .84, .17, .13, 5, 4), (.44, .20, .13, .11, -16, 3)],
              hemFL=[(.60, .30, .15, .16, 6, 1), (.35, .62, .11, .13, -9, 3)], hemSL=[(.48, .42, .19, .17, -7, 3)], hemBL=[(.40, .30, .18, .21, 8, 2), (.66, .70, .14, .14, -10, 4)], hemBR=[(.55, .42, .20, .19, -5, 1)], hemSR=[(.45, .28, .18, .18, 9, 4)], hemFR=[(.42, .45, .16, .17, -8, 1), (.64, .22, .12, .13, 12, 2)])
 SPAN = dict(cape=(1.5, 3.1, .60)); IDS = ['cape'] + list(PN)
 def patches(name, u, v):
@@ -37,7 +37,7 @@ def cloak():
 def cape():
     def keep(u, v, P): q = np.stack([np.cos(u * 6.283) * 4, np.sin(u * 6.283) * 4, 0 * u], 1); return (1 - v) - .012 - .085 * fbm(q, 1.3, 23, 2) ** 1.8 - .045 * ridge(q, 2.2, 29, 2) ** 5
     import cloth as C; plain = C.cloth
-    def sewn(tag, G, **k): r = k.pop('ripple'); return plain(tag, G, ripple=lambda u, v, P: r(u, v, P) + lift('cape', u, v) + .007 * smooth(.052, .046, np.minimum(u, 1 - u)), **k)
+    def sewn(tag, G, **k): r = k.pop('ripple'); return plain(tag, G, ripple=lambda u, v, P: r(u, v, P) + lift('cape', u, v) + .007 * smooth(.068, .062, np.minimum(u, 1 - u)), **k)
     globals_ = H.cape.__func__.__globals__; globals_['cloth'] = sewn
     try: q, G = H.cape('cape', lambda back, side: .53 + .19 * back ** 1.3 + .07 * side, gap=17, y0=1.590, r0=.128, slope=(5, 32), lay=[body()] + H.lay('cloak'), tris=2600, inner=360, keep=keep, seed=52, folds=1.3, rows=38, cols=170, bend=18, lining=.32, sq=1.10)
     finally: globals_['cloth'] = plain
@@ -136,14 +136,14 @@ def stick():
 def tweed(p, dark, light):
     """A herringbone, broad enough to be seen."""
     s = p[:, 0] * .8 + p[:, 2] * .8; col = np.floor(s / .014); z = np.where(col % 2 == 0, s + p[:, 1], s - p[:, 1]); w = smooth(-.3, .3, np.sin(z * 900)); return dark + (light - dark) * (w * .55 + .45 * fbm(p, 60, 5, 2))[:, None], w
-STUFFS = {1: ((.030, .030, .028), (.105, .100, .086)), 2: ((.028, .0022, .0175), (.070, .0052, .043)), 3: ((.020, .0105, .0060), (.066, .036, .020)), 4: ((.070, .054, .035), (.155, .125, .086))}
+STUFFS = {1: ((.022, .022, .021), (.078, .074, .064)), 2: ((.028, .0022, .0175), (.070, .0052, .043)), 3: ((.020, .0105, .0060), (.066, .036, .020)), 4: ((.040, .030, .020), (.098, .076, .050))}
 def paint(B, tags):
-    s = Stuff(B, tags); mix = s.mix; soot = dict(dark=(.0030, .0029, .0034), base=(.0068, .0066, .0078), light=(.0125, .0120, .0138), crest=(.036, .034, .036)); plum = dict(dark=(.020, .0018, .0140), base=(.040, .0030, .0250), light=(.068, .0050, .0410), crest=(.110, .0120, .070))
+    s = Stuff(B, tags); mix = s.mix; soot = dict(dark=(.0030, .0029, .0034), base=(.0056, .0050, .0060), light=(.0105, .0095, .0110), crest=(.030, .026, .029)); plum = dict(dark=(.020, .0018, .0140), base=(.046, .0032, .0270), light=(.078, .0052, .0440), crest=(.120, .0120, .072))
     def turned(b, where, e_in):   # lining turned out
         p = s.P[b]; k = lerp(.10, 1.0, smooth(-.75, .25, s.mid[b]) * smooth(-.9, .15, s.big[b])); c = mix(np.broadcast_to(V(*plum['base']), p.shape).copy(), V(*plum['light']), smooth(.35, .7, fbm(p, (9, 4, 9), 31, 3))); c = mix(c, V(*plum['dark']), smooth(.5, .78, fbm(p, (6, 3, 6), 35)) * .7) * k[:, None]; c = mix(c, V(*plum['crest']), smooth(.15, .8, s.mid[b]) * .5 + smooth(.3, .9, s.fine[b]) * .3); c *= lerp(.80, 1.40, smooth(-.25, .75, s.N[b, 1]))[:, None]; s.col[b] = mix(s.col[b], c, where); st = smooth(.0030, .0014, np.abs(e_in)) * (np.sin((p[:, 0] + p[:, 1] + p[:, 2]) * 330) > -.1); s.col[b] = mix(s.col[b], V(.16, .13, .10), st * .7); s.h[b] -= .0025 * smooth(.003, .001, np.abs(e_in + .004)); s.rough[b] = lerp(s.rough[b], .70, where)
     for t, mud in (('cape', 0), ('cloak', .40)):
         b = s.wool((t,), **soot, mud=mud, dust=.55, stain=.4); i = np.where(b)[0]; u, v, e, x = s.K[b, 0], s.K[b, 1], s.K[b, 2] * .06, s.K[b, 3]
-        if t == 'cape': turned(b, np.maximum(smooth(.050, .047, np.minimum(u, 1 - u)), smooth(.052, .049, e + .010 * fbm(s.P[b], 12, 3)) * smooth(.30, .42, fbm(s.P[b], (7, 7, 7), 44, 3))), np.minimum(np.minimum(u, 1 - u) * 2.6 - .125, 9))
+        if t == 'cape': turned(b, np.maximum(smooth(.066, .063, np.minimum(u, 1 - u)), smooth(.0565, .0535, e + .004 * fbm(s.P[b], 12, 3)) * smooth(.30, .42, fbm(s.P[b], (7, 7, 7), 44, 3))), np.minimum(np.minimum(u, 1 - u) * 2.6 - .168, 9))
         else: num = np.round(x * 8).astype(int) - 1; f = np.where(num == 0, u, np.where(num == 5, 1 - u, 9.)); turned(b, np.maximum(smooth(.24, .22, f), smooth(.036, .033, e) * smooth(.3, .42, fbm(s.P[b], (7, 7, 7), 44, 3)) * (e > 0)), (f - .235) * .5)
         for k, name in enumerate(IDS):
             on = np.ones(len(i), bool) if t == 'cape' else np.round(x * 8).astype(int) == k

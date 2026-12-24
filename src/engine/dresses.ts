@@ -75,12 +75,12 @@ export const PAINTED: readonly (readonly number[] | undefined)[] = [
   [0.0185, 0.0156, 0.0215, 0.0227, 0.0203, 0.0779],
   undefined, undefined, undefined,
   [0.0076, 0.197, 0.0069, 0.205, 0.0372, 0.0793],
-  [0.0125, 0.0430, 0.0136, 0.128, 0.116, 0.0915],
+  [0.0105, 0.0303, 0.0126, 0.128, 0.116, 0.0912],
 ];
 /** The colours of worn.ts were chosen for bodies three times as pale as the painted ones. */
 const DEEP = 0.36;
 /** How bright the Sin-Eater's plum is on average in the picture. */
-const PLUM = 0.024;
+const PLUM = 0.02;
 /**
  * Four numbers each into `out`: the second coat's colour and whether it is on; then for each of PARTS its colour and how much of it shows, a beloved
  * thing's with 1 on top. A colour is what an average brightness of its part becomes.
