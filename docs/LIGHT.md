@@ -1,0 +1,33 @@
+# Light
+
+What falls into the picture from outside: the moon, the morning's sun, the haze they hang in. Flames are `engine/lights.ts`, places are `engine/mood.ts`.
+
+## Beams
+
+A point in the air is lit if the floor under it, slid along the light, is lit (`Sky.opening`), and if the key light's own shadow map says that nothing stands between. `Pipeline.beamNode` marches the view ray and asks both. So the pool on the floor, the beam and the lane that a pillar or a body cuts into it are one thing and cannot disagree.
+
+- **Cheap because it knows where to look.** In the abbey light only comes through holes. Nine readings of the sheet's level 4 (2 m a texel) say from where to where along the ray there may be a beam. Most pixels have none and stop. The rest put all 14 readings where the beam is.
+- **Haze is apart.** What flames and the night light of the air has no edges, so it is a quarter of the size. Beams are half the size, one number a pixel, and get the light's colour when both are laid together (`airNode`).
+- **No light runs over an edge.** Every blur and every enlargement weighs its neighbours by how far off they are.
+- **Openings lie the way one looks** (`grainOf` in `engine/dawn.ts`). The camera never turns, so a view ray crosses the floor plan in one direction. Windows that lie along it stay apart as beams; across it they melt into a bank of fog. Turn a hole and you will see.
+- **Soft on the way down**: a coarser level of the sheet near the floor, a finer one under the hole.
+- **Smoke** is two readings of a small sheet of noise: one drawn out along the beam (threads), one that drifts (heaps). `Motes` are grains that glint; they are only drawn where the light is.
+- `BEAMS` in `mood.ts` has the numbers: `air` is dust that only shows in a beam, `low` what the haze on the floor is worth in it. Too much of either and whoever stands in the beam goes pale: that is the first thing to look at.
+- The pools throw light back up: one light of the grid each, without a shadow (`poolLights` in `dungeon.ts`).
+
+## First light
+
+A night in the abbey ends in the morning. `mood.dawn` goes from 0 to 1 (`morningOf`): a little with each vigil lamp (0.14, 0.30), over the wall with the third (0.70), nearly there when the keeper lies down, all of it when he has been laid to rest. He says himself that he is only keeping her until morning. The rules know nothing of it and no save has it.
+
+Moon and sun are two paintings in one sheet, and only one of them shines. At 0.42 (`TURNS_AT`) neither does, and there the light changes sides, with its shadows and with the list of who may throw one. `?still&dawn=0..1` holds it for pictures; `__cm.mood.dawn` moves it. Not on small jobs, not on the Night of the Notice.
+
+Shadows in the morning are cool on purpose (`DAY.tint`), so that the vats stay the warmest thing in the hall.
+
+## Puddles, thin wax
+
+- The floor writes how much water stands on a pixel into the picture's alpha, above one. `mirrorNode` follows the ray off those pixels, and no others, through the finished picture, eleven steps.
+- `engine/thin.ts`: `letsThrough(m, thin)` gives a material a share of every flame behind it, `sunThrough(...)` the same of moon and sun. Painted bodies carry `thin` in the blue of their surface texture.
+
+## The Long Field
+
+Its evening has not changed. `BEAMS.field` in `mood.ts` cuts lanes into its light where scarecrows, trees and barns stand; at 0 the picture is the old one.

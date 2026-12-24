@@ -366,7 +366,7 @@ export class Pipeline {
         const phase: N = pow(max(dot(dir, sky.direction).mul(0.5).add(0.5), 0.001), 3).mul(1.4).add(0.35).toVar();
         const lanes = beamShadows && sky.key ? this.shadowAlong(sky, dir) : null, through: N = float(1).toVar();
         Loop({ start: int(0), end: int(STEPS), type: 'int', condition: '<', name: 'beamStep' }, ({ beamStep }: N) => {
-          const t: N = from.add(float(beamStep).add(jitter).mul(stepLen)).toVar(), q: N = this.camPos.add(dir.mul(t)).toVar(), haze: N = this.hazeAt(q, sky).toVar();
+          const t: N = from.add(float(beamStep).add(jitter).mul(stepLen)).toVar(), q: N = this.camPos.add(dir.mul(t)).toVar(), haze: N = vault ? float(0).toVar() : this.hazeAt(q, sky).toVar();
           const floorAt: N = start.add(move.mul(t)).toVar(), open: N = (vault ? sky.falls(floorAt, mix(float(2.1), float(0.4), saturate(q.y.mul(0.13)))) : sky.opening(q)).toVar(); // soft on the floor, sharp under the hole
           If(open.greaterThan(0.004), () => {
             if (vault) {
@@ -375,7 +375,8 @@ export class Pipeline {
               const a: N = (texture(this.smoke, vec2(side.mul(0.40).add(q.y.mul(0.012)).sub(this.time.mul(0.006)), run.mul(0.035).add(this.time.mul(0.004)))) as N).level(0).r;
               const b: N = (texture(this.smoke, q.xz.mul(0.17).add(vec2(this.time.mul(0.013).sub(q.y.mul(0.05)), q.y.mul(0.13).sub(this.time.mul(0.02))))) as N).level(0).r;
               const drift: N = mix(float(1), a.mul(b).mul(4), this.beamSmoke);
-              haze.mulAssign(this.beamLow); haze.assign(haze.add(this.beamAir.mul(smoothstep(this.beamTop, this.beamTop.mul(0.45), q.y))).mul(drift));
+              // What dims a beam between it and the eye is only counted where the beam is: the haze elsewhere takes a few hundredths, and it is not asked for.
+              haze.assign(this.hazeAt(q, sky).mul(this.beamLow).add(this.beamAir.mul(smoothstep(this.beamTop, this.beamTop.mul(0.45), q.y))).mul(drift));
               open.mulAssign(exp(max(float(TOP).sub(q.y), 0).mul(this.beamFade).negate()));
             }
             if (lanes) open.mulAssign(vault ? lanes(t) : mix(float(1), lanes(t), this.beamLanes));
@@ -439,16 +440,19 @@ export class Pipeline {
     const STEPS = 11;
     If(wet.mul(this.mirrored).greaterThan(0.01), () => {
       const P: N = this.viewPos(p).toVar(), V: N = P.div(max(length(P), 0.001)).toVar(), way: N = V.sub(this.up_.mul(dot(V, this.up_).mul(2))).toVar();
-      const jitter: N = interleavedGradientNoise((screenCoordinate as N).xy).toVar();
+      // No noise here, a puddle shows every grain of it: the step that went through is cut where the two depths cross.
+      const before: N = float(-0.05).toVar(), was: N = p.toVar(), on = (at: N): N => at.xy.div(max(at.z.negate(), 0.1)).sub(this.aside.zw).div(this.aside.xy); // shader-ok: the width of the lens
       Loop({ start: int(0), end: int(STEPS), type: 'int', condition: '<', name: 'glass' }, ({ glass }: N) => {
-        const s: N = float(glass).add(jitter).div(STEPS).toVar(), Q: N = P.add(way.mul(s.mul(s).mul(3.4).add(0.05))).toVar(), z: N = max(Q.z.negate(), 0.1).toVar();
-        const at: N = Q.xy.div(z).sub(this.aside.zw).div(this.aside.xy).toVar(); // shader-ok: the width of the lens
+        const s: N = float(glass).add(0.6).div(STEPS).toVar(), Q: N = P.add(way.mul(s.mul(s).mul(3.4).add(0.04))).toVar(), z: N = max(Q.z.negate(), 0.1).toVar();
+        const at: N = on(Q).toVar();
         If(at.x.lessThan(0).or(at.y.lessThan(0)).or(at.x.greaterThan(1)).or(at.y.greaterThan(1)), () => { Break(); });
         const under: N = z.sub(this.metres(this.depthAt(at))).toVar();
         If(under.greaterThan(0.03).and(under.lessThan(s.mul(0.55).add(0.18))), () => {
-          c.assign(mix(c, min(this.sceneBuf.at(at).rgb.add(this.fxBuf.at(at).rgb), 6), wet.mul(this.mirrored).mul(smoothstep(0.75, 1, s).oneMinus())));
+          const cut: N = mix(at, was, saturate(under.div(max(under.sub(min(before, 0)), 0.01)))).toVar();
+          c.assign(mix(c, min(this.sceneBuf.at(cut).rgb.add(this.fxBuf.at(cut).rgb), 6), wet.mul(this.mirrored).mul(smoothstep(0.7, 1, s).oneMinus())));
           Break();
         });
+        before.assign(under); was.assign(at);
       });
     });
   }
@@ -462,7 +466,11 @@ export class Pipeline {
       if (this.quality.ao) {
         // Both are half the size. The occlusion carries its own distances, so one set of weights does for the two of them.
         const near: N = this.metres(this.depthAt(p)).toVar(), at: N = p.mul(this.aoBlur.px).sub(0.5).toVar(), i: N = floor(at).toVar(), f: N = at.sub(i).toVar(), all: N = float(0).toVar(), ao: N = float(0).toVar();
-        air = vec4(0).toVar();
+        air = this.air.at(p).toVar();
+        // Nearly everywhere the four half-size pixels round this one lie as far off as it does, and one blended reading of each will do.
+        const easy: N = this.aoBlur.at(p).toVar(); ao.assign(easy.r);
+        If(abs(easy.g.add(near)).greaterThan(0.12), () => {
+        ao.assign(0); air.assign(vec4(0));
         const most: N = ivec2(this.aoBlur.px.sub(1)).toVar();
         for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) {
           const q: N = ivec2(i.add(vec2(x, y))).clamp(ivec2(0), most).toVar(), o: N = (textureLoad(this.aoBlur.rt.texture, q) as N).toVar();
@@ -470,6 +478,7 @@ export class Pipeline {
           ao.addAssign(o.r.mul(k)); air.addAssign((textureLoad(this.air.rt.texture, q) as N).mul(k)); all.addAssign(k);
         }
         all.assign(max(all, 1e-6)); ao.divAssign(all); air.divAssign(all); // shader-ok: just held above zero
+        });
         // Bright surfaces are lit directly, so they keep most of their light.
         const lum: N = dot(c, vec3(0.2126, 0.7152, 0.0722));
         c.mulAssign(mix(ao, 1, saturate(lum.mul(0.7))));

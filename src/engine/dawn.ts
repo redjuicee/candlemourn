@@ -61,11 +61,13 @@ export function morningWindows(d: DungeonData): SkyHole[] {
   for (const r of d.rooms) {
     if (r.place === 'house' || r.w * r.d < 60) continue;
     const rnd = (k: number) => dice(r.id * 57 + k * 13 + 1, d.seed);
+    // Where the last fight is, less of it lies on the floor: what warns of a blow has to be seen first.
+    const keep = r.place === 'keeping';
     let k = 0, row = 0;
     for (let x = r.x + 5.2; x < r.x + r.w - 1.5; x += BAY.x, row++) for (let z = r.z + 2.0 + (row % 2) * BAY.z * 0.5; z < r.z + r.d - 1.2; z += BAY.z, k += 9) {
       const px = x + (rnd(k) - 0.5) * 1.6, pz = z + (rnd(k + 1) - 0.5) * 1.0, long = 5.0 + rnd(k + 2) * 1.8;
-      if (rnd(k + 3) < 0.22 || !free(px, pz, long)) continue;
-      const strong = 0.82 + rnd(k + 4) * 0.38;
+      if (rnd(k + 3) < (keep ? 0.42 : 0.22) || !free(px, pz, long)) continue;
+      const strong = (0.82 + rnd(k + 4) * 0.38) * (keep ? 0.75 : 1);
       if (rnd(k + 5) < 0.66) {
         const lights = rnd(k + 6) < 0.6 ? 3 : 2, wide = 0.58 + rnd(k + 7) * 0.2, gap = 0.62 + rnd(k + 8) * 0.25;
         for (let i = 0; i < lights; i++) { const off = (i - (lights - 1) / 2) * (wide + gap), tall = lights === 3 && i === 1 ? 1.18 : 1; out.push({ x: px + (tall - 1) * long * 0.4 - grain.y * off, z: pz + grain.x * -off, w: wide, d: long * tall, rot: along, shape: 5, strength: strong }); }

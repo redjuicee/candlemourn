@@ -62,7 +62,7 @@ const AT_WORK: readonly Look[] = [ABBEY, ROAD, PIT, BLOSSOM, SALT, VIGIL, LONGWA
  * Beams (Pipeline.beamNode). `moon` and `sun`: the dust that shows in them, `air`, up to `top` metres, and what the low haze is worth in them. `field`: how deep the lanes are that scarecrows, trees and stooks cut into the
  * evening of the Long Field; 0 gives back the picture it had without them, to the bit. `inRain`: what a wet morning leaves of the sun.
  */
-const BEAMS = { moon: { air: 0.016, low: 0.55, top: 8.5 }, sun: { air: 0.0055, low: 0.2, top: 10.5 }, field: 0, inRain: 0.35 } as const;
+const BEAMS = { moon: { air: 0.016, low: 0.55, top: 8.5 }, sun: { air: 0.0046, low: 0.15, top: 10.5 }, field: 0, inRain: 0.35 } as const;
 /** Seconds the sun takes for either. */
 const SINKS = 3.2;
 /**
@@ -214,7 +214,8 @@ export class Mood {
     const d = sky.vault && !this.home ? this.dawn : 0, t = this.by;
     sky.turn(d > TURNS_AT);
     // Out of doors there is one number for the lanes in the light of the low sun, and it does nothing anywhere else.
-    pipeline.beamLanes.value = this.outside === FIELD || this.outside === this.dusk ? this.lanes : 0;
+    const lanes = this.outside === FIELD || this.outside === this.dusk ? this.lanes : 0;
+    pipeline.beamLanes.value = Math.min(1, lanes); if (lanes > 0) pipeline.shaftStrength.value *= 1 + 3.4 * lanes;
     { const b = d > TURNS_AT ? BEAMS.sun : BEAMS.moon; pipeline.beamAir.value = this.home ? 0 : b.air; pipeline.beamLow.value = this.home ? 1 : b.low; pipeline.beamTop.value = b.top; }
     if (d <= 0) return;
     const sun = sunUp(d), blue = smooth(0, TURNS_AT, d) * (1 - sun), through = this.weather.moon * (tonight.id === 1 ? BEAMS.inRain : 1);
