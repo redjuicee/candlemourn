@@ -355,6 +355,13 @@ def numbers(L, meta):
     o = np.zeros((len(L.v), 2), int)
     for k, m in enumerate(meta): i = L.piece == k; o[i, 0] = WORN.get(m[0].replace('_in', ''), 0); o[i, 1] = np.round(255 * np.clip(loose(m[0], L.v[i]), 0, 1))
     return o
+BUTT = 6
+def butt(L, jj, ww):
+    """The lower end of the shaft, behind the hand, is a part of its own: in the second and third swing it goes through her shoulder, and the game leaves it out for that moment (src/engine/characters.ts)."""
+    g, t = OLD.rest[OLD.index['weapon']], OLD.rest[OLD.index['tip']]; ax = (t - g) / np.linalg.norm(t - g); own = (jj[:, 0] == OLD.index['weapon']) & (ww[:, 0] > .9); f = L.f; far = own[f].all(1) & (((L.v[f].mean(1) - g) @ ax) < -.175)
+    a = np.unique(f[far]); both = np.intersect1d(a, np.unique(f[~far])); new = np.arange(len(L.v)); new[both] = np.arange(len(both)) + len(L.v); f = f.copy(); f[far] = new[f[far]]; L.f = f
+    for k in ('v', 'n', 'uv', 'piece'): setattr(L, k, np.r_[getattr(L, k), getattr(L, k)[both]])
+    jj, ww = np.r_[jj, jj[both]], np.r_[ww, ww[both]]; jj[np.unique(f[far]), 2] = BUTT; print('the butt:', int(far.sum()), 'triangles'); return jj, ww
 PARTS = {}
 def part(name, *needs):
     def d(fn): PARTS[name] = (fn, needs); return fn
@@ -377,6 +384,6 @@ if __name__ == '__main__':
     if what in ('all', 'bake', 'paint', 'look', 'file'):
         L, M, meta = pickle.load(open(f'{T}/bake.pkl', 'rb')); P = [Piece(np.zeros((0, 3)), np.zeros((0, 3)), t, b) for t, b, _ in meta]
         for p, (_, _, w) in zip(P, meta): p.weights = None if w is None else (lambda v, w=w: WEIGHTS[w[0]](v, *w[1:]))
-        if what == 'file': jj, ww = weights(L, P, OLD); file(NAME, L, np.c_[jj, numbers(L, meta)], ww, OLD)
-        elif what != 'look': t0 = time.time(); C = paint(M, [m[0] for m in meta]); print('paint', round(time.time() - t0), 's', flush=True); jj, ww = weights(L, P, OLD); jj = np.c_[jj, numbers(L, meta)]; ship(NAME, L, jj, ww, M, C, OLD, how=dict(color=(2048, 'etc1s'), normal=(1024, 'uastc'), surface=(1024, 'etc1s')))
+        if what == 'file': jj, ww = weights(L, P, OLD); jj, ww = butt(L, np.c_[jj, numbers(L, meta)], ww); file(NAME, L, jj, ww, OLD)
+        elif what != 'look': t0 = time.time(); C = paint(M, [m[0] for m in meta]); print('paint', round(time.time() - t0), 's', flush=True); jj, ww = weights(L, P, OLD); jj, ww = butt(L, np.c_[jj, numbers(L, meta)], ww); ship(NAME, L, jj, ww, M, C, OLD, how=dict(color=(2048, 'etc1s'), normal=(1024, 'uastc'), surface=(1024, 'etc1s')))
         if what == 'look' or 'look' in more: look(NAME, L, f'{T}/look.png', w=640, h=860, tall=1.9, views=(200, 20, 110), spp=16)

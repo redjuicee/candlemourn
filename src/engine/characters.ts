@@ -106,6 +106,8 @@ const OWN: readonly (readonly [number, number, number, number, number, number])[
 
 /** How dark a burnt body goes, on the scale of the veil: 1 is as dark as whoever stands in her way. */
 const BLACK = 1.45;
+/** `_PART` of the lower end of the Mourner's shaft (tools/art/hi/mourner.py). */
+const BUTT = 6;
 /** Which way its death lies, from the front: where the head comes to rest, seen from the feet. NaN for one that folds where it stands. */
 function liesOf(rig: Rig): number {
   const head = rig.socket.get('head') ?? rig.socket.get('neck'), c = rig.clips[Clip.death]!;
@@ -225,7 +227,7 @@ export class Characters implements Presenter {
       this.rigs[id] = rig;
       if (!rig.geometry.getAttribute('more')) rig.geometry.setAttribute('more', new BufferAttribute(new Uint8Array(rig.geometry.getAttribute('position').count * 4), 4, true));
       if (rig.painted) {
-        if (HEROES.has(id)) { const values = Array.from({ length: PARTS.length + 1 }, () => new Vector4()); this.dyes[id] = { now: uniforms(values, 'vec4'), values, metres: rig.metres ?? [1, 0, 0, 0] }; }
+        if (HEROES.has(id)) { const values = Array.from({ length: PARTS.length + 2 }, () => new Vector4(0, 0, 0, 0)); this.dyes[id] = { now: uniforms(values, 'vec4'), values, metres: rig.metres ?? [1, 0, 0, 0] }; }
         this.painted[id] = this.material(solid(v.quality), await loadPaint(v.renderer, file!, v.quality.anisotropy), this.dyes[id]);
       }
       dye(rig.geometry, id); this.bodies.lies[id] = liesOf(rig);
@@ -323,15 +325,15 @@ export class Characters implements Presenter {
 
     const color: N = paint ? (texture(paint.color, uv) as N).toVar() : attribute('color', 'vec4');
     const bright: N = paint ? dot(color.rgb, vec3(0.3, 0.4, 0.3)).toVar() : null;
-    let loved: N = float(0);
+    // Every step makes a new value: outside a function of the shader nothing can be assigned to.
+    let own: N = color.rgb, loved: N = float(0);
     if (paint && dyes) {
       // What she has on: her second coat takes the place of madder wherever it is, and what is dyed takes that of its own part; folds, seams and dirt are the picture's.
       const more: N = attribute('more', 'vec4'), part: N = int(more.x.mul(255).add(0.5)), hem: N = smoothstep(0.24, 0.5, positionGeometry.y.mul(dyes.metres[0]).add(dyes.metres[2])).oneMinus();
       const dye: N = varying(Fn(() => { const d: N = (dyes.now as N).element(part).toVar(), some: N = part.greaterThan(0).select(1, 0), low: N = part.equal(2).select(hem, 1); return vec4(d.rgb, min(d.a, 1).mul(some).mul(low)); })(), 'vDye'), cloth: N = varying(part.lessThan(3).select(float(1), float(0)), 'vDyeCloth');
       loved = varying(Fn(() => saturate((dyes.now as N).element(part).a.sub(1)).mul(part.greaterThan(0).select(1, 0)))(), 'vLoved');
       const madder: N = smoothstep(1.7, 3.4, color.r.div(max(color.g.add(color.b), 0.002))).toVar(), coat: N = (dyes.now as N).element(int(0));
-      color.rgb.assign(mix(color.rgb, coat.rgb.mul(bright), madder.mul(coat.a)));
-      color.rgb.assign(mix(color.rgb, dye.rgb.mul(bright), dye.a.mul(mix(float(1), madder, saturate(cloth)))));
+      own = mix(own, coat.rgb.mul(bright), madder.mul(coat.a)); own = mix(own, dye.rgb.mul(bright), dye.a.mul(mix(float(1), madder, saturate(cloth)))).toVar();
     }
     const surface: N = paint ? vec4(told.x, told.y, seen.w, told.z).toVar() : attribute('surface', 'vec4');
     const state: N = varying(at(int(3)), 'vCrowdState'), state2: N = varying(at(int(4)), 'vCrowdState2');
@@ -353,14 +355,14 @@ export class Characters implements Presenter {
     if (paint) {
       // The same picture on everybody, and nobody the same (looks.ts): wax and cloth have each gone a colour of their own; some have waded, some have burnt.
       const waxen: N = varying(at(int(5)), 'vCoatWax'), rest: N = varying(at(int(6)), 'vCoatRest'), up: N = on.y.div(max(height, 0.1)), rough: N = patch.sub(0.5).toVar();
-      color.rgb.mulAssign(mix(rest.rgb, waxen.rgb, smoothstep(0.06, 0.32, surface.w)));
-      const mud: N = saturate(rest.w).mul(smoothstep(0.62, 0.02, up.add(rough.mul(0.5)))).toVar(), soot: N = saturate(rest.w.negate()).mul(smoothstep(0.28, 0.95, up.add(rough.mul(0.8)))).toVar();
-      color.rgb.assign(mix(color.rgb, color.rgb.mul(vec3(0.32, 0.20, 0.14)).add(vec3(0.004, 0.0025, 0.002)), mud.mul(0.9)));
-      color.rgb.assign(mix(color.rgb, color.rgb.mul(0.10).add(vec3(0.006, 0.0055, 0.0055)), soot.mul(0.92)));
+      own = own.mul(mix(rest.rgb, waxen.rgb, smoothstep(0.06, 0.32, surface.w)));
+      const mud: N = saturate(rest.w).mul(smoothstep(0.02, 0.62, up.add(rough.mul(0.5))).oneMinus()).toVar(), soot: N = saturate(rest.w.negate()).mul(smoothstep(0.28, 0.95, up.add(rough.mul(0.8)))).toVar();
+      own = mix(own, own.mul(vec3(0.32, 0.20, 0.14)).add(vec3(0.004, 0.0025, 0.002)), mud.mul(0.9)).toVar();
+      own = mix(own, own.mul(0.10).add(vec3(0.006, 0.0055, 0.0055)), soot.mul(0.92)).toVar();
       grey = soot;
     }
     // Living wax is paler and colder than the stone and the flames around it.
-    const skinColor: N = color.rgb.mul(shade).mul(warm).mul(mix(vec3(1), vec3(0.98, 1.12, 1.34), wax)).mul(back).toVar();
+    const skinColor: N = own.mul(shade).mul(warm).mul(mix(vec3(1), vec3(0.98, 1.12, 1.34), wax)).mul(back).toVar();
     m.colorNode = skinColor;
     m.aoNode = color.a;
     // Far off, many small slopes share one pixel: how much they differ is what the averaged normal has lost of its length. It makes the pixel rougher, and steel and wet wax shine without a flicker.
@@ -375,7 +377,7 @@ export class Characters implements Presenter {
     // Wax is lit from inside by its own wick: strongest near the top of the body.
     // On a painted body as far as light goes into wax: a hand's breadth from its own flame, and the thinnest most.
     const flameAt: N = paint ? (uniform(new Vector3()) as N).onObjectUpdate((f: { object: Crowd }) => f.object.wick) : null;
-    const inner: N = paint ? surface.w.mul(max(flame, 0)).mul(exp(on.sub(flameAt).length().mul(-7.5))).mul(0.42).mul(back) : surface.w.mul(heat).mul(smoothstep(height.mul(0.5), height, bind.y)).mul(0.07);
+    const inner: N = paint ? surface.w.mul(max(flame, 0)).mul(exp(on.sub(flameAt).length().mul(-10))).mul(0.085).mul(back) : surface.w.mul(heat).mul(smoothstep(height.mul(0.5), height, bind.y)).mul(0.07);
     // Two lights only characters see, so they read against any floor: one from beside the camera that
     // shows their own colours, one from behind that draws their outline. No shadow, no texture read.
     const front: N = saturate(dot(nw, vec3(0.74, 0.60, 0.30)).mul(0.75).add(0.25));
@@ -510,7 +512,7 @@ export class Characters implements Presenter {
     const rig = this.rigs[kitFor(cls).model];
     const worn = this.looks.subarray(cls * PARTS.length, (cls + 1) * PARTS.length), dyes = this.dyes[kitFor(cls).model]; // alloc-ok: when something is put on
     if (rig && !rig.painted) redress(rig, cls, want === 1, worn);
-    else if (dyes) { dyeing(cls, want === 1, worn, this.dyed); for (let i = 0; i < dyes.values.length; i++) dyes.values[i]!.fromArray(this.dyed, i * 4); }
+    else if (dyes) { dyeing(cls, want === 1, worn, this.dyed); for (let i = 0; i <= PARTS.length; i++) dyes.values[i]!.fromArray(this.dyed, i * 4); }
     this.second[cls] = want;
   }
   /** By ClassId and PARTS: how what is worn looks on that body now; and for whom and at which count of changes it was last asked. */
@@ -576,6 +578,8 @@ export class Characters implements Presenter {
       const c = l.coats[w.coat[e]!]!;
       data[o + 20] = c.wax[0]; data[o + 21] = c.wax[1]; data[o + 22] = c.wax[2]; data[o + 23] = l.parts[w.look[e]!]!; data[o + 24] = c.cloth[0]; data[o + 25] = c.cloth[1]; data[o + 26] = c.cloth[2]; data[o + 27] = c.grime;
     }
+    // In her second and third swing the lower end of the shaft would come out of her back: her sleeve has it for that moment.
+    if (Model.id[e] === ModelId.Mourner) { const c = Anim.clip[e], t = Anim.time[e]!; if ((c === Clip.reap2 && t < 0.235) || (c === Clip.reap3 && t > 0.05 && t < 0.31)) data[o + 23] = ALL_PARTS & ~(1 << BUTT); }
     this.gaits.hang(e, data, o + 28); data[o + 30] = 0.022; data[o + 31] = w.own[e]! * 6.28;
   }
 

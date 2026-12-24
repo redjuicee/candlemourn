@@ -27,7 +27,7 @@ try {
         const cm = window.__cm, { g } = cm, [x, z] = window.at, s = Math.SQRT1_2, gap = kind === 5 ? 2.3 : kind === 2 ? 1.75 : 1.2; window.clear();
         // The camera looks from +x +z: a row across the picture, all half turned to it. The hero stands behind the camera.
         for (let i = 0; i < 6; i++) cm.spawnEnemy(g, kind, x + (i - 2.5) * s * gap - 1, z - (i - 2.5) * s * gap - 1, Math.PI / 4 + 0.35, -1, 'idle', 3);
-        window.put(x + 5.2, z + 5.2); for (let i = 0; i < 12; i++) await cm.tick(false, false); cm.rig.snap(x - 1.6, z - 1.6); cm.rig.eye = kind === 5 ? 0.62 : kind === 2 ? 0.5 : 0.4; await cm.advance(0.001);
+        window.put(x + 5.2, z + 5.2); for (let i = 0; i < 12; i++) await cm.tick(false, false); cm.rig.snap(x - (kind === 5 ? 3 : 2.3), z - (kind === 5 ? 3 : 2.3)); cm.rig.eye = kind === 5 ? 0.66 : kind === 2 ? 0.56 : 0.46; await cm.advance(0.001);
       }, +name.slice(4)); await shot(name);
     } else {
       await page.evaluate(async ([many, seconds, eye]) => {
