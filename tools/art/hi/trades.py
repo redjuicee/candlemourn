@@ -3,6 +3,7 @@
     p = rope('rope', path, .014)           a laid rope of three strands along a path, with its own light triangles
     K = Trade(M, tags)                     Stuff and more: K.rope(...), K.fleece(...), K.bronze(...), K.straw(...)
 """
+import os, sys
 import numpy as np
 from hi import *
 from cloth import *
@@ -117,7 +118,7 @@ class Trade(Stuff):
         c = s.mix(c, V(*light) * V(1.05, 1.15, 1.7) * .9, bd * .75); c *= lerp(.10, 1.12, smooth(.0, .62, round_))[:, None] * lerp(.7, 1.15, fbm(p, 7, 17))[:, None]; s.col[b] = c * lerp(.55, 1.05, smooth(-.7, .3, s.mid[b]))[:, None]; s.rough[b] = lerp(r + .15, r - .12, g); s.h[b] = round_ * .0060 + (g - .5) * .0016 + bd * .0018; s.thin[b] = .05; return b
 
 # ------------------------------------------------------------------------------------------------ skirts
-def skirts(H, lay, rows, wide, hem, half=(31, 41, 38), folds=1.0, amp=(.007, .055), y0=.965, tag='skirt', tris=520, inner=110, torn=1.0, order=None, open_=9, flat=.87, lamp=None, bend=6, step=.0045, density=.95, m=30, n=44, gap=.006, only=None, by=.012):
+def skirts(H, lay, rows, wide, hem, half=(31, 41, 38), folds=1.0, amp=(.007, .055), y0=.965, tag='skirt', tris=520, inner=110, torn=1.0, order=None, open_=9, flat=.87, lamp=None, bend=6, step=.0045, density=.95, m=30, n=44, gap=.006, only=None, by=.012, cut=None):
     """The panels of a coat or a dress, one bone pair each. rows, wide: heights and radii of what they hang round; hem(name): how high each ends; lamp: (x, z, radius, y0, y1) of the hollow a lantern has beaten."""
     out = []; lay = list(lay); names = list(H.panels); order = order or [k for k in range(len(names)) if k % 2] + [k for k in range(len(names)) if not k % 2]
     for k in order:
@@ -129,7 +130,7 @@ def skirts(H, lay, rows, wide, hem, half=(31, 41, 38), folds=1.0, amp=(.007, .05
         if lamp:
             lx, lz, R_, l0, l1 = lamp; x, y, z = G[..., 0], G[..., 1], G[..., 2]; r_ = R_ * smooth(l0 - .1, l0 + .02, y) * smooth(l1 + .12, l1, y); d = np.abs(z - lz); lim = lx - np.sqrt(np.maximum(r_ ** 2 - d ** 2, 0)) + 9 * (d >= r_); G[..., 0] = np.where(x > 0, smin(x, np.maximum(lim, .15), .02), x)
         lay.append(thicken(G))
-        def keep(u, v, P, k=k): q = np.stack([u * 5 + k * 7, 0 * u, 0 * u], 1); return (1 - v) - torn * (.02 + .07 * fbm(q, 1.0, 3 + k, 2) ** 1.5 + .06 * ridge(q, 2.6, 9 + k, 2) ** 4) + 1e-4
+        def keep(u, v, P, k=k): q = np.stack([u * 5 + k * 7, 0 * u, 0 * u], 1); return (1 - v) - torn * (.02 + .07 * fbm(q, 1.0, 3 + k, 2) ** 1.5 + .06 * ridge(q, 2.6, 9 + k, 2) ** 4) + 1e-4 - (0 if cut is None else 9 * cut(P))
         out += cloth(tag, G, by=by, step=step, keep=keep, tris=tris, inner=inner, weights=('panel', name), density=density, lining=.30, extra=lambda u, v, P, k=k: np.full(len(u), k / 8), ripple=lambda u, v, P: (fbm(P, (9, 5, 9), 60, 3) - .5) * .012)
     return out, lay
 def laid(H, name, P, off, up=.3):
@@ -151,3 +152,10 @@ def arms_(k=1.0):
 def bell2d(x, y, k=1.0):
     """A bell drawn flat, 1 high (y down), as a distance."""
     w = np.interp(y, [-.5, -.42, -.30, .10, .34, .42], [.0, .12, .20, .26, .42, .46]); return np.minimum(np.maximum(np.abs(x) - w, np.abs(y + .04) - .46), np.hypot(x, y - .46) - .10) * k
+
+def film(name, shots, path, size=(240, 300), spp=4):
+    """The shipped body with its colours in the middle of its clips, from behind and in front in turn: 40 s for sixteen, without the game."""
+    import glb, pose; from PIL import Image
+    o = glb.load(os.path.join(ROOT, 'public/assets/char', name + '.glb')); uv = o.get(o.doc['meshes'][0]['primitives'][0]['attributes']['TEXCOORD_0']).astype(float); im = np.asarray(Image.open(f'/tmp/hi_{name}/color.png').convert('RGB')).astype(float) / 255; s = im.shape[0]; c = im[(uv[:, 1] * s).astype(int).clip(0, s - 1), (uv[:, 0] * s).astype(int).clip(0, s - 1)] ** 2.2 * 2.5; pose.film(o, o.v, o.f, o.j, o.w, [(a, t, 25 if i % 2 else 205) for i, (a, t) in enumerate(shots)], path, colour=c, size=size, spp=spp)
+SHOTS = [('walk', .2), ('run', .2), ('run', .45), ('hit', .15), ('reap1', .1), ('reap1', .3), ('reap2', .2), ('reap3', .3), ('lance', .2), ('censer', .3), ('snuff', .3), ('vigil', .3), ('dawnfall', .6), ('dash', .1), ('drink', .4), ('death', 1.0)]
+if __name__ == '__main__': [film(n, SHOTS, f'/tmp/hi_{n}/film.png') for n in sys.argv[1:]]

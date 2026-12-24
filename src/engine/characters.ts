@@ -333,10 +333,12 @@ export class Characters implements Presenter {
     if (paint && dyes) {
       // What she has on: her second coat takes the place of madder wherever it is, and what is dyed takes that of its own part; folds, seams and dirt are the picture's.
       const more: N = attribute('more', 'vec4'), part: N = int(more.x.mul(255).add(0.5)), own1: N = (dyes.now as N).element(int(PARTS.length + 2)), own2: N = (dyes.now as N).element(int(PARTS.length + 3)), own3: N = (dyes.now as N).element(int(PARTS.length + 4)), hem: N = smoothstep(own3.y, own3.z, positionGeometry.y.mul(dyes.metres[0]).add(dyes.metres[2])).oneMinus();
-      const dye: N = varying(Fn(() => { const d: N = (dyes.now as N).element(part).toVar(), some: N = part.greaterThan(0).select(1, 0), low: N = part.equal(2).select(hem, 1); return vec4(d.rgb, min(d.a, 1).mul(some).mul(low)); })(), 'vDye'), cloth: N = varying(part.lessThan(3).select(part.equal(1).select(own3.x.oneMinus(), 1), float(0)), 'vDyeCloth');
-      loved = varying(Fn(() => saturate((dyes.now as N).element(part).a.sub(1)).mul(part.greaterThan(0).select(1, 0)))(), 'vLoved');
+      const dye: N = varying(Fn(() => { const d: N = (dyes.now as N).element(part).toVar(), some: N = part.greaterThan(0).select(1, 0), low: N = part.equal(2).select(hem, 1); return vec4(d.rgb, min(d.a, 1).mul(some).mul(low)); })(), 'vDye');
+      // Three shares in one, or the corners would hand on more than a card has room for: whether its dye keeps to the wool, whether it is dear to her, whether it can be her second coat.
+      const shares: N = varying(Fn(() => vec3(part.lessThan(3).select(part.equal(1).select(own3.x.oneMinus(), 1), float(0)), saturate((dyes.now as N).element(part).a.sub(1)).mul(part.greaterThan(0).select(1, 0)), part.greaterThan(0).and(part.lessThan(3)).select(float(1), own3.w.oneMinus())))(), 'vShares');
+      loved = shares.y;
       const madder: N = smoothstep(own1.w, own2.w, dot(color.rgb, own1.xyz).div(max(dot(color.rgb, own2.xyz), 0.002))).toVar(), coat: N = (dyes.now as N).element(int(0));
-      own = mix(own, coat.rgb.mul(bright), madder.mul(coat.a).mul(varying(part.greaterThan(0).and(part.lessThan(3)).select(float(1), own3.w.oneMinus()), 'vCoatOn'))); own = mix(own, dye.rgb.mul(bright), dye.a.mul(mix(float(1), madder, saturate(cloth)))).toVar();
+      own = mix(own, coat.rgb.mul(bright), madder.mul(coat.a).mul(shares.z)); own = mix(own, dye.rgb.mul(bright), dye.a.mul(mix(float(1), madder, saturate(shares.x)))).toVar();
     }
     const surface: N = paint ? vec4(told.x, told.y, seen.w, told.z).toVar() : attribute('surface', 'vec4');
     const state: N = varying(at(int(3)), 'vCrowdState'), state2: N = varying(at(int(4)), 'vCrowdState2');
