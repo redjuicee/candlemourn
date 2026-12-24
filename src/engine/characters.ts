@@ -310,8 +310,8 @@ export class Characters implements Presenter {
     const front: N = saturate(dot(nw, vec3(0.74, 0.60, 0.30)).mul(0.75).add(0.25));
     const key: N = mix(this.crowdKey, this.heroKey.mul(this.apart), hero).mul(front.mul(front)).mul(color.a);
     const behind: N = saturate(dot(nw, vec3(-0.62, 0.50, -0.60)).mul(0.6).add(0.4));
-    // A painted body has edges of its own in every fold: the light behind it is only for its outline.
-    const edgeLight: N = mix(this.crowdRim, this.heroRim.mul(this.apart), hero).mul(rim.mul(rim).mul(behind)).mul(color.a.mul(0.6).add(0.4)).mul(paint ? 0.4 : 1);
+    // A painted hero has edges of her own in every fold: the light behind her takes the colour of what it falls on, or red wool goes tan.
+    const edgeLight: N = mix(this.crowdRim, this.heroRim.mul(this.apart), hero).mul(rim.mul(rim).mul(behind)).mul(color.a.mul(0.6).add(0.4)).mul(paint ? mix(vec3(1), skinColor.mul(5).add(0.12), hero) : 1);
     m.emissiveNode = this.glowColor.mul(mix(vec3(1), this.lamp, hero)).mul(surface.z.mul(heat.mul(0.85).add(0.15)).add(inner))
       .add(key.mul(skinColor)).add(edgeLight.mul(back))
       // A blow lights the edge of the body for a moment, as if the wax were struck like a match. Never the whole of it.
