@@ -167,7 +167,7 @@ export class Fx implements Presenter {
   /** The new pictures of fire, wax and stone (art.ts): everywhere but in the Long Field, which has a look of its own. */ fine = true;
   /** Warnings come up through the floor itself: in the abbey, whose floors are of stone. */ private forged = true;
   async init(v: View, g: Game) {
-    this.crowd = v.crowd; this.fine = g.run.area !== AreaId.Field; this.forged = g.run.area === AreaId.Abbey;
+    this.crowd = v.crowd; 
     if (this.forged) this.warn = WARN_DEEP;
     const art = await loadArt(v.renderer), { fine, forged } = this;
     const noise = makeNoise(), puffs = makePuffs();
@@ -1043,7 +1043,7 @@ export class Fx implements Presenter {
       const a = d.q, b = this.over.q;
       a[0] = b[0] = this.wX[i]!; a[1] = b[1] = this.wY[i]!; a[2] = b[2] = this.wZ[i]!; a[3] = b[3] = this.wR[i]!; a[4] = b[4] = this.wDx[i]!; a[5] = b[5] = this.wDz[i]!; a[6] = b[6] = this.wLen[i]!; a[10] = b[10] = this.forged ? this.manner(i) + 0.05 + ((i * 0.137) % 0.9) : i * 0.13;
       const pale = this.wPale[i]!;
-      a[7] = 0; a[8] = (this.field !== null ? 0.84 : this.forged ? 0.95 : 0.7 + 0.2 * pale) * on; a[9] = t; a[11] = 1; a[12] = this.forged ? this.wSlot[i]! : pale; d.lay(kind, BLACK);
+      a[7] = 0; a[8] = (this.forged ? 0.95 : this.field !== null ? 0.84 : 0.7 + 0.2 * pale) * on; a[9] = t; a[11] = 1; a[12] = this.forged ? this.wSlot[i]! : pale; d.lay(kind, BLACK);
       if (this.forged && this.wOn[i] === 1) this.draws(i, t);
       b[7] = show; b[8] = 0; b[9] = landed ? 1 : t; b[11] = this.alone(i); b[12] = this.forged ? this.wSlot[i]! : pale; this.over.lay(kind, this.warn); a[12] = b[12] = 0;
     }
