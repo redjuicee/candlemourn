@@ -1,6 +1,7 @@
 import { NavBase, PATH_SLOTS } from './localnav.ts';
 import type { FromWorker, ToWorker } from './messages.ts';
 import { MAX_POINTS } from './navcore.ts';
+import { expectPaving, paved } from './paved.ts';
 import type { DungeonData, Nav } from './types.ts';
 
 /** Milliseconds between two flow fields. */
@@ -12,16 +13,18 @@ export interface WorldClient { generate(seed: number, area?: number, job?: numbe
 export function createWorldClient(): Promise<WorldClient> {
   const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
   const waiting = new Map<number, { ok(d: DungeonData): void; no(e: Error): void }>();
+  const areas = new Map<number, number>();
   let nav: WorkerNav | null = null, next = 1, run = 0;
   worker.onmessage = (e: MessageEvent<FromWorker>) => {
     const m = e.data;
-    if (m.t === 'dungeon') { waiting.get(m.id)?.ok(m.d); waiting.delete(m.id); }
+    if (m.t === 'paving') paved(m.seed, m.p);
+    else if (m.t === 'dungeon') { expectPaving(m.d, areas.get(m.id) ?? 0); areas.delete(m.id); waiting.get(m.id)?.ok(m.d); waiting.delete(m.id); }
     else if (m.t === 'error') { waiting.get(m.id)?.no(new Error(m.message)); waiting.delete(m.id); }
     else nav?.receive(m);
   };
   worker.onerror = (e) => { for (const w of waiting.values()) w.no(new Error(e.message || 'the world worker did not start')); waiting.clear(); };
   return Promise.resolve({
-    generate(seed, area = 0, job = 0) { return new Promise((ok, no) => { const id = next++; waiting.set(id, { ok, no }); worker.postMessage({ t: 'generate', id, seed, area, job } satisfies ToWorker); }); },
+    generate(seed, area = 0, job = 0) { return new Promise((ok, no) => { const id = next++; waiting.set(id, { ok, no }); areas.set(id, area); worker.postMessage({ t: 'generate', id, seed, area, job } satisfies ToWorker); }); },
     nav(d) {
       // Always loaded afresh: a new run on the same level starts with its gates shut.
       worker.postMessage({ t: 'load', d } satisfies ToWorker);

@@ -13,17 +13,21 @@ import type { DungeonData } from './types.ts';
 export interface Paving {
   /** The triangles in squares of TILE metres, so that only those in the picture are drawn: first corner, count, and the middle of the square. */
   parts: { from: number; count: number; x: number; z: number }[];
-  /** x, y, z / nx, ny, nz / u, v / layer, shade, warmth, wear, a corner. */
-  position: Float32Array; normal: Float32Array; uv: Float32Array; stone: Float32Array; index: Uint32Array;
+  /** A corner, 24 bytes: x, y, z / nx, ny, nz as signed bytes / u, v in 65535ths of PACK.uv / layer (as it is), shade, half its warmth, wear from -1 to 1: bytes. */
+  position: Float32Array; normal: Int8Array; uv: Uint16Array; stone: Uint8Array; index: Uint32Array;
   /** Metres: where the sheet begins and how large it is. */
   x: number; z: number; w: number; d: number;
   /** Four bytes a texel: how high wax stands, how high water stands (`level`), soot and dirt, and how open the place is (255 is wide open). */
   sheet: Uint8Array; sheetW: number; sheetH: number;
+  /** One byte for two by two of those: the highest that wax or water could come from anywhere within reach of the place (`level`). Whatever lies higher is bare stone, and nobody has to ask. */
+  near: Uint8Array; nearW: number; nearH: number;
   /** 1 for every floor piece of the plan this takes the place of. */
   instead: Uint8Array;
 }
 /** Layers of the abbey's own textures (tools/art/layout.py). */
 export const FLAG = 8, GRIT = 9, POUR = 10, FURNACE = 11;
+/** How many times the picture may repeat over one stone, for its corners' sixteen bits. */
+export const PACK = { uv: 32 } as const;
 /** Side of a square that is drawn or not, metres. */
 export const TILE = 9;
 /** Texels to a metre. */
@@ -31,6 +35,8 @@ const PER = 20;
 /** A byte of level in metres: 0 is under every stone. */
 export const LEVEL = { low: -0.075, span: 0.125 } as const;
 const byLevel = (m: number) => clamp((m - LEVEL.low) / LEVEL.span, 0, 1) * 255;
+/** How far over its own level wax and water still change what a pixel looks like: the wax's own grain, the damp that climbs a stone. Metres. */
+const NEAR = { wax: 0.006, water: 0.031 } as const;
 /** How deep the earth lies under the stones. */
 const BED = -0.062;
 /** Nothing of a stone stands higher than this. */
@@ -120,13 +126,17 @@ export function pave(d: DungeonData, place = 'pouring'): Paving | null {
     const n = ring.length, [cx, cz] = middle(ring), way = rng.range(0, 6.283), tx = Math.cos(way) * tilt, tz = Math.sin(way) * tilt, turn = rng.range(0, 6.283), c = Math.cos(turn) * scale, s = Math.sin(turn) * scale, ou = rng.next(), ov = rng.next();
     let size = 0.05; for (const q of ring) size = Math.max(size, Math.hypot(q[0] - cx, q[1] - cz));
     const y = (x: number, z: number) => top + ((x - cx) * tx + (z - cz) * tz) / size, U = (x: number, z: number) => (x * c - z * s) + ou, V = (x: number, z: number) => (x * s + z * c) + ov, base = pos.length / 3, nx0 = -tx / size, nz0 = -tz / size;
+    const u0 = Math.floor(Math.min(...ring.map((q) => U(q[0], q[1])))) - 1, v0 = Math.floor(Math.min(...ring.map((q) => V(q[0], q[1])))) - 1, Uo = (x: number, z: number) => U(x, z) - u0, Vo = (x: number, z: number) => V(x, z) - v0;
     for (let i = 0; i < n; i++) {
       const [x, z] = ring[i]!, a = ring[(i + n - 1) % n]!, b = ring[(i + 1) % n]!, tl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ox = (b[1] - a[1]) / tl, oz = -(b[0] - a[0]) / tl, dl = Math.hypot(x - cx, z - cz) || 1, inX = x - (x - cx) / dl * Math.min(dl * 0.5, arris * 1.5) * 1, inZ = z - (z - cz) / dl * Math.min(dl * 0.5, arris * 1.5), h = y(x, z);
-      corner(x + ox * 0.004, Math.min(BED, h - 0.03), z + oz * 0.004, ox, 0.25, oz, U(x + ox * 0.04, z + oz * 0.04), V(x + ox * 0.04, z + oz * 0.04), layer, shade, warm, -1);
-      corner(x, h - arris * 0.62, z, ox * 0.9, 0.62, oz * 0.9, U(x, z), V(x, z), layer, shade, warm, 0.35);
-      corner(inX, h, inZ, nx0 + ox * 0.16, 1, nz0 + oz * 0.16, U(inX, inZ), V(inX, inZ), layer, shade, warm, 1);
+      corner(x + ox * 0.004, Math.min(BED, h - 0.03), z + oz * 0.004, ox, 0.25, oz, Uo(x + ox * 0.04, z + oz * 0.04), Vo(x + ox * 0.04, z + oz * 0.04), layer, shade, warm, -1);
+      // A cobble or a brick is a dozen pixels wide: one shoulder in place of an arris and a rim, and what is round about it is in its normals.
+      if (plain) { const sx = (x + inX) / 2, sz = (z + inZ) / 2; corner(sx, h - arris * 0.30, sz, nx0 + ox * 0.62, 0.78, nz0 + oz * 0.62, Uo(sx, sz), Vo(sx, sz), layer, shade, warm, 0.7); continue; }
+      corner(x, h - arris * 0.62, z, ox * 0.9, 0.62, oz * 0.9, Uo(x, z), Vo(x, z), layer, shade, warm, 0.35);
+      corner(inX, h, inZ, nx0 + ox * 0.16, 1, nz0 + oz * 0.16, Uo(inX, inZ), Vo(inX, inZ), layer, shade, warm, 1);
     }
-    const m = corner(cx, y(cx, cz) - dish, cz, nx0, 1, nz0, U(cx, cz), V(cx, cz), layer, shade, warm, 0);
+    const m = corner(cx, y(cx, cz) - dish, cz, nx0, 1, nz0, Uo(cx, cz), Vo(cx, cz), layer, shade, warm, 0);
+    if (plain) { for (let i = 0; i < n; i++) { const a = base + i * 2, b = base + ((i + 1) % n) * 2; idx.push(a, a + 1, b + 1, a, b + 1, b, a + 1, m, b + 1); } return; }
     for (let i = 0; i < n; i++) { const a = base + i * 3, b = base + ((i + 1) % n) * 3; idx.push(a, a + 1, b + 1, a, b + 1, b, a + 1, a + 2, b + 2, a + 1, b + 2, b + 1, a + 2, m, b + 2); }
   };
 
@@ -199,10 +209,12 @@ export function pave(d: DungeonData, place = 'pouring'): Paving | null {
 
   // ---- drops of wax, on the ways they were carried, and thick ones where they were set down
   const drop = (x: number, z: number, r: number) => {
-    if (!at(x, z)) return; const n = 7, base = pos.length / 3, y = -0.004, a0 = rng.range(0, 6), l = rng.range(1, 1.5), t = rng.range(0, 6), u = rng.next(), v = rng.next(), sh = rng.next();
-    for (let k = 0; k < 2; k++) for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.2832, q = (k ? r * 0.62 : r) * (1 + 0.14 * Math.sin(a * 3 + t)), px = Math.cos(a) * q * l, pz = Math.sin(a) * q / l, X = x + px * Math.cos(t) - pz * Math.sin(t), Z = z + px * Math.sin(t) + pz * Math.cos(t); corner(X, k ? y + r * 0.10 : y - 0.014, Z, k ? (X - x) * 4 : (X - x) / r, k ? 1 : 0.35, k ? (Z - z) * 4 : (Z - z) / r, u + X * 0.5, v + Z * 0.5, POUR, sh, 0.5, k); }
-    const m = corner(x, y + r * 0.11, z, 0, 1, 0, u + x * 0.5, v + z * 0.5, POUR, sh, 0.5, 1);
-    for (let i = 0; i < n; i++) { const a = base + i, b = base + (i + 1) % n; idx.push(a, a + n, b + n, a, b + n, b, a + n, m, b + n); }
+    if (!at(x, z)) return; const n = 7, base = pos.length / 3, y = -0.004, a0 = rng.range(0, 6), l = rng.range(1, 1.5), t = rng.range(0, 6), u = rng.next(), v = rng.next(), sh = rng.next(), u0 = Math.floor(u + (x - r * 2) * 0.5), v0 = Math.floor(v + (z - r * 2) * 0.5);
+    // One of two or three pixels is a cone with a round face; only those that somebody could look at have a shoulder.
+    const rings = r > 0.034 ? 2 : 1;
+    for (let k = 0; k < rings; k++) for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.2832, q = (k ? r * 0.62 : r) * (1 + 0.14 * Math.sin(a * 3 + t)), px = Math.cos(a) * q * l, pz = Math.sin(a) * q / l, X = x + px * Math.cos(t) - pz * Math.sin(t), Z = z + px * Math.sin(t) + pz * Math.cos(t); corner(X, k ? y + r * 0.10 : y - (rings > 1 ? 0.014 : 0.004), Z, k ? (X - x) * 4 : (X - x) / r, k ? 1 : 0.35, k ? (Z - z) * 4 : (Z - z) / r, u + X * 0.5 - u0, v + Z * 0.5 - v0, POUR, sh, 0.5, k); }
+    const m = corner(x, y + r * 0.11, z, 0, 1, 0, u + x * 0.5 - u0, v + z * 0.5 - v0, POUR, sh, 0.5, 1);
+    for (let i = 0; i < n; i++) { const a = base + i, b = base + (i + 1) % n; if (rings > 1) idx.push(a, a + n, b + n, a, b + n, b, a + n, m, b + n); else idx.push(a, m, b); }
   };
   for (const v of vats) for (let k = 0; k < 9; k++) {
     // Somebody walked off with a full bucket.
@@ -210,8 +222,8 @@ export function pave(d: DungeonData, place = 'pouring'): Paving | null {
   }
 
   // ---- the earth under it
-  const step = 0.5, gw = Math.round((x1 - x0) / step), gh = Math.round((z1 - z0) / step), id = new Int32Array((gw + 1) * (gh + 1)).fill(-1);
-  const ground = (i: number, j: number) => { const k = j * (gw + 1) + i; if (id[k]! < 0) { const x = x0 + i * step, z = z0 + j * step; id[k] = corner(x, BED + (noise(x * 1.3, z * 1.3) - 0.5) * 0.022, z, (noise(x * 1.3 + 0.2, z * 1.3) - noise(x * 1.3 - 0.2, z * 1.3)) * -0.3, 1, 0, x * 0.5 + 0.13, z * 0.5 + 0.31, GRIT, 0.5, 0.5, 0); } return id[k]!; };
+  const ex = Math.floor(x0 * 0.5), ez = Math.floor(z0 * 0.5), step = 0.5, gw = Math.round((x1 - x0) / step), gh = Math.round((z1 - z0) / step), id = new Int32Array((gw + 1) * (gh + 1)).fill(-1);
+  const ground = (i: number, j: number) => { const k = j * (gw + 1) + i; if (id[k]! < 0) { const x = x0 + i * step, z = z0 + j * step; id[k] = corner(x, BED + (noise(x * 1.3, z * 1.3) - 0.5) * 0.022, z, (noise(x * 1.3 + 0.2, z * 1.3) - noise(x * 1.3 - 0.2, z * 1.3)) * -0.3, 1, 0, x * 0.5 + 0.13 - ex, z * 0.5 + 0.31 - ez, GRIT, 0.5, 0.5, 0); } return id[k]!; };
   for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) if (at(x0 + (i + 0.5) * step, z0 + (j + 0.5) * step)) { const a = ground(i, j), b = ground(i + 1, j), c = ground(i + 1, j + 1), e = ground(i, j + 1); idx.push(a, e, c, a, c, b); }
 
   // ---- how high wax and water stand
@@ -255,9 +267,22 @@ export function pave(d: DungeonData, place = 'pouring'): Paving | null {
     sheet[o + 2] = clamp(Math.max(soot[i]!, foot * 1.05 * (0.55 + clouds(x * 1.2, z * 1.2))) + smooth(0.52, 0.74, clouds(x * 0.5 + 50, z * 0.5)) * 0.5, 0, 1) * 255;
     sheet[o + 3] = clamp(dark[i]! * (1 - 0.74 * foot), 0.06, 1) * 255;
   }
+  // What could reach a pixel: its reading is pushed about by up to 7 cm (engine/hallfloor.ts) and mixed out of neighbours, so the highest within three texels.
+  const nearW = Math.ceil(sw / 2), nearH = Math.ceil(sh / 2), near = new Uint8Array(nearW * nearH), row = new Uint8Array(sw * sh), R = 4;
+  const still = byLevel(LEVEL.low + 0.001);
+  for (let i = 0; i < row.length; i++) { const w = sheet[i * 4]!, q = sheet[i * 4 + 1]!; row[i] = Math.min(255, Math.max(w > 0 ? w + Math.ceil(NEAR.wax / LEVEL.span * 255) : 0, q > still ? q + Math.ceil(NEAR.water / LEVEL.span * 255) : 0)); }
+  const wide = new Uint8Array(nearW * sh);
+  for (let b = 0; b < sh; b++) for (let a = 0; a < nearW; a++) { let m = 0; for (let k = Math.max(0, a * 2 - R); k <= Math.min(sw - 1, a * 2 + 1 + R); k++) m = Math.max(m, row[b * sw + k]!); wide[b * nearW + a] = m; }
+  for (let b = 0; b < nearH; b++) for (let a = 0; a < nearW; a++) { let m = 0; for (let k = Math.max(0, b * 2 - R); k <= Math.min(sh - 1, b * 2 + 1 + R); k++) m = Math.max(m, wide[k * nearW + a]!); near[b * nearW + a] = m; }
+
   const across = Math.ceil((x1 - x0) / TILE), rows = Math.ceil((z1 - z0) / TILE), squares: number[][] = Array.from({ length: across * rows }, () => []);
   for (let i = 0; i < idx.length; i += 3) { const a = idx[i]! * 3; squares[clamp(Math.floor((pos[a + 2]! - z0) / TILE), 0, rows - 1) * across + clamp(Math.floor((pos[a]! - x0) / TILE), 0, across - 1)]!.push(idx[i]!, idx[i + 1]!, idx[i + 2]!); }
   const index = new Uint32Array(idx.length), parts: Paving['parts'] = []; let n = 0;
   squares.forEach((q, i) => { if (!q.length) return; index.set(q, n); parts.push({ from: n, count: q.length, x: x0 + ((i % across) + 0.5) * TILE, z: z0 + (Math.floor(i / across) + 0.5) * TILE }); n += q.length; });
-  return { parts, position: new Float32Array(pos), normal: new Float32Array(nor), uv: new Float32Array(tex), stone: new Float32Array(sto), index, x: x0, z: z0, w: sw / PER, d: sh / PER, sheet, sheetW: sw, sheetH: sh, instead };
+  return { parts, position: new Float32Array(pos), normal: Int8Array.from(nor, (v) => Math.round(v * 127)), uv: Uint16Array.from(tex, (v) => Math.round(v / PACK.uv * 65535)), stone: Uint8Array.from(sto, (v, i) => Math.round((i & 3) === 0 ? v : (i & 3) === 1 ? v * 255 : (i & 3) === 2 ? v * 127.5 : (v + 1) * 127.5)), index, x: x0, z: z0, w: sw / PER, d: sh / PER, sheet, sheetW: sw, sheetH: sh, near, nearW, nearH, instead };
 }
+
+/** Every part of it that can go from the worker to the page without being copied. */
+export const pavingBuffers = (p: Paving): ArrayBufferLike[] => [p.position, p.normal, p.uv, p.stone, p.index, p.sheet, p.near, p.instead].map((a) => a.buffer);
+/** Whether tonight's place has that floor: the common night in the abbey. */
+export const isPaved = (d: DungeonData, area: number) => area === 0 && !d.job && !d.notice && d.seed !== 0;

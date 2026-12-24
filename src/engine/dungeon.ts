@@ -24,7 +24,8 @@ import { Crop } from './crop.ts';
 import { LINE } from './ground.ts';
 import { RIVER } from '../world/kit.ts';
 import { HallFloor } from './hallfloor.ts';
-import { pave } from '../world/paving.ts';
+import { isPaved, pave } from '../world/paving.ts';
+import { pavingCame, takePaving } from '../world/paved.ts';
 import { clutter } from '../world/clutter.ts';
 import { Winter, drift, glint, trodden } from './snow.ts';
 import { Water } from './water.ts';
@@ -158,7 +159,7 @@ export class Dungeon implements Presenter {
   readonly usesStandIns: boolean;
 
   static async load(v: View, sky: Sky, flames: Flames, area = 0, mended = false) {
-    const [surfaces, kit] = await Promise.all([loadSurfaces(v.renderer, v.quality.anisotropy, area), loadKit(v.quality.lightModels, area, mended)]);
+    const [surfaces, kit] = await Promise.all([loadSurfaces(v.renderer, v.quality.anisotropy, area), loadKit(v.quality.lightModels, area, mended), pavingCame()]);
     return new Dungeon(v, sky, flames, surfaces, kit, area);
   }
   private constructor(v: View, sky: Sky, flames: Flames, surfaces: Surfaces, kit: (n: string) => KitPiece, area: number) {
@@ -168,7 +169,7 @@ export class Dungeon implements Presenter {
   }
   /** Brings the finest level of the stone, once the door is open. */
   sharpen() { return this.surfaces.sharpen(); }
-  get textures() { return [this.surfaces.albedo, this.surfaces.normal, this.surfaces.orm, ...(this.floor ? [this.floor.sheet] : []), ...(this.water ? this.water.textures : []), ...(this.crop ? this.crop.textures : []), ...(this.winter ? [this.winter.tex] : []), ...(this.weather.wet ? [this.weather.cover] : []), ...(this.feet ? [this.feet.tex] : [])]; }
+  get textures() { return [this.surfaces.albedo, this.surfaces.normal, this.surfaces.orm, ...(this.floor ? [this.floor.sheet, this.floor.near] : []), ...(this.water ? this.water.textures : []), ...(this.crop ? this.crop.textures : []), ...(this.winter ? [this.winter.tex] : []), ...(this.weather.wet ? [this.weather.cover] : []), ...(this.feet ? [this.feet.tex] : [])]; }
 
   private makeMaterial(quality: Quality, floor: boolean, time: N): MeshStandardNodeMaterial {
     const m = solid(quality), { detail } = quality;
@@ -297,7 +298,7 @@ export class Dungeon implements Presenter {
     for (const b of this.batches) { v.scene.remove(b.mesh); b.mesh.dispose(); }
     this.batches = []; this.wicks = []; this.gateSlots = []; this.stoneSlots = []; this.stoneUp.fill(0); this.chestSlots = []; this.homeDoors.length = 0; this.lampLights = []; this.smallLights.length = 0; this.hallLights.length = 0; this.dirty = true;
     if (this.floor) { v.scene.remove(this.floor.group); this.floor.dispose(); this.floor = null; }
-    const paved = this.area === AreaId.Abbey && !d.job && !d.notice && d.seed !== 0 && !this.surfaces.generated ? pave(d) : null, more = paved ? clutter(d) : null;
+    const paved = isPaved(d, this.area) && !this.surfaces.generated ? takePaving(d) ?? pave(d) : null, more = paved ? clutter(d) : null;
     if (paved) this.floor = new HallFloor(paved, v.quality, this.surfaces, this.sky, this.feet, this.weather);
     const { pieces: P, pieceNames } = more ?? d, per = pieceNames.map(() => 0), slotOf = new Int32Array(P.count);
     for (let i = 0; i < P.count; i++) slotOf[i] = per[P.piece[i]!]!++;
