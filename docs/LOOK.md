@@ -27,4 +27,4 @@ Colour: the lights of the abbey bleach. Madder is painted at 0.026 to 0.10 linea
 
 What she wears can be dyed again: the attribute `_PART` in the file (one byte a corner; the engine does not send it to the card) says which part a corner is: 1 hood, 2 shroud (mantle, back panel, skirt), 3 gloves, 4 boots, 5 the lantern's frame, 0 everything else. That is `PARTS` of `src/engine/worn.ts` plus one. `rigFromGltf` does not read it yet, and a painted body is not redressed yet.
 
-The colour and surface maps are ETC1S and the normals 1024: 2.9 MB together instead of 11, and no difference at the nearest camera.
+The colour and surface maps are ETC1S and the normals 1024: 2.9 MB together instead of 11. It looks clean at the nearest camera, but the two were never laid side by side.
