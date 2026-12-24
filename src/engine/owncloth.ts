@@ -5,8 +5,8 @@ type N = any;
 /** Black and soot have no colour to know them by: on these two a corner says that it is cloth. */
 const dark = (cls: number) => cls === ClassId.Bidder || cls === ClassId.Eater;
 /** For every corner, by its `_PART`: 1 where what is worn dyes only cloth of her own colour, 0.5 for such cloth that nothing worn dyes (7, the two dark ones), else 0. One varying: there is no room for a second. */
-export const clothOf = (cls: number, part: N): N => (dark(cls) ? part.equal(2).select(float(1), part.equal(7).select(float(0.5), float(0))) : cls === ClassId.Ringer || cls === ClassId.Teller ? part.equal(2).select(float(1), float(0)) : part.lessThan(3).select(float(1), float(0)));
-/** Between which heights, in metres, the dye of a shroud climbs from the hem: the Ringer's and the Sexton's coats end at the knee. The Ringer's leather cap and the Teller's straw hat have none of their cloth's colour and are dyed whatever they are (`clothOf`). */
+export const clothOf = (cls: number, part: N): N => (dark(cls) ? part.equal(2).select(float(1), part.equal(7).select(float(0.5), float(0))) : cls === ClassId.Ringer || cls === ClassId.Sexton || cls === ClassId.Teller ? part.equal(2).select(float(1), float(0)) : part.lessThan(3).select(float(1), float(0)));
+/** Between which heights, in metres, the dye of a shroud climbs from the hem: the Ringer's and the Sexton's coats end at the knee. Their hats (a leather cap, felt gone pale at the edge, straw) are dyed all over, whatever colour a place has (`clothOf`). */
 export const hemOf = (cls: number): readonly [number, number] => (cls === ClassId.Ringer ? [0.5, 0.67] : cls === ClassId.Sexton ? [0.42, 0.6] : [0.24, 0.5]);
 /** Sour plum: the Sin-Eater's lining, lapels and patches, wherever they are. Bread and skin are red too, but have no blue in them. */
 export const ownPlum = (color: N): N => smoothstep(2.2, 4.5, color.r.div(max(color.g, 0.001))).mul(smoothstep(0.22, 0.5, color.b.div(max(color.r, 0.001))));
