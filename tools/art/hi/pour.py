@@ -30,16 +30,16 @@ def coat(sd, ridge, thick=.012, round_=.014, lip=.45):
     e = sat(sd / round_); return thick * np.sqrt(np.maximum(1 - (1 - e) ** 2, 0)) + lip * thick * np.exp(-((sd - round_ * .9) / (round_ * .7)) ** 2) * (sd > 0) + ridge * smooth(-.002, .006, sd)
 def rivers(p, by, f=30, along=4, seed=0):
     """Older runs under the last ones: soft ribs that follow the fall, `by` metres high."""
-    q = p + (noise(p, 7, seed + 9)[:, None] - .5) * .06; return by * smooth(.35, .8, noise(q, (f, along, f), seed) * .68 + noise(q, (f * 2.1, along * 1.6, f * 2.1), seed + 1) * .32)
+    q = p + (noise(p, 7, seed + 9)[:, None] - .5) * .06; return by * smooth(.35, .8, noise(q, (f, along, f), seed) * .80 + noise(q, (f * 2.1, along * 1.6, f * 2.1), seed + 1) * .20)
 def shell(off, sd, ridge, web=.004): """off: how far a point is from the middle of the sheet."""; return np.hypot(np.maximum(-sd + .003, 0), np.maximum(np.abs(off) - ridge, 0)) - web - .003 * smooth(0, .02, sd)
 
 def wax_paint(p, N, cv, mid, wide, ao, pale, warm, deep, wick, burnt, seed=0):
     """Old tallow: pale where it stands out and where light falls, amber in the folds, dirt in the creases, soot round the wick. Gives colour, roughness, height, soot, and what shines through from the flame."""
-    run_ = fbm(p, (42, 5, 42), 12 + seed, 3); cloud = fbm(p, 6, 30 + seed, 3); c = lerp(warm, pale, smooth(.30, .72, run_ * .55 + cloud * .45)[:, None]); form = smooth(-.55, .5, mid * .7 + wide * .5); c = lerp(deep, c, np.clip(.10 + form, 0, 1)[:, None]); c = lerp(c, deep * .45, (smooth(-.25, -.9, cv) * .7)[:, None]); c = lerp(c, np.minimum(c * 1.35 + .03, .85), (smooth(.2, .8, mid) * .55)[:, None])
-    stain = smooth(.60, .80, fbm(p, (22, 3.5, 22), 51 + seed, 3)); c = lerp(c, warm * .45, stain[:, None] * .55); speck = smooth(.74, .80, noise(p, 170, 5 + seed)) * smooth(.45, .7, fbm(p, 14, 8 + seed)); c = lerp(c, deep * .25, speck[:, None] * .8)
+    run_ = fbm(p, (42, 5, 42), 12 + seed, 3); cloud = fbm(p, 6, 30 + seed, 3); c = lerp(warm, pale, smooth(.30, .72, run_ * .55 + cloud * .45)[:, None]); form = smooth(-.75, .30, mid * .45 + wide * .65); c = lerp(deep, c, np.clip(.16 + form, 0, 1)[:, None]); c = lerp(c, deep * .45, (smooth(-.45, -1.0, cv) * .6)[:, None]); c = lerp(c, np.minimum(c * 1.35 + .03, .85), (smooth(.2, .8, mid) * .55)[:, None])
+    stain = smooth(.60, .80, fbm(p, (22, 3.5, 22), 51 + seed, 3)); c = lerp(c, warm * .45, stain[:, None] * .40); speck = smooth(.74, .80, noise(p, 170, 5 + seed)) * smooth(.45, .7, fbm(p, 14, 8 + seed)); c = lerp(c, deep * .25, speck[:, None] * .8)
     d = np.linalg.norm((p - wick) * V(1, .8, 1), axis=1); soot = smooth(burnt, burnt * .30, d + (fbm(p, (40, 9, 40), 14 + seed) - .5) * burnt * .9); c = lerp(c, V(.022, .016, .013), (soot * .92)[:, None]); dust = smooth(.4, .95, N[:, 1]) * smooth(.45, .75, fbm(p, 34, 44 + seed)) * .35; c = lerp(c, c * .55 + V(.02, .016, .012), dust[:, None])
     glow = .20 * np.exp(-(np.linalg.norm(p - wick, axis=1) / (burnt * .62)) ** 2)
-    return c, np.clip(lerp(.42, .24, smooth(.35, .7, run_)) + dust * .7 + soot * .4 + stain * .12, .1, 1), (run_ - .5) * .0022 + (fbm(p, 130, 3 + seed, 2) - .5) * .0005 - speck * .0006, soot, glow
+    return c, np.clip(lerp(.36, .20, smooth(.35, .7, run_)) + dust * .7 + soot * .4 + stain * .12, .1, 1), (run_ - .5) * .0012 + (fbm(p, 130, 3 + seed, 2) - .5) * .0005 - speck * .0006, soot, glow
 
 def skin_paint(p, cv, mid, wide, pale=0.0, a=(.105, .072, .092), b=(.205, .165, .180)):
     """Dead skin, grey and violet, with veins and bruises; pale: how much of it is dried to the bone."""
@@ -51,7 +51,7 @@ def run(NAME, OLD, T, make, clay, paint, WEIGHTS, SHOTS, tall=1.75, wide=None, t
     import posed; from hi import Piece, bake, low, look, ship, weights
     what = sys.argv[1:] or ['sculpt', 'bake', 'paint', 'poses']; S = int(os.environ.get('SIZE', 1024))
     if 'sculpt' in what: posed.clay(make(), f'{T}/clay.png', clay, w=520 if wide else 430)
-    if 'bake' in what: P = pickle.load(open(f'{T}/pieces.pkl', 'rb')); L = low(P, S); M = bake(L, P, S); pickle.dump((L, M, [p.tag for p in P], [p.bones for p in P]), open(f'{T}/bake.pkl', 'wb'))
+    if 'bake' in what: P = pickle.load(open(f'{T}/pieces.pkl', 'rb')); L = low(P, S, 2); M = bake(L, P, S); pickle.dump((L, M, [p.tag for p in P], [p.bones for p in P]), open(f'{T}/bake.pkl', 'wb'))
     if 'paint' in what or 'poses' in what:
         L, M, tags, bones = pickle.load(open(f'{T}/bake.pkl', 'rb')); all_ = twin(L, tags) if twin else tags; P = [Piece(np.zeros((0, 3)), np.zeros((0, 3)), t, b) for t, b in zip(all_, bones + [None])]
         for p in P: p.weights = WEIGHTS.get(p.tag)

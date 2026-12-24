@@ -65,12 +65,12 @@ def hair():
     f.hole(1.6 * RH, 1.455, .014, .024).hole(-2.0 * RH, 1.450, .012, .022).hole(2.9 * RH, 1.46, .012, .018); f.on &= f.Y < 1.62; return f.done()
 M_, H_, C_ = mantle(), hood(), hair()
 def torsoF(p):
-    skin = smin(trunk(p), armL(p), .025); sd, r = M_.at(ang(p, -.07) * RB, p[:, 1]); big = noise(np.stack([ang(p, -.07) * 3.2, p[:, 1] * 2.2, 0 * p[:, 0]], 1), 1.0, 8); w = coat(sd, np.maximum(r, rivers(p, .013, 26, 3.5, 4)), .015 * lerp(.8, 1.25, big), .020, .5); return np.where(sd > -.004, np.minimum(skin, smin(trunk(p, .0), armL(p), .03) - .006 - w), skin), sd
+    skin = smin(trunk(p), armL(p), .025); sd, r = M_.at(ang(p, -.07) * RB, p[:, 1]); big = noise(np.stack([ang(p, -.07) * 3.2, p[:, 1] * 2.2, 0 * p[:, 0]], 1), 1.0, 8); w = coat(sd, np.maximum(r, rivers(p, .014, 15, 2.4, 4)), .015 * lerp(.8, 1.25, big), .020, .5); return np.where(sd > -.004, np.minimum(skin, smin(trunk(p, .0), armL(p), .03) - .006 - w), skin), sd
 def frame_(p): return wax.turn(p, HEAD, roll=ROLL * .5)
 def hairF(p):
     q = frame_(p); a = np.arctan2(q[:, 0], q[:, 2] + .02); y = p[:, 1]; sd, r = C_.at(a * RH, y); R = .092 + .046 * smooth(1.60, 1.42, y) - .018 * smooth(1.40, 1.20, y) + .018 * smooth(1.6, 2.6, np.abs(a)); return shell(np.hypot(q[:, 0] * 1.03, (q[:, 2] + .02) * .93) - R, sd, r, .0042)
 def headF(p):
-    b, k = head(p); b = smin(b, neck(p), .020); q = frame_(p); sd, r = H_.at(np.arctan2(q[:, 0], q[:, 2] + .01) * RH, p[:, 1]); d = b - coat(sd, np.maximum(r, rivers(p, .010, 32, 5, 6)), .012, .013, .5)
+    b, k = head(p); b = smin(b, neck(p), .020); q = frame_(p); sd, r = H_.at(np.arctan2(q[:, 0], q[:, 2] + .01) * RH, p[:, 1]); d = b - coat(sd, np.maximum(r, rivers(p, .010, 20, 3.5, 6)), .012, .013, .5)
     top = V(.010, 1.655, .172); d = smin(d, ball(p, top - V(0, .034, .012), (.054, .036, .050)), .035); d = smax(d, -ball(p, top + V(0, .022, 0), (.026, .024, .026)), .010)      # the pool round the wick
     return smin(d, hairF(p), .022), sd, k
 def armF(p):
