@@ -6,6 +6,7 @@ const STRAY = 0.016, MIND = 0.03;
 /**
  * Fewer triangles over the same corners, for the picture of 1152x648: there most triangles of a cobble cover one to five pixels, and a card shades two for each one that is seen
  * (bench/quads.mjs). What goes first is the shoulder of a stone. The rims of the squares stay, and no corner is moved, so nothing opens and nothing rises above the floor of the rules.
+ * Only for the abbey's cobbles and flags: of the Weir's setts and boards hardly any would go (4% of a picture's triangles).
  * Slow, half a second for all halls: for a worker of its own (lighter.worker.ts).
  */
 export async function lighterFloors(floors: readonly Paving[]) {

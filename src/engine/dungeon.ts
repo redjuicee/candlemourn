@@ -185,7 +185,7 @@ export class Dungeon implements Presenter {
   readonly usesStandIns: boolean;
 
   static async load(v: View, sky: Sky, flames: Flames, area = 0, mended = false) {
-    const [surfaces, kit, , white] = await Promise.all([loadSurfaces(v.renderer, v.quality.anisotropy, area), loadKit(v.quality.lightModels, area, mended), (v.quality.lightModels ? pavingThrough(lightened) : pavingCame()).then(whiteCame), area === AreaId.Snow ? loadSnowGround(v.renderer, v.quality.anisotropy) : null]);
+    const [surfaces, kit, , white] = await Promise.all([loadSurfaces(v.renderer, v.quality.anisotropy, area), loadKit(v.quality.lightModels, area, mended), (v.quality.lightModels && area === AreaId.Abbey ? pavingThrough(lightened) : pavingCame()).then(whiteCame), area === AreaId.Snow ? loadSnowGround(v.renderer, v.quality.anisotropy) : null]);
     const d = new Dungeon(v, sky, flames, surfaces, kit, area); d.white = white; return d;
   }
   private constructor(v: View, sky: Sky, flames: Flames, surfaces: Surfaces, kit: (n: string) => KitPiece, area: number) {
