@@ -1,11 +1,11 @@
 // Farthing beside her: what he looks like dry and dressed, wet, and as he was found.   npx vite build first
 // With --model anything else that lies about in his place (17 a headstone, 18 a skep, 19 the bell's frame, 34 the long table).
-//   node bench/dog.mjs OUT.png [--dist dist] [--clips idle:0,walk:.2:90] [--eye 0.4] [--scarf 2] [--wild] [--q area=school] [--at 44,84] [--w 460 --h 400] [--webgl]
+//   node bench/dog.mjs OUT.png [--dist dist] [--clips idle:0,walk:.2:90] [--eye 0.4] [--scarf 2] [--wild] [--class eater] [--q area=school] [--at 44,84] [--w 460 --h 400] [--webgl]
 import { execFileSync } from 'node:child_process'; import fs from 'node:fs'; import { launch, open, serve } from './browser.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, gl = a.includes('--webgl'), W = +opt('w', 460), H = +opt('h', 400);
 const site = await serve(opt('dist', 'dist')), browser = await launch(gl), tiles = [];
 try {
-  const { page, log } = await open(browser, `${site.url}?still&dog=6&tier=${opt('tier', 'high')}&seed=1207&class=mourner&${opt('q', '')}${gl ? '&webgl' : ''}`, 1280, 720);
+  const { page, log } = await open(browser, `${site.url}?still&dog=6&tier=${opt('tier', 'high')}&seed=1207&class=${opt('class', 'mourner')}&${opt('q', '')}${gl ? '&webgl' : ''}`, 1280, 720);
   let n = 0;
   for (const c of opt('clips', 'idle:0:20,idle:.9:110,walk:.2:90,run:.1:60,sit:.9:30,death:1.4:60').split(',')) {
     const [clip, t = 0, turn = 0, scarf = opt('scarf', '2')] = c.split(':');

@@ -3,11 +3,8 @@
 The abbey has these from kit_masonry.py and kit_halls.py, sawn board by board with every edge painted. The other places kept the first ones: plain boxes in one brown. Here the same
 carpenters build them again, but their sheet of timber (`TIMBER`, metres down the picture) is laid over a picture that the place has already, so nothing more is fetched but the
 corners. `yard('weir')` gives makers that kit_weir.py puts beside its own; a place's own file is read after the shared ones, and its piece takes the place of the old one of that name."""
-import math
-
 import kit_halls
 import kit_masonry
-from mesh import rng_of, tube, xf
 
 IRON = 9                                                     # a strip from here on down is no wood: it is told by its place and becomes iron
 
@@ -30,7 +27,7 @@ SHEETS = dict(
 SHARED = dict(pour='wax', carved='slab', flag='rough', grit='rough')
 
 
-def made(place, make, more=None):
+def made(place, make):
     layer, rows = SHEETS[place]
 
     def build():
@@ -50,24 +47,15 @@ def made(place, make, more=None):
             if q.layer == 'pour' and make.__name__ == 'table':  # old wax, and what has fallen on it since
                 q.soot, q.tint = 0.45, 0.1
             q.layer = SHARED.get(q.layer, q.layer)
-        return more(p) if more else p
+        return p
     build.__name__ = make.__name__
     return build
 
 
-def weedy(p):
-    """What the river has hung on it."""
-    from kit_weir import tufts
-    r = rng_of(len(p.parts) * 7 + 3)
-    lo, hi = [min(q.v[:, k].min() for q in p.parts) for k in (0, 2)], [max(q.v[:, k].max() for q in p.parts) for k in (0, 2)]
-    return p.add(tufts(r, [(lo[0] + (hi[0] - lo[0]) * r.uniform(0.05, 0.95), r.uniform(0.02, 0.12), (hi if s else lo)[1] - 0.05, 0.16, 0.24) for s in (0, 1, 1)]))
-
-
 def yard(place):
     """What is of timber. The brazier and the vigil lamp are iron in every place, and are kept once, in kit_elder.glb (tools/yard_kit.mjs)."""
-    more = dict(weir=dict(table=weedy, crate=weedy, barrel=weedy, bench=weedy)).get(place, {})
     makes = [kit_masonry.bench, kit_masonry.table, kit_masonry.crate, kit_masonry.barrel, kit_halls.chest, kit_halls.chest_open]
-    return [made(place, m, more.get(m.__name__)) for m in makes]
+    return [made(place, m) for m in makes]
 
 
 YARD_LIMIT = dict(bench=330, table=560, crate=300, barrel=440, chest=1100, chest_open=1200)
