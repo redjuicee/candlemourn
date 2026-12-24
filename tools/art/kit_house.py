@@ -57,6 +57,19 @@ def cup(p, x, y, z, s=1.0):
     p.add(tube([(0.045, 0.07, 0), (0.078, 0.055, 0), (0.042, 0.025, 0)], 0.008, 3, 'cloth_bone', caps=False, half=1, tint=0.9, wear=0).moved(xf((x, y, z), s=s, ry=30)))
 
 
+def plate(p, x, y, z, s=1.0, dye=INDIGO):
+    """China: what is wax elsewhere, dry and shiny, with a painted ring."""
+    m = xf((x, y, z), s=s)
+    p.add(lathe([(0.070, 0.0), (0.120, 0.016), (0.118, 0.019)], 12, 'wax', tint=0.9, wear=0, angle=50), lathe([(0.118, 0.019), (0.100, 0.0155)], 12, 'wax', dye=dye, tint=0.9, wear=0, angle=60), lathe([(0.100, 0.0155), (0.072, 0.009), (0.0, 0.009)], 12, 'wax', tint=1.0, wear=0, angle=60), m=m)
+
+
+def loaf(p, r, m, s=1.0):
+    """A long one, slashed three times before it went in."""
+    p.add(lathe([(0.0, -0.140), (0.045, -0.125), (0.074, -0.075), (0.084, 0.0), (0.074, 0.075), (0.045, 0.125), (0.0, 0.140)], 9, 'wood', dye=MUSTARD, tint=1.0, wear=0.6, angle=80, squash=(0.82, 1.0)), m=m @ xf((0, 0.052 * s, 0), rz=90, s=s))
+    for i in (-1, 0, 1):
+        p.add(orient(Part([(i * 0.062 - 0.030, 0.1205 - 0.012 * abs(i), -0.038), (i * 0.062 - 0.008, 0.1225 - 0.012 * abs(i), -0.030), (i * 0.062 + 0.030, 0.1205 - 0.012 * abs(i), 0.038), (i * 0.062 + 0.008, 0.1225 - 0.012 * abs(i), 0.030)], [(0, 1, 2), (0, 2, 3)], 'cloth_bone', half=1, dye=MUSTARD, tint=1.0, wear=0), (0, 1, 0)), m=m @ xf(s=s))
+
+
 def kettle_at(p, m):
     p.add(lathe([(0.10, 0.0), (0.135, 0.05), (0.125, 0.12), (0.07, 0.165), (0.06, 0.175), (0.02, 0.185), (0.022, 0.21), (0.0, 0.215)], 10, 'iron', angle=40, tint=0.8, soot=lambda v: np.clip(0.6 - v[:, 1] * 5, 0, 0.6)),
           tube([(0.11, 0.06, 0), (0.17, 0.10, 0), (0.20, 0.165, 0)], [0.026, 0.019, 0.013], 5, 'iron', tint=0.8),
@@ -568,31 +581,38 @@ def dipping_pot():
     r = rng_of(797)
     p = Piece('dipping_pot', ao_reach=0.6)
     p.add(stone((1.14, 0.08, 1.0), r, bevel=0.02, chips=2, chipsize=0.09, drop=('-y',), layer='slab'), m=xf((0, 0.04, 0)))
-    for sx in (-1, 1):
-        for sz in (-1, 1):
-            p.add(stone((0.09, 0.14, 0.09), r, bevel=0.012, chips=0, drop=('-y',), layer='iron'), m=xf((sx * 0.36, 0.14, sz * 0.30)))
-    p.add(stone((0.90, 0.40, 0.76), r, bevel=0.030, chips=0, drop=('-y',), layer='iron', tint=0.4, soot=0.25), m=xf((0, 0.40, 0)))
-    p.add(stone((0.98, 0.045, 0.84), r, bevel=0.012, chips=0, layer='iron', tint=0.7), m=xf((0, 0.615, 0)))
+    # a pot-bellied stove: three feet, a belly with a band and rivets round it, a plate that things are kept warm on
+    for i in range(3):
+        t = i * 2 * PI / 3 + PI / 3
+        p.add(tube([(0.40 * math.sin(t), 0.08, 0.36 * math.cos(t)), (0.36 * math.sin(t), 0.15, 0.32 * math.cos(t)), (0.30 * math.sin(t), 0.24, 0.27 * math.cos(t))], [0.038, 0.030, 0.045], 6, 'iron', tint=0.5))
+    p.add(lathe([(0.26, 0.17), (0.37, 0.21), (0.435, 0.30), (0.450, 0.39), (0.425, 0.49), (0.37, 0.57), (0.36, 0.60)], 18, 'iron', squash=(1, 0.88), angle=60, tint=0.35, soot=lambda v: np.clip(0.55 - (v[:, 1] - 0.17) * 1.1, 0.1, 0.55)))
+    p.add(lathe([(0.446, 0.372), (0.466, 0.376), (0.466, 0.410), (0.446, 0.414)], 18, 'iron', squash=(1, 0.88), angle=30, tint=0.9, wear=1.0))
+    p.add(lathe([(0.36, 0.595), (0.505, 0.600), (0.512, 0.622), (0.500, 0.640), (0.34, 0.642)], 18, 'iron', squash=(1, 0.88), angle=30, tint=0.7, wear=1.0))
     # the fire door stands open
     z = 0.386
-    n = 3
-    p.add(orient(quad((-0.17, 0.27, z), (0.17, 0.27, z), (0.17, 0.52, z), (-0.17, 0.52, z), 'rough', soot=0.8, emit=lambda v: np.clip(1.0 - 2.2 * (v[:, 1] - 0.27), 0.3, 1)), (0, 0, 1)))
-    for a, b, w, h in ((0, 0.255, 0.42, 0.04), (0, 0.535, 0.42, 0.04), (-0.19, 0.395, 0.04, 0.27), (0.19, 0.395, 0.04, 0.27)):
-        p.add(stone((w, h, 0.04), r, bevel=0.008, chips=0, drop=('-z',), layer='iron', tint=0.8), m=xf((a, b, z + 0.008)))
-    p.add(stone((0.34, 0.26, 0.03), r, bevel=0.008, chips=0, layer='iron', tint=0.6), m=xf((0.21, 0.395, z + 0.03), ry=-62) @ xf((0.17, 0, 0)))
-    for x, y, zz, l in ((-0.06, 0.30, z + 0.02, 0.22), (0.05, 0.33, z + 0.01, 0.2)):
-        p.add(tube([(x - l / 2, y, zz), (x + l / 2, y + 0.02, zz + 0.02)], 0.028, 5, 'wood', soot=0.8, emit=0.25))
-    # the vat
-    p.add(lathe([(0.30, 0.62), (0.36, 0.72), (0.375, 0.90), (0.41, 0.93), (0.41, 0.965), (0.35, 0.965), (0.335, 0.90)], 14, 'iron', angle=34, tint=0.55))
-    p.add(lathe([(0.35, 0.915), (0.18, 0.92), (0.0, 0.92)], 14, 'wax', angle=60, tint=1.0, emit=lambda v: 0.55 + 0.15 * np.sin(v[:, 0] * 14 + 1) * np.sin(v[:, 2] * 12)))
+    p.add(orient(quad((-0.15, 0.25, z + 0.012), (0.15, 0.25, z + 0.012), (0.15, 0.49, z + 0.012), (-0.15, 0.49, z + 0.012), 'rough', soot=0.8, emit=lambda v: np.clip(1.0 - 2.4 * (v[:, 1] - 0.25), 0.3, 1)), (0, 0, 1)))
+    for a, b, w, h in ((0, 0.232, 0.38, 0.040), (0, 0.508, 0.38, 0.040), (-0.170, 0.370, 0.040, 0.24), (0.170, 0.370, 0.040, 0.24)):
+        p.add(stone((w, h, 0.05), r, bevel=0.010, chips=0, drop=('-z',), layer='iron', tint=0.8), m=xf((a, b, z + 0.008)))
+    p.add(stone((0.30, 0.25, 0.026), r, bevel=0.010, chips=0, layer='iron', tint=0.6), m=xf((0.19, 0.370, z + 0.035), ry=-62) @ xf((0.15, 0, 0)))
+    p.add(tube([(0.345, 0.335, z + 0.30), (0.385, 0.350, z + 0.32), (0.360, 0.395, z + 0.30)], 0.009, 4, 'iron', dye=MUSTARD, wear=1.0, tint=1.0))
+    for x, y, zz, l in ((-0.05, 0.285, z + 0.03, 0.22), (0.04, 0.312, z + 0.02, 0.2)):
+        p.add(tube([(x - l / 2, y, zz), (x + l / 2, y + 0.02, zz + 0.02)], 0.026, 6, 'wood', soot=0.8, emit=0.25))
+    # the vat: beaten copper, black below, a rolled rim; the wax in it stands a hand under that and has set along the edge
+    p.add(lathe([(0.29, 0.636), (0.345, 0.70), (0.372, 0.79), (0.378, 0.90), (0.398, 0.930), (0.412, 0.945), (0.410, 0.968), (0.385, 0.975), (0.362, 0.958), (0.352, 0.905)], 22, 'iron', dye=MUSTARD, angle=62, tint=0.9, wear=1.0, soot=lambda v: np.clip(0.75 - (v[:, 1] - 0.64) * 3.2, 0, 0.75)))
+    for y, q in ((0.80, 0.3785), (0.885, 0.3815)):
+        for i in range(12):
+            t = i * PI / 6 + (y > 0.85) * PI / 12
+            p.add(lathe([(0.010, 0), (0.006, 0.006), (0, 0.007)], 4, 'iron', dye=MUSTARD, wear=1.0, tint=1.0).moved(xf((q * math.sin(t), y, q * math.cos(t)), ry=math.degrees(t)) @ xf(rx=90)))
+    ripple = lambda v: np.clip(0.36 + 0.16 * np.sin(v[:, 0] * 13 + 2 * np.sin(v[:, 2] * 7)) * np.sin(v[:, 2] * 11 + 1) - 0.34 * np.clip((np.hypot(v[:, 0], v[:, 2]) - 0.27) / 0.08, 0, 1), 0.02, 1)
+    p.add(lathe([(0.360, 0.936), (0.335, 0.926), (0.300, 0.917), (0.22, 0.914), (0.11, 0.914), (0.0, 0.914)], 22, 'wax', angle=60, tint=0.9, emit=ripple))
     for s in (-1, 1):
-        p.add(tube([(s * 0.40, 0.84 + 0.07 * math.sin(t), 0.07 * math.cos(t)) for t in np.arange(6) * PI / 3], 0.014, 3, 'iron', closed=True, up=(1, 0, 0), angle=70))
-    F = Field((-0.55, 0.05, -0.5), (0.55, 1.05, 0.55), 0.017)
-    for a, L in ((0.5, 0.24), (0.8, 0.33), (1.3, 0.16), (2.4, 0.28), (4.1, 0.30), (5.3, 0.20), (5.9, 0.35)):
-        F.run([(math.sin(a) * d, y, math.cos(a) * d) for d, y in ((0.36, 0.955), (0.415, 0.975), (0.435, 0.94), (0.405, 0.97 - L * 0.6), (0.39, 0.97 - L))], 0.024, 0.024, 1.4, 0.03)
-    F.ellipsoid((0.22, 0.64, 0.33), (0.16, 0.022, 0.09), 0.03)
-    F.run([(0.24, 0.65, 0.38), (0.26, 0.64, 0.43), (0.26, 0.56, 0.435), (0.26, 0.44, 0.43)], 0.022, 0.022, 1.4, 0.03)
-    p.add(F.mesh(210, tint=0.7, emit=lambda v: 0.2 * np.clip((v[:, 1] - 0.85) / 0.1, 0, 1)))
+        p.add(tube([(s * 0.408, 0.84 + 0.066 * math.sin(t), 0.075 * math.cos(t)) for t in np.arange(8) * PI / 4], 0.013, 5, 'iron', closed=True, up=(1, 0, 0), angle=70, dye=MUSTARD, wear=1.0))
+    F = Field((-0.55, 0.05, -0.5), (0.55, 1.05, 0.55), 0.0125)
+    for a, L, q in ((0.35, 0.20, 0.020), (0.62, 0.34, 0.026), (0.90, 0.15, 0.018), (1.55, 0.24, 0.022), (2.5, 0.30, 0.024), (2.8, 0.16, 0.017), (4.2, 0.22, 0.022), (5.2, 0.17, 0.018), (5.62, 0.36, 0.026), (5.95, 0.21, 0.019)):
+        F.run([(math.sin(a) * d, y, math.cos(a) * d) for d, y in ((0.375, 0.968), (0.400, 0.980), (0.420, 0.955), (0.406, 0.945 - L * 0.4), (0.392, 0.95 - L * 0.8), (0.390, 0.95 - L))], q * 0.9, q, 1.45, 0.022)
+    F.ellipsoid((0.24, 0.650, 0.30), (0.17, 0.016, 0.075), 0.03)
+    F.run([(0.25, 0.655, 0.36), (0.27, 0.650, 0.43), (0.272, 0.60, 0.448), (0.272, 0.47, 0.420)], 0.018, 0.020, 1.5, 0.03)
+    p.add(F.mesh(430, tint=0.8, emit=lambda v: 0.10 * np.clip((v[:, 1] - 0.88) / 0.1, 0, 1)))
     # the frame behind, and tonight's candles, some dipped more often than others
     for s in (-1, 1):
         p.add(post(1.86, 0.05, 0.05, r, bevel=0.0, drop=('-x',), tint=0.5), m=xf((s * 0.53, 0.0, -0.44)))
@@ -603,7 +623,7 @@ def dipping_pot():
             if (i + (y > 1.5) * 2) % 8 == 5:
                 continue
             x, L, q = -0.44 + i * 0.125, L0 + r.uniform(-0.02, 0.03), r.uniform(0.014, 0.026)
-            p.add(lathe([(0.0, y - 0.06 - L), (q, y - 0.05 - L), (q * 0.8, y - 0.07), (0.0, y)], 4, 'wax', tint=0.9, angle=60).moved(xf((x, 0, -0.44 + 0.035))))
+            p.add(lathe([(0.0, y - 0.075 - L), (q * 0.75, y - 0.068 - L), (q, y - 0.035 - L), (q * 0.86, y - 0.085), (q * 0.35, y - 0.068), (0.003, y)], 5, 'wax', tint=0.9, angle=75).moved(xf((x, 0, -0.44 + 0.035))))
     p.flame(0.0, 0.33, 0.44)
     return p
 
@@ -682,14 +702,11 @@ def table_laid():
     cup(p, -0.34, y, 0.27, 1.25)
     cup(p, 0.36, y, -0.24, 1.25)
     for x, zz in ((-0.52, 0.26), (0.54, -0.25)):
-        p.add(lathe([(0.06, 0), (0.115, 0.018), (0.10, 0.018), (0.0, 0.010)], 9, 'cloth_bone', half=1, tint=0.8, wear=0, angle=40).moved(xf((x, y, zz))))
+        plate(p, x, y, zz)
     # bread, and the end already cut
     p.add(wood(0.40, 0.022, 0.22, r, bevel=0.006, tint=0.2, drop=('-y',)), m=xf((0.10, y + 0.012, 0.04), ry=18))
     m = xf((0.10, y + 0.022, 0.04), ry=18)
-    q = lathe([(0.0, -0.12), (0.055, -0.095), (0.078, -0.02), (0.075, 0.05), (0.062, 0.075)], 8, 'wood', tint=1.0, soot=0.0, wear=1.0, emit=0.02, angle=70, squash=(1.0, 0.85)).moved(xf((0, 0.055, 0), rz=90))
-    p.add(q, m=m)
-    p.add(lathe([(0.062, 0), (0.0, 0.001)], 8, 'cloth_bone', half=1, tint=1.0, wear=0, squash=(1.0, 0.85)).moved(xf((-0.075, 0.055, 0), rz=90)), m=m)
-    p.add(stone((0.016, 0.11, 0.12), r, bevel=0.005, chips=0, layer='cloth_bone', half=1, tint=1.0, wear=0), m=m @ xf((-0.14, 0.012, 0.01), rz=80))
+    loaf(p, r, m)
     kettle_at(p, xf((-0.12, y + 0.009, -0.08), ry=205, s=1.05))
     return p
 
@@ -943,4 +960,4 @@ def notice_board():
 HOUSE = [door_frame, door_light, house_floor, house_wall, house_wall_window, house_wall_low, house_corner, house_door, beam, hearth, armchair, counter, shelf_clothes, shelf_things, dipping_pot,
          cupboard, table_laid, stool, rug, hanging_lamp, firewood, coat_pegs, kettle, dress_form, bundle, pennies, notice_board]
 HOUSE_LIMIT = dict(door_frame=700, door_light=400, house_floor=200, house_wall=300, house_wall_window=600, house_wall_low=250, house_corner=250, house_door=500, beam=350, hearth=1900, armchair=1000, counter=900,
-                   shelf_clothes=1350, shelf_things=1350, dipping_pot=1200, cupboard=1000, table_laid=1050, stool=200, rug=400, hanging_lamp=350, firewood=700, coat_pegs=1500, kettle=200, dress_form=500, bundle=520, pennies=250, notice_board=760)
+                   shelf_clothes=1350, shelf_things=1350, dipping_pot=2300, cupboard=1000, table_laid=1250, stool=200, rug=400, hanging_lamp=350, firewood=700, coat_pegs=1500, kettle=200, dress_form=500, bundle=520, pennies=250, notice_board=760)

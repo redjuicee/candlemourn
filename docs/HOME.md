@@ -35,6 +35,14 @@ That is where the door goes. **The Late House** is an inn over the hill, where t
 - **A new night** after the first starts on the mat of the Late House, by the fire.
 - Coming home mends her fully and fills the flask. The dead lose interest and go back to what they were doing. The clock on the bill stops.
 
+## How it looks
+
+- **The fire is the light.** `lightHouse` (`engine/housefloor.ts`) turns the plan's lights up or down for this one room: the hearth throws light through all of it, everything else is a small pool of its own, and in between it may be dark. What stands about throws a shadow from the fire (`standingAtHome`). The air is `HOUSE` in `mood.ts`: `dust` is what hangs in the moon's beams, `mirror` how much the trodden boards give back.
+- **Moonlight** falls in panes on the boards under each window (`windows` in `world/home.ts`), in every place, and stops at the height of the walls (`beamTop`). Rain runs down the panes; at the Round it snows behind them.
+- **The floor** is laid board by board (`world/paving_house.ts`, drawn by `engine/housefloor.ts`, one draw): old oak nailed at every joist, a few new lengths, red tiles under Maud's pot, flags inside the door. One sheet over it says where three hundred years of feet went (`WAYS`), where wax ran down (`DRIPS`), what was spilled and how dark it is beside things. It uses only the layers that every place has, so it is the same everywhere and costs no file.
+- **The people** are painted: `tools/art/hi/{bess,maud,ida,tobit}.py` on `homefolk.py` (docs/LOOK.md, "The Late House").
+- `node bench/home.mjs OUT --only "6,5,1,room;8.3,3.4,0.42,bess,8.2,1.9"` goes round the house on one page: where she stands, how near the camera comes, the picture's name, and what it looks at.
+
 ## Six coats
 
 On the wall by Ida's chair, this side of her cupboard, hang six coats, one for each of the six (docs/CLASSES.md). They are clicked like a door and walked up to like a person: `HomeSpec.pegs` is where they hang, `HomeSpec.coats` where she stops, `Doorway.index` 4, and `g.home.coats` is true while she stands there. The page *Who goes in tonight?* (`src/ui/who.ts`) opens by itself and closes with `commands.leave()`. It is the same page as before the first night (`asksWho` in `engine/keep.ts`) and behind "Somebody else tonight" on the title page.

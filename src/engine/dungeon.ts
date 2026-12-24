@@ -264,8 +264,8 @@ export class Dungeon implements Presenter {
     m.emissiveNode = vec3(1, 0.42, 0.12).mul(extra.y).mul(burn.x).mul(hot ? hot.oneMinus() : 1).mul(sin(p.x.mul(9).add(p.z.mul(7))).mul(0.15).add(0.9)).mul(1.1).add(melt ? melt.mul(burn.x) : 0)
       // Iron that carries a flame is lit by it from close by, closer than any light of the grid.
       .add(vec3(1, 0.44, 0.13).mul(iron).mul(base.mul(1.4).add(0.02)).mul(burn.x).mul(float(0.55).div(burn.y.sub(p.y).mul(1.7).pow2().add(1))).mul(dim))
-      // The panes of the Late House: night, with rain running down it. Below zero says window.
-      .add(vec3(0.075, 0.16, 0.38).mul(iron).mul(max(fire.x.negate(), 0)).mul(sin(p.y.mul(21).add(time.mul(5)).add(sin(p.x.add(p.z).mul(29)).mul(3))).mul(0.22).add(paint.a.mul(0.6)).add(0.5)))
+      // The panes of the Late House: night, with rain running down it, or snow going by. Below zero says window.
+      .add(vec3(0.075, 0.16, 0.38).mul(iron).mul(max(fire.x.negate(), 0)).mul(this.area === AreaId.Snow ? this.flakes(p, time).add(paint.a.mul(0.6)).add(0.5) : sin(p.y.mul(21).add(time.mul(5)).add(sin(p.x.add(p.z).mul(29)).mul(3))).mul(0.22).add(paint.a.mul(0.6)).add(0.5)))
       // The great candle's own flame shines down through it.
       .add(vec3(0.85, 0.30, 0.03).mul(wax).mul(smoothstep(0.2, 6.6, p.y).mul(smoothstep(0.4, 4.5, p.y))).mul(base.g.mul(1.6).add(0.35)).mul(saturate(float(2.6).sub(length(p.xz.sub(this.greatAt.xy))))).mul(this.greatAt.z));
     m.normalNode = Fn(() => {
@@ -299,6 +299,11 @@ export class Dungeon implements Presenter {
     return m;
   }
 
+  /** Snow behind the panes of the Late House: big soft flakes, slowly, and frost in the lower corners. */
+  private flakes(p: N, t: N): N {
+    const u: N = p.x.add(p.z), one = (wide: number, fast: number, sway: number): N => smoothstep(0.55, 0.95, sin(u.mul(wide).add(sin(p.y.mul(3.1).add(t.mul(sway))).mul(1.4))).mul(sin(p.y.mul(wide * 0.9).add(t.mul(fast)).add(sin(u.mul(wide * 0.5)).mul(2.6)))));
+    return one(19, 2.6, 0.7).mul(2.6).add(one(33, 2.1, 0.5).mul(1.4)).add(smoothstep(1.95, 1.25, p.y).mul(sin(u.mul(47).add(p.y.mul(31))).mul(0.3).add(0.7)).mul(1.5));
+  }
   /** How much of the snow at a point is as it fell, 0..1. */
   private fresh(lies: N, white: N, lane: N): N { return smoothstep(0.45, 0.85, lies.x).mul(saturate(white.add(lane.mul(0.7)))); }
 

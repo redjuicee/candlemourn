@@ -85,5 +85,5 @@ export function standingAtHome(d: DungeonData): number[] {
   return out;
 }
 /** How the lights of the house burn, over what a light of their kind is worth elsewhere: gain, how wide they begin, how far they go. The fire is the light, everything else is a small pool of its own, and between them it may be dark. */
-const BURNS: Readonly<Record<string, readonly [number, number, number]>> = { brazier: [1.9, 2.6, 13], torch: [0.80, 0.55, 4.4], vat: [0.50, 1.6, 5.2], candle: [0.55, 0.6, 3.6], cold: [1.2, 2.2, 3.4] };
+const BURNS: Readonly<Record<string, readonly [number, number, number]>> = { brazier: [1.75, 4.2, 13], torch: [0.80, 0.55, 4.4], vat: [0.42, 2.2, 5.2], candle: [0.55, 0.6, 3.6], cold: [1.2, 2.2, 3.4] };
 export function lightHouse(lights: LightGrid, id: number, kind: string) { const b = BURNS[kind]; if (!b) return; lights.r[id]! *= b[0]; lights.g[id]! *= b[0]; lights.b[id]! *= b[0]; lights.soft[id] = b[1]; lights.radius[id] = b[2]; if (kind === 'brazier') lights.y[id] = 0.95; }

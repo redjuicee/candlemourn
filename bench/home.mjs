@@ -8,7 +8,7 @@ const site = await serve(opt('dist', 'dist')), browser = await launch(gl), t0 = 
 try {
   const { page, log } = await open(browser, `${site.url}?still&ui&tier=${opt('tier', 'high')}&seed=${opt('seed', '1207')}&class=${opt('class', 'mourner')}&area=${opt('area', 'abbey')}${gl ? '&webgl' : ''}&${opt('q', 'night=9&house=all')}`, +opt('w', 1280), +opt('h', 720));
   console.log('stands', ((Date.now() - t0) / 1000).toFixed(0), 's');
-  await page.evaluate(async ([js, fov]) => { const cm = window.__cm; cm.g.ps.godMode = true; await cm.presenters.find((q) => q.name === 'dungeon').sharpen(); if (fov) { cm.rig.camera.fov = fov; cm.rig.camera.updateProjectionMatrix(); } if (js) await (0, eval)(`(async (cm) => { ${js} })`)(cm); }, [opt('js', ''), +opt('fov', 0)]);
+  await page.evaluate(async ([js, fov]) => { const cm = window.__cm; cm.g.ps.godMode = true; await cm.presenters.find((q) => q.name === 'dungeon').sharpen(); if (fov) { cm.rig.camera.fov = fov; cm.rig.camera.updateProjectionMatrix(); } for (let i = 0; i < 900; i++) { cm.stepOnly(); if (i % 90 === 0) await new Promise((f) => setTimeout(f, 0)); } if (js) await (0, eval)(`(async (cm) => { ${js} })`)(cm); }, [opt('js', ''), +opt('fov', 0)]);
   for (const what of opt('only', '6,5').split(';')) {
     const [x, z, eye = '1', name, lx, lz] = what.split(',');
     const c = await page.evaluate(async ([x, z, eye, lx, lz]) => {

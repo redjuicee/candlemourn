@@ -13,7 +13,7 @@ def low_w(v): (a, b), (c, d) = body_w(v), SW(v); u = v[:, 1] > 1.075; return np.
 def skirt(): return robe('skirt', SK, n=230, m=100, folds=pleats, gone=lambda v: v[:, 1] < .030 + .004 * np.sin(turn_to(v, 0) * 9), tris=1100, by=.010, density=.95, lining=.12)
 @B.piece
 def apron():
-    half = lambda t: np.radians(lerp(50, 62, smooth(0, .4, t))); p = frontal('apron', SK, pleats, half, 1.085, .245, 640, out=.012, mask=None)
+    half = lambda t: np.radians(lerp(50, 62, smooth(0, .4, t))); p = frontal('apron', SK, pleats, half, 1.085, .245, 640, out=.014, calm=.30, mask=None)
     G = lambda x0, x1, y0, y1, z: None; t = np.linspace(0, 1, 30); e = np.linspace(-1, 1, 24); T_, E_ = np.meshgrid(t, e, indexing='ij'); y = lerp(1.375, 1.085, T_); x = E_ * lerp(.078, .098, T_); z = np.interp(y, [1.08, 1.16, 1.25, 1.34, 1.39], [.112, .112, .128, .126, .112]) - x * x * 2.6 + .004 * np.sin(x * 60 + 1) * T_
     return p + sheet('bib', np.stack([x, y, z], -1), by=.007, tris=130, density=1.2, lining=.1, axis=lambda v: v * [0, 1, 0] + [0, 0, -.03])
 @B.piece
@@ -85,7 +85,7 @@ def paint(M, tags):
     for y, w in ((.105, .009), (.140, .0045), (.082, .0035)): k = smooth(w, w * .6, np.abs(p[:, 1] - y)); s.col[i] = lerp(s.col[i], V(.055, .012, .009) * lerp(.5, 1.5, sat(.5 + s.mid[i]))[:, None], (k * .85)[:, None])
     s.col[i] *= lerp(.55, 1, smooth(.0, .10, p[:, 1] + (fbm(p, 9, 3) - .5) * .06))[:, None]
     i = on('bodice'); K = s.K[i, 0]; p = s.P[i]; seam = np.exp(-((np.abs(p[:, 0]) - .012) / .0022) ** 2) * (p[:, 2] > 0) * (p[:, 1] > 1.10); s.h[i] -= seam * .002; s.col[i] *= (1 - .4 * seam)[:, None]; c = LINEN(.55 + s.form(i, .4, .2, .3)); s.col[i] = lerp(s.col[i], c, K[:, None])
-    s.cloth(on('sleeveL', 'sleeveR'), LINEN, weave=.5, thin=.18, light=-.04); s.cloth(on('apron', 'bib', 'band', 'bow'), LINEN, weave=.6, thin=.12, light=.10, fold=.7); i = on('apron'); p = s.P[i]
+    s.cloth(on('sleeveL', 'sleeveR'), LINEN, weave=.5, thin=.18, light=-.04); s.cloth(on('apron', 'bib', 'band', 'bow'), LINEN, weave=.6, thin=.12, light=.12, fold=.45); i = on('apron'); p = s.P[i]
     for x0, y0 in ((-.105, .84), (.105, .84)): q = np.maximum(np.abs(p[:, 0] - x0) - .062, np.abs(p[:, 1] - y0) - .072); e = np.exp(-(q / .0022) ** 2) * (p[:, 1] < y0 + .060); top = np.exp(-((p[:, 1] - y0 - .072) / .006) ** 2) * (np.abs(p[:, 0] - x0) < .062); s.h[i] += smooth(.002, -.002, q) * .0022 - e * .002; s.col[i] *= (1 - .45 * e - .35 * top)[:, None]
     hem = np.exp(-((p[:, 1] - .285) / .0025) ** 2); s.col[i] *= (1 - .3 * hem)[:, None]; s.h[i] -= hem * .002; s.stain(i, (.10, .070, .040), 5, .35, y=(.9, .4))
     s.skin(on('head', 'handL', 'handR'), red=.70); s.hair(on('hair'), RED, lambda p: np.where(own(p)[:, 1] > .70, np.arctan2(own(p)[:, 0], own(p)[:, 2] + .15) * .35 + own(p)[:, 1] * .8, own(p)[:, 0] + .1 * own(p)[:, 1])); s.hair(on('brow'), RED, lambda p: p[:, 0] * 6, light=-.12)
