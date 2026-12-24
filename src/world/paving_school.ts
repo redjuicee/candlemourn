@@ -75,7 +75,7 @@ function floorOf(d: DungeonData, place: string, list: readonly number[], kinds: 
   const holes: number[][] = [], swap = (u: number, v: number): P2 => (across ? [u, v] : [v, u]), U0 = across ? x0 : z0, U1 = across ? x1 : z1, V0 = across ? z0 : x0, V1 = across ? z1 : x1;
   const what = (u: number, v: number) => { const [x, z] = swap(u, v), c = cell(x, z); if (c < 0) return 0; const k = kinds[c]!; return k === BOARD || k === STAGE ? k * 4 + (low(c) < -0.01 ? 2 : 0) + (fresh[c] ? 1 : 0) : 0; };
   const board = (u0: number, u1: number, v0: number, v1: number, key: number, broken0: boolean, broken1: boolean, strip: number) => {
-    const stage = key >> 2 === STAGE, base = key & 2 ? -0.2 : 0, um = (u0 + u1) / 2, vm = (v0 + v1) / 2, [mx, mz] = swap(um, vm), g = stage ? rng.range(0.003, 0.008) : 0;
+    const stage = key >> 2 === STAGE, base = key & 2 ? -0.2 : 0, um = (u0 + u1) / 2, vm = (v0 + v1) / 2, [mx, mz] = swap(um, vm), g = stage ? rng.range(0.003, 0.008) : -0.0016;
     const age = clouds(mx * 0.16 + 40, mz * 0.16 + 9), fine = (key & 1) !== 0 && strip % 3 === 1, mended = !fine && rng.chance(age > 0.60 ? 0.13 : 0.015), sunk = rng.chance(0.07) ? rng.range(0.004, 0.012) : 0;
     const top = base + HIGHEST - 0.001 - noise(mx * 0.5, mz * 0.5) * 0.007 - rng.range(0, 0.005) - sunk, lean = rng.range(-1, 1) * (rng.chance(0.12) ? 0.030 : 0.010), rise = rng.range(-1, 1) * (rng.chance(0.10) ? 0.006 : 0.0015);
     const shade = fine ? 1 : mended ? rng.range(0.78, 0.95) : clamp(0.42 + rng.range(-0.34, 0.34) + (age - 0.5) * 0.5, 0, 1), warm = fine ? 0.95 : mended ? rng.range(0.6, 0.9) : stage ? rng.range(0, 0.35) : rng.range(0.1, 0.75);

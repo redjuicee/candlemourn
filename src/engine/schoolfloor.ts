@@ -62,13 +62,13 @@ function material(q: Quality, { albedo, normal, orm, soft }: Surfaces, sky: Sky,
     const grain: N = mix(rough.g.sub(0.5), rough.b.sub(0.62), deal).toVar(), s: N = (texture(sheet, p.xz.mul(frame.zw).add(frame.xy)) as N).level(0).toVar();
     const been: N = sky.ground(p).toVar(), way: N = smoothstep(0.12, 0.75, been.x.add(grain.mul(0.5))).mul(lies).toVar(), top: N = smoothstep(-0.2, 0.4, wear).toVar();
     // No two boards out of one tree: grey ones and brown ones, tarred ones, and the pale one that was put in last week.
-    const hue: N = mix(vec3(0.84, 0.95, 1.10), vec3(1.20, 1.00, 0.74), saturate(warm)), tar: N = smoothstep(0.35, 0.05, shade).mul(0.42).mul(way.mul(0.8).oneMinus());
+    const hue: N = mix(vec3(0.84, 0.95, 1.10), vec3(1.20, 1.00, 0.74), saturate(warm)), tar: N = smoothstep(0.05, 0.35, shade).oneMinus().mul(0.42).mul(way.mul(0.8).oneMinus());
     const c: N = read.mul(mix(vec3(shade.mul(2.1)), hue.mul(shade.mul(1.15).add(0.68)).mul(tar.oneMinus()), lies)).toVar();
     // Where boots go the tar has gone and the wood is pale and smooth.
     c.mulAssign(way.mul(deal.mul(0.34).add(0.12)).add(1)); c.mulAssign(top.mul(0.93).add(0.07));
     const dirt: N = s.b.mul(lies).mul(grain.mul(-0.9).add(0.95)).clamp(0, 1).toVar(); c.mulAssign(dirt.mul(0.74).oneMinus());
     // Ink goes down into the grain and has a darker rim where it dried; chalk only holds on what stands up.
-    const said: N = s.r.mul(2).sub(1.004).toVar(), ink: N = smoothstep(0.30, 0.46, said.negate().add(grain.mul(-0.22))).mul(lies).mul(top).toVar(), rim: N = smoothstep(0.62, 0.42, said.negate()).mul(ink);
+    const said: N = s.r.mul(2).sub(1.004).toVar(), ink: N = smoothstep(0.30, 0.46, said.negate().add(grain.mul(-0.22))).mul(lies).mul(top).toVar(), rim: N = smoothstep(0.42, 0.62, said.negate()).oneMinus().mul(ink);
     c.assign(mix(c, vec3(0.010, 0.012, 0.030).add(c.mul(0.10)), ink.mul(rim.mul(0.12).add(0.80))));
     const film: N = saturate(said).mul(lies).mul(top).toVar(), chalk: N = max(smoothstep(0.44, 0.74, film.add(grain.mul(0.60))).mul(0.66), film.mul(0.18)).mul(way.mul(0.45).oneMinus()).toVar();
     c.assign(mix(c, vec3(0.56, 0.585, 0.575), chalk));
