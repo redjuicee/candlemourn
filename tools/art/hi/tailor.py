@@ -27,7 +27,7 @@ class Hero:
         s.weights['panel'] = lambda q, n: chain(s.old, ['hips', n + '1', n + '2'], lambda z: np.interp(z[:, 1], [s.y2 - .16, s.y2 + .08, s.y2 + .22, .93], [2, 1.1, .95, 0]), [0, 1, 2])(q)
         s.weights['mantle'] = s.on_cape; s.weights['row'] = lambda q, names, ys: chain(s.old, list(names), lambda z: np.interp(z[:, 1], ys, np.arange(len(names))[::-1]), list(range(len(names))))(q)
         s.weights['along'] = lambda q, names, ys: chain(s.old, list(names), lambda z: np.interp((z - s.J['weapon']) @ M.WR3[:, 1], ys, np.arange(len(names))[::-1]), list(range(len(names))))(q)
-    def on_cape(s, q): a = smooth(.15 + s.dx * .6, .33 + s.dx, np.abs(q[:, 0])) * .86; return M.top2(['chest', 'armL', 'armR'], np.stack([1 - a, a * (q[:, 0] > 0), a * (q[:, 0] <= 0)], 1))
+    def on_cape(s, q): a = smooth(.15 + s.dx * .6, .33 + s.dx, np.abs(q[:, 0])) * .86 * (1 - .5 * smooth(.05, .17, np.abs(q[:, 2]))); return M.top2(['chest', 'armL', 'armR'], np.stack([1 - a, a * (q[:, 0] > 0), a * (q[:, 0] <= 0)], 1))
     # ---- steps
     def part(s, fn): s.parts[fn.__name__] = fn; return fn
     def get(s, n): return pickle.load(open(f'{s.T}/{n}.pkl', 'rb'))
@@ -146,3 +146,12 @@ class Stuff:
     def glass(s, tag='glass', cold=0.0):
         b = s.on(tag); p = s.P[b]; y = p[:, 1]; m = np.median(y) if b.any() else 0; g = np.exp(-((y - m + .03) / .075) ** 2); s.col[b] = s.mix(np.broadcast_to(V(.55, .20, .045), p.shape).copy(), V(.95, .62, .26), g); s.glow[b] = lerp(.55, 1.0, g) * lerp(.8, 1.1, fbm(p, (30, 6, 30), 3, 3)); s.rough[b] = .22; return b
     def done(s): return dict(colour=np.maximum(s.col, 0), rough=np.clip(s.rough, .10, 1), metal=sat(s.metal), glow=sat(s.glow), thin=sat(s.thin), normal=bump(s.M, s.h), ao=np.clip(s.ao * lerp(.72, 1, smooth(-.7, .05, s.mid)), 0, 1))
+
+def film(name, wants, out, size=(300, 380), yaw=25, tilt=48, cols=6, spp=6):
+    """The finished body in its clips, in its own colours, without the game: film('bidder', [('reap1', .18), ('walk', .2, 200)], path)."""
+    import pose; from PIL import Image
+    o = glb.load(os.path.join(ROOT, 'public/assets/char', name + '.glb')); at = o.doc['meshes'][0]['primitives'][0]['attributes']; uv = o.get(at['TEXCOORD_0']).astype(float)
+    t = o.doc['meshes'][0]['primitives'][0].get('material'); im = np.asarray(Image.open(f'/tmp/hi_{name}/color.png').convert('RGB').resize((1024, 1024))) / 255.; im = im ** 2.2
+    ext = (((o.doc.get('materials') or [{}])[t or 0].get('normalTexture') or {}).get('extensions') or {}).get('KHR_texture_transform') or {}; uv = uv * ext.get('scale', [1, 1]) + ext.get('offset', [0, 0])
+    k = (uv * 1024).astype(int).clip(0, 1023); pose.film(o, o.v, o.f, o.j, o.w, wants, out, im[k[:, 1], k[:, 0]] * 2.4 + .012, size, spp, yaw=yaw, tilt=tilt, tall=2.05, cols=cols)
+if __name__ == '__main__': film(sys.argv[1], [tuple([x.split(':')[0]] + [float(y) for y in x.split(':')[1:]]) for x in sys.argv[2].split(',')], sys.argv[3])

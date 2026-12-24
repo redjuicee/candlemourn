@@ -74,10 +74,13 @@ export function redress(body: Body, cls: number, second: boolean, looks: ArrayLi
 export const PAINTED: readonly (readonly number[] | undefined)[] = [
   [0.0185, 0.0156, 0.0215, 0.0227, 0.0203, 0.0779],
   undefined, undefined, undefined,
-  [0.0147, 0.175, 0.0148, 0.146, 0.0353, 0.0793],
+  [0.0076, 0.197, 0.0069, 0.205, 0.0372, 0.0793],
+  [0.0125, 0.0430, 0.0136, 0.128, 0.116, 0.0915],
 ];
 /** The colours of worn.ts were chosen for bodies three times as pale as the painted ones. */
 const DEEP = 0.36;
+/** How bright the Sin-Eater's plum is on average in the picture. */
+const PLUM = 0.024;
 /**
  * Four numbers each into `out`: the second coat's colour and whether it is on; then for each of PARTS its colour and how much of it shows, a beloved
  * thing's with 1 on top. A colour is what an average brightness of its part becomes.
@@ -86,6 +89,8 @@ export function dyeing(cls: number, second: boolean, looks: ArrayLike<number>, o
   const bright = PAINTED[cls], swap = SWAPS[cls]?.[0]; out.fill(0);
   if (!bright || !swap) return;
   for (let i = 0; i < 3; i++) out[i] = swap[3 + i]! * DEEP * 1.15 / bright[0]!; out[3] = second ? 1 : 0;
+  // Whoever has a second colour of their own (the Sin-Eater's plum) has it behind the parts, two places on.
+  const more = SWAPS[cls]![1], o = (PARTS.length + 3) * 4; if (more && out.length > o) for (let i = 0; i < 3; i++) out[o + i] = more[3 + i]! * DEEP * 1.15 / PLUM;
   for (let at = 0; at < PARTS.length; at++) {
     const look = looks[at]!, o = (at + 1) * 4;
     if (look <= 0) continue;
