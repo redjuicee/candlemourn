@@ -212,7 +212,7 @@ export class Dungeon implements Presenter {
     const column: N = floor ? null : varying(attribute('burn', 'vec2').y.lessThan(-0.5).select(float(1), float(0)), 'vColumn');
     const gone: N = floor ? float(0) : Fn(() => {
       const off: N = p.xz.sub(this.eye.xz).toVar(), ahead: N = off.x.add(off.y).mul(Math.SQRT1_2), aside: N = off.x.sub(off.y).mul(Math.SQRT1_2).abs();
-      const low: N = sin(p.x.mul(9.7).add(p.z.mul(4.1))).mul(sin(p.z.mul(11.3).sub(p.x.mul(3.7)))).mul(0.045).add(STUMP), over: N = p.y.greaterThan(low).select(float(1), float(0));
+      const low: N = sin(p.x.mul(9.7).add(p.z.mul(4.1))).mul(sin(p.z.mul(11.3).sub(p.x.mul(3.7)))).mul(0.03).add(STUMP - 0.02), over: N = p.y.greaterThan(low).select(float(1), float(0));
       const cutOff: N = over.mul(smoothstep(0.0, 0.7, ahead)).mul(smoothstep(4.4, 5.4, ahead).oneMinus()).mul(smoothstep(1.7, 2.6, aside).oneMinus()).toVar();
       const f: N = cameraViewMatrix.mul(vec4(this.eye, 1)).xyz;
       // On the camera's side of the Mourner, along the floor: what is behind them hides nothing.

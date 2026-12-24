@@ -56,7 +56,8 @@ def arch():
         w = r.uniform(0.34, 0.62)
         w = min(w, 2.0 - x)
         for z in (-0.28, 0.27):
-            if r.random() < 0.20 or w < 0.2:
+            lost = r.random() < 0.20
+            if (lost and abs(x + w / 2) < 1.2) or w < 0.08:
                 continue
             h = r.uniform(0.24, 0.52) * (0.72 if abs(x + w / 2) < 0.7 else 1)
             s = stone((w - 0.012, h, 0.46), r, bevel=0.024, chips=2, chipsize=0.24, drop=('-y',), layer='flag', soot=0.35, uvoff=(r.random(), r.random()), tint=r.random(), angle=32)

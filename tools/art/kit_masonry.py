@@ -793,11 +793,11 @@ def heart(seed):
     r = rng_of(seed)
     out = lambda a: max(max((0.265 if i % 2 == 0 else 0.330) * math.cos(a - i * PI / 4) + math.sqrt(max(0, (0.168 if i % 2 == 0 else 0.085) ** 2 - ((0.265 if i % 2 == 0 else 0.330) * math.sin(a - i * PI / 4)) ** 2)) * (math.cos(a - i * PI / 4) > 0) for i in range(8)), 0.30)
     v, f, n = [], [], 24
-    for k in (0.955, 0.62, 0.30):
+    for k in (0.96, 0.64, 0.30):
         for i in range(n):
             a = 2 * PI * i / n
-            v.append((math.sin(a) * out(a) * k, STUMP + (0.055 if k > 0.9 else 0.07 + r.uniform(-0.03, 0.09)), math.cos(a) * out(a) * k))
-    v.append((0, STUMP + 0.15, 0))
+            v.append((math.sin(a) * out(a) * k, STUMP + (0.05 + 0.02 * r.random() if k > 0.9 else 0.11 + r.uniform(-0.03, 0.08)), math.cos(a) * out(a) * k))
+    v.append((0, STUMP + 0.19, 0))
     for j in range(2):
         for i in range(n):
             a, b, c, d = j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i
