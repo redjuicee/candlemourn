@@ -12,6 +12,8 @@ try {
     T.x[p] = T.px[p] = o[0]; T.z[p] = T.pz[p] = o[1]; cm.rig.snap(o[0], o[1]);
     for (let i = 0; i < 40; i++) await cm.tick(false, false); window.crowd = crowd;
   }, [...at, +opt('crowd', 12)]);
+  // The finest level of the stone, which a player has a moment after the door opens.
+  await page.evaluate(() => window.__cm.presenters.find((p) => p.name === 'dungeon').sharpen());
   const shot = async (name, eye, ui) => {
     await page.evaluate(async (e) => { const cm = window.__cm; cm.rig.eye = e; await cm.advance(0.02); }, eye);
     await page.screenshot({ path: `${out}/${name}.png`, timeout: 120000, style: ui ? '#loading{display:none!important}' : '#loading,#ui{display:none!important}' });

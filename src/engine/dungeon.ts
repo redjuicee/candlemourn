@@ -23,6 +23,8 @@ import type { Flames } from './flames.ts';
 import { Crop } from './crop.ts';
 import { LINE } from './ground.ts';
 import { RIVER } from '../world/kit.ts';
+import { HallFloor } from './hallfloor.ts';
+import { pave } from '../world/paving.ts';
 import { Winter, drift, glint, trodden } from './snow.ts';
 import { Water } from './water.ts';
 import { WET, WeatherAir } from './weather.ts';
@@ -85,6 +87,8 @@ const DOOR_LIGHT = [15, 7.4, 2.7] as const;
 export class Dungeon implements Presenter {
   readonly name = 'dungeon';
   private batches: Batch[] = [];
+  /** The Pouring Hall's own floor (hallfloor.ts), on a common night in the abbey. */
+  private floor: HallFloor | null = null;
   private wicks: Wick[] = [];
   /** Per wick what `Flames.put` reads: x, y, z, size, seed, brightness. */
   private wickData = new Float32Array(0);
@@ -150,7 +154,7 @@ export class Dungeon implements Presenter {
   }
   /** Brings the finest level of the stone, once the door is open. */
   sharpen() { return this.surfaces.sharpen(); }
-  get textures() { return [this.surfaces.albedo, this.surfaces.normal, this.surfaces.orm, ...(this.water ? this.water.textures : []), ...(this.crop ? this.crop.textures : []), ...(this.winter ? [this.winter.tex] : []), ...(this.weather.wet ? [this.weather.cover] : []), ...(this.feet ? [this.feet.tex] : [])]; }
+  get textures() { return [this.surfaces.albedo, this.surfaces.normal, this.surfaces.orm, ...(this.floor ? [this.floor.sheet] : []), ...(this.water ? this.water.textures : []), ...(this.crop ? this.crop.textures : []), ...(this.winter ? [this.winter.tex] : []), ...(this.weather.wet ? [this.weather.cover] : []), ...(this.feet ? [this.feet.tex] : [])]; }
 
   private makeMaterial(quality: Quality, floor: boolean, time: N): MeshStandardNodeMaterial {
     const m = solid(quality), { detail } = quality;
@@ -271,6 +275,9 @@ export class Dungeon implements Presenter {
     for (const b of this.batches) { v.scene.remove(b.mesh); b.mesh.dispose(); }
     this.batches = []; this.wicks = []; this.gateSlots = []; this.stoneSlots = []; this.stoneUp.fill(0); this.chestSlots = []; this.homeDoors.length = 0; this.lampLights = []; this.smallLights.length = 0; this.hallLights.length = 0; this.dirty = true;
     const { pieces: P, pieceNames } = d, per = pieceNames.map(() => 0), slotOf = new Int32Array(P.count);
+    if (this.floor) { v.scene.remove(this.floor.group); this.floor.dispose(); this.floor = null; }
+    const paved = this.area === AreaId.Abbey && !d.job && !d.notice && d.seed !== 0 && !this.surfaces.generated ? pave(d) : null;
+    if (paved) this.floor = new HallFloor(paved, v.quality, this.surfaces, this.sky, this.feet, this.weather);
     for (let i = 0; i < P.count; i++) slotOf[i] = per[P.piece[i]!]!++;
     const batchOf: Batch[] = pieceNames.map((name, id) => {
       const n = Math.max(1, per[id]!), piece = this.kit(name), burns = new Float32Array(n * 2), burn = new InstancedBufferAttribute(new Float32Array(n * 2), 2);
@@ -292,7 +299,7 @@ export class Dungeon implements Presenter {
     for (let i = 0; i < P.count; i++) {
       const b = batchOf[P.piece[i]!]!, k = slotOf[i]!, x = P.x[i]!, y = P.y[i]!, z = P.z[i]!, rot = P.rot[i]!, sc = P.scale[i] || 1;
       m.compose(pos.set(x, y, z), q.setFromAxisAngle(up, rot), s.set(sc, sc, sc)).toArray(b.matrices, k * 16);
-      b.x[k] = x; b.y[k] = y; b.z[k] = z;
+      b.x[k] = x; b.y[k] = y; b.z[k] = z; if (paved && paved.instead[i]) b.shown[k] = 0;
       for (let f = 0; f + 2 < b.piece.flames.length; f += 3) {
         pos.fromArray(b.piece.flames, f).applyMatrix4(m);
         const lamp = b.name === 'vigil_lamp' || b.name === 'brazier' ? nearest(lamps, x, z, 1.2) : -1;
@@ -313,6 +320,7 @@ export class Dungeon implements Presenter {
     // Drawn in this order (see Pipeline.render): the floor last, because walls and bodies hide so much of it.
     this.batches = [...batchOf.filter((b) => b.count > 0 && !FLOOR.test(b.name)), ...batchOf.filter((b) => b.count > 0 && FLOOR.test(b.name))];
     for (const b of this.batches) v.scene.add(b.mesh);
+    if (this.floor) v.scene.add(this.floor.group);
     // And under the abbey what it stands on, behind all of it.
     if (this.deep) { v.scene.remove(this.deep); this.deep.geometry.dispose(); this.deep = null; }
     if (this.area === AreaId.Abbey && !d.job && d.seed !== 0) { this.deep = deeps(d, this.below ??= deepMaterial(this.surfaces.albedo, this.sky, v.time)); if (this.deep) v.scene.add(this.deep); }
@@ -522,7 +530,7 @@ export class Dungeon implements Presenter {
   reach = 1;
 
   private gather(v: View) {
-    this.visible = 0;
+    this.visible = 0; this.floor?.show(false);
     for (let i = 0; i < this.batches.length; i++) {
       const b = this.batches[i]!, out = b.mesh.instanceMatrix.array as Float32Array, src = b.matrices, burn = b.burn.array as Float32Array;
       let n = 0;
@@ -544,5 +552,5 @@ export class Dungeon implements Presenter {
     }
   }
   /** Shows at least one of everything, so the loading screen can compile and upload it all. */
-  showAll() { for (const b of this.batches) { (b.mesh.instanceMatrix.array as Float32Array).set(b.matrices.subarray(0, 16)); b.mesh.count = b.casters = 1; b.mesh.castShadow = !STILL.test(b.name); b.mesh.visible = true; b.mesh.instanceMatrix.needsUpdate = true; } this.crop?.showAll(); this.dirty = true; }
+  showAll() { for (const b of this.batches) { (b.mesh.instanceMatrix.array as Float32Array).set(b.matrices.subarray(0, 16)); b.mesh.count = b.casters = 1; b.mesh.castShadow = !STILL.test(b.name); b.mesh.visible = true; b.mesh.instanceMatrix.needsUpdate = true; } this.crop?.showAll(); this.floor?.show(true); this.dirty = true; }
 }

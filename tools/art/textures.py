@@ -6,6 +6,7 @@
     python3 tools/art/textures.py --field    the four of the Long Field (tex/field_*.ktx2)
     python3 tools/art/textures.py --school   the four of the Ferry School (tex/school_*.ktx2)
     python3 tools/art/textures.py --snow     the four of the Round (tex/snow_*.ktx2)
+    python3 tools/art/textures.py --abbey    the four of the abbey itself (tex/abbey_*.ktx2)
 
 A layer is a height field in metres first. Normal, occlusion and most of the roughness and colour come
 from it: dirt sits where the height is low, polish where it is high, streaks run down from joints.
@@ -21,9 +22,9 @@ from scipy.spatial import cKDTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from layout import FIELD_LAYERS, LAYERS as COMMON, SCHOOL_LAYERS, SLABS, SNOW_LAYERS, TILE, WEIR_LAYERS, bricks  # noqa: E402
+from layout import ABBEY_LAYERS, FIELD_LAYERS, LAYERS as COMMON, SCHOOL_LAYERS, SLABS, SNOW_LAYERS, TILE, WEIR_LAYERS, bricks  # noqa: E402
 
-LAYERS = COMMON + WEIR_LAYERS + FIELD_LAYERS + SCHOOL_LAYERS + SNOW_LAYERS
+LAYERS = COMMON + WEIR_LAYERS + FIELD_LAYERS + SCHOOL_LAYERS + SNOW_LAYERS + ABBEY_LAYERS
 
 OUT = os.path.join(HERE, 'out')
 TEX = os.path.join(HERE, '..', '..', 'public', 'assets', 'tex')
@@ -832,7 +833,199 @@ def ice():
     return c, h, np.clip(0.10 + 0.42 * dust + 0.25 * crack + 0.04 * mid, 0.06, 1), 0.0, None
 
 
-STRENGTH = {'snow': 0.9, 'cob': 1.1, 'trodden': 1.1, 'ice': 1.0, 'lime': 1.2, 'tarred': 1.3, 'sett': 1.15, 'slate': 1.1, 'straw': 1.0, 'earth': 1.15, 'redbrick': 1.2, 'board': 1.4, 'wet': 1.4, 'tar': 1.3, 'moss': 1.15, 'mud': 1.1, 'slab': 1.25, 'brick': 1.2, 'trim': 1.35, 'rough': 1.0, 'wax': 1.0, 'iron': 1.4, 'wood': 1.4, 'cloth_bone': 1.2}
+# The abbey's own four. What they hand back as "metal" is their height, 0..1, which the floor's shader fills up with wax, water and dirt.
+
+def level01(h, lo=1, hi=99):
+    a, b = np.percentile(h, lo), np.percentile(h, hi)
+    return np.clip((h - a) / (b - a), 0, 1)
+
+
+def flag():
+    """One face of an old paving stone without an end: every stone of the floor cuts its own piece out of it, turned its own way."""
+    big, mid, fine = fbm(2, 2, 401, 4), fbm(6, 6, 402, 6, 0.55), fbm(44, 44, 403, 4, 0.65)
+    wu, wv = warp(0.20, 3, 404, 5)
+    # the bed of the stone comes off in leaves: terraces with a crisp lip, two and three deep
+    leaf = fbm(4, 4, 405, 6, 0.50, wu, wv)
+    h = 0.0026 * mid
+    lips = np.zeros((N, N), np.float32)
+    for k, (at, deep) in enumerate(((0.10, 0.0034), (0.24, 0.0040), (0.38, 0.0048))):
+        s = smooth(at, at + 0.018, leaf + 0.05 * fine)
+        h -= deep * s
+        lips = np.maximum(lips, np.exp(-((leaf + 0.05 * fine - at) / 0.022) ** 2))
+    # what is left of the mason's strokes
+    ang = 0.5
+    s = MX * np.cos(ang) + MY * np.sin(ang) + 0.010 * fbm(9, 9, 406, 4)
+    stroke = np.abs(((s / 0.030) % 1) * 2 - 1)
+    keep = smooth(0.05, 0.40, fbm(3, 3, 407, 5) - 0.6 * smooth(0.05, 0.12, leaf))
+    h += 0.0020 * keep * (stroke - 0.5)
+    pit = pits(900, 408, 0.003, 0.024, 0.0070)
+    pin = pits(4200, 409, 0.0015, 0.005, 0.0030)
+    h += pit * smooth(-0.25, 0.25, fbm(3, 3, 410, 4)) + pin
+    ck = np.maximum(cracks([(0.15, 0.30, 0.95, 0.62), (0.62, 0.47, 0.80, 1.10), (1.25, 0.20, 1.85, 0.55), (0.30, 1.35, 1.05, 1.75), (1.35, 1.10, 1.60, 1.85)], 411, 0.0034, 0.20),
+                    0.7 * cracks([(1.0, 0.9, 1.45, 0.98), (0.1, 1.0, 0.45, 1.2), (1.7, 1.3, 1.95, 1.5), (0.55, 0.05, 0.75, 0.25)], 412, 0.0020, 0.12))
+    h -= 0.013 * ck
+    h += 0.0009 * fine
+    cav = np.clip((blur(h, 0.018) - h) / 0.0035, 0, 1)
+    high = np.clip((h - blur(h, 0.030)) / 0.0026, 0, 1)
+    polish = smooth(-0.15, 0.35, big + 0.4 * mid) * (1 - smooth(0.0, 0.004, -pit)) * (1 - 0.7 * cav)
+    grime = np.clip(cav * 0.95 + 0.55 * smooth(0.05, 0.55, -mid - 0.5 * big), 0, 1)
+    shell = smooth(0.52, 0.60, fbm(14, 14, 413, 4)) * smooth(0.0, 0.3, fbm(3, 3, 414, 3))
+    c = tint(col(0.108, 0.104, 0.100),
+             (col(0.150, 0.138, 0.118), smooth(-0.1, 0.5, fbm(3, 3, 415, 6, 0.6)) * 0.75),
+             (col(0.062, 0.066, 0.076), smooth(0.0, 0.5, fbm(4, 4, 416, 6, 0.6)) * 0.80),
+             (col(0.172, 0.162, 0.146), smooth(0.10, 0.12, leaf) * 0.35),
+             (col(0.215, 0.205, 0.188), np.clip(lips * smooth(-0.3, 0.3, mid), 0, 1) * 0.55),
+             (col(0.225, 0.214, 0.196), high * 0.50),
+             (col(0.240, 0.225, 0.200), shell * 0.35),
+             (col(0.030, 0.026, 0.022), grime * 0.85),
+             (col(0.010, 0.009, 0.008), np.clip(ck * 1.2 + 0.5 * smooth(0.002, 0.006, -pit), 0, 1) * 0.95))
+    c *= (1 + 0.45 * mid)[..., None] * (1 + 0.32 * fine + 0.12 * perlin(220, 220, 417))[..., None]
+    r = 0.78 + 0.08 * mid + 0.07 * fine
+    r = mix(r, 0.36 + 0.10 * fine + 0.10 * mid, polish)
+    r = mix(r, 0.94, grime * 0.6)
+    return c, h, r, level01(h), None
+
+
+def grit():
+    """What lies under and between the stones: trodden earth, mortar gone to crumbs, chips of stone, straw, drops of wax."""
+    wu, wv = warp(0.02, 11, 421, 4)
+    big, mid, fine = fbm(3, 3, 422, 4), fbm(9, 9, 423, 5), fbm(70, 70, 424, 3, 0.7)
+    h = 0.006 * mid + 0.0016 * fine
+    c = tint(col(0.050, 0.041, 0.032), (col(0.082, 0.068, 0.052), smooth(-0.1, 0.5, mid) * 0.7), (col(0.024, 0.020, 0.017), smooth(0.0, 0.6, -big - 0.5 * mid) * 0.8))
+    c *= (1 + 0.45 * fine)[..., None]
+    r = 0.90 + 0.06 * mid
+    # gravel in three sizes, each lying on the one before
+    for n, seed, rad, tall, share in ((5200, 425, 0.010, 0.004, 0.55), (1300, 426, 0.020, 0.009, 0.50), (260, 427, 0.040, 0.016, 0.45)):
+        d, i, p = cells(n, seed, 2, wu, wv)
+        size = pick(i[..., 0], n, seed + 40, 0.35, 1.0) * (pick(i[..., 0], n, seed + 41) < share)
+        edge = (d[..., 1] - d[..., 0]) * TILE
+        dome = np.sqrt(np.clip(1 - (d[..., 0] * TILE / np.maximum(rad * size, 1e-4)) ** 2, 0, 1)) * smooth(0.0, rad * 0.25, edge)
+        fac = pick(i[..., 0], n, seed + 42, -1, 1) * (MX % 0.05) * 0.05
+        z = dome ** 0.55 * tall * size
+        on = smooth(0.0, 0.0010, z)
+        h = np.maximum(h, h * 0.4 + z + fac * dome)
+        tone = pick(i[..., 0], n, seed + 43)
+        cc = col(0.075, 0.072, 0.070) * (0.5 + 1.5 * tone[..., None] ** 1.5) * (1 + 0.3 * fine[..., None])
+        warm = (pick(i[..., 0], n, seed + 44) > 0.86)[..., None]
+        cc = np.where(warm, cc * col(1.7, 0.95, 0.65), cc)
+        c = c + (cc - c) * on[..., None]
+        r = mix(r, 0.70, on)
+    # straw, broken short
+    rng = np.random.default_rng(431)
+    for k in range(230):
+        x, y, a, L, w = rng.random() * TILE, rng.random() * TILE, rng.random() * np.pi, rng.uniform(0.05, 0.19), rng.uniform(0.0022, 0.0042)
+        dx, dy = (MX - x + 1) % TILE - 1, (MY - y + 1) % TILE - 1
+        u, v = dx * np.cos(a) + dy * np.sin(a), -dx * np.sin(a) + dy * np.cos(a) + 0.12 * (dx * dx + dy * dy)
+        m = (np.abs(u) < L / 2) * np.sqrt(np.clip(1 - (v / w) ** 2, 0, 1))
+        on = smooth(0.1, 0.5, m) * 0.95
+        h = np.maximum(h, h + m * 0.0045)
+        c = c + (col(0.205, 0.150, 0.072) * rng.uniform(0.35, 1.1) - c) * on[..., None]
+        r = mix(r, 0.62, on)
+    cav = np.clip((blur(h, 0.016) - h) / 0.005, 0, 1)
+    c = tint(c, (col(0.012, 0.010, 0.008), cav * 0.75))
+    return c, h, r, level01(h), None
+
+
+def pour():
+    """Wax that ran out over a floor and set, coat on coat: flat tongues with a rounded edge, terraces where one stopped on another, grease and soot
+    trodden in, a few bubbles. Seen from above, no way up."""
+    wu, wv = warp(0.34, 2, 441, 4)
+    a = fbm(2, 2, 442, 3, 0.45, wu, wv)
+    b = fbm(3, 3, 443, 3, 0.45, *warp(0.26, 3, 444, 3))
+    h = np.zeros((N, N), np.float32)
+    rim = np.zeros((N, N), np.float32)
+    age = np.zeros((N, N), np.float32)
+    for k, (f, at) in enumerate(((a, -0.22), (b, -0.16), (a, 0.02), (b, 0.10), (a, 0.24), (b, 0.33))):
+        e = (f - at) / 0.10
+        h += 0.0052 * np.sqrt(np.clip(e, 0, 1)) * (1.15 - 0.1 * k)
+        rim = np.maximum(rim * 0.8, np.exp(-((e - 0.16) / 0.20) ** 2))
+        age = np.where(e > 0, (k + 1) / 6, age)
+    h = blur(h, 0.004)
+    # fingers and beads that ran off the edges, all ways
+    bead, i, _ = cells(150, 445, 1, *warp(0.05, 8, 446, 3))
+    size = pick(i, 150, 447) ** 2 * 0.055
+    z = np.sqrt(np.clip(1 - (bead * TILE / np.maximum(size, 1e-4)) ** 2, 0, 1)) * size * 0.16
+    h = np.maximum(h, h * 0.75 + z)
+    mid, fine = fbm(6, 6, 448, 5), fbm(40, 40, 449, 3)
+    h += 0.0010 * mid + 0.00016 * fine - np.abs(pits(420, 450, 0.002, 0.007, 0.0016))
+    # it shrank as it cooled
+    line = np.abs(fbm(3, 3, 451, 4, 0.5, *warp(0.12, 4, 452, 4)))
+    ck = 0.35 * (1 - smooth(0.0015, 0.0060, line)) * smooth(0.10, 0.40, fbm(3, 3, 453, 3))
+    h -= 0.0032 * ck
+    cav = np.clip((blur(h, 0.02) - h) / 0.0035, 0, 1)
+    high = np.clip((h - blur(h, 0.03)) / 0.004, 0, 1)
+    dirt = np.clip(cav * 0.8 + 0.7 * smooth(0.10, 0.60, fbm(4, 4, 454, 6, 0.6)) + 0.4 * smooth(0.3, 0.7, fbm(18, 18, 455, 4)), 0, 1)
+    c = tint(col(0.225, 0.150, 0.068),
+             (col(0.330, 0.240, 0.125), age * 0.75),
+             (col(0.430, 0.345, 0.205), np.clip(rim * 0.55 + high * 0.5, 0, 1)),
+             (col(0.130, 0.074, 0.028), smooth(-0.1, 0.5, -a) * 0.55),
+             (col(0.050, 0.036, 0.022), dirt * 0.72),
+             (col(0.022, 0.016, 0.011), ck * 0.9))
+    c *= (1 + 0.10 * fine + 0.16 * mid)[..., None]
+    r = np.clip(0.30 + 0.10 * mid + 0.36 * dirt - 0.08 * high + 0.2 * ck, 0.16, 1)
+    return c, h, r, level01(h), None
+
+
+def furnace():
+    """Small fired bricks laid in lime, black with smoke and glazed by heat. Seven courses to the metre and a half."""
+    rows, w = 26, 0.25
+    rects = []
+    for j in range(rows):
+        y0, y1 = j * TILE / rows, (j + 1) * TILE / rows
+        off = (j % 2) * w / 2
+        for i in range(8):
+            rects.append((off + i * w, y0, off + (i + 1) * w, y1))
+    n = len(rects)
+    d, ids, lx, ly = brick_field(rects, 461)
+    big, mid, fine = fbm(2, 2, 462, 4), fbm(7, 7, 463, 5), fbm(56, 56, 464, 4, 0.65)
+    bite = smooth(0.10, 0.60, fbm(22, 22, 465, 4)) * 0.012
+    e = d - 0.003 - bite * smooth(0.03, 0.004, d)
+    body = smooth(-0.001, 0.007, e)
+    h = body * (0.013 + 0.0040 * pick(ids, n, 1, -1, 1)) + body * 0.0025 * (pick(ids, n, 2, -1, 1) * lx + pick(ids, n, 3, -1, 1) * ly)
+    gone = pick(ids, n, 4) > 0.94
+    h = np.where(gone, h * 0.15, h)
+    h += body * (pits(1500, 466, 0.0015, 0.010, 0.0045) + 0.0010 * fine) + (1 - body) * 0.004 * fbm(30, 30, 467, 4)
+    cav = np.clip((blur(h, 0.014) - h) / 0.004, 0, 1)
+    high = np.clip((h - blur(h, 0.02)) / 0.004, 0, 1)
+    soot = smooth(-0.15, 0.45, fbm(3, 3, 468, 5) + 0.25 * big)
+    c = tint(col(0.150, 0.058, 0.032),
+             (col(0.205, 0.092, 0.048), pick(ids, n, 5) * 0.9),
+             (col(0.070, 0.034, 0.030), pick(ids, n, 6) ** 1.5 * 0.95),
+             (col(0.215, 0.190, 0.155), (1 - body) * smooth(-0.3, 0.3, mid) * 0.55),
+             (col(0.260, 0.150, 0.092), high * 0.4),
+             (col(0.018, 0.014, 0.012), np.clip(soot * 0.75 + cav * 0.7, 0, 1) * 0.88))
+    c *= (1 + 0.30 * fine + 0.3 * mid)[..., None]
+    r = np.clip(0.84 + 0.05 * fine - 0.30 * soot * body * smooth(0.0, 0.4, mid) + 0.1 * cav, 0.3, 1)
+    return c, h, r, level01(h), None
+
+
+def brick_field(rects, seed):
+    """rect_field for many small bricks: each asks only its own neighbourhood."""
+    wx, wy = 0.004 * fbm(16, 16, seed, 4, 0.55), 0.004 * fbm(16, 16, seed + 5, 4, 0.55)
+    dist, ids = np.full((N, N), -1.0, np.float32), np.zeros((N, N), np.int32)
+    lx, ly = np.zeros((N, N), np.float32), np.zeros((N, N), np.float32)
+    x, y = MX + wx, MY + wy
+    for i, (x0, y0, x1, y1) in enumerate(rects):
+        cx, cy, hx, hy = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2
+        yy = np.arange(int((y0 - 0.02) / PX), int((y1 + 0.02) / PX) + 1) % N
+        xx = np.arange(int((x0 - 0.02) / PX), int((x1 + 0.02) / PX) + 1) % N
+        q = np.ix_(yy, xx)
+        ax, ay = (x[q] - cx + 1) % TILE - 1, (y[q] - cy + 1) % TILE - 1
+        r = 0.010
+        qx, qy = np.abs(ax) - hx + r, np.abs(ay) - hy + r
+        d = -(np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - r)
+        m = d > dist[q]
+        for a, b in ((dist, d), (lx, ax / hx), (ly, ay / hy)):
+            t = a[q]
+            t[m] = b[m]
+            a[q] = t
+        t = ids[q]
+        t[m] = i
+        ids[q] = t
+    return dist, ids, lx, ly
+
+
+STRENGTH = {'flag': 1.35, 'grit': 1.2, 'pour': 1.25, 'furnace': 1.2, 'snow': 0.9, 'cob': 1.1, 'trodden': 1.1, 'ice': 1.0, 'lime': 1.2, 'tarred': 1.3, 'sett': 1.15, 'slate': 1.1, 'straw': 1.0, 'earth': 1.15, 'redbrick': 1.2, 'board': 1.4, 'wet': 1.4, 'tar': 1.3, 'moss': 1.15, 'mud': 1.1, 'slab': 1.25, 'brick': 1.2, 'trim': 1.35, 'rough': 1.0, 'wax': 1.0, 'iron': 1.4, 'wood': 1.4, 'cloth_bone': 1.2}
 
 
 def save(name):
@@ -893,9 +1086,10 @@ def encode(first=0, count=len(COMMON), prefix=''):
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
+    abbey = '--abbey' in sys.argv
     want, weir, field, school, white = [a for a in sys.argv[1:] if a in LAYERS], '--weir' in sys.argv, '--field' in sys.argv, '--school' in sys.argv, '--snow' in sys.argv
     if '--encode' not in sys.argv:
-        for name in want or (SNOW_LAYERS if white else SCHOOL_LAYERS if school else FIELD_LAYERS if field else WEIR_LAYERS if weir else COMMON):
+        for name in want or (ABBEY_LAYERS if abbey else SNOW_LAYERS if white else SCHOOL_LAYERS if school else FIELD_LAYERS if field else WEIR_LAYERS if weir else COMMON):
             save(name)
     if not want:
-        encode(*((len(LAYERS) - len(SNOW_LAYERS), len(SNOW_LAYERS), 'snow_') if white else (len(COMMON + WEIR_LAYERS + FIELD_LAYERS), len(SCHOOL_LAYERS), 'school_') if school else (len(COMMON + WEIR_LAYERS), len(FIELD_LAYERS), 'field_') if field else (len(COMMON), len(WEIR_LAYERS), 'weir_') if weir else ()))
+        encode(*((len(LAYERS) - len(ABBEY_LAYERS), len(ABBEY_LAYERS), 'abbey_') if abbey else (len(LAYERS) - len(ABBEY_LAYERS) - len(SNOW_LAYERS), len(SNOW_LAYERS), 'snow_') if white else (len(COMMON + WEIR_LAYERS + FIELD_LAYERS), len(SCHOOL_LAYERS), 'school_') if school else (len(COMMON + WEIR_LAYERS), len(FIELD_LAYERS), 'field_') if field else (len(COMMON), len(WEIR_LAYERS), 'weir_') if weir else ()))
