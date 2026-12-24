@@ -1,7 +1,7 @@
-import { AddEquation, BufferAttribute, BufferGeometry, Color, CustomBlending, DataTexture, FloatType, Mesh, NearestFilter, NodeMaterial, OneFactor, OneMinusSrcAlphaFactor, RGBAFormat, type MeshStandardNodeMaterial } from 'three/webgpu';
+import { AddEquation, BufferAttribute, BufferGeometry, Color, CustomBlending, DataTexture, FloatType, Mesh, NearestFilter, NodeMaterial, OneFactor, OneMinusSrcAlphaFactor, RGBAFormat, Vector3, Vector4, type MeshStandardNodeMaterial } from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, dot, float, fract, instanceIndex, int, ivec2, max, mix, normalView, output, positionGeometry, positionWorld, saturate, sin, smoothstep, texture, textureLoad, uniform, varying, varyingProperty, vec3, vec4 } from './tsl.ts';
+import { Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, dot, exp, float, fract, instanceIndex, int, ivec2, max, min, mix, normalView, output, positionGeometry, positionWorld, saturate, sin, smoothstep, texture, textureLoad, uint, uniform, varying, varyingProperty, vec2, vec3, vec4 } from './tsl.ts';
 import { MAX_ENTITIES, type Query } from '../core/ecs.ts';
 import { damp, lerp, lerpAngle, saturate as clamp01 } from '../core/math.ts';
 import { Anim, Corpse, Fighter, Folk, Model, Motion, Transform } from '../game/components.ts';
@@ -13,14 +13,17 @@ import { fromAll, JobId } from '../game/data/jobs.ts';
 import { STEP, type Game } from '../game/game.ts';
 import { ForPlayer, arrive } from './arrive.ts';
 import { fewer, solid } from './cheap.ts';
-import { redress } from './dresses.ts';
+import { dyeing, redress } from './dresses.ts';
 import { PARTS, lightOf, lookOf } from './worn.ts';
 import { loadPaint, type Paint } from './paint.ts';
 import { Feet } from './feet.ts';
+import { uniformArray as uniforms } from 'three/tsl';
 import type { Presenter, View } from './view.ts';
 import { Clip } from '../game/ids.ts';
 import { isSmall } from '../game/enemies/mind.ts';
 import { Bodies } from './bodies.ts';
+import { Gaits, Limbs } from './gait.ts';
+import { ALL_PARTS, HABITS, LOOKS, Wardrobe } from './looks.ts';
 import { Manners } from './manners.ts';
 import { DogParts } from './dogparts.ts';
 import { headOf, Petting } from './petting.ts';
@@ -42,7 +45,7 @@ type N = any;
  * The living come first: whatever the crowd, nobody who can still hurt you is left out. The fallen
  * take what room is left, the freshest first, with fewer triangles and no shadow.
  */
-const MAX_VISIBLE = 128, BONES = 42, HEAD = 5, WIDTH = HEAD + BONES * 3;
+const MAX_VISIBLE = 128, BONES = 42, HEAD = 8, WIDTH = HEAD + BONES * 3;
 const CULL = 27;
 /** Most bodies on the floor in one picture, and how many places before that they begin to fade. */
 const MAX_FALLEN = 44, FADING = 8;
@@ -79,11 +82,22 @@ function dye(g: BufferGeometry, id: number) {
 }
 
 /** What one draw of the crowd needs to know: its first row in the texture, and how tall the model is. */
-class Crowd extends Mesh { base = 0; tall = 1; casters = 0; whole = 0; private all = 0;
-  override onBeforeShadow = () => { this.all = this.count; this.count = this.casters; this.geometry.setDrawRange(this.whole, Infinity); };
-  override onAfterShadow = () => { this.count = this.all; this.geometry.setDrawRange(0, this.whole); };
+class Crowd extends Mesh { base = 0; tall = 1; casters = 0; private all = 0;
+  /** Which triangles are drawn, by Rig.levels: 0 as it was made, 1, 2; and 3 for the shadow. One for everybody of a kind, so that a kind stays one draw. */
+  level = 0; levels!: Uint32Array;
+  /** From the points of the file to metres (Rig.metres), and where its wick stands, in metres. */
+  readonly metres = new Vector4(1, 0, 0, 0); readonly wick = new Vector3(0, 9, 0);
+  use(level: number) { this.level = level; this.geometry.setDrawRange(this.levels[level * 2]!, this.levels[level * 2 + 1]!); }
+  override onBeforeShadow = () => { this.all = this.count; this.count = this.casters; this.geometry.setDrawRange(this.levels[6]!, this.levels[7]!); };
+  override onAfterShadow = () => { this.count = this.all; this.use(this.level); };
 }
+/** Lighter triangles: what share of them each level keeps, and how far they may lie from where they were, in shares of the body's size. */
+const LIGHTER = [0.45, 0.2] as const, STRAY = [0.03, 0.06] as const;
+/** A body taller than `near` pixels is drawn as it was made; one under `far`, or one of a kind of which there are more than `many`, with the fewest triangles. */
+const LEVEL = { near: 330, far: 105, many: 16 } as const;
 
+/** What the hero has on, for the shader (dresses.ts), and how the points of her file become metres. */
+interface Dyes { readonly now: ReturnType<typeof uniforms>; readonly values: Vector4[]; readonly metres: readonly [number, number, number, number] }
 /** Whoever can be played has no outline of her own. */
 /** By ClassId: madder red, verdigris, moss, honey, undertaker's white, sour plum. What shows of the hero behind others: the body, then the edge. */
 const OWN: readonly (readonly [number, number, number, number, number, number])[] = [
@@ -107,6 +121,9 @@ const HIS_LIGHT = 0.42;
 /** So does whoever comes along, a little more of it: a face she knows, and not one of the dead. */
 const THEIR_LIGHT = 0.6;
 const HEROES: ReadonlySet<number> = new Set([ModelId.Mourner, ModelId.Ringer, ModelId.Sexton, ModelId.Teller, ModelId.Bidder, ModelId.Eater]);
+
+/** Somebody of the dead, who may move as he likes. Her company and their hounds keep to their clips. */
+const isMine = (g: Game, e: number) => Fighter.side[e] === Side.Dead || g.world.has(e, Corpse);
 
 export class Characters implements Presenter {
   readonly name = 'characters';
@@ -150,19 +167,25 @@ export class Characters implements Presenter {
 
   /** How the finished fall, and what weight the hero has. */
   readonly bodies = new Bodies();
+  /** Which of its kind's looks each of the dead has, and how it moves besides its clips. */
+  readonly wardrobe = new Wardrobe(); readonly gaits = new Gaits(this.wardrobe);
+  private readonly limbs: (Limbs | undefined)[] = [];
   /** What she does with herself when nobody wants anything of her. */
   readonly manners = new Manners(this.bodies);
 
   constructor(sky: Sky) { this.sky = sky; this.tex.minFilter = this.tex.magFilter = NearestFilter; this.tex.needsUpdate = true; }
 
   private readonly painted: (MeshStandardNodeMaterial | undefined)[] = [];
+  private readonly dyes: (Dyes | undefined)[] = []; private readonly dyed = new Float32Array((PARTS.length + 1) * 4);
+  /** Seconds of the picture, for what is never quite still. */
+  private clock!: N;
   private wax!: MeshStandardNodeMaterial; private line!: NodeMaterial;
   /** By ClassId: whose body is here, or on its way. */
   private readonly here: (Promise<void> | undefined)[] = [];
 
   async init(v: View, g: Game) {
     this.query = g.world.query(Transform, Model, Anim);
-    this.wax = this.material(solid(v.quality)); this.line = this.outline(v);
+    this.clock = v.time; this.wax = this.material(solid(v.quality)); this.line = this.outline(v);
     this.hers = isHers(g.home.candles);
     await Promise.all([this.fetch(v, fromAll(g.run.job, g.run.area) ? modelsOfAll(this.hers) : modelsOfPlace(g.run.area, this.hers)), this.hero(v, g.ps.cls), g.run.with >= 0 ? this.hero(v, (this.along = g.run.with)) : null,
       // The Night of the Notice: all six are in the abbey, whoever is played, and none of them brings their things.
@@ -184,7 +207,7 @@ export class Characters implements Presenter {
   private readonly stands = new Uint8Array(CLASS_COUNT);
 
   private async fetch(v: View, who: readonly number[]) {
-    const thin: (Uint16Array | null)[] = [];
+    const thin: (Uint16Array | null)[] = [], light: (Uint16Array | null)[][] = [];
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     await Promise.all(who.map(async (id) => {
       const file = MODEL_FILES[id];
@@ -200,29 +223,40 @@ export class Characters implements Presenter {
       if (!rig && !hasStandIn(id) && !HEROES.has(id)) return;
       rig ??= placeholderRig(id);
       this.rigs[id] = rig;
-      if (rig.painted) this.painted[id] = this.material(solid(v.quality), await loadPaint(v.renderer, file!, v.quality.anisotropy));
+      if (!rig.geometry.getAttribute('more')) rig.geometry.setAttribute('more', new BufferAttribute(new Uint8Array(rig.geometry.getAttribute('position').count * 4), 4, true));
+      if (rig.painted) {
+        if (HEROES.has(id)) { const values = Array.from({ length: PARTS.length + 1 }, () => new Vector4()); this.dyes[id] = { now: uniforms(values, 'vec4'), values, metres: rig.metres ?? [1, 0, 0, 0] }; }
+        this.painted[id] = this.material(solid(v.quality), await loadPaint(v.renderer, file!, v.quality.anisotropy), this.dyes[id]);
+      }
       dye(rig.geometry, id); this.bodies.lies[id] = liesOf(rig);
       if (id === ModelId.FerryDog && rig.socket.has('bowl')) this.dog = new DogParts(rig, this.hers);
       if (HEROES.has(id) && rig.socket.has('foreL')) this.petting[id] = new Petting(rig);
-      if (v.quality.lightModels) { const less = await fewer(rig.geometry); if (less) rig.geometry.setIndex(new BufferAttribute(less, 1)); } else thin[id] = await fewer(rig.geometry, FALLEN_SHARE);
+      if (rig.painted) { light[id] = [await fewer(rig.geometry, LIGHTER[0], STRAY[0]), await fewer(rig.geometry, LIGHTER[1], STRAY[1])]; if (Limbs.fits(rig) && HABITS[id]) this.limbs[id] = new Limbs(rig); }
+      else if (v.quality.lightModels) { const less = await fewer(rig.geometry); if (less) rig.geometry.setIndex(new BufferAttribute(less, 1)); } else thin[id] = await fewer(rig.geometry, FALLEN_SHARE);
     }));
     const { wax, line } = this;
     for (const id of who) {
       const rig = this.rigs[id];
       if (!rig) continue;
       for (let c = 0; c < rig.clips.length; c++) clipLength[id]![c] = rig.clips[c]!.seconds;
-      const g = rig.geometry, whole = g.index!, less = thin[id] ? new BufferAttribute(thin[id]!, 1) : null, few = coarser(g, SHADOW_CELL, false, less ?? whole);
-      // The coarse triangles for the shadow lie behind the real ones in the same index.
-      const both = whole.array instanceof Uint32Array ? new Uint32Array(whole.count + few.length) : new Uint16Array(whole.count + few.length);
-      both.set(whole.array); both.set(few, whole.count);
-      g.setIndex(new BufferAttribute(both, 1)); g.setDrawRange(0, whole.count);
+      const g = rig.geometry, whole = g.index!, less = thin[id] ? new BufferAttribute(thin[id]!, 1) : null, less1 = light[id]?.[0] ?? null, less2 = light[id]?.[1] ?? less1;
+      // Everything lies one after the other in one index: as it was made, the lighter ones, and the coarse triangles for the shadow.
+      const start = less2 ? new BufferAttribute(less2, 1) : less ?? whole, few = coarser(g, SHADOW_CELL, false, start), one = less1?.length ?? 0, two = less2 && less2 !== less1 ? less2.length : 0, all = whole.count + one + two + few.length;
+      const both = whole.array instanceof Uint32Array ? new Uint32Array(all) : new Uint16Array(all);
+      both.set(whole.array); if (less1) both.set(less1, whole.count); if (two) both.set(less2!, whole.count + one); both.set(few, whole.count + one + two);
+      const at1 = one ? whole.count : 0, many1 = one || whole.count, at2 = two ? whole.count + one : at1, many2 = two || many1;
+      const levels = (rig.levels = Uint32Array.of(0, whole.count, at1, many1, at2, many2, whole.count + one + two, few.length)), index = new BufferAttribute(both, 1);
+      g.setIndex(index); g.setDrawRange(0, whole.count);
       const mesh = (this.meshes[id] = new Crowd(g, this.painted[id] ?? wax));
-      mesh.name = `crowd ${MODEL_FILES[id]}`; mesh.whole = whole.count; mesh.castShadow = true;
+      mesh.name = `crowd ${MODEL_FILES[id]}`; mesh.castShadow = true;
       const flat = new BufferGeometry();
       for (const k of Object.keys(g.attributes)) flat.setAttribute(k, g.attributes[k]!);
-      flat.setIndex(less ?? new BufferAttribute(coarser(flat, FALLEN_CELL, true, whole), 1));
       const low = (this.lying[id] = new Crowd(flat, this.painted[id] ?? wax));
       low.name = `fallen ${MODEL_FILES[id]}`; low.castShadow = false;
+      const lies = one ? null : less ?? new BufferAttribute(coarser(flat, FALLEN_CELL, true, whole), 1);
+      flat.setIndex(lies ?? index); low.levels = lies ? Uint32Array.of(0, lies.count, 0, lies.count, 0, lies.count, 0, lies.count) : levels; mesh.levels = levels; low.use(2);
+      const m0 = rig.metres ?? [1, 0, 0, 0], wick = rig.socket.get('flame');
+      for (const m of [mesh, low]) { m.metres.set(m0[0], m0[1], m0[2], m0[3]); if (wick) m.wick.set(wick.x * m0[0] + m0[1], wick.y * m0[0] + m0[2], wick.z * m0[0] + m0[3]); }
       for (const m of [mesh, low]) { m.tall = rig.height; m.frustumCulled = false; m.receiveShadow = true; m.count = m.casters = 1; m.matrixAutoUpdate = false; v.scene.add(m); }
       if (!HEROES.has(id)) {
         const o = (this.outlines[id] = new Mesh(g, line));
@@ -234,13 +268,22 @@ export class Characters implements Presenter {
   /** Reads one row of the texture: where a point of the model is now, and which way a direction points. */
   private posing(row: N) {
     const at = (x: N): N => textureLoad(this.tex, ivec2(x, row));
-    const skin: N = attribute('skin', 'vec4');
+    const skin: N = attribute('skin', 'vec4'), more: N = attribute('more', 'vec4');
     const bone = (index: N, p: N): N => { const o: N = int(index).mul(3).add(HEAD); return vec3(dot(at(o), p), dot(at(o.add(1)), p), dot(at(o.add(2)), p)); };
     const place = (p: N): N => vec3(dot(at(int(0)), p), dot(at(int(1)), p), dot(at(int(2)), p));
     const pose = (p: N, w: number): N => { const q: N = vec4(p, w); return bone(skin.x, q).mul(skin.z).add(bone(skin.y, q).mul(skin.w)); };
     /** Which way the three axes of the pose it was modelled in point now, for normals out of a texture. */
     const axis = (x: number, y: number, z: number): N => Fn(() => place(vec4(pose(vec3(x, y, z), 0), 0)))();
-    return { at, axis, position: Fn(() => place(vec4(pose(positionGeometry, 1), 1)))(), normal: Fn(() => place(vec4(pose(attribute('normal', 'vec3'), 0), 0)))() };
+    const position: N = Fn(() => {
+      const p: N = place(vec4(pose(positionGeometry, 1), 1)).toVar(), hang: N = at(int(7)).toVar(), loose: N = more.y.toVar();
+      // What hangs trails behind the body (gait.ts), its end furthest, and is never quite still.
+      const stir: N = vec2(sin(this.clock.mul(2.3).add(hang.w).add(p.y.mul(6))), sin(this.clock.mul(1.7).add(hang.w.mul(1.7)).add(p.y.mul(5)))).mul(hang.z), far: N = hang.xy.add(stir).mul(loose.mul(loose)).toVar();
+      p.assign(p.add(vec3(far.x, dot(far, far).mul(0.9), far.y)));
+      // A part this one has not got: all its corners in one place far under the floor, where a triangle has no size and nothing is drawn.
+      const there: N = float(uint(at(int(5)).w).shiftRight(uint(more.x.mul(255).add(0.5))).bitAnd(uint(1)));
+      return p.mul(there).sub(vec3(0, there.oneMinus().mul(60), 0));
+    })();
+    return { at, axis, position, normal: Fn(() => place(vec4(pose(attribute('normal', 'vec3'), 0), 0)))() };
   }
 
   /** Laid over the finished picture. `light` gives colour, already multiplied, and how much of what is there it covers. */
@@ -267,7 +310,7 @@ export class Characters implements Presenter {
     }, v);
   }
 
-  private material(m: MeshStandardNodeMaterial, paint?: Paint): MeshStandardNodeMaterial {
+  private material(m: MeshStandardNodeMaterial, paint?: Paint, dyes?: Dyes): MeshStandardNodeMaterial {
     m.userData['character'] = true;
     const base: N = (uniform(0, 'int') as N).onObjectUpdate((f: { object: Crowd }) => f.object.base), height: N = (uniform(1) as N).onObjectUpdate((f: { object: Crowd }) => f.object.tall);
     const { at, axis, position, normal } = this.posing(int(instanceIndex).add(base));
@@ -278,7 +321,19 @@ export class Characters implements Presenter {
     const nv: N = cameraViewMatrix.mul(vec4(nWorld, 0)).xyz;
     m.normalNode = nv.div(max(nv.length(), 1e-5));
 
-    const color: N = paint ? (texture(paint.color, uv) as N).toVar() : attribute('color', 'vec4'), surface: N = paint ? vec4(told.x, told.y, seen.w, told.z).toVar() : attribute('surface', 'vec4');
+    const color: N = paint ? (texture(paint.color, uv) as N).toVar() : attribute('color', 'vec4');
+    const bright: N = paint ? dot(color.rgb, vec3(0.3, 0.4, 0.3)).toVar() : null;
+    let loved: N = float(0);
+    if (paint && dyes) {
+      // What she has on: her second coat takes the place of madder wherever it is, and what is dyed takes that of its own part; folds, seams and dirt are the picture's.
+      const more: N = attribute('more', 'vec4'), part: N = int(more.x.mul(255).add(0.5)), hem: N = smoothstep(0.24, 0.5, positionGeometry.y.mul(dyes.metres[0]).add(dyes.metres[2])).oneMinus();
+      const dye: N = varying(Fn(() => { const d: N = (dyes.now as N).element(part).toVar(), some: N = part.greaterThan(0).select(1, 0), low: N = part.equal(2).select(hem, 1); return vec4(d.rgb, min(d.a, 1).mul(some).mul(low)); })(), 'vDye'), cloth: N = varying(part.lessThan(3).select(float(1), float(0)), 'vDyeCloth');
+      loved = varying(Fn(() => saturate((dyes.now as N).element(part).a.sub(1)).mul(part.greaterThan(0).select(1, 0)))(), 'vLoved');
+      const madder: N = smoothstep(1.7, 3.4, color.r.div(max(color.g.add(color.b), 0.002))).toVar(), coat: N = (dyes.now as N).element(int(0));
+      color.rgb.assign(mix(color.rgb, coat.rgb.mul(bright), madder.mul(coat.a)));
+      color.rgb.assign(mix(color.rgb, dye.rgb.mul(bright), dye.a.mul(mix(float(1), madder, saturate(cloth)))));
+    }
+    const surface: N = paint ? vec4(told.x, told.y, seen.w, told.z).toVar() : attribute('surface', 'vec4');
     const state: N = varying(at(int(3)), 'vCrowdState'), state2: N = varying(at(int(4)), 'vCrowdState2');
     const flash: N = state.x, dissolve: N = state.y, flame: N = state.z, seed: N = state.w, glow: N = state2.x;
     const bind: N = varying(positionGeometry, 'vCrowdBind');
@@ -291,12 +346,26 @@ export class Characters implements Presenter {
     m.maskNode = patch.greaterThan(dissolve.mul(1.02).sub(0.01));
     const shade: N = mix(float(0.78), float(1.18), fract(seed.mul(7.31))).mul(paint ? float(1) : noise.mul(0.35).add(0.82));
     const warm: N = mix(vec3(0.94, 1.0, 1.06), vec3(1.08, 1.0, 0.9), fract(seed.mul(3.77)));
-    const wax: N = saturate(surface.w), hero: N = state2.y, back: N = state2.z.mul(0.55).oneMinus().toVar();
+    const wax: N = saturate(surface.w), hero: N = state2.y, back: N = state2.z.mul(0.55).oneMinus().mul(state2.w.mul(0.42).oneMinus()).toVar();
+    // Where a pixel lies on the body as it was modelled, in metres, feet at 0.
+    const size: N = paint ? (uniform(new Vector4(1, 0, 0, 0)) as N).onObjectUpdate((f: { object: Crowd }) => f.object.metres) : null, on: N = paint ? bind.mul(size.x).add(size.yzw).toVar() : bind;
+    let grey: N = float(0);
+    if (paint) {
+      // The same picture on everybody, and nobody the same (looks.ts): wax and cloth have each gone a colour of their own; some have waded, some have burnt.
+      const waxen: N = varying(at(int(5)), 'vCoatWax'), rest: N = varying(at(int(6)), 'vCoatRest'), up: N = on.y.div(max(height, 0.1)), rough: N = patch.sub(0.5).toVar();
+      color.rgb.mulAssign(mix(rest.rgb, waxen.rgb, smoothstep(0.06, 0.32, surface.w)));
+      const mud: N = saturate(rest.w).mul(smoothstep(0.62, 0.02, up.add(rough.mul(0.5)))).toVar(), soot: N = saturate(rest.w.negate()).mul(smoothstep(0.28, 0.95, up.add(rough.mul(0.8)))).toVar();
+      color.rgb.assign(mix(color.rgb, color.rgb.mul(vec3(0.32, 0.20, 0.14)).add(vec3(0.004, 0.0025, 0.002)), mud.mul(0.9)));
+      color.rgb.assign(mix(color.rgb, color.rgb.mul(0.10).add(vec3(0.006, 0.0055, 0.0055)), soot.mul(0.92)));
+      grey = soot;
+    }
     // Living wax is paler and colder than the stone and the flames around it.
     const skinColor: N = color.rgb.mul(shade).mul(warm).mul(mix(vec3(1), vec3(0.98, 1.12, 1.34), wax)).mul(back).toVar();
     m.colorNode = skinColor;
     m.aoNode = color.a;
-    m.roughnessNode = saturate(paint ? surface.x : surface.x.add(noise.sub(0.5).mul(0.25))).clamp(0.12, 1);
+    // Far off, many small slopes share one pixel: how much they differ is what the averaged normal has lost of its length. It makes the pixel rougher, and steel and wet wax shine without a flicker.
+    const spread: N = paint ? max(from.length().oneMinus().sub(0.03), 0).mul(0.8) : null, still: N = paint ? surface.x.add(grey.mul(0.3)).clamp(0.12, 1).toVar() : null;
+    m.roughnessNode = paint ? still.mul(still).mul(still).mul(still).add(min(spread, 0.3)).max(0.0002).sqrt().sqrt().clamp(0.12, 1) : saturate(surface.x.add(noise.sub(0.5).mul(0.25))).clamp(0.12, 1);
     m.metalnessNode = surface.y;
     const heat: N = max(max(flame, glow), 0), cold: N = saturate(glow.mul(-4).sub(1));
     const nw: N = nWorld.div(max(nWorld.length(), 1e-5)).toVar();
@@ -304,15 +373,17 @@ export class Characters implements Presenter {
     const rim: N = saturate(float(1).sub(saturate(dot(cameraViewMatrix.mul(vec4(eye, 0)).xyz, normalView)))).toVar();
     const edge: N = smoothstep(0, 0.09, patch.sub(dissolve)).oneMinus().mul(smoothstep(0, 0.12, dissolve));
     // Wax is lit from inside by its own wick: strongest near the top of the body.
-    const inner: N = surface.w.mul(heat).mul(smoothstep(height.mul(0.5), height, bind.y)).mul(0.07);
+    // On a painted body as far as light goes into wax: a hand's breadth from its own flame, and the thinnest most.
+    const flameAt: N = paint ? (uniform(new Vector3()) as N).onObjectUpdate((f: { object: Crowd }) => f.object.wick) : null;
+    const inner: N = paint ? surface.w.mul(max(flame, 0)).mul(exp(on.sub(flameAt).length().mul(-7.5))).mul(0.42).mul(back) : surface.w.mul(heat).mul(smoothstep(height.mul(0.5), height, bind.y)).mul(0.07);
     // Two lights only characters see, so they read against any floor: one from beside the camera that
     // shows their own colours, one from behind that draws their outline. No shadow, no texture read.
     const front: N = saturate(dot(nw, vec3(0.74, 0.60, 0.30)).mul(0.75).add(0.25));
-    const key: N = mix(this.crowdKey, this.heroKey.mul(this.apart), hero).mul(front.mul(front)).mul(color.a);
+    const key: N = mix(this.crowdKey, this.heroKey.mul(this.apart).mul(paint ? smoothstep(0.35, 1.25, on.y).oneMinus().mul(1.1).add(1) : 1), hero).mul(front.mul(front)).mul(color.a);
     const behind: N = saturate(dot(nw, vec3(-0.62, 0.50, -0.60)).mul(0.6).add(0.4));
     // A painted hero has edges of her own in every fold: the light behind her takes the colour of what it falls on, or red wool goes tan.
     const edgeLight: N = mix(this.crowdRim, this.heroRim.mul(this.apart), hero).mul(rim.mul(rim).mul(behind)).mul(color.a.mul(0.6).add(0.4)).mul(paint ? mix(vec3(1), skinColor.mul(8).add(0.2), hero) : 1);
-    m.emissiveNode = this.glowColor.mul(mix(vec3(1), this.lamp, hero)).mul(surface.z.mul(heat.mul(0.85).add(0.15)).add(inner))
+    m.emissiveNode = this.glowColor.mul(mix(vec3(1), this.lamp, hero)).mul(surface.z.add(loved.mul(0.085)).mul(heat.mul(0.85).add(0.15)).add(inner))
       .add(key.mul(skinColor)).add(edgeLight.mul(back))
       // A blow lights the edge of the body for a moment, as if the wax were struck like a match. Never the whole of it.
       .add(mix(vec3(1, 0.46, 0.13), vec3(0.5, 0.6, 0.72), cold).mul(flash).mul(rim.mul(rim).mul(1.9).add(skinColor.g.mul(0.5))).mul(mix(float(1), 0.4, hero)))
@@ -328,6 +399,8 @@ export class Characters implements Presenter {
     this.bodies.frame(g, dt); this.manners.frame(g, dt);
     counts.fill(0); casters.fill(0); this.rowOf.fill(-1); this.feet.begin(v.focusX, v.focusZ);
     let total = 0, bodies = 0, down = 0, living = 0, near = 0;
+    this.gaits.begin(g, alpha); this.look(v);
+    for (let i = 0; i < q.count; i++) { const e = q.ids[i]!; if (this.wardrobe.dress(e, g.world.ref(e), q.ids, q.count)) this.gaits.clear(e); }
     v.lights.carrier = -1;
     // First everyone who is alive, then, in a pass of their own, whoever is still falling: a blow that finishes
     // fifty at once must not push the living out. Those who can throw a shadow into the moonlight stand at the head of each list.
@@ -337,13 +410,15 @@ export class Characters implements Presenter {
       if (Model.hidden[e] || (falling === 1) !== lying || !rigs[Model.id[e]!] || (e !== g.player && HEROES.has(Model.id[e]!) && !isAlong(g.world, e))) continue;
       const dx = Transform.x[e]! - v.focusX, dz = Transform.z[e]! - v.focusZ;
       if (dx * dx + dz * dz > CULL * CULL) continue;
+      const shades = !lying && this.sky.shades(Transform.x[e]! | 0, Transform.z[e]! | 0);
+      if (!this.inPicture(e, shades) && e !== g.player) { if (!lying) living++; continue; }
       if (lying && Corpse.t[e]! > FALLING) { fallen[down++] = e; continue; }
       if (!lying) { living++; if (dx * dx + dz * dz < 20) near++; }
       // One place is always kept for the Mourner.
       if (total >= MAX_VISIBLE - 1 && e !== g.player) continue;
       const id = Model.id[e]!, list = lists[id]!;
       gone[e] = 0; total++;
-      if (this.sky.shades(Transform.x[e]! | 0, Transform.z[e]! | 0)) { const c = casters[id]!++; list[counts[id]!++] = list[c]!; list[c] = e; } else list[counts[id]!++] = e;
+      if (shades || (lying && this.sky.shades(Transform.x[e]! | 0, Transform.z[e]! | 0))) { const c = casters[id]!++; list[counts[id]!++] = list[c]!; list[c] = e; } else list[counts[id]!++] = e;
       if (!lying && bodies < 128 && Transform.y[e]! < 1) {
         if (e === g.player) v.lights.carrier = bodies;
         const o = bodies++ * 3;
@@ -356,8 +431,8 @@ export class Characters implements Presenter {
     for (let id = 0; id < rigs.length; id++) {
       const n = counts[id]!, mesh = this.meshes[id];
       if (!mesh) continue;
-      mesh.base = row; mesh.count = Math.max(1, n); mesh.visible = n > 0; mesh.casters = casters[id]!; mesh.castShadow = casters[id]! > 0;
-      for (let k = 0; k < n; k++, row++) { const e = lists[id]![k]!; this.write(g, e, row, alpha); if (e !== g.player && g.world.has(e, Corpse)) this.fall(e, row); }
+      mesh.base = row; mesh.count = Math.max(1, n); mesh.visible = n > 0; mesh.casters = casters[id]!; mesh.castShadow = casters[id]! > 0; mesh.use(this.levelOf(id, n));
+      for (let k = 0; k < n; k++, row++) { const e = lists[id]![k]!; if (this.limbs[id] || e === g.player) this.gaits.step(g, e, clipLength[id]![Anim.clip[e]!]!); this.write(g, e, row, alpha); if (e !== g.player && g.world.has(e, Corpse)) this.fall(e, row); }
     }
     // Then those on the floor. The longest dead make room, and fade before their place is gone.
     for (let i = 1; i < down; i++) { const e = fallen[i]!, t = Corpse.t[e]!; let k = i - 1; while (k >= 0 && Corpse.t[fallen[k]!]! > t) { fallen[k + 1] = fallen[k]!; k--; } fallen[k + 1] = e; }
@@ -367,7 +442,7 @@ export class Characters implements Presenter {
     for (let id = 0; id < rigs.length; id++) {
       const mesh = this.lying[id], from = row;
       if (!mesh) continue;
-      for (let i = 0; i < down; i++) { const e = fallen[i]!; if (Model.id[e] === id && gone[e]! < 1 && Model.dissolve[e]! < 1) { this.write(g, e, row, alpha); if (e !== g.player) this.fall(e, row); row++; } }
+      for (let i = 0; i < down; i++) { const e = fallen[i]!; if (Model.id[e] === id && gone[e]! < 1 && Model.dissolve[e]! < 1) { if (this.limbs[id]) this.gaits.step(g, e, 1); this.write(g, e, row, alpha); if (e !== g.player) this.fall(e, row); row++; } }
       mesh.base = from; mesh.count = Math.max(1, row - from); mesh.visible = row > from; mesh.casters = 0;
     }
     this.visible = row;
@@ -377,12 +452,33 @@ export class Characters implements Presenter {
     this.tex.needsUpdate = true;
   }
 
+  /** What the camera sees this frame: its matrix' first three rows' numbers, the slope of the picture's edges, and how many pixels a metre is, a metre away. */
+  private readonly eye = new Float64Array(16); private pixels = 1; private readonly nearest = new Float32Array(MODEL_FILES.length);
+  private look(v: View) {
+    const m = v.camera.matrixWorldInverse.elements, p = v.camera.projectionMatrix.elements, eye = this.eye;
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) eye[r * 4 + c] = m[c * 4 + r]!;
+    eye[12] = p[0]!; eye[13] = p[5]!; eye[14] = 1 / Math.sqrt(1 + p[0]! * p[0]!); eye[15] = 1 / Math.sqrt(1 + p[5]! * p[5]!); this.pixels = p[5]! * v.pipeline.sceneBuf.rt.viewport.w * 0.5; this.nearest.fill(1e4);
+  }
+  /** Whether any of a body, or of the shadow it throws, can be in the picture. Notes how near the nearest of its kind is. */
+  private inPicture(e: number, shades: boolean): boolean {
+    const m = this.eye, id = Model.id[e]!, s = Model.scale[e]! * Math.max(1.75, this.rigs[id]!.height), x = Transform.x[e]!, y = Transform.y[e]! + s * 0.5, z = Transform.z[e]!;
+    const a = m[0]! * x + m[1]! * y + m[2]! * z + m[3]!, b = m[4]! * x + m[5]! * y + m[6]! * z + m[7]!, far = -(m[8]! * x + m[9]! * y + m[10]! * z + m[11]!), wide = s * 0.85 + (shades ? 2.6 : 0.25);
+    if ((Math.abs(a) * m[12]! - far) * m[14]! > wide || (Math.abs(b) * m[13]! - far) * m[15]! > wide) return false;
+    if (far < this.nearest[id]!) this.nearest[id] = far;
+    return true;
+  }
+  /** How many triangles a kind is drawn with: by how large its nearest one is in the picture, and by how many there are. */
+  private levelOf(id: number, n: number): number {
+    const tall = this.rigs[id]!.height * this.pixels / Math.max(1, this.nearest[id]!);
+    return tall > LEVEL.near ? 0 : tall < LEVEL.far || n > LEVEL.many ? 2 : 1;
+  }
+
   /** For the loading screen: one of everybody, in the shadows too, or what a kind of body needs there is made when the first of them steps into the light. */
   showAll() { for (const m of this.meshes) if (m) { m.count = m.casters = Math.max(1, m.count); m.castShadow = true; } }
 
   /** The same for one of the six alone, who has just come: what has been drawn before need not be drawn again for it. */
   showOf(cls: number) {
-    for (const id of modelsWith(cls)) for (const m of [this.meshes[id], this.lying[id], this.outlines[id]]) { if (!m) continue; m.visible = true; if (m instanceof Crowd) { m.count = Math.max(1, m.count); if (m.whole > 0) { m.casters = m.count; m.castShadow = true; } } }
+    for (const id of modelsWith(cls)) for (const m of [this.meshes[id], this.lying[id], this.outlines[id]]) { if (!m) continue; m.visible = true; if (m instanceof Crowd) { m.count = Math.max(1, m.count); if (m !== this.lying[id]) { m.casters = m.count; m.castShadow = true; } } }
   }
 
   /** The two overlays: whoever the pointer is on, and the hero behind others. */
@@ -412,7 +508,9 @@ export class Characters implements Presenter {
     const light = lightOf(this.looks[(cls + 1) * PARTS.length - 1]!); this.lamp.value.setRGB(light[0], light[1], light[2]);
     if (!other) return;
     const rig = this.rigs[kitFor(cls).model];
-    if (rig && !rig.painted) redress(rig, cls, want === 1, this.looks.subarray(cls * PARTS.length, (cls + 1) * PARTS.length)); // alloc-ok: when something is put on
+    const worn = this.looks.subarray(cls * PARTS.length, (cls + 1) * PARTS.length), dyes = this.dyes[kitFor(cls).model]; // alloc-ok: when something is put on
+    if (rig && !rig.painted) redress(rig, cls, want === 1, worn);
+    else if (dyes) { dyeing(cls, want === 1, worn, this.dyed); for (let i = 0; i < dyes.values.length; i++) dyes.values[i]!.fromArray(this.dyed, i * 4); }
     this.second[cls] = want;
   }
   /** By ClassId and PARTS: how what is worn looks on that body now; and for whom and at which count of changes it was last asked. */
@@ -425,7 +523,8 @@ export class Characters implements Presenter {
     this.rowOf[e] = row;
     const s = Model.scale[e]!, rot = lerpAngle(Transform.prot[e]!, Transform.rot[e]!, alpha), sn = Math.sin(rot) * s, cs = Math.cos(rot) * s;
     data[o] = cs; data[o + 1] = 0; data[o + 2] = sn; data[o + 3] = lerp(Transform.px[e]!, Transform.x[e]!, alpha);
-    data[o + 4] = 0; data[o + 5] = s; data[o + 6] = 0; data[o + 7] = lerp(Transform.py[e]!, Transform.y[e]!, alpha);
+    const high = s * this.wardrobe.tall[e]!;
+    data[o + 4] = 0; data[o + 5] = high; data[o + 6] = 0; data[o + 7] = lerp(Transform.py[e]!, Transform.y[e]!, alpha);
     data[o + 8] = -sn; data[o + 9] = 0; data[o + 10] = cs; data[o + 11] = lerp(Transform.pz[e]!, Transform.z[e]!, alpha);
     // A blow bends the body away from the Mourner and lets it swing back, whatever clip is playing.
     const hit = Model.flash[e]!;
@@ -445,8 +544,13 @@ export class Characters implements Presenter {
       veil = clamp01((big * 0.95 - nearer) * 2) * clamp01(nearer * 2.5) * clamp01((0.35 + big * 0.4 - side) * 2.5);
     }
     data[o + 18] = veil;
+    // And the dead round her are a little darker than those further off: she is what the light is for.
+    const io = this.pose; io[0] = 0;
+    if (e !== p && p >= 0 && Fighter.side[e] === Side.Dead) { const dx = data[o + 3]! - Transform.x[p]!, dz = data[o + 11]! - Transform.z[p]!; io[0] = clamp01((3.4 - Math.sqrt(dx * dx + dz * dz)) / 1.8); }
+    this.gaits.dim(e, io); data[o + 19] = io[0]!;
+    this.wears(e, o);
     // The wax goes flat as it melts.
-    if (data[o + 13]! > 0 && g.world.has(e, Corpse)) { const flat = 1 - 0.75 * data[o + 13]!; data[o + 5] = s * flat; }
+    if (data[o + 13]! > 0 && g.world.has(e, Corpse)) { const flat = 1 - 0.75 * data[o + 13]!; data[o + 5] = high * flat; }
     // Whoever lies there is long and flat; whoever is melting takes their spot with them.
     const f = this.feet.at, lies = g.world.has(e, Corpse);
     f[0] = data[o + 3]!; f[1] = lies ? 0 : Transform.y[e]!; f[2] = data[o + 11]!; f[3] = lies ? 0.95 * s : (g.world.has(e, Motion) ? Motion.radius[e]! : 0.4) * 1.15 + 0.6; f[4] = (lies ? 0.55 : 0.95) * (1 - Math.min(1, data[o + 13]!));
@@ -454,12 +558,25 @@ export class Characters implements Presenter {
     if (Anim.clip[e] === Clip.rise && isSmall(Model.id[e]!)) f[4] = f[4]! * Math.min(1, Anim.time[e]! * 1.6);
     this.feet.put();
     const back = (1 - alpha) * STEP, w = Anim.blend[e]!;
-    const at = this.pose; at[0] = Anim.time[e]! - back * Anim.rate[e]!; at[1] = 1;
+    const at = this.pose, limbs = this.limbs[Model.id[e]!], own = limbs !== undefined && isMine(g, e); at[0] = Anim.time[e]! - back * Anim.rate[e]!; at[1] = 1;
+    if (own) this.gaits.clock(e, false, at);
     this.sample(rig.clips[Anim.clip[e]!]!, Anim.loop[e]!, rig.bones, o + HEAD * 4);
-    if (w < 1) { at[0] = Anim.prevTime[e]!; at[1] = 1 - w * w * (3 - 2 * w); this.sample(rig.clips[Anim.prevClip[e]!]!, 0, rig.bones, o + HEAD * 4); }
-    if (Model.id[e] === ModelId.FerryDog) this.dog?.fold(g, e, data, o + HEAD * 4);
+    if (w < 1) { at[0] = Anim.prevTime[e]!; if (own) this.gaits.clock(e, true, at); at[1] = 1 - w * w * (3 - 2 * w); this.sample(rig.clips[Anim.prevClip[e]!]!, 0, rig.bones, o + HEAD * 4); }
+    if (own) this.gaits.write(limbs, data, o + HEAD * 4, g, e, clipLength[Model.id[e]!]![Anim.clip[e]!]!);
+    else if (Model.id[e] === ModelId.FerryDog) this.dog?.fold(g, e, data, o + HEAD * 4);
     else if (e === p && farthing.lean > 0) { const him = g.world.deref(farthing.ref), pet = this.petting[Model.id[e]!]; if (him >= 0 && pet) { headOf(him, e, s, this.his); pet.bend(data, o + HEAD * 4, farthing.lean, g.time, this.his[0]!, this.his[1]!, this.his[2]!); } }
     else if (e === p) { const pet = this.petting[Model.id[e]!]; if (pet) this.manners.write(pet, data, o + HEAD * 4); }
+  }
+
+  /** Which look and which coat it has, and where what hangs on it is: three texels. */
+  private wears(e: number, o: number) {
+    const { data } = this, w = this.wardrobe, l = LOOKS[Model.id[e]!];
+    data[o + 20] = data[o + 21] = data[o + 22] = data[o + 24] = data[o + 25] = data[o + 26] = 1; data[o + 23] = ALL_PARTS; data[o + 27] = 0;
+    if (l) {
+      const c = l.coats[w.coat[e]!]!;
+      data[o + 20] = c.wax[0]; data[o + 21] = c.wax[1]; data[o + 22] = c.wax[2]; data[o + 23] = l.parts[w.look[e]!]!; data[o + 24] = c.cloth[0]; data[o + 25] = c.cloth[1]; data[o + 26] = c.cloth[2]; data[o + 27] = c.grime;
+    }
+    this.gaits.hang(e, data, o + 28); data[o + 30] = 0.022; data[o + 31] = w.own[e]! * 6.28;
   }
 
   /**
@@ -492,7 +609,11 @@ export class Characters implements Presenter {
    */
   socket(e: number, bone: string, out: Float32Array, ox = 0, oy = 0, oz = 0): boolean {
     const row = this.rowOf[e]!;
-    if (row < 0) return false;
+    if (row < 0) {
+      // Just outside the picture nobody is drawn, but the light of his wick still falls into it.
+      if (bone !== 'flame' || Model.hidden[e] || !this.rigs[Model.id[e]!]?.socket.has(bone)) return false;
+      out[0] = Transform.x[e]!; out[1] = Transform.y[e]! + this.rigs[Model.id[e]!]!.height * Model.scale[e]!; out[2] = Transform.z[e]!; return true;
+    }
     const s = this.rigs[Model.id[e]!]!.socket.get(bone);
     if (!s) return false;
     const d = this.data, o = row * WIDTH * 4, b = o + (HEAD + s.bone * 3) * 4, x = s.x + ox, y = s.y + oy, z = s.z + oz;

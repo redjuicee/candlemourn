@@ -46,15 +46,22 @@ def skin_paint(p, cv, mid, wide, pale=0.0, a=(.105, .072, .092), b=(.205, .165, 
     g = fbm(p, 9, 1); fine = fbm(p, 80, 2, 3); vein = ridge(p, (15, 8, 15), 5, 3); c = lerp(V(*a), V(*b), g[:, None]); c = lerp(c, V(.13, .10, .055), (smooth(.55, .75, fbm(p, 6, 77)) * .55)[:, None]); c = lerp(c, V(.050, .018, .040), (smooth(.80, .93, vein) * .65)[:, None]); c = lerp(c, V(.085, .028, .040), (smooth(.58, .78, fbm(p, 17, 8)) * .55)[:, None]); c = lerp(c, V(.40, .335, .265), np.asarray(pale)[..., None] * .85 * np.ones((len(p), 1)))
     c = c * lerp(.30, 1.25, smooth(-.55, .45, mid))[:, None] * lerp(.45, 1.0, smooth(-.5, .2, wide))[:, None]; return lerp(c, c * 1.6 + .015, (smooth(.25, .8, cv) * .55)[:, None]), lerp(.66, .48, fine), (fine - .5) * .0030 + smooth(.8, .95, vein) * .0014
 
-def run(NAME, OLD, T, make, clay, paint, WEIGHTS, SHOTS, tall=1.75, wide=None, twin=None):
+def numbers(L, tags, part, loose):
+    """What each corner takes along: which part of the body it is (0: always there), and how freely it swings, 0..255."""
+    out = np.zeros((len(L.v), 2), int)
+    for k, t in enumerate(tags): m = L.piece == k; out[m, 0] = part.get(t, 0); out[m, 1] = np.round(255 * np.clip(loose(t, L.v[m]), 0, 1))
+    return out
+def run(NAME, OLD, T, make, clay, paint, WEIGHTS, SHOTS, tall=1.75, wide=None, twin=None, extras=None, part=None, loose=None):
     """sculpt: the fine pieces and a picture of them; bake: lower, unwrap, into the square; paint: colours, files, pictures; poses: in the middle of its clips."""
     import posed; from hi import Piece, bake, low, look, ship, weights
     what = sys.argv[1:] or ['sculpt', 'bake', 'paint', 'poses']; S = int(os.environ.get('SIZE', 1024))
     if 'sculpt' in what: posed.clay(make(), f'{T}/clay.png', clay, w=520 if wide else 430)
-    if 'bake' in what: P = pickle.load(open(f'{T}/pieces.pkl', 'rb')); L = low(P, S, 2); M = bake(L, P, S); pickle.dump((L, M, [p.tag for p in P], [p.bones for p in P]), open(f'{T}/bake.pkl', 'wb'))
+    if ('sculpt' in what or 'extras' in what) and extras: X = extras(); pickle.dump(X, open(f'{T}/extras.pkl', 'wb')); posed.clay(X, f'{T}/clay_extras.png', lambda p: (.35, .30, .24), w=520 if wide else 430)
+    if 'bake' in what: P = pickle.load(open(f'{T}/pieces.pkl', 'rb')) + (pickle.load(open(f'{T}/extras.pkl', 'rb')) if extras else []); L = low(P, S, 2); M = bake(L, P, S); pickle.dump((L, M, [p.tag for p in P], [p.bones for p in P]), open(f'{T}/bake.pkl', 'wb'))
     if 'paint' in what or 'poses' in what:
-        L, M, tags, bones = pickle.load(open(f'{T}/bake.pkl', 'rb')); all_ = twin(L, tags) if twin else tags; P = [Piece(np.zeros((0, 3)), np.zeros((0, 3)), t, b) for t, b in zip(all_, bones + [None])]
+        L, M, tags, bones = pickle.load(open(f'{T}/bake.pkl', 'rb')); all_ = twin(L, tags) if twin else tags; P = [Piece(np.zeros((0, 3)), np.zeros((0, 3)), t, b) for t, b in zip(all_, bones + [None] * len(all_))]
         for p in P: p.weights = WEIGHTS.get(p.tag)
         jj, ww = weights(L, P, OLD)
+        if part: jj = np.c_[jj, numbers(L, all_, part, loose)]
         if 'paint' in what: ship(NAME, L, jj, ww, M, paint(M, tags), OLD); look(NAME, L, f'{T}/look.png', tall=tall, wide=wide, spp=12)
         if 'poses' in what: posed.poses(NAME, L, jj, ww, OLD, f'{T}/poses.png', SHOTS)

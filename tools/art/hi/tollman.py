@@ -158,5 +158,7 @@ def paint(M, tags):
     crease = smooth(-.55, .0, wide) * smooth(-.8, -.05, cv); col *= lerp(.45, 1, np.maximum(crease, glow))[:, None]; return dict(colour=col, rough=np.clip(rough, .12, 1), metal=np.clip(metal, 0, 1), glow=np.clip(glow, 0, 1), thin=np.clip(thin, 0, 1), normal=bump(M, h), ao=np.clip(ao * lerp(.72, 1, smooth(-.6, .1, broad)), 0, 1))
 
 CLIPS = [('idle', 0), ('idle', 0, 110), ('idle', 0, 200), ('walk', .2), ('walk', .7), ('run', .2), ('hit', .12), ('alert', .4), ('attack', .4), ('attack', .8), ('attack', .95), ('attack2', .4), ('attack2', .7), ('attack2', .9), ('stuck', .3), ('death', 1.2)]
+PART = dict(coil=1, hang=2)
+def loose(tag, v): y = v[:, 1]; return dict(coat=.8 * smooth(1.2, .45, y), hang=smooth(1.7, 1.1, y)).get(tag.replace('_in', ''), 0 * y)
 if __name__ == '__main__':
-    fitted(NAME, T, OLD, MAKE, put, get, pieces, paint, CLIPS, tall=2.9, size=int(os.environ.get('SIZE', 2048)), grey=dict(bell=(.20, .24, .22), head=(.6, .55, .45), armL=(.4, .34, .3), armR=(.4, .34, .3), coat=(.16, .1, .1), clapper=(.3, .3, .32), coil=(.45, .33, .2), hang=(.45, .33, .2)))
+    fitted(NAME, T, OLD, MAKE, put, get, pieces, paint, CLIPS, tall=2.9, size=int(os.environ.get('SIZE', 2048)), part=PART, loose=loose, grey=dict(bell=(.20, .24, .22), head=(.6, .55, .45), armL=(.4, .34, .3), armR=(.4, .34, .3), coat=(.16, .1, .1), clapper=(.3, .3, .32), coil=(.45, .33, .2), hang=(.45, .33, .2)))

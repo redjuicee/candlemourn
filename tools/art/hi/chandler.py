@@ -5,7 +5,7 @@ in /tmp/hi_chandler/<piece>.pkl, so one can be made again alone."""
 import os, pickle, sys, time
 import numpy as np
 from hi import *
-import glb, wax, body
+import glb, looks, wax, body
 from body import path, strands, tube_sheet, mirrored, tone, frame, fitted, split, WAX, IRON
 NAME = 'chandler'; OLD = glb.load(os.path.join(HERE, 'rigs', NAME + '.glb')); T = f'/tmp/hi_{NAME}'; os.makedirs(T, exist_ok=True)
 J = {k: V(*OLD.rest[i]) for i, k in enumerate(OLD.names)}; ID = OLD.index
@@ -197,7 +197,34 @@ def make_ladle():
     B = wax.Beads(*strands([[(*(c + b * .05 + UP * .018), .018), (*fr, .017), (*(fr + b * .006 - UP * .045), .013), (*(fr + b * .004 - UP * .10), .008), (*(fr + b * .004 - UP * .125), .0075), (*(fr + b * .004 - UP * .142), .017)], [(*(c + a * .05 + UP * .016), .014), (*bk, .013), (*(bk - UP * .05), .010), (*(bk - UP * .07), .011)], [(*(c - a * .05 + UP * .016), .014), (*(c - a * .083 + b * .04 + UP * .024), .012), (*(c - a * .080 + b * .042 - UP * .05), .010)]]), .006)
     top = lambda p: ball(p, CUP + UP * .012, (.084, .012, .084)); v, f = biggest(*sculpt(lambda p: np.minimum(ladle_iron(p), smin(top(p), B(p), .008)), np.minimum(J['weapon'] - LAD * .43, CUP) - .16, np.maximum(J['weapon'] - LAD * .43, CUP) + .16, .0034)); q = v.astype(np.float32); m = np.zeros((len(v), 4)); i = ladle_iron(q); m[:, 0] = smooth(.004, 0, B(q)) * (i > -.004); m[:, 1] = (top(q) < .004) * (i > .002); m[:, 2] = smooth(.05, .0, np.linalg.norm(q - (fr + b * .004 - UP * .142), axis=1)); return Piece(v, f, 'ladle', ['weapon'], m, 760, 1.1)
 
-MAKE = dict(head=make_head, wick=make_wick, skirt=make_skirt, cape=make_cape, sleeveL=lambda: make_sleeve('L'), sleeveR=lambda: make_sleeve('R'), torso=make_torso, apron=make_apron, handL=lambda: make_hand('L'), handR=lambda: make_hand('R'), belt=make_belt, dips=make_dips, tools=make_tools, feet=make_feet, pot=make_pot, ladle=make_ladle)
+# What only some of them have (looks.py): a dipping rack on his back, and stubs that somebody stood on his shoulders.
+BARS = [(V(-.36, 1.765, -.300), V(.36, 1.80, -.300), 8, .215), (V(-.31, 1.385, -.330), (V(.31, 1.37, -.330)), 6, .25)]
+def make_frame():
+    out = []; rs = np.random.default_rng(12)
+    for a, b, n, l in BARS:
+        for i in range(n):
+            if (n, i) in ((8, 5), (6, 1)): continue                    # sold
+            t = (i + .5) / n; o = lerp(a, b, t) + V(0, 0, -.012 if i % 2 else .014); L = l * rs.uniform(.62, 1.12); out.append((o, o - UP * .045, o - UP * (.05 + L) + V(rs.uniform(-.012, .012), 0, -.02), rs.uniform(.0185, .0245)))
+    ribs = [(V(-.235, 1.02, -.262), V(-.215, 1.90, -.315)), (V(.235, 1.02, -.262), V(.220, 1.93, -.315)), (V(-.235, 1.08, -.265), V(.235, 1.08, -.265))]
+    def wood(p):
+        d = 9.
+        for a, b, *_ in BARS: d = np.minimum(d, rod(p, a, b, .0165))
+        for a, b in ribs: d = np.minimum(d, rod(p, a, b, .0185))
+        for x in (-.225, .220):
+            for y in (1.39, 1.78): d = np.minimum(d, np.hypot(np.maximum(np.abs(p[:, 1] - y) - .016, 0), np.hypot(p[:, 0] - x, p[:, 2] + .310) - .026) - .007)
+        return d + .003 * (noise(p, (60, 12, 60), 5) - .5)
+    def cand(p):
+        d = 9.
+        for a, b, c, r in out: k = b + (c - b) * .9; q = smin(limb(p, b, k, r * .55, r), ball(p, k, (r * 1.12, r * 1.5, r * 1.12)), .01); d = np.minimum(d, np.minimum(q, rod(p, a + UP * .012, b, .0048)))
+        return d
+    v, f = biggest(*sculpt(lambda p: np.minimum(wood(p), cand(p)), (-.42, .96, -.42), (.42, 1.98, -.20), .0042), 1, 150); q = v.astype(np.float32); m = np.zeros((len(v), 4)); m[:, 0] = cand(q) < wood(q); return Piece(v, f, 'frame', ['chest'], m, 900, .8)
+STUBS = [(-.215, 1.455, -.050, .120, .027, -.16, -.05), (-.145, 1.480, -.130, .200, .030, -.10, -.16), (.150, 1.480, -.125, .150, .028, .12, -.18), (.225, 1.450, -.035, .085, .025, .20, .0), (.085, 1.470, -.175, .235, .029, .05, -.20)]
+def make_candles(): v, f = biggest(*sculpt(looks.candles(STUBS, 21), (-.34, 1.36, -.32), (.34, 1.76, .06), .0040), 5); return Piece(v, f, 'candles', ['chest'], None, 520, .85)
+PART = dict(cape=1, apron=2, dips=3, tools=4, frame=5, candles=6)
+def loose(tag, v):
+    y = v[:, 1]; t = tag.replace('_in', '')
+    return dict(skirt=.75 * smooth(.95, .02, y), apron=.8 * smooth(1.0, .3, y), cape=.45 * smooth(1.42, 1.05, y), sleeveL=.4 * smooth(1.2, .85, y), sleeveR=.4 * smooth(1.2, .85, y), dips=.7 * smooth(.95, .60, y), tools=.6 * smooth(1.0, .6, y)).get(t, 0 * y)
+MAKE = dict(frame=make_frame, candles=make_candles, head=make_head, wick=make_wick, skirt=make_skirt, cape=make_cape, sleeveL=lambda: make_sleeve('L'), sleeveR=lambda: make_sleeve('R'), torso=make_torso, apron=make_apron, handL=lambda: make_hand('L'), handR=lambda: make_hand('R'), belt=make_belt, dips=make_dips, tools=make_tools, feet=make_feet, pot=make_pot, ladle=make_ladle)
 WEIGHTS = dict(head=w_head, skirt=w_robe, cape=w_cape, sleeveL=w_sleeve('L'), sleeveR=w_sleeve('R'), torso=w_robe, apron=lambda v: w_robe(np.c_[v[:, :2], np.full(len(v), .3)]))
 def put(p): w, p.weights = p.weights, None; pickle.dump(p, open(f'{T}/{p.tag}.pkl', 'wb')); p.weights = w
 def get(k): p = pickle.load(open(f'{T}/{k}.pkl', 'rb')); p.weights = WEIGHTS.get(k); return p
@@ -209,7 +236,7 @@ def pieces():
         else: out.append(p)
     return out
 # Triangles, and how much more room a piece gets in the texture than its size asks for.
-SHARE = dict(head=(2850, 1.25), wick=(40, 1), skirt=(1720, .95), cape=(1090, 1.05), sleeveL=(560, .95), sleeveR=(560, .95), torso=(420, .8), apron=(520, 1.0), handL=(340, 1.3), handR=(340, 1.3), belt=(180, .9), dips=(640, 1.05), tools=(190, .9), feet=(90, .4), pot=(1100, 1.3), ladle=(440, 1.15))
+SHARE = dict(frame=(820, .85), candles=(420, .85), head=(2850, 1.25), wick=(40, 1), skirt=(1720, .95), cape=(1090, 1.05), sleeveL=(560, .95), sleeveR=(560, .95), torso=(420, .8), apron=(520, 1.0), handL=(340, 1.3), handR=(340, 1.3), belt=(180, .9), dips=(640, 1.05), tools=(190, .9), feet=(90, .4), pot=(1100, 1.3), ladle=(440, 1.15))
 
 # ------------------------------------------------------------------------------------------------ paint
 WOOL = tone(0, (.0045, .0038, .0045), .35, (.017, .0135, .0135), .7, (.043, .036, .036), 1, (.105, .100, .105))
@@ -254,7 +281,7 @@ def paint(M, tags):
         g = fbm(p, 32, 3, 3); x = .40 + bright + (g - .5) * .6 + cv[i] * .55 + wide[i] * .30 - smooth(.7, .3, ao[i]) * .2; rust = smooth(.58, .75, fbm(p, 17, 21, 4)) * smooth(.3, -.4, wide[i]); c = lerp(IRON(x), V(.055, .019, .008), (rust * .7)[:, None]); col[i] = c; rough[i] = lerp(.60, .33, smooth(.6, 1, x)) + rust * .3; metal[i] = .85 * (1 - rust * .8); h[i] = (fbm(p, 60, 9, 3) - .5) * .0022 - smooth(.62, .75, noise(p, 70, 4)) * .0010
     i = is_('tools'); iron(i, P[i], .10); i = is_('feet'); col[i] = V(.02, .016, .014); i = is_('wick'); col[i] = V(.010, .008, .007); glow[i] = smooth(TIP[1] + .004, TIP[1] + .022, P[i][:, 1])
     # --- candles on their bars
-    i = is_('dips'); p = P[i]; w = smooth(.4, .6, M.mask[i, 0]); wc, wr, wh = waxen(p, i, pale=.10); wood = tone(0, (.02, .011, .006), .5, (.075, .042, .022), 1, (.17, .105, .06))(.5 + (fbm(p, (20, 120, 20), 4, 3) - .5) * 1.0 + wide[i] * .4); col[i] = lerp(wood, wc, w[:, None]); rough[i] = lerp(.85, wr, w); h[i] = wh * w; thin[i] = w * .75
+    i = is_('dips', 'frame'); p = P[i]; w = smooth(.4, .6, M.mask[i, 0]); wc, wr, wh = waxen(p, i, pale=.10); wood = tone(0, (.02, .011, .006), .5, (.075, .042, .022), 1, (.17, .105, .06))(.5 + (fbm(p, (20, 120, 20), 4, 3) - .5) * 1.0 + wide[i] * .4); col[i] = lerp(wood, wc, w[:, None]); rough[i] = lerp(.85, wr, w); h[i] = wh * w; thin[i] = w * .75
     # --- the pot: a crust of cold wax over iron, a skin that cracks over what is still running
     i = is_('pot'); p = P[i]; iron(i, p, -.02); q = p - POT; m = M.mask[i]; wc, wr, wh = waxen(p, i, pale=-.10, dirt=.14); lip = m[:, 0] * (1 - m[:, 1]); a = np.arctan2(q[:, 0], q[:, 2]); hot = np.zeros(len(p), np.float32)
     for a0, l in ((.30, .22), (2.2, .19), (4.4, .12)): da = np.abs(np.angle(np.exp(1j * (a - a0)))); hot = np.maximum(hot, smooth(.075, .02, da + (noise(p, 60, 4) - .5) * .05) * smooth(RIM - l, RIM - l + .12, q[:, 1]))
@@ -263,8 +290,9 @@ def paint(M, tags):
     c = lerp(c, surf, s_[:, None]); c = lerp(c, MOLTEN(hot * .9), smooth(.05, .5, hot)[:, None]); col[i] = c; rough[i] = lerp(rough[i], lerp(.55, .18, heat), s_); metal[i] *= 1 - s_; glow[i] = np.maximum(s_ * (.70 * heat ** 2.2 + .10 * smooth(.05, .3, heat)), hot ** 1.6 * .50); h[i] = lerp(h[i], (1 - heat) * .004 + (fbm(p, 60, 3) - .5) * .002, s_); thin[i] = lip * .6
     # --- the ladle
     i = is_('ladle'); p = P[i]; iron(i, p, .20); m = M.mask[i]; lip = m[:, 0] * (1 - m[:, 1]); wc, wr, wh = waxen(p, i, pale=.0); c = lerp(col[i], wc, lip[:, None]); s_ = smooth(.4, .6, m[:, 1]); heat = sat(.55 + (fbm(p, 40, 3) - .5) * 1.2 + smooth(.03, .09, np.linalg.norm(p - CUP, axis=1)) * -.35); c = lerp(c, MOLTEN(heat), s_[:, None]); run = lip * m[:, 2]; c = lerp(c, MOLTEN(.4 + run * .6), smooth(.1, .7, run)[:, None]); col[i] = c; rough[i] = lerp(lerp(rough[i], wr, lip), .2, np.maximum(s_, run)); metal[i] *= (1 - lip) * (1 - s_); glow[i] = np.maximum(s_ * heat ** 1.8 * .75, run ** 1.5 * .70); thin[i] = lip * .6
+    looks.extra(M, tags, col, rough, metal, glow, thin, h, cv, wide, broad, ((.64, .55, .39), (.36, .25, .13)), dict(candles=looks.tips(STUBS)), seed=4)
     crease = smooth(-.55, .0, wide) * smooth(-.8, -.05, cv); col *= lerp(.45, 1, np.maximum(crease, glow))[:, None]
     return dict(colour=col, rough=np.clip(rough, .10, 1), metal=metal, glow=np.clip(glow, 0, 1), thin=np.clip(thin, 0, 1), normal=bump(M, h), ao=np.clip(ao * lerp(.72, 1, smooth(-.6, .1, broad)), 0, 1))
 
 CLIPS = [('idle', 0), ('walk', .15), ('walk', .45), ('run', .1), ('run', .3), ('hit', .12), ('alert', .3), ('attack', .3), ('attack', .5), ('attack', .62), ('attack', .8), ('attack2', .2), ('attack2', .4), ('attack2', .55), ('death', .5), ('death', 1.4)]
-if __name__ == '__main__': fitted(NAME, T, OLD, MAKE, put, get, pieces, paint, CLIPS, tall=1.95, size=int(os.environ.get('SIZE', 1024)), grey=dict(head=(.5, .47, .42), handL=(.6, .55, .5), handR=(.6, .55, .5), pot=(.25, .2, .18), ladle=(.4, .4, .42), apron=(.35, .22, .14), dips=(.6, .52, .4)))
+if __name__ == '__main__': fitted(NAME, T, OLD, MAKE, put, get, pieces, paint, CLIPS, tall=1.95, size=int(os.environ.get('SIZE', 1024)), part=PART, loose=loose, grey=dict(head=(.5, .47, .42), handL=(.6, .55, .5), handR=(.6, .55, .5), pot=(.25, .2, .18), ladle=(.4, .4, .42), apron=(.35, .22, .14), dips=(.6, .52, .4)))

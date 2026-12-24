@@ -23,6 +23,8 @@ export interface Rig {
   metres?: readonly [scale: number, x: number, y: number, z: number];
   height: number;
   triangles: number;
+  /** Where in the index each way of drawing it lies, first and how many: as it was made, lighter, lightest, and for its shadow (characters.ts). */
+  levels?: Uint32Array;
 }
 
 const BORROW: Partial<Record<(typeof CLIPS)[number], (typeof CLIPS)[number]>> = {
@@ -88,7 +90,13 @@ export function rigFromGltf(root: Object3D, animations: AnimationClip[], name: s
   geometry.setAttribute('position', read('position', 3, [0, 0, 0]));
   geometry.setAttribute('normal', read('normal', 3, [0, 1, 0]));
   const painted = !src.getAttribute('color');
-  if (painted) geometry.setAttribute('uv', read('uv', 2, [0, 0])); else {
+  if (painted) {
+    geometry.setAttribute('uv', read('uv', 2, [0, 0]));
+    // x: which part of the body a corner is (0: always there), y: how freely it swings (docs/LOOK.md). Shares of 255, in a word a corner.
+    const part = src.getAttribute('_part'), loose = src.getAttribute('_loose'), more = new Uint8Array(n * 4);
+    for (let i = 0; i < n; i++) { more[i * 4] = part?.getX(i) ?? 0; more[i * 4 + 1] = loose?.getX(i) ?? 0; }
+    geometry.setAttribute('more', new BufferAttribute(more, 4, true));
+  } else {
   geometry.setAttribute('color', read('color', 4, [0.2, 0.2, 0.2, 1]));
   // xy: roughness, metalness; zw: emissive, translucency.
   const a = read('uv', 2, [0.8, 0]), b = read('uv1', 2, [0, 0]), surface = new Float32Array(n * 4);

@@ -2,7 +2,7 @@
 import os, pickle, sys, time
 import numpy as np
 from hi import *
-import glb, wax, posed
+import glb, looks, wax, posed
 from pour import Flow, coat, rivers, run, shell, skin_paint, wax_paint
 NAME = 'tallowed_a'; OLD = glb.load(os.path.join(HERE, 'rigs', NAME + '.glb')); T = f'/tmp/hi_{NAME}'; os.makedirs(T, exist_ok=True)
 J = {k: V(*OLD.rest[i]) for i, k in enumerate(OLD.names)}
@@ -132,6 +132,22 @@ def make():
     add(rope_, (-.2, .62, -.2), (.2, 1.0, .24), .0038, 'rope', 260, .7, None, 3); add(panF, (-.09, .96, .18), (.18, 1.10, .42), .003, 'pan', 170, .8, None, 1); add(stubF, (-.05, .99, .22), (.12, 1.13, .38), .003, 'stub', 100, .8)
     add(lambda p: limb(p, (.010, 1.635, .172), (.014, 1.685, .186), .0085, .0055), (-.03, 1.60, .13), (.05, 1.71, .21), .003, 'wick', 24, .8)
     pickle.dump(P, open(f'{T}/pieces.pkl', 'wb')); print('sculpted in', round(time.time() - t0), 's'); return P
+# What only some of them have (looks.py): hood 4, candles 5, hat 6, wrap 7; and what some have lost: skirt 1, rope 2, pan 3.
+STUBS = [(-.085, 1.335, -.135, .150, .027, -.12, -.10), (.010, 1.320, -.178, .215, .030, .02, -.14), (.075, 1.335, -.130, .105, .025, .10, -.05), (.155, 1.345, -.045, .165, .026, .16, .0), (-.040, 1.240, -.215, .120, .026, -.06, -.25), (.085, 1.215, -.200, .095, .024, .10, -.22)]
+def extras():
+    P = []; z = lambda q: np.zeros(len(q))
+    def add(field, lo, hi_, step, tag, tris, density, mask=None, keep=1): v, f = biggest(*sculpt(field, lo, hi_, step), keep); P.append(Piece(v, f, tag, None, None if mask is None else mask(v.astype(np.float32)), tris, density)); print(tag, len(f), flush=True)
+    under = lambda p: smin(headF(p)[0], smin(trunk(p, 0), armL(p), .03) - .030, .06)
+    v, f = looks.hood(under, HEAD, J['flame'], (0, .56, .83), sink=1.17); P.append(Piece(v, f, 'hood', None, None, 1150, .78))
+    add(looks.candles(STUBS), (-.20, 1.12, -.36), (.27, 1.60, .02), .0038, 'candles', 620, .80, None, 6)
+    add(lambda p: (lambda h: h[0])(HAT(p)), (-.22, 1.40, -.05), (.24, 1.70, .42), .0036, 'hat', 620, .80, lambda q: np.stack([HAT(q)[1], z(q), z(q), z(q)], 1))
+    v, f = looks.wrap(); v, f = biggest(v, f, 1, 2000); P.append(Piece(v, f, 'wrap', None, None, 520, .62)); return P
+HAT = looks.pan_hat(J['flame'] - V(0, .022, .004))
+WEIGHTS |= dict(hood=lambda v: w_head(v), candles=one('chest'), hat=one('head'), wrap=w_skirt)
+PART = dict(skirt=1, rope=2, pan=3, stub=3, hood=4, candles=5, hat=6, wrap=7)
+def loose(tag, v):
+    y = v[:, 1]
+    return dict(skirt=smooth(.88, .15, y), wrap=.8 * smooth(.92, .45, y), rope=smooth(.90, .55, y), hood=.35 * smooth(1.40, 1.15, y), head=.22 * smooth(1.45, 1.15, y)).get(tag, 0 * y)
 CLAY = {'legs': (.17, .13, .14), 'skirt': (.06, .08, .12), 'rope': (.22, .16, .09), 'pan': (.05, .05, .06), 'stub': (.5, .4, .26), 'wick': (.01, .01, .01)}
 def clay(p): return lerp(V(.17, .13, .15), V(.55, .46, .33), np.maximum(p.mask[:, :1], .75 * p.mask[:, 3:4])) * (1 - .95 * p.mask[:, 1:2]) if p.tag in ('head', 'body', 'arm') else CLAY[p.tag]
 
@@ -150,7 +166,8 @@ def paint(M, tags):
     b = is_('rope'); p = P[b]; c = lerp(V(.17, .115, .060), V(.36, .265, .155), fbm(p, 40, 2)[:, None]); c *= lerp(.18, 1.25, smooth(-.5, .4, cv[b]))[:, None]; col[b] = c; rough[b] = .9; h[b] = (fbm(p, 160, 5, 2) - .5) * .0016
     b = is_('pan'); p = P[b]; rust = smooth(.45, .7, fbm(p, 45, 3)); c = lerp(V(.12, .115, .115), V(.13, .058, .026), rust[:, None]); c = lerp(c, V(.42, .40, .38), (smooth(.2, .7, cv[b]) * .7)[:, None]); col[b] = c; metal[b] = lerp(.9, .2, rust); rough[b] = lerp(.42, .85, rust); h[b] = rust * .0008 * fbm(p, 120, 6)
     b = is_('wick'); col[b] = V(.012, .010, .009); rough[b] = .95; glow[b] = smooth(1.655, 1.680, P[b][:, 1])
+    looks.extra(M, tags, col, rough, metal, glow, thin, h, cv, mid, wide, ((.70, .595, .425), (.43, .325, .195)), dict(hood=J['flame'], candles=looks.tips(STUBS)), ((.034, .028, .024), (.118, .092, .068)))
     top = lerp(.62, 1.08, smooth(-.5, .8, up)); col = col * top[:, None]; return dict(colour=np.clip(col, 0, .85), rough=np.clip(rough, .08, 1), metal=metal, glow=glow, thin=np.clip(thin, 0, 1), normal=bump(M, h), ao=np.clip(ao * lerp(.6, 1, smooth(-.7, .1, wide)), 0, 1))
 SHOTS = [('idle', 0), ('walk', .25), ('walk', .75), ('run', .3), ('hit', .4), ('alert', .5), ('attack', .3), ('attack', .55), ('attack2', .35), ('attack2', .55), ('rise', .3), ('death', 1)]
 
-if __name__ == '__main__': run(NAME, OLD, T, make, clay, paint, WEIGHTS, SHOTS, tall=1.75)
+if __name__ == '__main__': run(NAME, OLD, T, make, clay, paint, WEIGHTS, SHOTS, tall=1.75, extras=extras, part=PART, loose=loose)

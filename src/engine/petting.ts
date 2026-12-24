@@ -7,7 +7,7 @@ import type { Rig } from './rig.ts';
  */
 const BEND = 0.5, NOD = 0.36;
 /** How a bone's rows change: turned by the matrix about a point. Scratch, so that nothing is made. */
-const R = new Float64Array(9), A = new Float64Array(3), B = new Float64Array(3), C = new Float64Array(3), T = new Float64Array(3), E = new Float64Array(3);
+export const R = new Float64Array(9); const A = new Float64Array(3), B = new Float64Array(3), C = new Float64Array(3), T = new Float64Array(3), E = new Float64Array(3);
 
 export class Petting {
   private readonly back: number[]; private readonly head: number[]; private readonly right: number[]; private readonly left: number[]; private readonly fore: number[];
@@ -71,7 +71,7 @@ export class Petting {
   private hangs() { this.elbow[0] = 0.45; this.elbow[1] = -1; this.elbow[2] = 0.1; }
 }
 /** Where a point of the bind pose is now. */
-function where(d: Float32Array, o: number, bone: number, p: Float64Array, out: Float64Array) { const b = o + bone * 12; for (let r = 0; r < 3; r++) out[r] = d[b + r * 4]! * p[0]! + d[b + r * 4 + 1]! * p[1]! + d[b + r * 4 + 2]! * p[2]! + d[b + r * 4 + 3]!; }
+export function where(d: Float32Array, o: number, bone: number, p: Float64Array, out: Float64Array) { const b = o + bone * 12; for (let r = 0; r < 3; r++) out[r] = d[b + r * 4]! * p[0]! + d[b + r * 4 + 1]! * p[1]! + d[b + r * 4 + 2]! * p[2]! + d[b + r * 4 + 3]!; }
 /** R: forwards about the x axis. */
 function pitch(a: number) { const c = Math.cos(a), s = Math.sin(a); R[0] = 1; R[1] = R[2] = R[3] = R[6] = 0; R[4] = c; R[5] = -s; R[7] = s; R[8] = c; }
 /** R: the shortest turn that takes `from` to `to`, both seen from `about`. */
@@ -82,7 +82,7 @@ function between(from: Float64Array, to: Float64Array, about: Float64Array) {
   R[0] = c + vx * vx * k; R[1] = vx * vy * k - vz; R[2] = vx * vz * k + vy; R[3] = vx * vy * k + vz; R[4] = c + vy * vy * k; R[5] = vy * vz * k - vx; R[6] = vx * vz * k - vy; R[7] = vy * vz * k + vx; R[8] = c + vz * vz * k;
 }
 /** Turns these bones by R about a point. */
-function spin(d: Float32Array, o: number, bones: readonly number[], about: Float64Array) {
+export function spin(d: Float32Array, o: number, bones: readonly number[], about: Float64Array) {
   const x = about[0]!, y = about[1]!, z = about[2]!;
   for (let i = 0; i < bones.length; i++) {
     const b = o + bones[i]! * 12;
