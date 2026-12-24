@@ -78,12 +78,14 @@ export const PAINTED: readonly (readonly number[] | undefined)[] = [
 ];
 /**
  * How the shader finds the wool of her own colour in the picture (by ClassId, where it is not the Mourner's): the first three numbers times the colour, over the next three times the
- * colour, from where to where; whether the hat is dyed whatever its colour (a leather cap has none of the cloth's); and between which heights the dye of a shroud climbs from the hem.
+ * colour, from where to where; whether the hat is dyed whatever its colour (a leather cap has none of the cloth's); between which heights the dye of a shroud climbs from the hem; and
+ * whether only what is worn as cloth (parts 1 and 2) can be her second coat, where her own colour is one that iron has too.
  */
 export const OWN_WOOL: readonly (readonly number[] | undefined)[] = [
   [1, 0, 0, 0, 1, 1, 1.7, 3.4, 0, 0.24, 0.5],
   [0, 0.5, 0.5, 1, 0, 0, 2.2, 3.6, 1, 0.5, 0.64],
   [0, 1, 0, 1, 0, 1, 0.8, 1.2, 0, 0.42, 0.6],
+  [0, 0.5, 0.5, 1, 0, 0, 0.62, 0.86, 1, 0.24, 0.48, 1],
 ];
 /** The colours of worn.ts were chosen for bodies three times as pale as the painted ones. */
 const DEEP = 0.36;

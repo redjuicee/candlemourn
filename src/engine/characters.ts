@@ -230,7 +230,7 @@ export class Characters implements Presenter {
       this.rigs[id] = rig;
       if (!rig.geometry.getAttribute('more')) rig.geometry.setAttribute('more', new BufferAttribute(new Uint8Array(rig.geometry.getAttribute('position').count * 4), 4, true));
       if (rig.painted) {
-        if (HEROES.has(id)) { const values = Array.from({ length: PARTS.length + 5 }, () => new Vector4(0, 0, 0, 0)), w = OWN_WOOL[OWNERS.indexOf(id)] ?? OWN_WOOL[0]!, n = PARTS.length + 2; values[n]!.set(w[0]!, w[1]!, w[2]!, w[6]!); values[n + 1]!.set(w[3]!, w[4]!, w[5]!, w[7]!); values[n + 2]!.set(w[8]!, w[9]!, w[10]!, 0); this.dyes[id] = { now: uniforms(values, 'vec4'), values, metres: rig.metres ?? [1, 0, 0, 0] }; }
+        if (HEROES.has(id)) { const values = Array.from({ length: PARTS.length + 5 }, () => new Vector4(0, 0, 0, 0)), w = OWN_WOOL[OWNERS.indexOf(id)] ?? OWN_WOOL[0]!, n = PARTS.length + 2; values[n]!.set(w[0]!, w[1]!, w[2]!, w[6]!); values[n + 1]!.set(w[3]!, w[4]!, w[5]!, w[7]!); values[n + 2]!.set(w[8]!, w[9]!, w[10]!, w[11] ?? 0); this.dyes[id] = { now: uniforms(values, 'vec4'), values, metres: rig.metres ?? [1, 0, 0, 0] }; }
         this.painted[id] = this.material(solid(v.quality), await loadPaint(v.renderer, file!, v.quality.anisotropy), this.dyes[id]);
       }
       dye(rig.geometry, id); this.bodies.lies[id] = liesOf(rig);
@@ -336,7 +336,7 @@ export class Characters implements Presenter {
       const dye: N = varying(Fn(() => { const d: N = (dyes.now as N).element(part).toVar(), some: N = part.greaterThan(0).select(1, 0), low: N = part.equal(2).select(hem, 1); return vec4(d.rgb, min(d.a, 1).mul(some).mul(low)); })(), 'vDye'), cloth: N = varying(part.lessThan(3).select(part.equal(1).select(own3.x.oneMinus(), 1), float(0)), 'vDyeCloth');
       loved = varying(Fn(() => saturate((dyes.now as N).element(part).a.sub(1)).mul(part.greaterThan(0).select(1, 0)))(), 'vLoved');
       const madder: N = smoothstep(own1.w, own2.w, dot(color.rgb, own1.xyz).div(max(dot(color.rgb, own2.xyz), 0.002))).toVar(), coat: N = (dyes.now as N).element(int(0));
-      own = mix(own, coat.rgb.mul(bright), madder.mul(coat.a)); own = mix(own, dye.rgb.mul(bright), dye.a.mul(mix(float(1), madder, saturate(cloth)))).toVar();
+      own = mix(own, coat.rgb.mul(bright), madder.mul(coat.a).mul(varying(part.greaterThan(0).and(part.lessThan(3)).select(float(1), own3.w.oneMinus()), 'vCoatOn'))); own = mix(own, dye.rgb.mul(bright), dye.a.mul(mix(float(1), madder, saturate(cloth)))).toVar();
     }
     const surface: N = paint ? vec4(told.x, told.y, seen.w, told.z).toVar() : attribute('surface', 'vec4');
     const state: N = varying(at(int(3)), 'vCrowdState'), state2: N = varying(at(int(4)), 'vCrowdState2');

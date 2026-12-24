@@ -62,7 +62,7 @@ def upper(H, tag='sleeve', k=1.0, end=.085, tris=420, folds=1.0, cuff=None):
     def along(p, a, d): q = p - a; t = q @ d; r = q - t[:, None] * d; u = norm(np.cross(d, V(0, 0, 1))); return t, np.arctan2(r @ np.cross(d, u), r @ u), np.linalg.norm(r, axis=1)
     def f(p):
         d = smin(limb(p, SH + d1 * .02, EL, .086 * k, .076 * k), limb(p, EL, EL + d2 * end, .078 * k, .082 * k), .03); t, h, _ = along(p, SH, d1); t2, h2, r2 = along(p, EL, d2); el = np.exp(-((p - EL) ** 2).sum(1) / .085 ** 2)
-        d = d + folds * (.010 * np.sin(t * 95 + np.sin(h * 2) * 1.6) * el - .009 * np.sin(h * 4 + t * 14) * smooth(.02, .12, t) + .008 * np.sin(h2 * 7 + 1) * smooth(.02, .08, t2)); d = smax(d - .005 * (fbm(p, 18, 3) - .5), t2 - end, .008)
+        d = d + folds * (.010 * np.sin(t * 95 + np.sin(h * 2) * 1.6) * el - .008 * np.sin(h * 3 + t * 26 + 1) * smooth(.02, .12, t) + .006 * np.sin(h2 * 2 + t2 * 70) * smooth(.02, .08, t2)); d = smax(d - .005 * (fbm(p, 18, 3) - .5), t2 - end, .008)
         return (d if cuff is None else np.minimum(d, cuff(t2, r2, h2))) * .75
     v, g = biggest(*sculpt(f, (.10, 1.02, -.18), (.68, 1.60, .20), .0042)); q = Piece(v, g, tag, None, None, tris, .8); q.weights = ('sleeve', 'L'); return q
 def shaped_boot(H, tag='boot', k=1.0, top=.50, cuff=0.0, tris=520, wraps=0.0, toe=1.0, straps=()):
