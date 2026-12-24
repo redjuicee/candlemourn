@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { generate } from '../../src/world/gen.ts';
 import { HOUSE } from '../../src/world/home.ts';
+import { panes } from '../../src/engine/housefloor.ts';
 import { PACK } from '../../src/world/paving.ts';
 import { FLAGS, OAK, paveHouse } from '../../src/world/paving_house.ts';
 
@@ -23,5 +24,12 @@ test('the floor of the Late House: the same in every place, never above the floo
     }
     const bare = covered.reduce((n, k) => n + (k ? 0 : 1), 0) / covered.length; assert.ok(bare < 0.03, `${(bare * 100).toFixed(1)}% bare`);
     if (first) assert.deepEqual(q.index, first); first = q.index;
+  }
+});
+
+test('the three windows of the Late House throw panes on the boards, in every place, and the plan does not change for it', () => {
+  for (const area of [0, 1, 2, 3, 4]) for (const seed of [3, 1207]) {
+    const d = generate(seed, area), was = structuredClone(d.skyHoles), got = panes(d.skyHoles, d), other = got.filter((h, i) => h !== d.skyHoles[i]);
+    assert.deepEqual(d.skyHoles, was); assert.equal(other.length, 3, `place ${area}, seed ${seed}`); assert.ok(other.every((h) => h.shape === 6));
   }
 });

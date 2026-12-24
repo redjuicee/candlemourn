@@ -3,7 +3,7 @@ import { Fn, attribute, cameraViewMatrix, cross, dFdx, dFdy, dot, float, length,
 import { PACK } from '../world/paving.ts';
 import { OAK, type HousePaving } from '../world/paving_house.ts';
 import { SOLID, type Piece } from '../world/kit.ts';
-import type { DungeonData } from '../world/types.ts';
+import type { DungeonData, SkyHole } from '../world/types.ts';
 import { solid } from './cheap.ts';
 import type { Feet } from './feet.ts';
 import type { LightGrid } from './lights.ts';
@@ -87,3 +87,12 @@ export function standingAtHome(d: DungeonData): number[] {
 /** How the lights of the house burn, over what a light of their kind is worth elsewhere: gain, how wide they begin, how far they go. The fire is the light, everything else is a small pool of its own, and between them it may be dark. */
 const BURNS: Readonly<Record<string, readonly [number, number, number]>> = { brazier: [1.75, 4.2, 13], torch: [0.80, 0.55, 4.4], vat: [0.42, 2.2, 5.2], candle: [0.55, 0.6, 3.6], cold: [1.2, 2.2, 3.4] };
 export function lightHouse(lights: LightGrid, id: number, kind: string) { const b = BURNS[kind]; if (!b) return; lights.r[id]! *= b[0]; lights.g[id]! *= b[0]; lights.b[id]! *= b[0]; lights.soft[id] = b[1]; lights.radius[id] = b[2]; if (kind === 'brazier') lights.y[id] = 0.95; }
+/** The moon through the windows of the house: the plan has a square under each (world/home.ts), the picture leaded panes, longer than they should be. The plan stays as it is, to the byte. */
+export function panes(holes: readonly SkyHole[], d: DungeonData): SkyHole[] {
+  const r = d.home ? d.rooms[d.home.room] : undefined;
+  return holes.map((h) => {
+    if (!r || h.shape !== 0 || h.strength !== 0.5 || h.x < r.x - 1 || h.x > r.x + r.w + 1 || h.z < r.z - 1 || h.z > r.z + r.d + 1) return h;
+    if (h.w === 0.9 && h.d === 1.5) return { ...h, x: h.x + 0.25, z: h.z - 0.15, w: 1.05, d: 1.7, shape: 6, strength: 0.55 };
+    return h.w === 1.6 && h.d === 0.9 ? { ...h, x: h.x + 0.05, z: h.z + 0.2, w: 1.05, d: 2.2, rot: Math.PI / 2, shape: 6, strength: 1 } : h;
+  });
+}

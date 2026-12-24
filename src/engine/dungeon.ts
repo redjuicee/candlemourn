@@ -28,7 +28,7 @@ import { LINE } from './ground.ts';
 import { RIVER } from '../world/kit.ts';
 import { HallFloor } from './hallfloor.ts';
 import { SchoolFloor } from './schoolfloor.ts';
-import { HouseFloor, lightHouse, standingAtHome } from './housefloor.ts';
+import { HouseFloor, lightHouse, panes, standingAtHome } from './housefloor.ts';
 import { isPaved, paveAll } from '../world/paving.ts';
 import { paveHouse } from '../world/paving_house.ts';
 import { pavingCame, takePaving } from '../world/paved.ts';
@@ -302,7 +302,7 @@ export class Dungeon implements Presenter {
   /** Snow behind the panes of the Late House: big soft flakes, slowly, and frost in the lower corners. */
   private flakes(p: N, t: N): N {
     const u: N = p.x.add(p.z), one = (wide: number, fast: number, sway: number): N => smoothstep(0.55, 0.95, sin(u.mul(wide).add(sin(p.y.mul(3.1).add(t.mul(sway))).mul(1.4))).mul(sin(p.y.mul(wide * 0.9).add(t.mul(fast)).add(sin(u.mul(wide * 0.5)).mul(2.6)))));
-    return one(19, 2.6, 0.7).mul(2.6).add(one(33, 2.1, 0.5).mul(1.4)).add(smoothstep(1.95, 1.25, p.y).mul(sin(u.mul(47).add(p.y.mul(31))).mul(0.3).add(0.7)).mul(1.5));
+    return one(19, 2.6, 0.7).mul(2.6).add(one(33, 2.1, 0.5).mul(1.4)).add(smoothstep(1.25, 1.95, p.y).oneMinus().mul(sin(u.mul(47).add(p.y.mul(31))).mul(0.3).add(0.7)).mul(1.5));
   }
   /** How much of the snow at a point is as it fell, 0..1. */
   private fresh(lies: N, white: N, lane: N): N { return smoothstep(0.45, 0.85, lies.x).mul(saturate(white.add(lane.mul(0.7)))); }
@@ -463,7 +463,7 @@ export class Dungeon implements Presenter {
       const p = d.home!.doors[q.lamp]!, id = (q.light = v.lights.add(p.x + Math.sin(p.rot) * 0.55, 1.25, p.z + Math.cos(p.rot) * 0.55, ...DOOR_LIGHT, 6.5, LightFlag.CharacterShadows));
       if (id >= 0) { v.lights.level[id] = 0; v.lights.soft[id] = 1; this.ownLights.push(id); }
     }
-    this.sky.paint(more ? [...d.skyHoles, ...more.holes] : d.skyHoles, d);
+    this.sky.paint(panes(more ? [...d.skyHoles, ...more.holes] : d.skyHoles, d), d);
     // The moon only reaches the floor through a few holes, so only what stands around those pools has a shadow to throw. In the abbey the morning's sun has others.
     const was = this.sky.bySun.value > 0.5;
     for (const sun of this.sky.vault ? [true, false] : [was]) { this.sky.turn(sun); for (const b of this.batches) { const to = sun ? b.bySun : b.byMoon; if (b.mesh.castShadow) for (let k = 0; k < b.count; k++) to[k] = this.sky.reaches(b.x[k]!, b.z[k]!, 1.4, 5) ? 1 : 0; } }
