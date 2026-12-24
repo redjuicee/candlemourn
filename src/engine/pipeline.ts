@@ -186,7 +186,9 @@ export class Pipeline {
     this.outSize.value.set(outW, outH);
     this.setScale(1);
   }
-  setScale(k: number) { for (let i = 0; i < this.all.length; i++) this.all[i]!.setScale(k); }
+  /** The render scale of this picture: 1, or less while the card is behind (drs.ts). */
+  scale = 1;
+  setScale(k: number) { this.scale = k; for (let i = 0; i < this.all.length; i++) this.all[i]!.setScale(k); }
 
   render(scene: Scene, fxScene: Scene, camera: PerspectiveCamera) {
     const r = this.renderer;

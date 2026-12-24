@@ -52,6 +52,11 @@ const SMOKE_CAP = 768, FRAME_CAP = 640, HOT_CAP = 2816;
 const HOT0 = SMOKE_CAP + FRAME_CAP, TOTAL = HOT0 + HOT_CAP;
 /** Square metres of filler (radius squared, over a second) that are thick enough. A picture is some 300 square metres of floor. */
 const THICK = 160;
+/**
+ * What a slow card gives up first. Seven or eight layers of smoke are what a heavy fight costs more than a quiet hall, just when the picture is being made smaller to keep up: so from
+ * the first step down of the render scale the air holds less of it, and at 0.7 two fifths. Nothing that says anything is ever left out: no spark of a blow, no wick, no warning, nothing of the hero's.
+ */
+export const roomFor = (scale: number) => Math.max(0.4, Math.min(1, 0.4 + (scale - 0.7) * 2.4));
 const NAMES = ['p0', 'p1', 'p2', 'p3', 'p4', 'p5'] as const, F = NAMES.length * 4;
 
 /** Presentation-only noise. Never used by the simulation. */
@@ -96,6 +101,8 @@ export class Particles {
   private readonly ends = new Float64Array(2);
   /** How much filler hangs in the air, as the squares of its radii: rises with each that comes, halves in seven tenths of a second. */
   private readonly thick = new Float64Array(1);
+  /** What of THICK there is room for tonight, 0.4 to 1: less while the card is behind (`roomFor`). Only for smoke and dust that fill the air. */
+  room = 1;
 
   /**
    * Lets one particle go. `delay` seconds from now. This and the other doors of the effects only put their
@@ -115,7 +122,7 @@ export class Particles {
     for (let i = 0; i < 5; i++) { n ^= n << 13; n ^= n >>> 17; n ^= n << 5; r[i] = (n >>> 0) / 4294967296; }
     seed[0] = n;
     // Past THICK the eye sees no more of it, but the card would draw every one: from there on so many are left out that it stays about that thick.
-    if (p[16]! > 0) { const thick = this.thick[0]!, most = THICK * this.share; if (thick > most && ((r[4]! * 977) % 1) * thick > most) return; this.thick[0] = thick + p[16]! * q[6]! * q[6]!; }
+    if (p[16]! > 0) { const thick = this.thick[0]!, most = THICK * this.share * this.room; if (thick > most && ((r[4]! * 977) % 1) * thick > most) return; this.thick[0] = thick + p[16]! * q[6]! * q[6]!; }
     const life = p[0]! * (1 + (r[0]! * 2 - 1) * p[3]!), scale = q[6]! * (1 + (r[1]! * 2 - 1) * p[3]!), birth = this.now.value + q[7]!;
     const d = this.inst.data, o = (smoke ? this.smokeHead : HOT0 + this.hotHead) * F;
     d[o] = q[0]!; d[o + 1] = q[1]!; d[o + 2] = q[2]!; d[o + 3] = birth;
