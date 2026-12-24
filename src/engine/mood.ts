@@ -10,6 +10,7 @@ import type { Sky } from './sky.ts';
 import type { CameraRig } from './camera.ts';
 import { sky as air, skyAt, tonight } from '../game/weather.ts';
 import { BOLT, SKIES, moonThrough } from './weather.ts';
+import { BEFORE, DAY, RED_SUN, SUN, TURNS_AT, moonLeft, morningOf, sunUp, towardsMorning } from './dawn.ts';
 
 /** What the picture is made of besides lights: the abbey is cold between its flames, the Late House is warm all through. */
 export interface Look { fog: Color; density: number; haze: number; tint: Color; night: number; saturation: number; vignette: number; exposure: number; near: number; /** The moon: its colour, and how strong it comes in. */ moon: Color; /** How bright its light hangs in the air. */ shafts: number; /** Air that is clear round her and shut from `from` metres on: how much thicker it is out there. */ wall?: number; from?: number; /** How fast the haze thins out upwards. */ ground?: number }
@@ -57,6 +58,11 @@ function towards(l: Look, to: Look, k: number) {
  */
 const POURING = { night: 0.60, tint: new Color(0.76, 0.96, 1.28), moon: 1.0, fog: new Color(0.42, 0.44, 0.52), density: 1.30, haze: 1.15, shafts: 1.25, falls: 0.85, saturation: 1.08, vignette: 0.10, exposure: 1.20, ao: 1.75, contrast: 0.42, /** Her lantern, beside such fires. */ lantern: 0.66 } as const;
 const AT_WORK: readonly Look[] = [ABBEY, ROAD, PIT, BLOSSOM, SALT, VIGIL, LONGWAY, ABBEY];
+/**
+ * Beams (Pipeline.beamNode). `moon` and `sun`: the dust that shows in them, `air`, up to `top` metres, and what the low haze is worth in them. `field`: how deep the lanes are that scarecrows, trees and stooks cut into the
+ * evening of the Long Field; 0 gives back the picture it had without them, to the bit. `inRain`: what a wet morning leaves of the sun.
+ */
+const BEAMS = { moon: { air: 0.017, low: 0.8, top: 8.5 }, sun: { air: 0.0055, low: 0.2, top: 10.5 }, field: 0, inRain: 0.35 } as const;
 /** Seconds the sun takes for either. */
 const SINKS = 3.2;
 /**
@@ -117,6 +123,9 @@ export class Mood {
   private lamplit = 0; private through = 1;
   /** How far she is into the Pouring Hall, 0..1. */
   private poured = 0;
+  /** How far the morning has come, 0..1 (dawn.ts), and whether a picture holds it still. */
+  dawn = 0; held = false;
+  /** BEAMS.field, for pictures of before and after. */ lanes: number = BEAMS.field;
   /** The light comes up for a moment, 0..1 (engine/moments.ts). */
   lift = 0;
   /** How brightly her lantern burns in this air. */
@@ -143,6 +152,7 @@ export class Mood {
     this.lit = g.world !== this.world ? has : damp(this.lit, has, has > this.lit ? BRIGHTENS : LEAVES, dt);
     this.lantern = g.home.inside ? LANTERN_AT_HOME : g.run.job ? 1 : g.run.area === AreaId.Field ? lerp(LANTERN_BY_DAY, 1, Math.max(0, this.late - 1)) : g.run.area === AreaId.School ? LANTERN_IN_FOG : 1;
     this.lantern *= lerp(1, POURING.lantern, this.poured);
+    if (!this.held) this.dawn = g.world !== this.world ? morningOf(g) : towardsMorning(this.dawn, morningOf(g), dt);
     if (g.world !== this.world) { this.world = g.world; this.stubs = g.run.stubs; this.since[0] = 99; this.since[1] = g.run.depth > 0 && g.level.seconds < 1 ? 0 : 99; }
     const c = g.run.notice ? g.run.notice.condition : -1, t = this.since;
     this.weather = g.home.inside ? CLEAR_NIGHT : c === Condition.noMoon ? NO_MOON : c === Condition.fog ? FOG : CLEAR_NIGHT;
@@ -197,5 +207,19 @@ export class Mood {
       pipeline.fogTint.value.multiply(t.lerpColors(WHITE, H.fog, q)); pipeline.fogDensity.value *= lerp(1, H.density, q); pipeline.fogLightStrength.value *= lerp(1, H.haze, q); pipeline.fogFall.value = lerp(pipeline.fogFall.value, H.falls, q); pipeline.shaftStrength.value *= lerp(1, H.shafts, q);
       pipeline.saturation.value *= lerp(1, H.saturation, q); pipeline.vignette.value += H.vignette * q; pipeline.exposure.value *= lerp(1, H.exposure, q);
     }
+    this.morning(pipeline, sky);
+  }
+  /** What the morning does to all that, last: the moon goes, the shadows change sides while there are none, and the sun comes. */
+  private morning(pipeline: Pipeline, sky: Sky) {
+    const d = sky.vault && !this.home ? this.dawn : 0, t = this.by;
+    sky.turn(d > TURNS_AT);
+    // Out of doors there is one number for the lanes in the light of the low sun, and it does nothing anywhere else.
+    pipeline.beamLanes.value = this.outside === FIELD || this.outside === this.dusk ? this.lanes : 0;
+    { const b = d > TURNS_AT ? BEAMS.sun : BEAMS.moon; pipeline.beamAir.value = this.home ? 0 : b.air; pipeline.beamLow.value = this.home ? 1 : b.low; pipeline.beamTop.value = b.top; }
+    if (d <= 0) return;
+    const sun = sunUp(d), blue = smooth(0, TURNS_AT, d) * (1 - sun), through = this.weather.moon * (tonight.id === 1 ? BEAMS.inRain : 1);
+    if (d > TURNS_AT) sky.color.value.lerpColors(RED_SUN, SUN, sun).multiplyScalar(sun * through); else sky.color.value.multiplyScalar(moonLeft(d));
+    sky.tint.value.multiply(t.lerpColors(WHITE, BEFORE.tint, blue)).multiply(t.lerpColors(WHITE, DAY.tint, sun)); sky.night.value *= lerp(1, BEFORE.night, blue) * lerp(1, DAY.night, sun);
+    pipeline.fogTint.value.multiply(t.lerpColors(WHITE, BEFORE.fog, blue)).multiply(t.lerpColors(WHITE, DAY.fog, sun));
   }
 }

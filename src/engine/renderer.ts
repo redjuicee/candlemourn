@@ -35,6 +35,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, lights: LightGri
 /** The one shadow-casting key light: moonlight through the holes of the vault, with cascades. */
 export function keyLight(scene: Scene, sky: Sky, q: Quality): DirectionalLight {
   const key = new DirectionalLight(0xffffff, 1), d = sky.direction.value;
+  sky.key = key;
   key.position.copy(d).multiplyScalar(30); key.target.position.set(0, 0, 0);
   key.castShadow = true;
   key.shadow.mapSize.set(q.shadowSize, q.shadowSize);

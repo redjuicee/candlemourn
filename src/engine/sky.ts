@@ -1,11 +1,12 @@
-import { Color, DataTexture, LinearFilter, RGBAFormat, UnsignedByteType, Vector2, Vector3, Vector4 } from 'three/webgpu';
-import { Fn, dot, float, length, max, mix, normalWorld, positionWorld, saturate, smoothstep, texture, uniform, vec3 } from './tsl.ts';
+import { Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, RGBAFormat, RGFormat, UnsignedByteType, Vector2, Vector3, Vector4, type DirectionalLight } from 'three/webgpu';
+import { Fn, dot, float, length, mix, normalWorld, positionWorld, saturate, smoothstep, texture, uniform, vec3 } from './tsl.ts';
 import type { DungeonData, SkyHole } from '../world/types.ts';
 import { smooth } from '../core/math.ts';
 import { SOIL, soil, wax } from './ground.ts';
 import { AreaId } from '../game/ids.ts';
 import { tonight } from '../game/weather.ts';
 import { cloudShadow, northern } from './weather.ts';
+import { EAST, grainOf, moonHoles, morningWindows, pools, type Pool } from './dawn.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
@@ -15,11 +16,34 @@ type N = any;
  * into one texture laid over the floor plan. Looking a point up means sliding it down the light's
  * direction to the floor, so the pool on the floor, the lit edge of a wall and the shaft hanging in
  * the haze all come from the same lookup and always agree.
+ *
+ * In the abbey (`vault`) there are two such paintings, in a finer sheet of their own: where the moon comes in, and where the first sun does, which
+ * stands lower and more to the left (dawn.ts). Only one of the two shines at a time; `turn` goes from one to the other when neither gives any light.
  */
 const TEXELS = 4;
+/** The same for the abbey's own sheet, and the level of it whose texels are 2 m wide: enough to see from afar whether a beam is near. */
+const FINE = 8;
+export const FAR_LEVEL = 4;
+/** Where the moon stands. In the abbey it stands a little more to the left, so that its beams lean across the picture. */
+const MOON = new Vector3(-0.52, 1, -0.3).normalize(), LEANING = new Vector3(-0.66, 1, -0.12).normalize(); // shader-ok: three fixed numbers
 export class Sky {
   /** Unit vector towards the light. It comes from behind the scene, so shafts and edges face the camera. */
-  readonly direction = uniform(new Vector3(-0.52, 1, -0.3).normalize()) as N;
+  readonly direction = uniform(MOON.clone()) as N;
+  /** How far a point slides over the floor plan for every metre that it stands higher. */
+  readonly slide = uniform(new Vector2(MOON.x / MOON.y, MOON.z / MOON.y)) as N;
+  /** Which way beams lie on the floor plan, for the threads of their smoke (dawn.ts). */
+  readonly grain = uniform(grainOf(MOON, new Vector2())) as N;
+  /** Which of the two paintings of the vault shines: the moon's, the sun's. */
+  private readonly which = uniform(new Vector2(1, 0)) as N;
+  /** 1 while it is the sun. */
+  readonly bySun = uniform(0) as N;
+  /** The abbey: light only comes in through holes, and there is a morning. Set before anything is built. */
+  vault = false;
+  /** The key light, which stands where `direction` says. */
+  key: DirectionalLight | null = null;
+  /** What each of the two paints on the floor, for the light it throws back up (dungeon.ts). */
+  moonPools: Pool[] = []; sunPools: Pool[] = [];
+  private air: DataTexture | null = null;
   readonly color = uniform(new Color(0.55, 0.72, 1.0).multiplyScalar(5.5)) as N;
   /** Where the camera looks. The night light is a little stronger there. */
   readonly focus = uniform(new Vector2()) as N;
@@ -36,12 +60,13 @@ export class Sky {
   readonly page = uniform(new Vector4()) as N; readonly across = uniform(0) as N;
   private readonly sheet = new Float32Array(5);
   /** One byte per metre of floor: whether a body standing there can throw a shadow into a pool of moonlight. */
-  private readonly near: Uint8Array;
+  private near: Uint8Array;
+  private nearMoon: Uint8Array; private nearSun: Uint8Array;
 
   /** `side`: the largest level edge in metres. The texture is allocated once for that. */
   constructor(side = 128) {
     this.side = side;
-    this.near = new Uint8Array(side * side);
+    this.near = this.nearMoon = this.nearSun = new Uint8Array(side * side);
     const n = side * TEXELS;
     this.tex = new DataTexture(new Uint8Array(n * n * 4), n, n, RGBAFormat, UnsignedByteType);
     this.tex.minFilter = this.tex.magFilter = LinearFilter;
@@ -52,6 +77,7 @@ export class Sky {
   /** Out in the Long Field there is no vault: the sun is low, comes from the left, and reaches everywhere that is painted, past the edge of the plan as well. Before anything is built. */
   evening() {
     (this.direction.value as Vector3).set(-0.80, 0.50, 0.25).normalize(); // shader-ok: three fixed numbers
+    { const L = this.direction.value as Vector3; (this.slide.value as Vector2).set(L.x / L.y, L.z / L.y); }
     this.open = true;
   }
   private open = false;
@@ -61,33 +87,44 @@ export class Sky {
     const n = this.side * TEXELS, data = this.tex.image.data as Uint8Array;
     data.fill(0);
     this.till(d, data, n);
-    for (const h of holes) {
-      const c = Math.cos(h.rot), s = Math.sin(h.rot), reach = Math.hypot(h.w, h.d) / 2 + 1;
-      for (let tz = Math.max(0, Math.floor((h.z - reach) * TEXELS)); tz < Math.min(n, (h.z + reach) * TEXELS); tz++) {
-        for (let tx = Math.max(0, Math.floor((h.x - reach) * TEXELS)); tx < Math.min(n, (h.x + reach) * TEXELS); tx++) {
-          const dx = (tx + 0.5) / TEXELS - h.x, dz = (tz + 0.5) / TEXELS - h.z;
-          const u = (dx * c - dz * s) / (h.w / 2), v = (dx * s + dz * c) / (h.d / 2);
-          const soft = 0.3 / Math.min(h.w, h.d) * 2;
-          const edge = (d: number) => Math.min(1, Math.max(0, (1 - d) / soft + 0.5));
-          let k: number;
-          if (h.shape === 2) k = edge(Math.hypot(u, v));
-          else if (h.shape === 1) {
-            // A pair of pointed lights with a bar between them.
-            const lane = Math.abs(Math.abs(u) - 0.5) * 2, tip = v < -0.35 ? Math.hypot(lane, (v + 0.35) / 0.65) : Math.max(lane, Math.abs(v));
-            k = edge(tip * 1.12);
-          } else k = edge(Math.max(Math.abs(u), Math.abs(v)));
-          if (h.shape === 4) { const r = Math.hypot(u, v) + Math.sin(dx * 1.1 + h.x) * Math.sin(dz * 0.9 + h.z) * 0.16; k = Math.max(0, 1 - r); k = k * k * (3 - 2 * k) * 1.25; }
-          if (h.shape === 3) k *= Math.abs(((dx * c - dz * s) / 0.55) % 1) > 0.32 && Math.abs(((dx * s + dz * c) / 0.55) % 1) > 0.32 ? 1 : 0.12;
-          const i = (tz * n + tx) * 4;
-          data[i] = Math.max(data[i]!, Math.min(255, k * h.strength * 200));
-        }
-      }
-    }
+    if (this.vault) this.pierce(holes, d);
+    else for (const h of holes) stamp(h, data, n, TEXELS, 4, 0);
     if (this.open) this.clouds(data, n);
     this.tex.needsUpdate = true;
     // Nobody stands past the edge of the plan, and a long narrow one leaves most of the sheet empty.
-    this.near.fill(0);
-    for (let z = 0; z < Math.min(this.side, d.h); z++) for (let x = 0; x < Math.min(this.side, d.w); x++) this.near[z * this.side + x] = this.reaches(x + 0.5, z + 0.5, 1.1, 3.2) ? 1 : 0;
+    if (!this.vault) this.survey(this.near, d);
+  }
+  /** The abbey's sheet: the moon in the first channel, the first sun in the second. */
+  private pierce(holes: SkyHole[], d: DungeonData) {
+    const n = this.side * FINE;
+    if (!this.air) {
+      this.air = new DataTexture(new Uint8Array(n * n * 2), n, n, RGFormat, UnsignedByteType);
+      this.air.minFilter = LinearMipmapLinearFilter; this.air.magFilter = LinearFilter; this.air.generateMipmaps = true; this.air.unpackAlignment = 1;
+      this.nearSun = new Uint8Array(this.side * this.side);
+    }
+    // From here on the moon stands where the abbey has it.
+    this.turn((this.bySun.value as number) > 0.5, true);
+    const data = this.air.image.data as Uint8Array, morning = morningWindows(d);
+    data.fill(0);
+    for (const h of (holes = moonHoles(holes, LEANING, d))) stamp(h, data, n, FINE, 2, 0);
+    for (const h of morning) stamp(h, data, n, FINE, 2, 1);
+    this.air.needsUpdate = true;
+    this.moonPools = pools(holes); this.sunPools = pools(morning);
+    const by = this.bySun.value as number;
+    this.turn(true); this.survey(this.nearSun, d); this.turn(false); this.survey(this.nearMoon, d); this.turn(by > 0.5);
+  }
+  private survey(near: Uint8Array, d: DungeonData) {
+    near.fill(0);
+    for (let z = 0; z < Math.min(this.side, d.h); z++) for (let x = 0; x < Math.min(this.side, d.w); x++) near[z * this.side + x] = this.reaches(x + 0.5, z + 0.5, 1.1, 3.2) ? 1 : 0;
+  }
+  /** Goes over from the moon to the sun or back. True when that is something new: who throws a shadow has then changed. */
+  turn(sun: boolean, first = false): boolean {
+    const by = sun ? 1 : 0, L = this.direction.value as Vector3;
+    if (this.bySun.value === by && !first) return false;
+    this.bySun.value = by; (this.which.value as Vector2).set(1 - by, by); L.copy(sun ? EAST : LEANING); (this.slide.value as Vector2).set(L.x / L.y, L.z / L.y); grainOf(L, this.grain.value as Vector2);
+    this.near = sun ? this.nearSun : this.nearMoon;
+    if (this.key) { this.key.position.copy(L).multiplyScalar(30); this.key.updateMatrixWorld(); }
+    return true;
   }
 
   /** Metres to quarters of a metre, blended; past the edge of the plan it goes on as at the edge, for as far as anybody sees. */
@@ -110,11 +147,11 @@ export class Sky {
 
   /** Whether something `r` wide and `h` tall at this spot can stand between a pool of moonlight and its hole. Slow: for loading only. */
   reaches(x: number, z: number, r: number, h: number): boolean {
-    const L = this.direction.value as Vector3, n = this.side * TEXELS, data = this.tex.image.data as Uint8Array, k = 1 / Math.max(0.1, L.y);
+    const L = this.direction.value as Vector3, k = 1 / Math.max(0.1, L.y), own = this.vault && this.air !== null, per = own ? FINE : TEXELS, n = this.side * per, data = (own ? this.air! : this.tex).image.data as Uint8Array, stride = own ? 2 : 4, at = own ? (this.bySun.value as number) : 0;
     for (let up = 0; up <= h; up += 0.5) for (let a = -1; a <= 1; a += 0.5) for (let b = -1; b <= 1; b += 0.5) {
-      let tx = Math.floor((x - L.x * k * up + a * r) * TEXELS), tz = Math.floor((z - L.z * k * up + b * r) * TEXELS);
+      let tx = Math.floor((x - L.x * k * up + a * r) * per), tz = Math.floor((z - L.z * k * up + b * r) * per);
       if (this.open) { tx = Math.max(0, Math.min(n - 1, tx)); tz = Math.max(0, Math.min(n - 1, tz)); }
-      if (tx >= 0 && tz >= 0 && tx < n && tz < n && data[(tz * n + tx) * 4]! > 6) return true;
+      if (tx >= 0 && tz >= 0 && tx < n && tz < n && data[(tz * n + tx) * stride + at]! > 6) return true;
     }
     return false;
   }
@@ -124,11 +161,14 @@ export class Sky {
   /** Share of the key light that reaches a point, before character shadows. */
   opening(pos: N): N {
     return Fn(() => {
-      const L: N = this.direction, onFloor: N = pos.xz.sub(L.xz.div(max(L.y, 0.1)).mul(pos.y));
+      const onFloor: N = pos.xz.sub(this.slide.mul(pos.y));
+      if (this.vault) return this.falls(onFloor, 0);
       const open: N = (texture(this.tex, onFloor.div(this.size)) as N).level(0).r.mul(1.28);
       return tonight.area === AreaId.Field && tonight.id === 1 ? open.mul(cloudShadow(onFloor, this.clock)) : open;
     })();
   }
+  /** The same for the abbey, for a place on the floor that has been slid down already, out of a coarser level of the sheet if asked. */
+  falls(onFloor: N, level: N | number): N { return dot((texture(this.air!, onFloor.div(this.size)) as N).level(level).rg, this.which).mul(1.28); } // shader-ok: the size is set once and never zero
   /**
    * The light between the lights: cold, from above and a little from the camera's right, so floors,
    * the two visible faces of a wall and their carving all keep their own tone in the dark. No shadow, no texture read.
@@ -146,4 +186,29 @@ export class Sky {
   /** What the ground at a point has been through: trodden, green, pale, each 0..1. */
   ground(pos: N): N { return (texture(this.tex, pos.xz.div(this.size)) as N).level(0).gba; } // shader-ok: the size is set once and never zero
   irradianceAt(pos: N): N { return this.color.mul(this.opening(pos)); }
+}
+
+/** Paints one hole into channel `at` of a sheet with `per` texels to a metre. */
+function stamp(h: SkyHole, data: Uint8Array, n: number, per: number, stride: number, at: number) {
+  const c = Math.cos(h.rot), s = Math.sin(h.rot), reach = Math.hypot(h.w, h.d) / 2 + 1;
+  for (let tz = Math.max(0, Math.floor((h.z - reach) * per)); tz < Math.min(n, (h.z + reach) * per); tz++) {
+    for (let tx = Math.max(0, Math.floor((h.x - reach) * per)); tx < Math.min(n, (h.x + reach) * per); tx++) {
+      const dx = (tx + 0.5) / per - h.x, dz = (tz + 0.5) / per - h.z;
+      const u = (dx * c - dz * s) / (h.w / 2), v = (dx * s + dz * c) / (h.d / 2);
+      const soft = 0.3 / Math.min(h.w, h.d) * 2;
+      const edge = (d: number) => Math.min(1, Math.max(0, (1 - d) / soft + 0.5));
+      let k: number;
+      if (h.shape === 2) k = edge(Math.hypot(u, v));
+      else if (h.shape === 1) {
+        // A pair of pointed lights with a bar between them.
+        const lane = Math.abs(Math.abs(u) - 0.5) * 2, tip = v < -0.35 ? Math.hypot(lane, (v + 0.35) / 0.65) : Math.max(lane, Math.abs(v));
+        k = edge(tip * 1.12);
+      } else if (h.shape === 5) k = edge(v < -0.62 ? Math.hypot(u, (v + 0.62) / 0.38) : Math.max(Math.abs(u), Math.abs(v)));
+      else k = edge(Math.max(Math.abs(u), Math.abs(v)));
+      if (h.shape === 4) { const r = Math.hypot(u, v) + Math.sin(dx * 1.1 + h.x) * Math.sin(dz * 0.9 + h.z) * 0.16; k = Math.max(0, 1 - r); k = k * k * (3 - 2 * k) * 1.25; }
+      if (h.shape === 3) k *= Math.abs(((dx * c - dz * s) / 0.55) % 1) > 0.32 && Math.abs(((dx * s + dz * c) / 0.55) % 1) > 0.32 ? 1 : 0.12;
+      const i = (tz * n + tx) * stride + at;
+      data[i] = Math.max(data[i]!, Math.min(255, k * h.strength * 200));
+    }
+  }
 }
