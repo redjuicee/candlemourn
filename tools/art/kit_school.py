@@ -486,14 +486,21 @@ def blackboard():
     for k in range(5):
         y = h - 0.18 - k * 0.20
         p.add(strip((-w + 0.05, y, z), (w - 0.05, y, z), 0.007, soot=0.45), m=m)
-        if k < 4:                                                 # a hand that goes up and down
-            n = 26 if k < 3 else 11
-            xs = np.linspace(-w + 0.22, -w + 0.22 + 0.056 * n, n)
-            for a, b in zip(range(n - 1), range(1, n)):
-                if (a + 3 * k) % 6 == 5:
+        if k < 4:                                                 # a hand that goes up and down: row upon row of the same joined letter, tiring towards the end
+            n, dx = (9 if k < 3 else 4), 0.158
+            for word in range(n):
+                if (word + k) % 5 == 4:
                     continue
-                f = lambda i: y - 0.20 + (0.085 * (i % 2) + (0.055 if (i * 7 + k) % 9 == 1 else 0) * (i % 2)) + 0.012
-                p.add(strip((xs[a], f(a), z), (xs[b], f(b), z), 0.013), m=m)
+                x0, tall, lean = -w + 0.24 + word * dx, 0.072 * r.uniform(0.85, 1.15), 0.30 + 0.05 * k
+                pts = []
+                for i in range(11):
+                    u = i / 10
+                    a = u * 2 * PI * 2
+                    hy = 0.5 - 0.5 * math.cos(a)
+                    hy *= 1.65 if u > 0.5 and (word * 5 + k) % 3 == 0 else 1
+                    pts.append((x0 + 0.128 * u + tall * hy * lean - 0.012 * math.sin(a), y - 0.186 + tall * hy + 0.004 * math.sin(word * 3 + k), z))
+                for i in range(10):
+                    p.add(strip(pts[i], pts[i + 1], 0.0095 + 0.004 * (i % 5 in (2, 3)), soot=0.10 + 0.10 * r.random()), m=m)
     p.add(strip((-w + 0.16, -h + 0.05, z + 0.001), (-w + 0.16, h - 0.05, z + 0.001), 0.012, dye=MADDER, emit=0.03), m=m)
     p.add(brown(1.2, 0.03, 0.08, r, bevel=0.0), m=m @ xf((0, -h - 0.04, 0.045)))
     p.add(cloth((0.12, 0.05, 0.06), r, bevel=0.01, tint=0.5, dye=CHARCOAL), m=m @ xf((0.35, -h, 0.05)))
@@ -507,21 +514,28 @@ def globe():
     for a in (0, 120, 240):
         p.add(tube([(0, 0.42, 0), (0, 0.14, 0.18), (0, 0.02, 0.30)], [0.022, 0.026, 0.020], 5, 'wood'), m=xf(ry=a + 20))
     p.add(tube([(0, 0.36, 0), (0, 0.62, 0)], [0.035, 0.022], 6, 'wood', uvrot=90))
-    n, R = 14, 0.29
-    prof = [(math.sin(a) * R, -math.cos(a) * R) for a in np.linspace(0, PI, 9)]
+    n, R = 26, 0.29
+    prof = [(math.sin(a) * R, -math.cos(a) * R) for a in np.linspace(0, PI, 15)]
     prof[0], prof[-1] = (0, -R), (0, R)
     tilt = xf((0, 0.98, 0), rz=-22)
-    sea = lathe(prof, n, 'cloth_bone', half=1, dye=INDIGO, tint=0.7, soot=lambda v: np.clip(0.30 * np.sin(v[:, 0] * 13 + 1) * np.sin(v[:, 1] * 11), 0, 0.3), wear=0, angle=80)
+    rub = lambda v: np.clip(0.42 + 0.22 * np.sin(v[:, 0] * 13 + 1) * np.sin(v[:, 1] * 11) + 0.30 * np.clip(-v[:, 1] / R, 0, 1) - 0.25 * np.clip(v[:, 1] / R - 0.5, 0, 1), 0.1, 0.9)
+    sea = lathe(prof, n, 'cloth_bone', half=1, dye=INDIGO, tint=0.25, soot=rub, wear=0, angle=80)
     p.add(sea, m=tilt)
-    for lat, lon, s in ((0.5, 0.3, 1.0), (0.1, 0.9, 0.7), (-0.4, 0.5, 0.8), (0.7, 1.6, 1.2), (-0.1, 2.3, 0.8), (0.45, -0.7, 0.8), (-0.3, -0.5, 0.6), (0.2, 3.4, 1.0)):
-        q = []
-        for k in range(8):
-            a, d = k * PI / 4, 0.26 * s * r.uniform(0.6, 1.25)
-            la, lo = lat + d * math.sin(a), lon + d * math.cos(a) / max(0.4, math.cos(lat))
-            q.append((math.cos(la) * math.sin(lo) * R * 1.012, math.sin(la) * R * 1.012, math.cos(la) * math.cos(lo) * R * 1.012))
-        c = A([math.cos(lat) * math.sin(lon), math.sin(lat), math.cos(lat) * math.cos(lon)]) * R * 1.03
-        p.add(orient(Part([tuple(c)] + q, [(0, 1 + k, 1 + (k + 1) % 8) for k in range(8)], 'cloth_bone', half=1, dye=MUSTARD if s < 1 else LINEN, tint=0.6, soot=0.12, wear=0, angle=80), c), m=tilt)
-    p.add(tube([(0.33 * math.sin(a), 0.33 * math.cos(a), 0) for a in np.linspace(-0.12, PI + 0.12, 13)], 0.012, 4, 'iron', dye=MUSTARD, tint=1.0, up=A([0, 0, 1.0])), m=tilt)
+    at = lambda la, lo, k: (math.cos(la) * math.sin(lo) * R * k, math.sin(la) * R * k, math.cos(la) * math.cos(lo) * R * k)
+    for lat, lon, s, dye in ((0.62, 0.35, 1.25, LINEN), (0.05, 0.62, 0.95, MUSTARD), (-0.45, 0.42, 0.55, MUSTARD), (0.72, 1.55, 1.55, LINEN), (0.12, 1.75, 0.50, MUSTARD), (-0.35, 2.45, 0.70, LINEN), (0.55, -0.85, 1.15, MUSTARD), (-0.30, -0.70, 0.85, LINEN), (0.30, 3.3, 0.35, LINEN), (0.95, -2.6, 0.9, LINEN)):
+        q, big, ph = [], 16, r.uniform(0, 6, 3)              # a coast with bays in it, drawn by somebody who had been told about it
+        for ring in (0.55, 1.0):
+            for k in range(big):
+                a = k * 2 * PI / big
+                d = 0.27 * s * ring * (1 + 0.24 * math.sin(2 * a + ph[0]) + 0.16 * math.sin(3 * a + ph[1]) + 0.11 * math.sin(5 * a + ph[2]))
+                la = max(-1.4, min(1.4, lat + d * math.sin(a)))
+                q.append(at(la, lon + d * math.cos(a) / max(0.4, math.cos(la)), 1.012 if ring < 1 else 1.004))
+        f = [(0, 1 + k, 1 + (k + 1) % big) for k in range(big)] + [t for k in range(big) for t in ((1 + k, 1 + big + k, 1 + big + (k + 1) % big), (1 + k, 1 + big + (k + 1) % big, 1 + (k + 1) % big))]
+        c = at(lat, lon, 1.016)
+        p.add(orient(Part([c] + q, f, 'cloth_bone', half=1, dye=dye, tint=0.35, soot=lambda v: np.clip(0.30 + 0.25 * np.sin(v[:, 0] * 23) * np.sin(v[:, 2] * 19 + 2), 0, 0.6), wear=0, angle=80), c), m=tilt)
+    for la in (-0.55, 0.0, 0.55):                             # and where the lines were
+        p.add(tube([(math.cos(la) * R * 1.004 * math.sin(a), math.sin(la) * R * 1.004, math.cos(la) * R * 1.004 * math.cos(a)) for a in np.linspace(0, 2 * PI, 27)[:-1]], 0.0028, 3, 'iron', closed=True, caps=False, tint=0.3, soot=0.4), m=tilt)
+    p.add(tube([(0.33 * math.sin(a), 0.33 * math.cos(a), 0) for a in np.linspace(-0.12, PI + 0.12, 21)], 0.014, 5, 'iron', dye=MUSTARD, tint=0.6, wear=0.8, up=A([0, 0, 1.0])), m=tilt)
     return p
 
 
@@ -529,18 +543,20 @@ def stove():
     """Pot-bellied, on three feet, with its pipe going up to where a roof would be. The door is open a little."""
     r = rng_of(3181)
     p = Piece('stove', ao_reach=0.6)
-    p.add(lathe([(0.55, 0.0), (0.56, 0.03), (0.0, 0.035)], 10, 'slate', angle=20, tint=0.6))
+    p.add(lathe([(0.55, 0.0), (0.56, 0.03), (0.0, 0.035)], 10, 'slate', angle=20, tint=0.2, soot=lambda v: np.clip(0.75 - np.hypot(v[:, 0], v[:, 2]), 0.1, 0.7)))
     for a in (30, 150, 270):
         p.add(tube([(0, 0.26, 0.20), (0, 0.13, 0.30), (0, 0.03, 0.34)], [0.035, 0.030, 0.036], 5, 'iron'), m=xf(ry=a))
-    p.add(lathe([(0.0, 0.18), (0.20, 0.19), (0.24, 0.26), (0.25, 0.34), (0.235, 0.36), (0.33, 0.52), (0.35, 0.64), (0.31, 0.80), (0.245, 0.92), (0.30, 0.94), (0.30, 0.98), (0.13, 1.02), (0.12, 1.06), (0.0, 1.07)], 12, 'iron', angle=35, tint=0.45,
-                emit=lambda v: np.clip(0.30 - np.abs(v[:, 1] - 0.62) * 2.2, 0, 0.22)))
-    p.add(tube([(0, 1.04, -0.10), (0, 3.45, -0.10)], 0.075, 8, 'iron', tint=0.25))
+    p.add(lathe([(0.0, 0.18), (0.20, 0.19), (0.24, 0.26), (0.262, 0.27), (0.262, 0.33), (0.235, 0.35), (0.29, 0.43), (0.335, 0.54), (0.352, 0.62), (0.366, 0.63), (0.366, 0.66), (0.350, 0.67), (0.315, 0.79), (0.250, 0.90), (0.30, 0.925), (0.315, 0.945), (0.31, 0.975), (0.20, 0.985), (0.195, 0.975), (0.185, 0.985), (0.0, 0.99)], 22, 'iron', angle=48, tint=0.10,
+                wear=1.0, soot=lambda v: np.clip(0.42 - 0.5 * np.clip(v[:, 1] - 0.9, 0, 0.1) * 6, 0.1, 0.5), emit=lambda v: np.clip(0.20 - np.abs(v[:, 1] - 0.60) * 2.0, 0, 0.12)))
+    for a in np.arange(12) * 30 + 15:                          # ribs of its belly
+        p.add(tube([(0, 0.40, 0.268), (0, 0.52, 0.328), (0, 0.61, 0.352)], [0.006, 0.011, 0.006], 4, 'iron', caps=False, tint=0.2, wear=1.0, soot=0.2), m=xf(ry=a))
+    p.add(tube([(0, 0.97, -0.10), (0, 3.45, -0.10)], 0.075, 12, 'iron', tint=0.12, soot=0.4, angle=60))
     for y in (1.9, 2.75):
         p.add(lathe([(0.076, 0), (0.092, 0.01), (0.092, 0.05), (0.076, 0.06)], 8, 'iron', angle=30).moved(xf((0, y, -0.10))))
     q = xf((0, 0.62, 0.325))
     p.add(orient(quad((-0.12, -0.09, 0.02), (0.12, -0.09, 0.02), (0.12, 0.10, 0.02), (-0.12, 0.10, 0.02), 'rough', emit=0.95, soot=0.7), (0, 0, 1)), m=q)
     p.add(stone((0.26, 0.22, 0.025), r, bevel=0.006, chips=0, layer='iron', tint=0.7).moved(xf((0.24, 0.62, 0.42), ry=-62)))
-    p.add(lathe([(0.10, 0.0), (0.135, 0.05), (0.125, 0.12), (0.07, 0.165), (0.02, 0.185), (0.0, 0.21)], 9, 'iron', angle=40, tint=0.8).moved(xf((0.08, 0.99, 0.10))),
+    p.add(lathe([(0.10, 0.0), (0.135, 0.05), (0.125, 0.12), (0.07, 0.165), (0.066, 0.172), (0.02, 0.185), (0.018, 0.20), (0.0, 0.21)], 14, 'iron', angle=50, tint=0.45, wear=0.8).moved(xf((0.08, 0.99, 0.10))),
           tube([(0.19, 1.05, 0.10), (0.26, 1.10, 0.10), (0.29, 1.16, 0.10)], [0.024, 0.017, 0.012], 5, 'iron', tint=0.8), tube([(0.0, 1.13, 0.10), (0.08, 1.27, 0.10), (0.16, 1.13, 0.10)], 0.010, 4, 'iron', caps=False))
     p.flame(0, 0.60, 0.40)
     return p
@@ -560,7 +576,7 @@ def coat_row(name, seed, list_):
     for i, (x, w, l, dye, soot, tint) in enumerate(list_):
         back = i % 2 == 1
         q = Piece('coat')
-        coat(q, r, 0, w, l, soot, dye, seed + i, tint=tint, top=1.82)
+        coat(q, r, 0, w, l, soot, dye, seed + i, tint=tint, top=1.82, fine=True)
         p.add(q.parts, m=xf((x, 0, -0.01 if back else 0.01), ry=180 if back else 0))
         if i % 3 == 0:                                            # a cap over it, on the shelf
             p.add(cap_parts(dye if dye != LINEN else CHARCOAL), m=xf((x, 2.02, 0), ry=40 * i))
@@ -898,5 +914,9 @@ SCHOOL = [board_a, board_b, sett_a, sett_b, stage_a, stage_b, stage_new, kerb_bo
           form_desk, low_bench, high_desk, blackboard, globe, stove, coat_row_a, coat_row_b, pegs, mitten_line, towel_line, school_cap, slate_pile, dinner, dog_dish, rest_mat, teacher_chair, boot_shelf,
           pump, bell_post, landing_stage, ferry_boat, lamp_post, rushes, far_bank, far_bank_b, far_window, deck_lantern, hook_lamp]
 SCHOOL_LIMIT = dict(board_a=170, board_b=180, sett_a=160, sett_b=160, stage_a=120, stage_b=120, stage_new=140, kerb_board=60, hopscotch=260, lime_wall_a=360, lime_wall_b=560, window_wall=560, shed_wall=260, low_wall=260, quay_rail=300,
-                    corner_post=200, stub_post=120, doorway=500, school_gate=700, form_desk=760, low_bench=240, high_desk=600, blackboard=560, globe=900, stove=700, coat_row_a=1550, coat_row_b=1550, pegs=800, mitten_line=1700, towel_line=460,
+                    corner_post=200, stub_post=120, doorway=500, school_gate=700, form_desk=760, low_bench=240, high_desk=600, blackboard=1000, globe=2000, stove=1600, coat_row_a=3700, coat_row_b=3700, pegs=800, mitten_line=1700, towel_line=460,
                     school_cap=140, slate_pile=260, dinner=300, dog_dish=100, rest_mat=260, teacher_chair=460, boot_shelf=760, pump=520, bell_post=420, landing_stage=1000, ferry_boat=760, lamp_post=700, rushes=200, far_bank=760, far_bank_b=440, far_window=20, deck_lantern=360, hook_lamp=300)
+
+from kit_yard import YARD_LIMIT, yard as stands  # noqa: E402
+SCHOOL += stands('school')
+SCHOOL_LIMIT.update(YARD_LIMIT)

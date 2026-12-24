@@ -27,7 +27,7 @@ const TRIS = { mourner: 14000, tallowed_a: 4500, tallowed_b: 4500, wickhound: 40
 const PAINT = { hero: [26000, 900, [1024, 512, 512]], common: [13500, 480, [512, 512, 256]], big: [14000, 480, [512, 512, 256]], keeper: [24000, 480, [768, 512, 256]],
   /** The four of the Late House: every night fetches them. */ folk: [8200, 260, [512, 384, 192]] };
 const PAINT_OF = { mourner: 'hero', ringer: 'hero', sexton: 'hero', teller: 'hero', tallowed_a: 'common', tallowed_b: 'common', chandler: 'big', tollman: 'big', bidder: 'hero', eater: 'hero', guest: 'common', horse: 'big', osmer: 'keeper', wickhound: 'common', drowned: 'common', eelwife: 'common', lockman: 'big', hester: 'keeper', slate: 'common', monitor: 'common', allbright: 'keeper', gleaner: 'common', mower: 'big', crowman: 'big', harvey: 'keeper',
-  neighbour: 'common', lamplighter: 'big', coalman: 'big', goose: 'common', perrin: 'keeper',
+  neighbour: 'common', lamplighter: 'big', coalman: 'big', goose: 'common', perrin: 'keeper', ferry_dog: 'common', table: 'keeper', headstone: 'common', skep: 'common', bell_frame: 'common', grave: 'common',
   ida: 'folk', bess: 'folk', tobit: 'folk', maud: 'folk' };
 const EVERYONE = ['idle', 'walk', 'run', 'hit', 'death', 'alert'];
 const TALLOWED = ['attack', 'attack2', 'rise', 'sit'];
@@ -144,6 +144,10 @@ test('the check itself: finds a piece whose mesh hangs below its name', () => {
   assert.deepEqual([...piecesOf(j)], [['bench', [0]], ['brazier', [1]]]);
 });
 
+/** What every place builds of its own timber (tools/art/kit_yard.py), the abbey too: the shared kit has them no more. */
+const YARD = ['bench', 'table', 'crate', 'barrel', 'chest', 'chest_open'];
+test('every place has its own benches, tables, crates, barrels and chests', () => { for (const k of PLACE_KEYS) { const p = piecesOf(glb(path.join(ASSETS, `kit_${k}.glb`))); for (const n of YARD) assert.ok(p.has(n), `kit_${k} has no ${n}`); } });
+
 test('dungeon kit: every piece is there and under its ceiling', (t) => {
   const f = path.join(ASSETS, 'kit.glb');
   if (!fs.existsSync(f)) return t.skip('not in this checkout yet');
@@ -160,6 +164,7 @@ test('dungeon kit: every piece is there and under its ceiling', (t) => {
   assert.equal(pieces.size, both.reduce((n, j) => n + piecesOf(j).size, 0), 'a piece is in both files');
   let heaviest = 0;
   for (const [name, max] of want) {
+    if (YARD.includes(name)) { assert.ok(!pieces.has(name), `${name} is in the shared kit, and every place has its own`); continue; }
     const meshes = pieces.get(name);
     if (!meshes) { bad.push(`${name} is missing`); continue; }
     if (meshes.length > 1) { bad.push(`${name} has ${meshes.length} meshes, and the engine keeps only one`); continue; }
@@ -174,9 +179,9 @@ test('dungeon kit: every piece is there and under its ceiling', (t) => {
 });
 
 for (const [whose, file, LIMIT, PIECES] of [['Weir', 'kit_weir', 'WEIR_LIMIT', WEIR_PIECES], ['Long Field', 'kit_field', 'FIELD_LIMIT', FIELD_PIECES], ['Round', 'kit_snow', 'SNOW_LIMIT', SNOW_PIECES]]) test(`the ${whose}'s kit: the pieces the plan knows, each under the ceiling its script gives it, as for the abbey`, () => {
-  const ceilings = new Map([...fs.readFileSync(path.join(ROOT, `tools/art/${file}.py`), 'utf8').split(`${LIMIT} = dict(`)[1].split(')')[0].matchAll(/(\w+)=(\d+)/g)].map((m) => [m[1], Number(m[2])]));
+  const read = (f, name) => fs.readFileSync(path.join(ROOT, `tools/art/${f}.py`), 'utf8').split(`${name} = dict(`)[1].split(')')[0], ceilings = new Map([...`${read(file, LIMIT)}, ${read('kit_yard', 'YARD_LIMIT')}`.matchAll(/(\w+)=(\d+)/g)].map((m) => [m[1], Number(m[2])]));
   const j = glb(path.join(ASSETS, `${file}.glb`)), pieces = piecesOf(j), bad = [];
-  assert.deepEqual([...pieces.keys()].sort(), [...PIECES].sort());
+  assert.deepEqual([...pieces.keys()].sort(), [...PIECES, ...YARD].sort());
   for (const [name, meshes] of pieces) {
     const n = meshInfo(j, j.meshes[meshes[0]]).triangles;
     if (meshes.length > 1) bad.push(`${name} has ${meshes.length} meshes`);

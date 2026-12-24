@@ -22,7 +22,7 @@ HEROES = ('mourner', 'ringer', 'sexton', 'teller', 'bidder', 'eater')
 KEEPERS = ('osmer', 'hester', 'allbright', 'harvey', 'perrin')          # met alone and looked at for a minute and a half: colour as fine as a hero's, packed harder
 KEEPER = dict(color=768, normal=512, surface=256)
 DEAD = dict(color=512, normal=512, surface=256); HERO = dict(color=1024, normal=512, surface=512)
-FOLK = dict(color=512, normal=320, surface=192); OWN = dict(bess=FOLK, maud=FOLK, ida=FOLK, tobit=FOLK, goose=dict(color=320, normal=256, surface=128), guest=dict(color=256, normal=256, surface=128))   # the four of the Late House are fetched every night, wherever it goes; a guest may visit anybody, so every night fetches him: as fine as the usual camera sees, and no finer
+FOLK = dict(color=512, normal=320, surface=192); OWN = dict({n: dict(color=256, normal=256, surface=128) for n in ('headstone', 'skep', 'bell_frame', 'grave')}, table=dict(color=768, normal=512, surface=256), bess=FOLK, maud=FOLK, ida=FOLK, tobit=FOLK, goose=dict(color=320, normal=256, surface=128), guest=dict(color=256, normal=256, surface=128))   # the four of the Late House are fetched every night, wherever it goes; a guest may visit anybody, so every night fetches him: as fine as the usual camera sees, and no finer
 ETC = ['-comp_level', '3', '-max_threads', '2']; UASTC = ['-uastc', '-uastc_level', '2', '-uastc_rdo_l', '2', '-uastc_rdo_d', '32768', '-ktx2_zstandard_level', '20', '-max_threads', '2']
 
 def side(path):
@@ -59,7 +59,7 @@ def slim(name, dry=False, finest=False):
         if s <= to and not (finest and k == 'normal' and s == to): now += b; said.append(f'{k} {s} left alone'); continue
         if dry: said.append(f'{k} {s} to {to}'); continue
         im = smaller(unpack(p), to, k == 'color')
-        encode(im, p, UASTC + ['-linear'] if k == 'normal' else ETC + ['-q', '230' if name in HEROES else '20' if name in KEEPERS and k == 'color' else '200'] + ([] if k == 'color' else ['-linear']))
+        encode(im, p, UASTC + ['-linear'] if k == 'normal' else ETC + ['-q', '230' if name in HEROES else '20' if name in (*KEEPERS, 'table') and k == 'color' else '200'] + ([] if k == 'color' else ['-linear']))
         if k == 'normal' and finest: subprocess.run(['node', os.path.join(HERE, '../../splitktx.mjs'), '--any', p], check=True, capture_output=True)
         now += os.path.getsize(p); said.append(f'{k} {s} to {to}, {b // 1000} to {os.path.getsize(p) // 1000} KB')
     print(f'{name}: {was // 1000} to {now // 1000} KB ({"; ".join(said)})', flush=True)

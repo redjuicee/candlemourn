@@ -5,7 +5,7 @@ import { Condition } from '../game/data/nights.ts';
 import type { Game } from '../game/game.ts';
 import { Transform } from '../game/components.ts';
 import { hall, HallRoom, hallRoomAt } from '../game/notice/hall.ts';
-import { SCHOOL_DAY, SCHOOL_SKY } from './dawn_school.ts';
+import { SCHOOL_DAY, SCHOOL_SKY, between, goldUp, whiteLeft } from './dawn_school.ts';
 import { JOB_AIR } from './jobsky.ts';
 import type { Pipeline } from './pipeline.ts';
 import type { Sky } from './sky.ts';
@@ -231,8 +231,9 @@ export class Mood {
     pipeline.beamLanes.value = Math.min(1, lanes);
     { const b = own ? (d > TURNS_AT ? own.beams.gold : own.beams.white) : d > TURNS_AT ? (sky.river ? AIR : BEAMS).sun : (sky.river ? AIR : BEAMS).moon; pipeline.beamAir.value = this.home ? HOUSE.dust! : b.air * (d > TURNS_AT ? lerp(0.78, 1, this.poured) : lerp(1.6, 1, this.poured)); pipeline.beamLow.value = this.home ? 0.45 : b.low; pipeline.beamTop.value = this.home ? 3.6 : b.top; if (sky.own && !own && !this.home) { const j = this.outside.beam ?? JOB_AIR; pipeline.beamAir.value = j.air; pipeline.beamLow.value = j.low; pipeline.beamTop.value = j.top; } if (sky.rays) { pipeline.beamAir.value = this.home ? 0 : this.outside.dust ?? 0; pipeline.beamLow.value = 0.22; } }
     if (d <= 0) return;
-    const sun = sunUp(d), blue = smooth(0, TURNS_AT, d) * (1 - sun), through = this.weather.moon * (tonight.id === 1 ? BEAMS.inRain : 1);
-    if (d > TURNS_AT) sky.color.value.lerpColors(REDDER, SUNNY, sun).multiplyScalar(sun * through); else sky.color.value.multiplyScalar(moonLeft(d));
+    const sun = own ? goldUp(d) : sunUp(d), blue = smooth(0, TURNS_AT, d) * (1 - sun), through = this.weather.moon * (tonight.id === 1 ? BEAMS.inRain : 1);
+    if (d > TURNS_AT) sky.color.value.lerpColors(REDDER, SUNNY, sun).multiplyScalar(sun * through); else sky.color.value.multiplyScalar(own ? whiteLeft(d) : moonLeft(d));
+    if (own) { const m = between(d); sky.night.value *= 1 + own.between.night * m; pipeline.fogLightStrength.value *= 1 + own.between.haze * m; }
     sky.tint.value.multiply(t.lerpColors(WHITE, EARLY.tint, blue)).multiply(t.lerpColors(WHITE, LIGHT.tint, sun)); sky.night.value *= lerp(1, EARLY.night, blue) * lerp(1, LIGHT.night, sun);
     pipeline.fogTint.value.multiply(t.lerpColors(WHITE, EARLY.fog, blue)).multiply(t.lerpColors(WHITE, LIGHT.fog, sun));
   }

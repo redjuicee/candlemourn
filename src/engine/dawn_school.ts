@@ -1,6 +1,7 @@
 import { Color, Vector3 } from 'three/webgpu';
 import type { DungeonData, SkyHole } from '../world/types.ts';
 import type { OwnSky } from './sky.ts';
+import { lerp, smooth } from '../core/math.ts';
 
 /**
  * The light of the Ferry School. It is four in the afternoon in November: a white sun stands in the river fog behind the school and comes in through the tall windows, pane
@@ -10,10 +11,14 @@ import type { OwnSky } from './sky.ts';
 /** High and white, and low and gold. Both stand behind the scene and to its left, so that the windows of both far walls let them in and beams fall towards whoever looks. */
 const WHITE_SUN = new Vector3(-0.66, 0.62, -0.42).normalize(), LOW_SUN = new Vector3(-0.84, 0.46, -0.28).normalize(); // shader-ok: fixed numbers
 /** Factors as BEFORE and DAY in dawn.ts; `sun` and `red` in light. `lamps`: how far it has got by lamps lit. */
+/** TURNS_AT in dawn.ts, which reads this file. */
+const TURN = 0.42;
 export const SCHOOL_DAY = {
   sun: new Color(1, 0.66, 0.32).multiplyScalar(17), red: new Color(1, 0.50, 0.22).multiplyScalar(11),
   before: { tint: new Color(0.96, 0.98, 1.04), night: 0.94, fog: new Color(0.92, 0.95, 1.0) },
   day: { tint: new Color(0.80, 0.90, 1.12), night: 0.90, fog: new Color(1.02, 0.80, 0.62) },
+  /** While the sun goes round, only the fog is bright: from here on the white light goes, by here the gold is mostly there, and in between the grey day itself is worth this much more, and the haze. */
+  goes: 0.28, there: 0.56, between: { night: 1.05, haze: 0.45 },
   lamps: [0, 0.16, 0.66, 0.82] as const, naming: 0.88,
   beams: { white: { air: 0.0088, low: 0.10, top: 8.5 }, gold: { air: 0.0062, low: 0.08, top: 9 } },
 };
@@ -57,3 +62,7 @@ function windows(d: DungeonData, L: Vector3, second: boolean): SkyHole[] {
 }
 
 export const SCHOOL_SKY: OwnSky = { first: WHITE_SUN, second: LOW_SUN, early: (d) => windows(d, WHITE_SUN, false), late: (d) => windows(d, LOW_SUN, true) };
+/** What is left of the white sun, how much of the gold one there is, and how far it is between them. The abbey is dark in its middle, on purpose; a school in the afternoon is not. */
+export const whiteLeft = (d: number) => 1 - smooth(SCHOOL_DAY.goes, TURN, d);
+export const goldUp = (d: number) => smooth(TURN, SCHOOL_DAY.there, d) * lerp(0.55, 1, smooth(SCHOOL_DAY.there, 0.92, d));
+export const between = (d: number) => smooth(SCHOOL_DAY.goes, TURN, d) * (1 - smooth(TURN, 0.60, d));

@@ -8,10 +8,16 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { LOOKS } from '../../../src/engine/looks.ts';
+import { MODEL_FILES } from '../../../src/game/ids.ts';
 
 const WHO = ['tallowed_a', 'wickhound', 'chandler', 'tollman', 'osmer', 'drowned', 'eelwife', 'lockman', 'hester', 'gleaner', 'crowman', 'mower', 'harvey', 'monitor', 'slate', 'ferry_dog', 'allbright', 'neighbour', 'lamplighter', 'coalman', 'goose', 'perrin'];
 /** Not theirs to be painted with: the dog's bowl stands beside it. */
-const ASIDE = new Set(['bowl']);
+const ASIDE = new Set(['bowl', 'scarf', 'scarfT']);
+/** A painted body (docs/LOOK.md) has its light and dark in a picture and not in its corners: how bright each texel of it is, 0..255, evened out so that black wool prints too. */
+const SIDE = 256, brightOf = (name) => { const f = `public/assets/char/${name}_color.ktx2`; if (!fs.existsSync(f)) return null; const to = path.join(os.tmpdir(), `bright_${name}.raw`);
+  execFileSync('python3', ['-c', `import sys; sys.path.insert(0, 'tools/art/hi'); import slim, numpy as np; from PIL import Image
+a = slim.unpack(sys.argv[1]); g = np.asarray(Image.fromarray((a[..., :3].astype(float).mean(-1) * (a[..., 3] / 255.) ** .7).astype(np.uint8)).resize((${SIDE}, ${SIDE}), Image.BOX)).astype(float); lo, hi = np.quantile(g, (.05, .95)); (np.clip((g - lo) / (hi - lo), 0, 1) ** .8 * 255).astype(np.uint8).tofile(sys.argv[2])`, f, to]); return fs.readFileSync(to); };
 const W = 220, H = 260, SS = 3, w = W * SS, hh = H * SS;
 await MeshoptDecoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
@@ -31,13 +37,13 @@ async function print(name) {
   // Three quarters from the front, from a little above.
   const turn = -0.55, tip = 0.2, cy = Math.cos(turn), sy = Math.sin(turn), ct = Math.cos(tip), st = Math.sin(tip);
   const view = (x, y, z) => { const X = x * cy + z * sy, Z = -x * sy + z * cy; return [X, y * ct - Z * st, y * st + Z * ct]; };
-  const pts = [], deep = [], nor = [], tone = [], tris = [], v = [], q = [], c = [];
+  const bright = brightOf(name), shown = LOOKS[MODEL_FILES.indexOf(name)]?.parts[0] ?? 0xffffff, pts = [], deep = [], nor = [], tone = [], tris = [], v = [], q = [], c = [];
   for (const p of node.getMesh().listPrimitives()) {
-    const P = p.getAttribute('POSITION'), N = p.getAttribute('NORMAL'), J = p.getAttribute('JOINTS_0'), G = p.getAttribute('WEIGHTS_0'), C = p.getAttribute('COLOR_0'), I = p.getIndices(), base = pts.length;
+    const P = p.getAttribute('POSITION'), N = p.getAttribute('NORMAL'), J = p.getAttribute('JOINTS_0'), G = p.getAttribute('WEIGHTS_0'), C = p.getAttribute('COLOR_0'), T = p.getAttribute('TEXCOORD_0'), K = p.getAttribute('_PART'), I = p.getIndices(), base = pts.length;
     for (let i = 0; i < P.getCount(); i++) {
       P.getElement(i, v); N.getElement(i, q); const j = J.getElement(i, []), g = G.getElement(i, []); let x = 0, y = 0, z = 0, a = 0, b = 0, d = 0, sum = 0;
       for (let k = 0; k < 4; k++) { const m = bones[j[k]], f = g[k]; if (!f) continue; sum += f; x += f * (m[0] * v[0] + m[4] * v[1] + m[8] * v[2] + m[12]); y += f * (m[1] * v[0] + m[5] * v[1] + m[9] * v[2] + m[13]); z += f * (m[2] * v[0] + m[6] * v[1] + m[10] * v[2] + m[14]); a += f * (m[0] * q[0] + m[4] * q[1] + m[8] * q[2]); b += f * (m[1] * q[0] + m[5] * q[1] + m[9] * q[2]); d += f * (m[2] * q[0] + m[6] * q[1] + m[10] * q[2]); }
-      pts.push(view(x / sum, y / sum, z / sum)); deep.push(y / sum < -1 || ASIDE.has(names[j[0]])); const n = view(a, b, d), l = Math.hypot(...n) || 1; nor.push([n[0] / l, n[1] / l, n[2] / l]); if (C) C.getElement(i, c); tone.push(C ? (c[0] + c[1] + c[2]) / 3 : 1);
+      pts.push(view(x / sum, y / sum, z / sum)); deep.push(y / sum < -1 || ASIDE.has(names[j[0]]) || (K && !((shown >> K.getScalar(i)) & 1))); const n = view(a, b, d), l = Math.hypot(...n) || 1; nor.push([n[0] / l, n[1] / l, n[2] / l]); if (C) C.getElement(i, c); let light = C ? (c[0] + c[1] + c[2]) / 3 : 1; if (!C && bright) { const [tu, tv] = T.getElement(i, []), px = (e) => Math.min(SIDE - 1, Math.max(0, Math.floor(e * SIDE))); light = bright[px(tv) * SIDE + px(tu)] / 255; } tone.push(light);
     }
     // What somebody does not have in their hands yet waits far under the floor (Miss Allbright's lamp).
     for (let i = 0; i < I.getCount(); i++) if (!deep[base + I.getScalar(i - (i % 3))]) tris.push(base + I.getScalar(i));
@@ -78,4 +84,4 @@ async function print(name) {
 const all = Buffer.alloc(W * WHO.length * H * 4);
 for (const [i, n] of WHO.entries()) { const p = await print(n); for (let y = 0; y < H; y++) p.copy(all, (y * W * WHO.length + i * W) * 4, y * W * 4, (y + 1) * W * 4); console.log(n); }
 const raw = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'dead-')), 'dead.rgba'); fs.writeFileSync(raw, all);
-execFileSync('python3', ['-I', '-c', `from PIL import Image; import sys; Image.frombytes('RGBA', (${W * WHO.length}, ${H}), open(sys.argv[1], 'rb').read()).save(sys.argv[2], quality=88, method=6)`, raw, 'public/assets/icons/dead.webp']);
+execFileSync('python3', ['-I', '-c', `from PIL import Image; import sys; Image.frombytes('RGBA', (${W * WHO.length}, ${H}), open(sys.argv[1], 'rb').read()).save(sys.argv[2], quality=88, method=6)`, raw, process.argv[2] ?? 'public/assets/icons/dead.webp']);
