@@ -11,7 +11,8 @@ export const MENDED_KIT = 'kit_mended';
 export const ownTextures = (area: number): string | null => (area === 0 ? 'abbey_' : `${PLACE_KEYS[area]!}_`);
 const TEX = ['albedo', 'normal', 'orm'] as const;
 /** Whose bodies are painted (docs/LOOK.md): each comes with three pictures. test/perf/files.test.ts holds this against what is in the folder. */
-export const PAINTED: ReadonlySet<string> = new Set(['mourner', 'tallowed_a', 'tallowed_b', 'chandler', 'tollman', 'ringer', 'sexton', 'teller', 'bidder', 'eater', 'guest', 'horse', 'osmer', 'wickhound', 'drowned', 'eelwife', 'lockman', 'hester', 'slate', 'monitor', 'allbright', 'gleaner', 'harvey', 'mower', 'crowman']);
+export const PAINTED: ReadonlySet<string> = new Set(['mourner', 'tallowed_a', 'tallowed_b', 'chandler', 'tollman', 'ringer', 'sexton', 'teller', 'bidder', 'eater', 'guest', 'horse', 'osmer', 'wickhound', 'drowned', 'eelwife', 'lockman', 'hester', 'slate', 'monitor', 'allbright', 'gleaner', 'harvey', 'mower', 'crowman',
+  'neighbour', 'lamplighter', 'coalman', 'goose', 'perrin']);
 const PICTURES = ['color', 'normal', 'surface'] as const;
 const body = (id: number): string[] => { const f = `char/${MODEL_FILES[id]!}`; return [`${f}.glb`, ...(PAINTED.has(MODEL_FILES[id]!) ? PICTURES.map((p) => `${f}_${p}.ktx2`) : [])]; };
 /** What effects are made of (fx/art.ts), everywhere. */
@@ -21,7 +22,7 @@ export const filesWith = (cls: number): string[] => modelsWith(cls).flatMap(body
 /** All a night in `area` needs before the door opens, but for whoever goes in. */
 export const filesFor = (area: number, dog = false): string[] => [
   ...kitFiles(area).map((f) => `${f}.glb`), ...modelsOfPlace(area, dog).filter((id) => !modelsBehind(area).includes(id)).flatMap(body), ...FX,
-  ...TEX.map((t) => `tex/${t}.ktx2`), ...(ownTextures(area) ? TEX.map((t) => `tex/${ownTextures(area)!}${t}.ktx2`) : []),
+  ...TEX.map((t) => `tex/${t}.ktx2`), ...(ownTextures(area) ? TEX.map((t) => `tex/${ownTextures(area)!}${t}.ktx2`) : []), ...(PLACE_KEYS[area] === 'snow' ? ['tex/snow_ground.ktx2'] : []), // the last is what its ground is made of (snowground.ts)
 ];
 /** Whom she meets further in: fetched while the title is up (main.ts). */
 export const filesBehind = (area: number): string[] => modelsBehind(area).flatMap(body);

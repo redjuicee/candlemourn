@@ -2,6 +2,7 @@ import { NavBase, PATH_SLOTS } from './localnav.ts';
 import type { FromWorker, ToWorker } from './messages.ts';
 import { MAX_POINTS } from './navcore.ts';
 import { expectPaving, paved } from './paved.ts';
+import { expectWhite, whitened } from './paving_snow.ts';
 import type { DungeonData, Nav } from './types.ts';
 
 /** Milliseconds between two flow fields. */
@@ -18,7 +19,8 @@ export function createWorldClient(): Promise<WorldClient> {
   worker.onmessage = (e: MessageEvent<FromWorker>) => {
     const m = e.data;
     if (m.t === 'paving') paved(m.seed, m.p);
-    else if (m.t === 'dungeon') { expectPaving(m.d, areas.get(m.id) ?? 0); areas.delete(m.id); waiting.get(m.id)?.ok(m.d); waiting.delete(m.id); }
+    else if (m.t === 'white') whitened(m.seed, m.g);
+    else if (m.t === 'dungeon') { expectPaving(m.d, areas.get(m.id) ?? 0); expectWhite(m.d); areas.delete(m.id); waiting.get(m.id)?.ok(m.d); waiting.delete(m.id); }
     else if (m.t === 'error') { waiting.get(m.id)?.no(new Error(m.message)); waiting.delete(m.id); }
     else nav?.receive(m);
   };

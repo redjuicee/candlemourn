@@ -22,6 +22,9 @@ const PITCH = (52 * Math.PI) / 180, EYE = [-Math.cos(PITCH) * Math.SQRT1_2, -Mat
 export function grainOf(light: Vector3, out: Vector2): Vector2 { return out.set(EYE[0] - (light.x / light.y) * EYE[1], EYE[2] - (light.z / light.y) * EYE[1]).normalize(); } // shader-ok: both lights stand high and the eye looks down
 /** How far the morning has come by lamps lit, once the keeper lies down, and once it is over. */
 const BY_LAMPS = [0, 0.14, 0.30, 0.70] as const, NAMING = 0.80;
+/** How far the cloud over the Round has gone by lamps lit, and what a clear night is worth there: factors on the moon and on what comes from everywhere, and what is left of the haze. */
+const CLEARS = [0, 0.12, 0.26, 0.40] as const;
+export const CLOUDLESS = { moon: 2.1, night: 1.18, fog: 0.55, haze: 0.8 } as const;
 /** How fast it goes there, a second. Slow: one looks up and it has changed. */
 const RISES = 0.22;
 /** Under this it is the moon that throws shadows, above it the sun; at it neither does. */
@@ -35,6 +38,8 @@ export const DAY = { tint: new Color(0.92, 1.0, 1.16), night: 1.34, fog: new Col
 
 /** Where the morning is going in this night, 0..1. */
 export function morningOf(g: Game): number {
+  // The Round has no morning: they go to bed. But it stops snowing, and the cloud goes from before the moon, a little of it with every lamp.
+  if (g.run.area === AreaId.Snow && !g.run.job && g.dungeon.seed !== 0) return g.level.state === 'ended' ? 1 : CLEARS[clamp(g.level.lampsLit, 0, 3)]!;
   if (g.run.area === AreaId.School && !g.run.job && g.dungeon.seed !== 0) return g.level.state === 'ended' ? 1 : g.level.state === 'naming' ? SCHOOL_DAY.naming : SCHOOL_DAY.lamps[clamp(g.level.lampsLit, 0, 3)]!;
   if ((g.run.area !== AreaId.Abbey && g.run.area !== AreaId.Weir) || g.run.job || g.dungeon.notice || g.dungeon.seed === 0) return 0;
   return g.level.state === 'ended' ? 1 : g.level.state === 'naming' ? NAMING : BY_LAMPS[clamp(g.level.lampsLit, 0, 3)]!;

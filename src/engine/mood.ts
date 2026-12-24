@@ -12,7 +12,7 @@ import type { CameraRig } from './camera.ts';
 import { sky as air, skyAt, tonight } from '../game/weather.ts';
 import { BOLT, SKIES, moonThrough } from './weather.ts';
 import { AIR, MORNING } from './river.ts';
-import { BEFORE, DAY, RED_SUN, SUN, TURNS_AT, moonLeft, morningOf, sunUp, towardsMorning } from './dawn.ts';
+import { BEFORE, CLOUDLESS, DAY, RED_SUN, SUN, TURNS_AT, moonLeft, morningOf, sunUp, towardsMorning } from './dawn.ts';
 
 /** What the picture is made of besides lights: the abbey is cold between its flames, the Late House is warm all through. */
 export interface Look { fog: Color; density: number; haze: number; tint: Color; night: number; saturation: number; vignette: number; exposure: number; near: number; /** The moon: its colour, and how strong it comes in. */ moon: Color; /** How bright its light hangs in the air. */ shafts: number; /** Air that is clear round her and shut from `from` metres on: how much thicker it is out there. */ wall?: number; from?: number; /** How fast the haze thins out upwards. */ ground?: number; /** Dust that only shows in the rays of a low sun, and what the haze is worth in them (sunrays.ts). */ dust?: number; /** The film's curve, 0 for none, and how dark it is where things meet. */ contrast?: number; ao?: number; /** How much puddles mirror. */ mirror?: number }
@@ -27,7 +27,7 @@ const DUSK: Look = { fog: new Color(0.055, 0.066, 0.105), density: 0.016, haze: 
 /** Four in the afternoon in November, on the river: white air with dark things in it. What is near is plain; what is far is a shape first. */
 const SCHOOL: Look = { fog: new Color(0.66, 0.72, 0.76), density: 0.0088, haze: 0.24, tint: new Color(1.62, 1.26, 0.96), night: 1.72, saturation: 1.0, vignette: 0.30, exposure: 1.10, near: 1, moon: new Color(1, 0.925, 0.79).multiplyScalar(10.5), shafts: 1.25, wall: 13, from: 11, ao: 1.75, contrast: 0.34, mirror: 0.34 };
 /** A village under snow, late: deep blue, and whatever burns is gold. The snow keeps what light there is, so the night itself is bright and nothing else is. */
-const ROUND: Look = { fog: new Color(0.046, 0.066, 0.112), density: 0.014, haze: 0.26, tint: new Color(0.72, 0.86, 1.24), night: 0.86, saturation: 0.98, vignette: 0.38, exposure: 1.04, near: 1, moon: new Color(0.50, 0.68, 1).multiplyScalar(2.1), shafts: 0.25 };
+const ROUND: Look = { fog: new Color(0.034, 0.056, 0.112), density: 0.015, haze: 0.34, tint: new Color(0.50, 0.80, 1.36), night: 0.42, saturation: 1.04, vignette: 0.42, exposure: 1.04, near: 1, moon: new Color(0.36, 0.60, 1).multiplyScalar(2.3), shafts: 0.5 };
 /** The small jobs are done at night, each under its own (by JobId). The road by the Toll House: clear, blue, a big moon and the frost not come yet. */
 const ROAD: Look = { fog: new Color(0.045, 0.062, 0.112), density: 0.013, haze: 0.2, tint: new Color(0.84, 0.98, 1.34), night: 1.35, saturation: 0.96, vignette: 0.36, exposure: 1.08, near: 1, moon: new Color(0.60, 0.74, 1).multiplyScalar(3.6), shafts: 0.25 };
 /** The Quarry: a hole with stone dust in the air, paler and drier than the abbey. */
@@ -66,6 +66,8 @@ const AT_WORK: readonly Look[] = [ABBEY, ROAD, PIT, BLOSSOM, SALT, VIGIL, LONGWA
  */
 const BEAMS = { moon: { air: 0.0125, low: 0.32, top: 9 }, sun: { air: 0.0046, low: 0.15, top: 10.5 }, field: 0.94, inRain: 0.35 } as const;
 const FROM_ABOVE = { sun: SUN, red: RED_SUN, before: BEFORE, day: DAY } as const;
+/** How deep the lanes are that roofs and trees cut into the moonlit air of the Round. */
+const LANES = 0.75;
 /** Seconds the sun takes for either. */
 const SINKS = 3.2;
 /**
@@ -207,6 +209,7 @@ export class Mood {
     sky.tint.value.copy(l.tint).multiply(t.lerpColors(WHITE, b.night, k)); sky.night.value *= l.night * a.night * (1 + UP.night * this.lift) * (1 + BOLT.night * bolt); rig.closer = l.near;
     const q = this.home ? 0 : this.poured, H = POURING; pipeline.aoStrength.value = lerp(l.ao ?? 1.15, H.ao, q); pipeline.contrast.value = lerp(l.contrast ?? 0, H.contrast, q); pipeline.aoNear.value = lerp(sky.own ? 0.6 : 0, 0.6, q); pipeline.mirrored.value = lerp(l.mirror ?? 0, 0.38, q);
     if (sky.river && !this.home) { pipeline.mirrored.value = AIR.mirrored; pipeline.aoStrength.value = AIR.ao; pipeline.aoNear.value = 0.5; pipeline.contrast.value = AIR.contrast; }
+    if (!this.home && this.outside === ROUND) pipeline.mirrored.value = 0.42; // the ice of the pond (snowground.ts)
     if (q > 0.001) {
       sky.tint.value.multiply(t.lerpColors(WHITE, H.tint, q)); sky.night.value *= lerp(1, H.night, q); sky.color.value.multiplyScalar(lerp(1, H.moon, q));
       pipeline.fogTint.value.multiply(t.lerpColors(WHITE, H.fog, q)); pipeline.fogDensity.value *= lerp(1, H.density, q); pipeline.fogLightStrength.value *= lerp(1, H.haze, q); pipeline.fogFall.value = lerp(pipeline.fogFall.value, H.falls, q); pipeline.shaftStrength.value *= lerp(1, H.shafts, q);
@@ -216,6 +219,10 @@ export class Mood {
   }
   /** What the morning does to all that, last: the moon goes, the shadows change sides while there are none, and the sun comes. */
   private morning(pipeline: Pipeline, sky: Sky) {
+    if (sky.white) {
+      const k = this.home ? 0 : this.dawn; pipeline.beamLanes.value = this.home ? 0 : LANES; pipeline.beamAir.value = 0; pipeline.beamLow.value = 1;
+      sky.color.value.multiplyScalar(lerp(1, CLOUDLESS.moon, k)); sky.night.value *= lerp(1, CLOUDLESS.night, k); pipeline.fogDensity.value *= lerp(1, CLOUDLESS.fog, k); pipeline.fogLightStrength.value *= lerp(1, CLOUDLESS.haze, k); return;
+    }
     const d = sky.vault && !this.home ? this.dawn : 0, t = this.by, own = sky.own ? SCHOOL_DAY : null, { sun: SUNNY, red: REDDER, before: EARLY, day: LIGHT } = own ?? (sky.river ? MORNING : FROM_ABOVE);
     sky.turn(d > TURNS_AT);
     // Out of doors there is one number for the lanes in the light of the low sun, and it does nothing anywhere else.

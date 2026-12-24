@@ -1,5 +1,5 @@
 import { BufferAttribute, DataTexture, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, Mesh, MeshBasicNodeMaterial, RedFormat, UnsignedByteType, Vector4 } from 'three/webgpu';
-import { Discard, Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, dot, float, fract, max, min, mix, saturate, sin, smoothstep, texture, uniform, varyingProperty, vec2, vec3, vec4 } from './tsl.ts';
+import { Discard, Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, dot, float, floor, fract, max, min, mix, saturate, sin, smoothstep, texture, uniform, varyingProperty, vec2, vec3, vec4 } from './tsl.ts';
 import { sceneDistance } from '../fx/depth.ts';
 import { premultiplied } from '../fx/particles.ts';
 import type { Game } from '../game/game.ts';
@@ -8,6 +8,8 @@ import { snow, snowDrawn } from '../game/systems/snow.ts';
 import { SNOW_CELL } from '../world/snow.ts';
 import type { View } from './view.ts';
 import { tonight } from '../game/weather.ts';
+import type { Snowground } from './snowground.ts';
+import { liesOn } from './lie.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
@@ -22,6 +24,7 @@ const thick = () => tonight.id === 1, clear = () => tonight.id === 2;
 /** What only the Round has in its picture: how deep the snow lies, for the floor to read, and what is still coming down. One small texture, one draw. */
 export class Winter {
   private readonly data = new Uint8Array(SIDE * SIDE);
+  /** The ground it lies on (snowground.ts). Not on a small job. */ ground: Snowground | null = null;
   readonly tex = new DataTexture(this.data, SIDE, SIDE, RedFormat, UnsignedByteType);
   private readonly flakes: Mesh;
   /** Where one looks, x and z, the time, and how much of it comes down. */
@@ -47,6 +50,17 @@ export class Winter {
       // Three readings: what it costs is paid for every point of floor in the picture.
       const c: N = read(-e * 0.4, -e * 0.4).toVar(), r: N = read(e, 0).toVar(), s: N = read(0, e).toVar();
       return vec3(c.add(r).add(s).mul(0.3333), r.sub(c).mul(1.4), s.sub(c).mul(1.4));
+    })();
+  }
+
+  /** How deep it lies there, 0..1, out of four readings that make sixteen: nobody can tell that the rules know squares. For corners (snowground.ts). */
+  lies(p: N): N {
+    return Fn(() => {
+      const st: N = p.div(SNOW_CELL).sub(0.5).toVar(), i: N = floor(st).toVar(), f: N = st.sub(i).toVar(), g: N = f.oneMinus().toVar(), f2: N = f.mul(f), g2: N = g.mul(g); // shader-ok: a fixed size
+      const w0: N = g2.mul(g).div(6).toVar(), w1: N = f2.mul(f.mul(3).sub(6)).add(4).div(6).toVar(), w3: N = f2.mul(f).div(6).toVar(), w2: N = float(1).sub(w0).sub(w1).sub(w3).toVar(), s0: N = w0.add(w1).toVar(), s1: N = w2.add(w3).toVar();
+      const a: N = i.sub(0.5).add(w1.div(s0)).div(SIDE).toVar(), b: N = i.add(1.5).add(w3.div(s1)).div(SIDE).toVar(); // shader-ok: both sums are a sixth at least
+      const read = (u: N, v: N): N => (texture(this.tex, vec2(u, v)) as N).level(0).x;
+      return read(a.x, a.y).mul(s0.x).add(read(b.x, a.y).mul(s1.x)).mul(s0.y).add(read(a.x, b.y).mul(s0.x).add(read(b.x, b.y).mul(s1.x)).mul(s1.y));
     })();
   }
 
@@ -78,6 +92,7 @@ export class Winter {
     return m;
   }
 
+  /** What stands on it asks how high (lie.ts). */ stood(g: Parameters<typeof liesOn>[0]) { liesOn(g, g ? this.data : null, SIDE); }
   /** On a new level. */
   lay() { this.version = -1; this.wait = 0; this.at.value.w = clear() ? 0 : 1; }
   /** Each cell with a little of those round it (1 4 1 both ways), and so one cell further than what has changed: the rules know squares, and nobody is to see them. */
@@ -97,14 +112,15 @@ export class Winter {
     at.x = v.focusX; at.y = v.focusZ; at.z += dt; if (at.z > 5000) at.z -= 5000;
     // Drawn all the same at home, with nothing in it: whatever is shown for the first time later would be made later.
     const to = g.home.inside ? 0 : still; at.w = g.home.inside ? 0 : at.w + Math.max(-dt / 5, Math.min(dt, to - at.w));
+    this.ground?.frame(g, v.focusX, v.focusZ, v.rig.reach, dt, g.home.inside);
     if ((this.wait -= dt) > 0) return;
-    this.wait = EVERY;
+    this.wait = EVERY; this.ground?.prints.send();
     const { dirty: b, w, h } = snow;
     if (!snow.on) return;
     if (snow.version !== this.version) { this.version = snow.version; this.data.fill(255); this.copy(snow.deep, w, h, 0, 0, w - 1, h - 1); snowDrawn(); }
     else if (b.x1 >= b.x0) { this.copy(snow.deep, w, h, b.x0, b.z0, b.x1, b.z1); snowDrawn(); }
   }
-  dispose(v: View) { v.fxScene.remove(this.flakes); this.flakes.geometry.dispose(); (this.flakes.material as MeshBasicNodeMaterial).dispose(); this.tex.dispose(); }
+  dispose(v: View) { this.stood(null); v.fxScene.remove(this.flakes); this.flakes.geometry.dispose(); (this.flakes.material as MeshBasicNodeMaterial).dispose(); this.tex.dispose(); }
 }
 
 /** Snow and what has been trodden into it. `c` the bare colour, `grain` a little noise, `lies` how deep it is (Winter.depth), `way` where people went before, `white` 1 where the piece is snow at all, `lane` 1 where it is a lane, over which it has blown. */

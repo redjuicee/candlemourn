@@ -19,10 +19,10 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); CHAR = os.path.normpath(os.path.join(HERE, '../../../public/assets/char'))
 BASISU = os.environ.get('BASISU', '/root/tools/basis_universal/bin/basisu')
 HEROES = ('mourner', 'ringer', 'sexton', 'teller', 'bidder', 'eater')
-KEEPERS = ('osmer', 'hester', 'allbright', 'harvey')          # met alone and looked at for a minute and a half: colour as fine as a hero's, packed harder
+KEEPERS = ('osmer', 'hester', 'allbright', 'harvey', 'perrin')          # met alone and looked at for a minute and a half: colour as fine as a hero's, packed harder
 KEEPER = dict(color=768, normal=512, surface=256)
 DEAD = dict(color=512, normal=512, surface=256); HERO = dict(color=1024, normal=512, surface=512)
-OWN = dict(guest=dict(color=256, normal=256, surface=128))   # a guest may visit anybody, so every night fetches him: as fine as the usual camera sees, and no finer
+OWN = dict(goose=dict(color=320, normal=256, surface=128), guest=dict(color=256, normal=256, surface=128))   # a guest may visit anybody, so every night fetches him: as fine as the usual camera sees, and no finer
 ETC = ['-comp_level', '3', '-max_threads', '2']; UASTC = ['-uastc', '-uastc_level', '2', '-uastc_rdo_l', '2', '-uastc_rdo_d', '32768', '-ktx2_zstandard_level', '20', '-max_threads', '2']
 
 def side(path):

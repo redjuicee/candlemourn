@@ -157,6 +157,7 @@ async function boot() {
   if (area === AreaId.Field && !job) sky.evening();
   sky.river = area === AreaId.Weir && !job; sky.vault = (area === AreaId.Abbey || sky.river) && !job;
   if (area === AreaId.School && !job) { sky.vault = true; sky.own = SCHOOL_SKY; }
+  if (area === AreaId.Snow && !job) sky.moonlit();
   keyLight(scene, sky, quality);
   const pipeline = new Pipeline(renderer, quality, lights, sky, time);
   const flames = new Flames(fxScene, time, (d, z) => pipeline.softDepth(d, z)), crowd = new Characters(sky);

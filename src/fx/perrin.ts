@@ -4,6 +4,7 @@
  */
 import { type EventReader, Ev } from '../core/events.ts';
 import { smooth } from '../core/math.ts';
+import { lieAt } from '../engine/lie.ts';
 import { LightFlag } from '../engine/lights.ts';
 import type { View } from '../engine/view.ts';
 import { Anim, Model, Transform } from '../game/components.ts';
@@ -132,7 +133,7 @@ export class PerrinFx {
       const k = Math.min(1, t / (slide + q[o + 8]! * 0.12)), m = 1 - (1 - k) ** 3, left = q[o + 6]! - t, x = q[o]! + (q[o + 2]! - q[o]!) * m, z = q[o + 1]! + (q[o + 3]! - q[o + 1]!) * m;
       // Read out, it stirs.
       const up = left < 0.25 ? (0.25 - left) * 1.6 : 0;
-      const wide = q[o + 9]! * 0.46, high = q[o + 7]! + 0.05 + 0.35 * (1 - m) + up, a = q[o + 4]! + (q[o + 8]! - 0.5) * 0.7 + (1 - m) * 9;
+      const wide = q[o + 9]! * 0.46, high = q[o + 7]! + 0.05 + lieAt(x, z) + 0.35 * (1 - m) + up, a = q[o + 4]! + (q[o + 8]! - 0.5) * 0.7 + (1 - m) * 9;
       // As large as its square will take, and sealed: from up here it has to be a letter.
       solids.show(S.Plank, LETTER, 1.35, 0.2, x, high, z, wide, 0.018, wide * 0.66, 0, 1, 0, a, q[o + 8]!);
       this.many++;
@@ -200,9 +201,9 @@ export class PerrinFx {
     if (k > 0.01) {
       // Out of the window, over the gate and on to the snow, as far as he ever gets.
       p.show(P.Glow, WINDOW, 0.3 * k, lane.windowX, 1.75, lane.windowZ, 0, 1, 0, 0.7, 0.7, 0.3, 0.05); p.show(P.Glow, WINDOW, 0.05 * k, lane.windowX, 1.75, lane.windowZ, 0, 1, 0, 3, 3, 0.7, 0.2);
-      // It is the first thing anybody sees of the house: a long bar of it, as far as the way in.
-      fx.decals.push(D.Glow, lane.stepX - ux * 2, 0, lane.stepZ - uz * 2, 7, -ux, -uz, 0, LAMP, 0.2 * k, 0, 0, 0.2);
-      fx.decals.push(D.Window, lane.stepX - ux * 8.6, 0, lane.stepZ - uz * 8.6, 1.5, -ux, -uz, 9.4, LAMP, 0.3 * k, 0, 0.05, 0.2);
+      // It is the first thing anybody sees of the house: a long bar of it, as far as the way in. Never so bright that a warning pales in it.
+      fx.decals.push(D.Glow, lane.stepX - ux * 2, 0, lane.stepZ - uz * 2, 7, -ux, -uz, 0, LAMP, 0.11 * k, 0, 0, 0.2);
+      fx.decals.push(D.Window, lane.stepX - ux * 8.6, 0, lane.stepZ - uz * 8.6, 1.5, -ux, -uz, 9.4, LAMP, 0.2 * k, 0, 0.05, 0.2);
       fx.lights.hold(KEY + 20, lane.stepX - ux * 1.5, 1.7, lane.stepZ - uz * 1.5, LAMP, 1.25 * k, 9, LightFlag.NoShadow);
     }
     for (let i = 0; i < LAST.count; i++) {

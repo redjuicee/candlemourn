@@ -10,7 +10,7 @@ test('the dead of the Long Field too: the many have looks and coats, the few hav
   const g = LOOKS[ModelId.Gleaner]!; assert.ok(g.parts.length >= 6 && new Set(g.parts).size === g.parts.length); for (const id of [ModelId.Gleaner, ModelId.Crowman, ModelId.Mower]) { const l = LOOKS[id]!; assert.ok(l.coats.length >= 4 && HABITS[id]!.length >= 2); for (const p of l.parts) assert.ok((p & 1) === 1 && p <= ALL_PARTS); }
 });
 test('the numbers of the parts are those of the art scripts', () => {
-  const said = { tallowed_a: ModelId.TallowedA, tallowed_b: ModelId.TallowedB, chandler: ModelId.Chandler, tollman: ModelId.Tollman, wickhound: ModelId.Wickhound, drowned: ModelId.Drowned, eelwife: ModelId.Eelwife, lockman: ModelId.Lockman, slate: ModelId.Slate, monitor: ModelId.Monitor, gleaner: ModelId.Gleaner };
+  const said = { tallowed_a: ModelId.TallowedA, tallowed_b: ModelId.TallowedB, chandler: ModelId.Chandler, tollman: ModelId.Tollman, wickhound: ModelId.Wickhound, drowned: ModelId.Drowned, eelwife: ModelId.Eelwife, lockman: ModelId.Lockman, slate: ModelId.Slate, monitor: ModelId.Monitor, gleaner: ModelId.Gleaner, neighbour: ModelId.Neighbour, lamplighter: ModelId.Lamplighter, coalman: ModelId.Coalman, goose: ModelId.Goose };
   for (const [file, id] of Object.entries(said)) {
     const s = fs.readFileSync(new URL(`../../tools/art/hi/${file}.py`, import.meta.url), 'utf8'), n = [...s.match(/^PART = dict\((.*)\)$/m)![1]!.matchAll(/=(\d+)/g)].map((m) => +m[1]!), all = LOOKS[id]!.parts.reduce((m, p) => m | p, 0);
     for (let p = 1; p < 24; p++) if (all & (1 << p)) assert.ok(n.includes(p), `${file}: part ${p} is worn and not made`);

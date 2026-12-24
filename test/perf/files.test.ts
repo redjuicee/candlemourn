@@ -24,6 +24,7 @@ test('each of the six brings what is there, and no night asks for somebody who s
 test('whoever is met further in comes behind the title: there, and not asked for before', () => {
   for (let a = 0; a < AREA_KEYS.length; a++) { const first = new Set(filesFor(a)); for (const f of filesBehind(a)) { assert.ok(fs.existsSync(`public/assets/${f}`), `${f} is missing`); assert.ok(!first.has(f), `${f} is asked for twice`); } }
   assert.ok(['chandler', 'tollman', 'osmer'].every((n) => filesBehind(0).includes(`char/${n}.glb`)));
+  assert.ok(filesBehind(4).includes('char/perrin.glb'));
 });
 
 test('a night in the abbey begins with less than 11 MB of art, packed as the page packs it, and what the new look brought is under 4', () => {

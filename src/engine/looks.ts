@@ -9,6 +9,7 @@ import { ModelId } from '../game/ids.ts';
 import { LOOKS_WEIR } from './looks_weir.ts';
 import { SCHOOL_HABITS, SCHOOL_LOOKS } from './looks_school.ts';
 import { FIELD_HABITS, FIELD_LOOKS } from './looks_field.ts';
+import { HABITS_SNOW, LOOKS_SNOW } from './looks_snow.ts';
 
 type Three = readonly [number, number, number];
 /** Wax and the rest times these. `grime` over 0: mud and old blood from the feet up; under 0: burnt from the head down. */
@@ -27,6 +28,7 @@ export const LOOKS: Partial<Record<number, Looks>> = {
   ...LOOKS_WEIR,
   ...SCHOOL_LOOKS,
   ...FIELD_LOOKS,
+  ...LOOKS_SNOW,
   [ModelId.TallowedA]: {
     parts: [on(A.skirt, A.rope, A.pan), on(A.skirt, A.rope, A.hood), on(A.wrap, A.rope, A.candles), on(A.skirt, A.hat), on(A.wrap, A.hood, A.pan), on(A.skirt, A.candles), on(A.wrap, A.rope, A.hat)],
     coats: [coat([1.12, 1.12, 1.12], [1, 1, 1], 0.15), coat([1.10, 0.88, 0.50], [2.7, 1.5, 0.62], 0.35), coat([0.92, 1.08, 1.28], [0.42, 0.50, 0.58], 0.0), coat([0.80, 0.64, 0.50], [0.34, 0.31, 0.30], -0.75), coat([1.10, 1.08, 0.94], [2.9, 2.5, 1.75], 0.75), coat([1.12, 1.00, 0.76], [1.05, 0.62, 0.52], 0.5)],
@@ -57,6 +59,7 @@ export const Habit = { Plain: 0, Drags: 1, Reaches: 2, Hangs: 3, Sways: 4 } as c
 export const HABITS: Partial<Record<number, readonly number[]>> = {
   ...SCHOOL_HABITS,
   ...FIELD_HABITS,
+  ...HABITS_SNOW,
   [ModelId.TallowedA]: [Habit.Plain, Habit.Drags, Habit.Reaches, Habit.Hangs, Habit.Sways], [ModelId.TallowedB]: [Habit.Plain, Habit.Drags, Habit.Hangs, Habit.Sways],
   [ModelId.Drowned]: [Habit.Plain, Habit.Drags, Habit.Hangs, Habit.Sways], [ModelId.Eelwife]: [Habit.Plain, Habit.Hangs, Habit.Sways], [ModelId.Lockman]: [Habit.Plain, Habit.Sways], [ModelId.Wickhound]: [Habit.Plain], [ModelId.Chandler]: [Habit.Plain, Habit.Hangs, Habit.Sways], [ModelId.Tollman]: [Habit.Plain, Habit.Sways],
 };

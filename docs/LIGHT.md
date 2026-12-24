@@ -52,3 +52,7 @@ The water is nearly black. What it shows it mirrors (`Pipeline.mirrorNode` with 
 - Its morning is the end of an afternoon: with the second lamp the sun has gone round, low and gold along the river (`SCHOOL_DAY.lamps`). The change takes as long as the abbey's, and in the middle of it there is only what burns.
 - Walls there throw no shadow of the key light: the panes are painted where the light comes through them, and a wall would close them again (`SCHOOL_WALL` in `dungeon.ts`).
 - Boards need a larger shadow bias than flagstones, or they throw shadows on themselves (`renderer.ts`).
+
+## The Round
+- One moon, low behind the roofs (`Sky.moonlit`), blue, with shadows; and whatever burns in windows, lamps and hands, yellow. Nothing else has a colour.
+- The village has no sunrise: they go to bed. `morningOf` clears the clouds a step with each lamp that is lit (`CLEARS`), and when it has ended the sky is open. `?dawn=0..1` holds it anywhere between.
