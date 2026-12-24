@@ -432,12 +432,18 @@ export class Pipeline {
   /** Along one axis, nine wide, over nothing that lies much nearer or further: a beam behind somebody stops at their edge. */
   private beamBlurNode(from: Buf, x: number, y: number): N {
     return Fn(() => {
-      const p: N = uv(), px: N = vec2(x, y).div(from.px), z: N = this.metres(this.depthAt(p)).toVar(), s: N = from.at(p).r.mul(0.2270270270).toVar(), w: N = float(0.2270270270).toVar();
-      for (const [o, k] of [[1.3846153846, 0.3162162162], [-1.3846153846, 0.3162162162], [3.2307692308, 0.0702702703], [-3.2307692308, 0.0702702703]] as const) {
-        const at: N = p.add(px.mul(o)).toVar(), g: N = max(float(1).sub(abs(this.metres(this.depthAt(at)).sub(z)).mul(0.7)), 0.01).mul(k);
-        s.addAssign(from.at(at).r.mul(g)); w.addAssign(g);
-      }
-      return vec4(s.div(w), 0, 0, 1); // shader-ok: at least 0.227
+      const p: N = uv(), px: N = vec2(x, y).div(from.px), s: N = from.at(p).r.mul(0.2270270270).toVar(), out: N = float(0).toVar();
+      const ways = ([[1.3846153846, 0.3162162162], [-1.3846153846, 0.3162162162], [3.2307692308, 0.0702702703], [-3.2307692308, 0.0702702703]] as const).map(([o, k]) => { const at: N = p.add(px.mul(o)).toVar(); return { at, k, here: from.at(at).r.toVar() as N }; });
+      // Where there is no beam near, and in the abbey that is most of the picture, nobody asks how far off anything is.
+      If(ways.reduce((a: N, b) => a.add(b.here), s).greaterThan(0), () => {
+        const z: N = this.metres(this.depthAt(p)).toVar(), w: N = float(0.2270270270).toVar();
+        for (const { at, k, here } of ways) {
+          const g: N = max(float(1).sub(abs(this.metres(this.depthAt(at)).sub(z)).mul(0.7)), 0.01).mul(k).toVar();
+          s.addAssign(here.mul(g)); w.addAssign(g);
+        }
+        out.assign(s.div(w)); // shader-ok: at least 0.227
+      });
+      return vec4(out, 0, 0, 1);
     })();
   }
   /** The other half of that blur, and then the beams in the light's own colour laid over the haze, which is a quarter of the size and picked by depth. */

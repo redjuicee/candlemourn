@@ -1,5 +1,5 @@
 import { AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, Mesh, MeshBasicNodeMaterial, OneFactor, OneMinusSrcAlphaFactor, Vector3, Vector4, type DataTexture } from 'three/webgpu';
-import { Fn, If, abs, attribute, cameraProjectionMatrix, cameraViewMatrix, dot, exp, float, floor, fract, max, min, mix, saturate, select, sign, sin, sqrt, texture, uniform, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, If, abs, attribute, cameraProjectionMatrix, cameraViewMatrix, dFdx, dFdy, dot, exp, float, floor, fract, max, min, mix, saturate, select, sign, sin, sqrt, texture, uniform, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
 import { blaze, ramp } from './ramp.ts';
 import { levelOf, M, mark, type Art } from './art.ts';
 import type { LightGrid } from '../engine/lights.ts';
@@ -301,7 +301,10 @@ export class Particles {
 
     m.fragmentNode = Fn(() => {
       const q: N = vUv.xy, kind: N = vInfo.x, t: N = vInfo.y, sd: N = vInfo.w;
-      const n: N = (texture(noiseTex, vUv.zw) as N).toVar();
+      // Only what flickers asks for the noise. Smoke, which is most of what is drawn, sparks and glows don't.
+      const n: N = vec4(0.5).toVar(), nx: N = dFdx(vUv.zw).toVar(), ny: N = dFdy(vUv.zw).toVar();
+      const flickers: N = fine ? kind.greaterThan(P.Fire - 0.5).and(kind.lessThan(P.Fire + 0.5)).or(kind.greaterThan(P.Flame - 0.5).and(kind.lessThan(P.Beam + 0.5))).or(kind.greaterThan(P.Thread - 0.5).and(kind.lessThan(P.Thread + 0.5))) : kind.greaterThan(0.5);
+      If(flickers, () => { n.assign((texture(noiseTex, vUv.zw) as N).grad(nx, ny)); });
       let puff: N = float(0);
       if (!fine) {
         const puff4: N = (texture(puffTex, q.mul(0.5).add(0.5).add(n.xy.sub(0.5).mul(t.mul(0.12)))) as N).toVar();
