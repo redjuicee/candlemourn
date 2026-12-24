@@ -1,5 +1,5 @@
-import { BufferAttribute, BufferGeometry, DataTexture, Group, LinearFilter, Mesh, RedFormat, RGBAFormat, Sphere, UnsignedByteType, Vector3, type MeshStandardNodeMaterial, type Texture } from 'three/webgpu';
-import { Fn, If, attribute, cameraViewMatrix, cross, dFdx, dFdy, dot, float, length, max, min, mix, normalView, output, positionView, positionWorld, property, saturate, select, sin, smoothstep, sqrt, texture, uv, varying, vec2, vec3, vec4 } from './tsl.ts';
+import { BufferAttribute, BufferGeometry, DataTexture, Group, LinearFilter, Mesh, RedFormat, RGBAFormat, Sphere, UnsignedByteType, Vector3, Vector4, type MeshStandardNodeMaterial, type Texture } from 'three/webgpu';
+import { Fn, If, attribute, cameraViewMatrix, cross, dFdx, dFdy, dot, float, length, max, min, mix, normalView, output, positionView, positionWorld, property, saturate, select, sin, smoothstep, sqrt, texture, uniform, uv, varying, vec2, vec3, vec4 } from './tsl.ts';
 import { GRIT, LEVEL, PACK, POUR, TILE, type Paving } from '../world/paving.ts';
 import { solid } from './cheap.ts';
 import { WET, type WeatherAir } from './weather.ts';
@@ -13,8 +13,6 @@ type N = any;
 
 /** How much of its height a texture's third channel stands for, metres. */
 const DEEP = 0.016;
-/** Texels of `near` to a metre. */
-const PER_NEAR = 10;
 
 /**
  * The floor of world/paving.ts and what has run out over it. A stone has the picture of its own layer; then every pixel asks how high it lies,
@@ -24,23 +22,39 @@ const PER_NEAR = 10;
  * Bare stone, which is most of it, takes three readings of the stone and two small ones: `near` says how high wax or water could stand from
  * anywhere within reach, and where the stone is higher than that nothing of theirs is asked. In wax there are five more, seven with its rounded edge.
  */
+/** What each hall's stone is like beside the Pouring Hall's: its colour, and how much grows along its walls. */
+const STONE: Readonly<Record<string, readonly [number, number, number, number]>> = { pouring: [1, 1, 1, 0], stair: [0.90, 0.98, 1.06, 0.75], well: [0.84, 0.96, 1.10, 0.9], names: [1.14, 1.12, 1.10, 0.25], belfry: [1.02, 0.99, 0.95, 0.3], ninth: [1.10, 1.08, 1.05, 0.3], keeping: [1.0, 0.97, 0.95, 0] };
+/** What a square of floor tells its material: where its hall lies in the sheet, and what its stone is like. */
+class Square extends Mesh { readonly frame = new Vector4(); readonly tone = new Vector4(); }
+/** Texels between two halls in the sheet. */
+const APART = 8;
+
 export class HallFloor {
   readonly group = new Group();
   readonly sheet: DataTexture; readonly near: DataTexture;
   private readonly geometries: BufferGeometry[] = [];
   readonly material: MeshStandardNodeMaterial;
-  constructor(p: Paving, q: Quality, surfaces: Surfaces, sky: Sky, feet: Feet | null, weather: WeatherAir) {
-    this.sheet = new DataTexture(p.sheet as Uint8Array<ArrayBuffer>, p.sheetW, p.sheetH, RGBAFormat, UnsignedByteType);
+  constructor(halls: readonly Paving[], q: Quality, surfaces: Surfaces, sky: Sky, feet: Feet | null, weather: WeatherAir) {
+    // All halls in one sheet, the tallest first, row after row.
+    const wide = Math.max(1024, ...halls.map((p) => p.sheetW + APART)), at = new Map<Paving, [number, number]>(); let x = 0, y = 0, row = 0;
+    for (const p of [...halls].sort((a, b) => b.sheetH - a.sheetH)) { if (x + p.sheetW > wide) { x = 0; y += row; row = 0; } at.set(p, [x, y]); x += p.sheetW + APART; row = Math.max(row, p.sheetH + APART); }
+    const W = (wide + 3) & ~3, H = (y + row + 3) & ~3, all = new Uint8Array(W * H * 4), few = new Uint8Array(W / 2 * H / 2);
+    for (const [p, [X, Y]] of at) {
+      for (let r = 0; r < p.sheetH; r++) all.set(p.sheet.subarray(r * p.sheetW * 4, (r + 1) * p.sheetW * 4), ((Y + r) * W + X) * 4);
+      for (let r = 0; r < p.nearH; r++) few.set(p.near.subarray(r * p.nearW, (r + 1) * p.nearW), (Y / 2 + r) * (W / 2) + X / 2);
+    }
+    this.sheet = new DataTexture(all, W, H, RGBAFormat, UnsignedByteType);
     this.sheet.minFilter = this.sheet.magFilter = LinearFilter; this.sheet.generateMipmaps = false; this.sheet.needsUpdate = true;
-    this.near = new DataTexture(p.near as Uint8Array<ArrayBuffer>, p.nearW, p.nearH, RedFormat, UnsignedByteType);
+    this.near = new DataTexture(few, W / 2, H / 2, RedFormat, UnsignedByteType);
     this.near.minFilter = this.near.magFilter = LinearFilter; this.near.generateMipmaps = false; this.near.unpackAlignment = 1; this.near.needsUpdate = true;
-    this.material = floorMaterial(p, q, surfaces, sky, feet, weather, this.sheet, this.near);
-    const at = new BufferAttribute(p.position, 3), nor = new BufferAttribute(p.normal, 3, true), st = new BufferAttribute(p.uv, 2, true), stone = new BufferAttribute(p.stone, 4, true);
-    for (const s of p.parts) {
+    this.material = floorMaterial(q, surfaces, sky, feet, weather, this.sheet, this.near);
+    for (const [p, [X, Y]] of at) for (const s of p.parts) {
       const g = new BufferGeometry();
-      g.setAttribute('position', at); g.setAttribute('normal', nor); g.setAttribute('uv', st); g.setAttribute('stone', stone);
-      g.setIndex(new BufferAttribute(p.index.subarray(s.from, s.from + s.count), 1)); g.boundingSphere = new Sphere(new Vector3(s.x, 0, s.z), TILE * 0.85);
-      const m = new Mesh(g, this.material); m.name = 'hall floor'; m.receiveShadow = true; m.castShadow = false; m.matrixAutoUpdate = false;
+      g.setAttribute('position', new BufferAttribute(s.position, 3, true)); g.setAttribute('normal', new BufferAttribute(s.normal, 3, true)); g.setAttribute('uv', new BufferAttribute(s.uv, 2, true)); g.setAttribute('stone', new BufferAttribute(s.stone, 4, true));
+      g.setIndex(new BufferAttribute(s.index, 1)); g.boundingSphere = new Sphere(new Vector3(0, 0, 0), TILE * 0.85 / PACK.reach);
+      const m = new Square(g, this.material), t = STONE[p.place] ?? STONE['pouring']!; m.name = 'hall floor'; m.receiveShadow = true; m.castShadow = false; m.matrixAutoUpdate = false;
+      m.frame.set((X - p.x * p.per) / W, (Y - p.z * p.per) / H, p.per / W, p.per / H); m.tone.set(...t);
+      m.position.set(s.x, 0, s.z); m.scale.setScalar(PACK.reach); m.updateMatrix(); m.updateMatrixWorld(true);
       this.geometries.push(g); this.group.add(m);
     }
     this.group.name = 'hall floor'; this.group.matrixAutoUpdate = false;
@@ -50,7 +64,7 @@ export class HallFloor {
   dispose() { for (const g of this.geometries) g.dispose(); this.material.dispose(); this.sheet.dispose(); this.near.dispose(); }
 }
 
-function floorMaterial(paving: Paving, q: Quality, { albedo, normal, orm, soft }: Surfaces, sky: Sky, feet: Feet | null, weather: WeatherAir, sheet: Texture, near: Texture): MeshStandardNodeMaterial {
+function floorMaterial(q: Quality, { albedo, normal, orm, soft }: Surfaces, sky: Sky, feet: Feet | null, weather: WeatherAir, sheet: Texture, near: Texture): MeshStandardNodeMaterial {
   const m = solid(q), { detail } = q, st: N = uv().mul(PACK.uv), packed: N = attribute('stone', 'vec4'), layerAt: N = packed.x.mul(255), layer: N = layerAt.add(0.5).floor().toInt(), p: N = positionWorld;
   m.name = 'hall floor';
   const from = (t: unknown, at: N, l: N): N => (t === albedo ? texture(t, at).depth(l) : texture(t, at).depth(l).bias(soft));
@@ -60,7 +74,9 @@ function floorMaterial(paving: Paving, q: Quality, { albedo, normal, orm, soft }
   const keep = (type: string, name: string): N => property(type, `floor${name}`);
   const kRough: N = keep('float', 'Rough'), kOpen: N = keep('float', 'Open'), kBump: N = keep('vec3', 'Bump'), kWaxed: N = keep('float', 'Waxed'), kWet: N = keep('float', 'Wet'), kDamp: N = keep('float', 'Damp');
   const kDrop: N = keep('float', 'Drop'), kSkin: N = keep('vec3', 'Skin'), kSlope: N = keep('vec2', 'Slope'), kWay0: N = keep('vec2', 'Way0'), kWay1: N = keep('vec2', 'Way1');
-  const look = (at: N): N => texture(sheet, at.sub(vec2(paving.x, paving.z)).div(vec2(paving.w, paving.d))).level(0); // shader-ok: a fixed size
+  // Where on the sheet a place on the floor lies, and the hall's own stone: each square says that for itself.
+  const own4 = (k: 'frame' | 'tone'): N => (uniform(new Vector4()) as N).onObjectUpdate((f: { object: Square }) => f.object[k]), frame: N = own4('frame'), tone: N = own4('tone');
+  const look = (at: N): N => texture(sheet, at.mul(frame.zw).add(frame.xy)).level(0);
 
   m.colorNode = Fn(() => {
     const grit: N = is(GRIT).toVar(), drop: N = is(POUR).toVar(), brick: N = saturate(warm.sub(1.4).mul(5)).toVar();
@@ -72,7 +88,7 @@ function floorMaterial(paving: Paving, q: Quality, { albedo, normal, orm, soft }
     const fine: N = (soft as N).mul(0.6931472).exp(), waxen = (t: unknown): N => (t === albedo ? texture(t, wst).depth(wl).grad(kWay0, kWay1) : texture(t, wst).depth(wl).grad(kWay0.mul(fine), kWay1.mul(fine)));
 
     const high: N = p.y.add(rough.b.sub(0.75).mul(DEEP)).toVar();
-    const reach: N = (texture(near, p.xz.sub(vec2(paving.x, paving.z)).div(vec2(paving.nearW / PER_NEAR, paving.nearH / PER_NEAR))) as N).level(0).r.mul(LEVEL.span).add(LEVEL.low).sub(high).toVar(); // shader-ok: a fixed size
+    const reach: N = (texture(near, p.xz.mul(frame.zw).add(frame.xy)) as N).level(0).r.mul(LEVEL.span).add(LEVEL.low).sub(high).toVar();
     const wrough: N = vec3(0.7, 0, 0.5).toVar(), nudge: N = vec2(0).toVar();
     // The sheet is coarser than what it speaks of: its reading is pushed about by the wax's own height, and the less the further from any wax.
     If(reach.greaterThan(0).or(drop.greaterThan(0)), () => {
@@ -91,6 +107,10 @@ function floorMaterial(paving: Paving, q: Quality, { albedo, normal, orm, soft }
     const bed: N = mix(vec3(0.70, 0.80, 0.98), vec3(1.16, 1.00, 0.80), saturate(warm)), foot: N = smoothstep(-0.55, 0.30, wear).toVar();
     const own: N = mix(read.mul(mix(bed.mul(mix(float(0.40), float(1.42), shade)), vec3(1.05, 0.42, 0.26).mul(shade.mul(0.8).add(0.5)), brick)).mul(saturate(wear).mul(0.42).add(0.86)), read.mul(0.62), grit)
       .mul(foot.mul(0.90).add(0.10)).mul(soot.mul(0.80).oneMinus()).mul(way.mul(0.20).add(0.92)).mul(damp.mul(0.45).oneMinus()).mul(wet.mul(0.35).oneMinus()).toVar();
+    own.mulAssign(tone.xyz);
+    // What is green along the foot of a wall, in the joints first (ground.ts).
+    const green: N = smoothstep(0.35, 0.95, been.y.sub(way.mul(0.5)).add(foot.oneMinus().mul(0.35)).add(rough.b.sub(0.6).mul(0.5))).mul(tone.w).toVar();
+    own.assign(mix(own, vec3(0.50, 0.74, 0.30).mul(dot(own, vec3(0.30, 0.55, 0.15))).mul(1.15), green.mul(0.8)));
     kSkin.assign(vec3(0, 0, 1)); kSlope.assign(vec2(0));
     If(waxed.greaterThan(0), () => {
       const thick: N = max(smoothstep(0.0, 0.009, wax), drop), wread: N = waxen(albedo).rgb;

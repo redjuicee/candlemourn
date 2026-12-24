@@ -1,7 +1,7 @@
 import { buffersOf, generate } from './gen.ts';
 import type { FromWorker, ToWorker } from './messages.ts';
 import { NavCore } from './navcore.ts';
-import { isPaved, pave, pavingBuffers } from './paving.ts';
+import { isPaved, paveAll, pavingBuffers } from './paving.ts';
 
 /** Level generation, paths and the flow field, away from the frame. */
 let core: NavCore | null = null;
@@ -14,10 +14,10 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       try {
         const d = generate(m.seed, m.area, m.job);
         if (!isPaved(d, m.area ?? 0)) { send({ t: 'dungeon', id: m.id, d }, buffersOf(d)); break; }
-        // The page gets a copy, because the floor is laid from the same plan while it goes on. Half a second that no frame has to wait for.
+        // The page gets a copy, because the floors are laid from the same plan while it goes on. A second or two that no frame has to wait for.
         send({ t: 'dungeon', id: m.id, d }, []);
-        let p = null; try { p = pave(d); } catch (e) { console.warn('the floor is laid by the page', e); }
-        send({ t: 'paving', seed: d.seed, p }, p ? pavingBuffers(p) : []);
+        let p = null; try { p = paveAll(d); } catch (e) { console.warn('the floor is laid by the page', e); }
+        send({ t: 'paving', seed: d.seed, p }, p ? p.flatMap(pavingBuffers) : []);
       } catch (err) { send({ t: 'error', id: m.id, message: String(err) }, []); }
       break;
     case 'load': core = new NavCore(m.d); break;

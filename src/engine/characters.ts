@@ -272,13 +272,13 @@ export class Characters implements Presenter {
   private posing(row: N) {
     const at = (x: N): N => textureLoad(this.tex, ivec2(x, row));
     const skin: N = attribute('skin', 'vec4'), more: N = attribute('more', 'vec4');
-    const bone = (index: N, p: N): N => { const o: N = int(index).mul(3).add(HEAD); return vec3(dot(at(o), p), dot(at(o.add(1)), p), dot(at(o.add(2)), p)); };
-    const place = (p: N): N => vec3(dot(at(int(0)), p), dot(at(int(1)), p), dot(at(int(2)), p));
-    const pose = (p: N, w: number): N => { const q: N = vec4(p, w); return bone(skin.x, q).mul(skin.z).add(bone(skin.y, q).mul(skin.w)); };
+    // Where it lies by its two bones, and then where it stands in the world: three rows, read once for the place and for every direction. Nine readings; one bone after the other for each of them were 36.
+    const of = (index: N, k: number): N => at(int(index).mul(3).add(HEAD + k)), by = (k: number): N => of(skin.x, k).mul(skin.z).add(of(skin.y, k).mul(skin.w)).toVar(), b0: N = by(0), b1: N = by(1), b2: N = by(2);
+    const row3 = (k: number): N => { const w: N = at(int(k)).toVar(); return b0.mul(w.x).add(b1.mul(w.y)).add(b2.mul(w.z)).add(vec4(0, 0, 0, w.w)).toVar(); }, r0: N = row3(0), r1: N = row3(1), r2: N = row3(2);
     /** Which way the three axes of the pose it was modelled in point now, for normals out of a texture. */
-    const axis = (x: number, y: number, z: number): N => Fn(() => place(vec4(pose(vec3(x, y, z), 0), 0)))();
+    const axis = (x: number, y: number, z: number): N => { const d: N = vec4(x, y, z, 0); return vec3(dot(r0, d), dot(r1, d), dot(r2, d)); };
     const position: N = Fn(() => {
-      const p: N = place(vec4(pose(positionGeometry, 1), 1)).toVar(), hang: N = at(int(7)).toVar(), loose: N = more.y.toVar();
+      const on: N = vec4(positionGeometry, 1), p: N = vec3(dot(r0, on), dot(r1, on), dot(r2, on)).toVar(), hang: N = at(int(7)).toVar(), loose: N = more.y.toVar();
       // What hangs trails behind the body (gait.ts), its end furthest, and is never quite still.
       const stir: N = vec2(sin(this.clock.mul(2.3).add(hang.w).add(p.y.mul(6))), sin(this.clock.mul(1.7).add(hang.w.mul(1.7)).add(p.y.mul(5)))).mul(hang.z), far: N = hang.xy.add(stir).mul(loose.mul(loose)).toVar();
       p.assign(p.add(vec3(far.x, dot(far, far).mul(0.9), far.y)));
@@ -286,7 +286,8 @@ export class Characters implements Presenter {
       const there: N = float(uint(at(int(5)).w).shiftRight(uint(more.x.mul(255).add(0.5))).bitAnd(uint(1)));
       return p.mul(there).sub(vec3(0, there.oneMinus().mul(60), 0));
     })();
-    return { at, axis, position, normal: Fn(() => place(vec4(pose(attribute('normal', 'vec3'), 0), 0)))() };
+    const n: N = vec4(attribute('normal', 'vec3'), 0);
+    return { at, axis, position, normal: vec3(dot(r0, n), dot(r1, n), dot(r2, n)) };
   }
 
   /** Laid over the finished picture. `light` gives colour, already multiplied, and how much of what is there it covers. */

@@ -24,7 +24,7 @@ import { Crop } from './crop.ts';
 import { LINE } from './ground.ts';
 import { RIVER } from '../world/kit.ts';
 import { HallFloor } from './hallfloor.ts';
-import { isPaved, pave } from '../world/paving.ts';
+import { isPaved, paveAll } from '../world/paving.ts';
 import { pavingCame, takePaving } from '../world/paved.ts';
 import { clutter } from '../world/clutter.ts';
 import { Winter, drift, glint, trodden } from './snow.ts';
@@ -104,7 +104,7 @@ function standing(d: DungeonData): Float32Array {
 export class Dungeon implements Presenter {
   readonly name = 'dungeon';
   private batches: Batch[] = [];
-  /** The Pouring Hall's own floor (hallfloor.ts), on a common night in the abbey. */
+  /** The halls' own floors (hallfloor.ts), on a common night in the abbey. */
   private floor: HallFloor | null = null;
   private wicks: Wick[] = [];
   /** Per wick what `Flames.put` reads: x, y, z, size, seed, brightness. */
@@ -310,7 +310,7 @@ export class Dungeon implements Presenter {
     for (const b of this.batches) { v.scene.remove(b.mesh); b.mesh.dispose(); }
     this.batches = []; this.wicks = []; this.gateSlots = []; this.stoneSlots = []; this.stoneUp.fill(0); this.chestSlots = []; this.homeDoors.length = 0; this.lampLights = []; this.smallLights.length = 0; this.hallLights.length = 0; this.dirty = true;
     if (this.floor) { v.scene.remove(this.floor.group); this.floor.dispose(); this.floor = null; }
-    const paved = isPaved(d, this.area) && !this.surfaces.generated ? takePaving(d) ?? pave(d) : null, more = paved ? clutter(d) : null;
+    const paved = isPaved(d, this.area) && !this.surfaces.generated ? takePaving(d) ?? paveAll(d) : null, more = paved ? clutter(d) : null;
     if (paved) this.floor = new HallFloor(paved, v.quality, this.surfaces, this.sky, this.feet, this.weather);
     const { pieces: P, pieceNames } = more ?? d, per = pieceNames.map(() => 0), slotOf = new Int32Array(P.count);
     for (let i = 0; i < P.count; i++) slotOf[i] = per[P.piece[i]!]!++;
@@ -334,7 +334,7 @@ export class Dungeon implements Presenter {
     for (let i = 0; i < P.count; i++) {
       const b = batchOf[P.piece[i]!]!, k = slotOf[i]!, x = P.x[i]!, y = P.y[i]!, z = P.z[i]!, rot = P.rot[i]!, sc = P.scale[i] || 1;
       m.compose(pos.set(x, y, z), q.setFromAxisAngle(up, rot), s.set(sc, sc, sc)).toArray(b.matrices, k * 16);
-      b.x[k] = x; b.y[k] = y; b.z[k] = z; if (paved && paved.instead[i]) b.shown[k] = 0;
+      b.x[k] = x; b.y[k] = y; b.z[k] = z; if (paved && i < d.pieces.count && paved.some((q) => q.instead[i])) b.shown[k] = 0;
       for (let f = 0; f + 2 < b.piece.flames.length; f += 3) {
         pos.fromArray(b.piece.flames, f).applyMatrix4(m);
         const lamp = b.name === 'vigil_lamp' || b.name === 'brazier' ? nearest(lamps, x, z, 1.2) : -1;
