@@ -41,8 +41,11 @@ export async function loadSurfaces(renderer: WebGPURenderer, anisotropy: number,
     const bring = async () => {
       try {
         const fine = await Promise.all([both('normal_fine'), both('orm_fine')]);
-        // One a frame. Only the level that was empty is sent: nothing on the card is made anew.
-        for (const [i, t] of [n, o].entries()) { t.mipmaps = [fine[i]!.mipmaps![0]!] as never; t.needsUpdate = true; await turn(); }
+        // Only the level that was empty is sent, nothing on the card is made anew, and two layers a frame: half a megabyte, where a whole level at once is five.
+        for (const [i, t] of ([n, o] as CompressedArrayTexture[]).entries()) {
+          t.mipmaps = [fine[i]!.mipmaps![0]!] as never;
+          for (let l = 0, deep = (t.image as { depth: number }).depth; l < deep; l += 2) { t.addLayerUpdate(l); if (l + 1 < deep) t.addLayerUpdate(l + 1); t.needsUpdate = true; await turn(); }
+        }
         has = true; const from = soft.value; for (let k = 1; k >= 0; k -= 0.1) { soft.value = from * k * k; await turn(); }
         soft.value = 0;
       } catch (e) { console.warn('the finest stone did not arrive, and the night goes on without it', e); }
