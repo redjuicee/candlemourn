@@ -3,7 +3,7 @@ import os, pickle, sys, time
 import numpy as np
 from hi import *
 import glb, wax, posed
-from pour import Flow, coat, run, shell, wax_paint
+from pour import Flow, coat, rivers, run, shell, skin_paint, wax_paint
 NAME = 'tallowed_a'; OLD = glb.load(os.path.join(HERE, 'rigs', NAME + '.glb')); T = f'/tmp/hi_{NAME}'; os.makedirs(T, exist_ok=True)
 J = {k: V(*OLD.rest[i]) for i, k in enumerate(OLD.names)}
 HEAD = V(0, 1.515, .170); PITCH, ROLL, BIG = -34, 9, 1.34          # his chin is up: from above one sees a face and not a crown
@@ -53,24 +53,24 @@ def mantle():
     """Over the shoulders like a cape that was poured: long on the back and the left, open over the ribs in front, with a plate broken out of the back."""
     f = Flow((-np.pi * RB, np.pi * RB), (.80, 1.46), wrap=True); a = lambda u: u / RB
     f.above(lambda u: 1.175 + .055 * np.cos(a(u)) - .035 * np.sin(a(u)), .018, 11, 4); n = 13; th = np.linspace(-np.pi, np.pi, n, endpoint=False) + rs.uniform(-.13, .13, n); top = 1.19 + .055 * np.cos(th) - .035 * np.sin(th); l = np.where(np.abs(th) < .8, .075, .15) * rs.uniform(.55, 1.6, n); f.runs(th * RB, top, l, rs.uniform(.012, .021, n), seed=3, root=1.7)
-    f.hole(-2.75 * RB, 1.165, .088, .105, seed=5).hole(-2.35 * RB, 1.08, .05, .07, seed=6).hole(-.10 * RB, 1.255, .040, .045, seed=8); return f.rivers(.010, 26, 3.2, 4).done()
+    f.hole(-2.75 * RB, 1.165, .088, .105, seed=5).hole(-2.35 * RB, 1.08, .05, .07, seed=6).hole(-.10 * RB, 1.255, .040, .045, seed=8); return f.done()
 def hood():
     """Over the skull: from the crown down the brow, one eye behind it, the mouth left open."""
     f = Flow((-np.pi * RH, np.pi * RH), (1.18, 1.78), wrap=True); a = lambda u: np.abs(u / RH); f.above(lambda u: 1.640 - .165 * smooth(.55, 1.25, a(u)), .008, 20, 2)
-    f.runs(np.array([-.70, -.10, .56, .92, -1.05]) * RH, [1.62, 1.64, 1.62, 1.56, 1.54], [.075, .035, .215, .12, .13], [.0125, .010, .0150, .013, .013], seed=9, root=1.5, high=.9); return f.rivers(.008, 34, 5, 6).done()
+    f.runs(np.array([-.70, -.10, .56, .92, -1.05]) * RH, [1.62, 1.64, 1.62, 1.56, 1.54], [.075, .035, .215, .12, .13], [.0125, .010, .0150, .013, .013], seed=9, root=1.5, high=.9); return f.done()
 def hair():
     """What ran on past the skull and hangs: a curtain from temple to temple, round the back."""
     f = Flow((-np.pi * RH, np.pi * RH), (1.10, 1.70), wrap=True); a = lambda u: np.abs(u / RH); f.on |= (f.Y > 1.435 - .03 * np.cos(f.U / RH * 2)) & (a(f.U) > .92)
-    th = np.array([1.02, 1.42, 1.80, 2.25, 2.68, 3.10, -2.70, -2.25, -1.78, -1.38, -1.00]); f.runs(th * RH, np.full(11, 1.45), [.25, .155, .225, .13, .19, .12, .20, .145, .24, .17, .205], [.0150, .0125, .0165, .013, .016, .014, .0155, .0125, .0170, .013, .0145], seed=21, root=2.0, high=.75, sway=.014)
-    f.hole(1.6 * RH, 1.455, .014, .024).hole(-2.0 * RH, 1.450, .012, .022).hole(2.9 * RH, 1.46, .012, .018); f.on &= f.Y < 1.62; return f.rivers(.007, 38, 5, 5).done()
+    th = np.array([1.02, 1.42, 1.80, 2.25, 2.68, 3.10, -2.70, -2.25, -1.78, -1.38, -1.00]); f.runs(th * RH, np.array([1.56, 1.52, 1.60, 1.54, 1.61, 1.58, 1.60, 1.53, 1.60, 1.53, 1.56]), [.36, .225, .375, .22, .35, .25, .35, .225, .39, .25, .315], [.0165, .0135, .0185, .014, .018, .0155, .0175, .0135, .0190, .014, .016], seed=21, root=.7, high=.85, sway=.014)
+    f.hole(1.6 * RH, 1.455, .014, .024).hole(-2.0 * RH, 1.450, .012, .022).hole(2.9 * RH, 1.46, .012, .018); f.on &= f.Y < 1.62; return f.done()
 M_, H_, C_ = mantle(), hood(), hair()
 def torsoF(p):
-    skin = smin(trunk(p), armL(p), .025); sd, r = M_.at(ang(p, -.07) * RB, p[:, 1]); big = noise(np.stack([ang(p, -.07) * 3.2, p[:, 1] * 2.2, 0 * p[:, 0]], 1), 1.0, 8); w = coat(sd, r, .016 * lerp(.8, 1.25, big), .020, .5); return np.where(sd > -.004, np.minimum(skin, smin(trunk(p, .15), armL(p), .03) - .006 - w), skin), sd
+    skin = smin(trunk(p), armL(p), .025); sd, r = M_.at(ang(p, -.07) * RB, p[:, 1]); big = noise(np.stack([ang(p, -.07) * 3.2, p[:, 1] * 2.2, 0 * p[:, 0]], 1), 1.0, 8); w = coat(sd, np.maximum(r, rivers(p, .013, 26, 3.5, 4)), .015 * lerp(.8, 1.25, big), .020, .5); return np.where(sd > -.004, np.minimum(skin, smin(trunk(p, .0), armL(p), .03) - .006 - w), skin), sd
 def frame_(p): return wax.turn(p, HEAD, roll=ROLL * .5)
 def hairF(p):
     q = frame_(p); a = np.arctan2(q[:, 0], q[:, 2] + .02); y = p[:, 1]; sd, r = C_.at(a * RH, y); R = .092 + .046 * smooth(1.60, 1.42, y) - .018 * smooth(1.40, 1.20, y) + .018 * smooth(1.6, 2.6, np.abs(a)); return shell(np.hypot(q[:, 0] * 1.03, (q[:, 2] + .02) * .93) - R, sd, r, .0042)
 def headF(p):
-    b, k = head(p); b = smin(b, neck(p), .020); q = frame_(p); sd, r = H_.at(np.arctan2(q[:, 0], q[:, 2] + .01) * RH, p[:, 1]); d = b - coat(sd, r, .012, .013, .5)
+    b, k = head(p); b = smin(b, neck(p), .020); q = frame_(p); sd, r = H_.at(np.arctan2(q[:, 0], q[:, 2] + .01) * RH, p[:, 1]); d = b - coat(sd, np.maximum(r, rivers(p, .010, 32, 5, 6)), .012, .013, .5)
     top = V(.010, 1.655, .172); d = smin(d, ball(p, top - V(0, .034, .012), (.054, .036, .050)), .035); d = smax(d, -ball(p, top + V(0, .022, 0), (.026, .024, .026)), .010)      # the pool round the wick
     return smin(d, hairF(p), .022), sd, k
 def armF(p):
@@ -137,13 +137,10 @@ def clay(p): return lerp(V(.17, .13, .15), V(.55, .46, .33), np.maximum(p.mask[:
 
 def paint(M, tags):
     n = len(M.P); P, N, ao = M.P, M.N, M.ao; col = np.zeros((n, 3), np.float32); rough = np.full(n, .8, np.float32); metal, glow, thin, h = (np.zeros(n, np.float32) for _ in range(4)); cv, wide, mid = curve(M, 2.5), curve(M, 10), curve(M, 5); up = N[:, 1]; is_ = lambda *t: np.isin(M.piece, [tags.index(k) for k in t])
-    def skin(p, b, pale=0.0):
-        g = fbm(p, 9, 1); fine = fbm(p, 80, 2, 3); vein = ridge(p, (15, 8, 15), 5, 3); c = lerp(V(.105, .072, .092), V(.205, .165, .180), g[:, None]); c = lerp(c, V(.13, .10, .055), (smooth(.55, .75, fbm(p, 6, 77)) * .55)[:, None]); c = lerp(c, V(.050, .018, .040), (smooth(.80, .93, vein) * .65)[:, None]); c = lerp(c, V(.085, .028, .040), (smooth(.58, .78, fbm(p, 17, 8)) * .55)[:, None]); c = lerp(c, V(.40, .335, .265), np.asarray(pale)[..., None] * .85 * np.ones((len(p), 1)))
-        c = c * lerp(.30, 1.25, smooth(-.55, .45, mid[b]))[:, None] * lerp(.45, 1.0, smooth(-.5, .2, wide[b]))[:, None]; c = lerp(c, c * 1.6 + .015, (smooth(.25, .8, cv[b]) * .55)[:, None]); return c, lerp(.66, .48, fine), (fine - .5) * .0030 + smooth(.8, .95, vein) * .0014
-    b = is_('head', 'body', 'arm'); p = P[b]; w, dark, web, pale = M.mask[b].T; s, sr, sh = skin(p, b, pale); wx, wr, wh, soot = wax_paint(p, N[b], cv[b], mid[b], wide[b], ao[b], V(.80, .715, .560), V(.50, .405, .275), V(.150, .082, .038), V(*J['flame']) + V(0, .02, -.01), .11)
-    c = lerp(s, wx, w[:, None]); c = lerp(c, V(.008, .005, .006), (smooth(.15, .7, dark) * .97)[:, None]); lip = smooth(.02, .3, w) * smooth(.98, .6, w); c *= (1 - .55 * lip)[:, None]; teeth = (dark > .1) & (dark < .9); col[b] = c; rough[b] = lerp(sr, wr, w); thin[b] = w * lerp(.60, .95, web) * (1 - soot) * smooth(-.6, .2, mid[b] + .4); h[b] = lerp(sh, wh, w)
-    b = is_('stub'); wx, wr, wh, _ = wax_paint(P[b], N[b], cv[b], mid[b], wide[b], ao[b], V(.62, .52, .36), V(.40, .29, .16), V(.10, .055, .025), PAN + V(0, .06, 0), .035); col[b], rough[b], h[b], thin[b] = wx, wr, wh, .5
-    b = is_('legs'); p = P[b]; c, rr, hh = skin(p, b); mud = smooth(.30, .02, p[:, 1] + (fbm(p, 14, 6) - .5) * .28); c = lerp(c, V(.038, .028, .022), mud[:, None] * .75); col[b] = c; rough[b] = lerp(rr, .55, mud); h[b] = hh + mud * (fbm(p, 45, 9) - .5) * .005
+    b = is_('head', 'body', 'arm'); p = P[b]; w, dark, web, pale = M.mask[b].T; s, sr, sh = skin_paint(p, cv[b], mid[b], wide[b], pale); wx, wr, wh, soot, gl = wax_paint(p, N[b], cv[b], mid[b], wide[b], ao[b], V(.70, .595, .425), V(.43, .325, .195), V(.120, .058, .024), V(*J['flame']) + V(0, .02, -.01), .11)
+    c = lerp(s, wx, w[:, None]); c = lerp(c, V(.008, .005, .006), (smooth(.15, .7, dark) * .97)[:, None]); lip = smooth(.02, .3, w) * smooth(.98, .6, w); c *= (1 - .55 * lip)[:, None]; teeth = (dark > .1) & (dark < .9); col[b] = c; rough[b] = lerp(sr, wr, w); glow[b] = gl * w; thin[b] = w * lerp(.50, .95, web) * (1 - soot) * smooth(-.6, .2, mid[b] + .4); h[b] = lerp(sh, wh, w)
+    b = is_('stub'); wx, wr, wh, _, _ = wax_paint(P[b], N[b], cv[b], mid[b], wide[b], ao[b], V(.62, .52, .36), V(.40, .29, .16), V(.10, .055, .025), PAN + V(0, .06, 0), .035); col[b], rough[b], h[b], thin[b] = wx, wr, wh, .5
+    b = is_('legs'); p = P[b]; c, rr, hh = skin_paint(p, cv[b], mid[b], wide[b]); mud = smooth(.30, .02, p[:, 1] + (fbm(p, 14, 6) - .5) * .28); c = lerp(c, V(.038, .028, .022), mud[:, None] * .75); col[b] = c; rough[b] = lerp(rr, .55, mud); h[b] = hh + mud * (fbm(p, 45, 9) - .5) * .005
     # coarse wool, slate blue: bleached and felted on the folds, nearly black between them, its foot stiff with tallow and floor
     b = is_('skirt'); p = P[b]; a = np.arctan2(p[:, 0], p[:, 2] + .035); t1, t2 = np.sin(a * 330), np.sin(p[:, 1] * 1050); weave = np.maximum(t1 * np.sign(np.sin(p[:, 1] * 525)), t2 * .8); slub = fbm(np.stack([a * .25, p[:, 1], 0 * a], 1), (60, 9, 9), 4, 3) * .5 + fbm(np.stack([a * .25, p[:, 1], 0 * a], 1), (9, 70, 9), 5, 3) * .5; big = smooth(.3, .7, fbm(p, 5, 60)); fold = smooth(-.75, .65, wide[b] * .7 + mid[b] * .5)
     c = lerp(V(.045, .062, .100), V(.085, .108, .150), big[:, None]) * lerp(.6, 1.5, slub)[:, None]; c = c * lerp(.16, 1.35, fold)[:, None]; c = lerp(c, V(.24, .26, .30), (smooth(.35, .95, mid[b] * .6 + wide[b] * .6) * .55 * lerp(.6, 1, slub))[:, None])
