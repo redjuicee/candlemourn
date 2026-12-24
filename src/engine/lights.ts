@@ -31,6 +31,11 @@ const GRID = 28;
 const CELL = 2;
 const MAX_PER_CELL = 8;
 const NONE = 255;
+/**
+ * What a light is worth to a tile at the very most, its colour's three numbers added up, at which it begins to go and at which it is gone: 0.024 and 0.008, where the night itself
+ * gives 0.2 to 0.7. On stone that is about one step in 255 at the tile's nearest corner, and every pixel of the tile is spared asking after it.
+ */
+const GONE = 0.008, GOING = 0.024;
 /** Metres that a light's place is counted in, from `BEFORE` metres before the grid's corner: a grain of 2 mm. And the same for its height, from `BELOW` under the floor, and its reach. */
 const ROOM = 128, BEFORE = 36, HIGH = 64, BELOW = 8, WORD = 65535;
 
@@ -215,6 +220,7 @@ export class LightGrid {
         const d2 = nx * nx + nz * nz;
         if (d2 >= rad * rad) continue;
         const f = 1 - d2 / (rad * rad), s = (bright * f * f) / (d2 + 1);
+        if (s <= GONE) continue;
         // Insertion into the tile's list, brightest first; the dimmest falls off the end.
         const base = (cz * GRID + cx) * MAX_PER_CELL;
         let k = per - 1;
@@ -231,7 +237,8 @@ export class LightGrid {
       const out = left[c]!;
       for (let k = 0, o = c * MAX_PER_CELL; k < per; k++, o++) {
         if (cells[o * 2] === NONE) break;
-        cells[o * 2 + 1] = out <= 0 ? 255 : Math.min(255, (score[o]! / out - 1) * 255);
+        const s = score[o]!, faint = s < GOING ? (s - GONE) * (255 / (GOING - GONE)) : 255;
+        cells[o * 2 + 1] = out <= 0 ? faint : Math.min(faint, (s / out - 1) * 255);
       }
     }
     this.dataTex.needsUpdate = true;
