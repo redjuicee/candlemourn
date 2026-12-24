@@ -214,8 +214,8 @@ export class Dungeon implements Presenter {
     if (hot) {
       const at: N = p.xz.mul(0.62).add(vec2(time.mul(0.011), time.mul(-0.008))), far: N = p.xz.mul(1.7).add(vec2(time.mul(-0.02), time.mul(0.013))), a: N = texture(orm, at).depth(int(10)).bias(soft).b, b: N = texture(orm, far).depth(int(10)).bias(soft).b;
       const seam: N = smoothstep(0.62, 0.30, a.mul(0.68).add(b.mul(0.32))).toVar();
-      melt = hot.mul(mix(vec3(0.62, 0.115, 0.010), vec3(2.6, 0.98, 0.17), seam));
-      m.colorNode = mix(m.colorNode as N, (m.colorNode as N).mul(0.16), saturate(extra.y.mul(1.4).sub(0.3))) as N;
+      melt = hot.mul(mix(vec3(0.40, 0.058, 0.004), vec3(1.9, 0.60, 0.075), seam));
+      m.colorNode = mix(m.colorNode as N, (m.colorNode as N).mul(0.07), saturate(extra.y.mul(1.4).sub(0.3))) as N;
     }
     m.emissiveNode = vec3(1, 0.42, 0.12).mul(extra.y).mul(burn.x).mul(hot ? hot.oneMinus() : 1).mul(sin(p.x.mul(9).add(p.z.mul(7))).mul(0.15).add(0.9)).mul(1.1).add(melt ? melt.mul(burn.x) : 0)
       // Iron that carries a flame is lit by it from close by, closer than any light of the grid.

@@ -57,11 +57,12 @@ function floorMaterial(paving: Paving, q: Quality, { albedo, normal, orm, soft }
   const wrough: N = from(orm, wst, wl).toVar(), wread: N = from(albedo, wst, wl).rgb;
   // The sheet is coarser than what it speaks of: its reading is pushed about by the wax's own height.
   const nudge: N = vec2(wrough.b.sub(0.5), wrough.r.sub(0.7)).mul(0.10);
-  const s: N = texture(sheet, p.xz.add(nudge).sub(vec2(paving.x, paving.z)).div(vec2(paving.w, paving.d))).level(0).toVar(); // shader-ok: a fixed size
+  const look = (at: N): N => texture(sheet, at.sub(vec2(paving.x, paving.z)).div(vec2(paving.w, paving.d))).level(0); // shader-ok: a fixed size
+  const s: N = look(p.xz.add(nudge)).toVar();
   const high: N = p.y.add(rough.b.sub(0.75).mul(DEEP)).toVar();
   const wax: N = s.r.mul(LEVEL.span).add(LEVEL.low).add(wrough.b.sub(0.5).mul(0.010)).sub(high).toVar();
   const water: N = s.g.mul(LEVEL.span).add(LEVEL.low).sub(high).toVar();
-  const waxed: N = max(smoothstep(0.0, 0.0045, wax), drop).toVar(), thick: N = max(smoothstep(0.001, 0.022, wax), drop.mul(0.8)).toVar();
+  const waxed: N = max(smoothstep(0.0, 0.0045, wax), drop).toVar(), thick: N = max(smoothstep(0.0005, 0.013, wax), drop).toVar();
   const been: N = sky.ground(p).toVar(), way: N = smoothstep(0.15, 0.7, been.x).toVar();
   const wet: N = smoothstep(0.0, 0.0035, water).mul(waxed.oneMinus()).toVar(), damp: N = max(smoothstep(-0.030, 0.002, water), 0).mul(waxed.oneMinus()).toVar();
   const open: N = s.a, soot: N = s.b.mul(rough.b.mul(0.5).add(0.6)).toVar(), standing: N = feet ? feet.open(p).toVar() : float(1);
@@ -72,12 +73,12 @@ function floorMaterial(paving: Paving, q: Quality, { albedo, normal, orm, soft }
     .mul(foot.mul(0.90).add(0.10)).mul(soot.mul(0.80).oneMinus()).mul(way.mul(0.20).add(0.92)).mul(damp.mul(0.45).oneMinus()).mul(wet.mul(0.35).oneMinus());
   // Thin wax is a brown skin that the stone shows through; where it is thick it is its own colour, pale along the edge it stopped at, black where it is trodden.
   const lip: N = smoothstep(0.0, 0.004, wax).mul(smoothstep(0.004, 0.016, wax).oneMinus()).mul(drop.oneMinus());
-  const poured: N = mix(own.mul(vec3(0.92, 0.55, 0.24)).add(vec3(0.018, 0.009, 0.003)), wread.mul(vec3(1.18, 0.98, 0.74)), thick).mul(lip.mul(0.45).add(1)).mul(soot.mul(0.40).oneMinus()).mul(way.mul(0.22).oneMinus()).toVar();
+  const poured: N = mix(own.mul(vec3(0.92, 0.55, 0.24)).add(vec3(0.018, 0.009, 0.003)), wread.mul(vec3(1.34, 1.42, 1.50)), thick).mul(lip.mul(0.30).add(1)).mul(soot.mul(0.40).oneMinus()).mul(way.mul(0.22).oneMinus()).toVar();
   const lying: N = open.mul(0.62).add(0.38).mul(standing.mul(0.62).add(0.38));
   m.colorNode = mix(own, poured, waxed).mul(lying);
 
   const bare: N = mix(rough.g, 0.30, damp.mul(0.75)).add(soot.mul(0.18));
-  let r: N = mix(mix(bare, wrough.g.mul(0.58).add(way.mul(0.12)).add(soot.mul(0.06)), waxed), 0.085, wet).clamp(0.08, 1);
+  let r: N = mix(mix(bare, wrough.g.mul(0.58).add(way.mul(0.12)).add(soot.mul(0.06)), waxed), 0.13, wet).clamp(0.12, 1);
   if (weather.wet) { const rain: N = weather.reaches(p).toVar(); m.colorNode = (m.colorNode as N).mul(rain.mul(WET.dark).oneMinus()); r = r.mul(rain.mul(WET.smooth).oneMinus()).clamp(0.09, 1); }
   if (detail) { const turn: N = max(dot(dFdx(normalView), dFdx(normalView)), dot(dFdy(normalView), dFdy(normalView))) as N, k: N = r.toVar(); r = sqrt(sqrt(k.mul(k).mul(k).mul(k).add(min(turn.mul(0.35), 0.10)))).min(1); } // shader-ok: a sum of fourth powers and squares
   m.roughnessNode = r; m.metalnessNode = float(0);
@@ -94,10 +95,12 @@ function floorMaterial(paving: Paving, q: Quality, { albedo, normal, orm, soft }
     const over: N = mix(up, n, drop.mul(0.9)).toVar(), stoneN: N = lay(st, t, n, wet.mul(0.94).oneMinus().mul(damp.mul(0.35).oneMinus())).toVar();
     stoneN.assign(mix(stoneN, up, wet.mul(0.92)));
     const waxN: N = lay(wst, w, over, float(0.75)).toVar();
-    // The rounded edge of a pool, out of its own height: the slope of the sheet over the picture, laid on the floor.
-    const h: N = min(wax, 0.022), dx: N = dFdx(h), dy: N = dFdy(h), a: N = cross(q1, up), b: N = cross(up, q0), d: N = dot(q0, a), k: N = select(d.abs().greaterThan(1e-12), float(1).div(select(d.abs().greaterThan(1e-12), d, float(1))), float(0));
-    const slope: N = a.mul(dx).add(b.mul(dy)).mul(k).toVar();
-    waxN.subAssign(slope.mul(min(float(1), float(1.1).div(max(length(slope), 1e-4)))).mul(1.3).mul(drop.oneMinus()));
+    // The rounded edge of a pool, out of how high the sheet says it stands beside this point.
+    if (detail) {
+      const e = 0.055, l0: N = s.r, dx: N = look(p.xz.add(nudge).add(vec2(e, 0))).r.sub(l0), dz: N = look(p.xz.add(nudge).add(vec2(0, e))).r.sub(l0), flat: N = smoothstep(0.030, 0.012, wax).mul(0.8).add(0.2);
+      const slope: N = vec2(dx, dz).mul(LEVEL.span / e * 1.6).mul(flat).clamp(-0.9, 0.9).mul(drop.oneMinus());
+      waxN.subAssign(cameraViewMatrix.mul(vec4(slope.x, 0, slope.y, 0)).xyz);
+    }
     const all: N = mix(stoneN, waxN, waxed).toVar();
     return all.div(max(length(all), 1e-5));
   })();

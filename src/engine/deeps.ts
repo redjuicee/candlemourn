@@ -66,7 +66,7 @@ export function deepMaterial(albedo: Texture, sky: Sky, time: N): MeshBasicNodeM
       const within: N = min(min(float(W).sub(abs(a)), v.sub(top)), float(H).sub(v)).toVar();
       const open: N = smoothstep(0, 0.05, within).mul(step(0, r)).toVar(), rim: N = smoothstep(-0.23, -0.19, within).mul(open.oneMinus()).mul(step(0, r));
       // The night on it: the side towards +x has a little more of it. It is gone after a few metres.
-      const cold: N = mix(vec3(0.19, 0.28, 0.42), vec3(0.32, 0.48, 0.72), s).mul(night).mul(exp(down.mul(-0.26))).toVar();
+      const cold: N = mix(vec3(0.12, 0.16, 0.22), vec3(0.21, 0.28, 0.38), s).mul(night).mul(exp(down.mul(-0.42))).toVar();
       const wall: N = stone.mul(cold).mul(rim.mul(0.55).add(1)).mul(open.mul(0.82).oneMinus());
       // About one in four is kept.
       const h: N = chance(which).toVar(), lit: N = smoothstep(0.73, 0.74, h).toVar(), x: N = a.sub(h.sub(0.87).mul(3)).toVar(), y: N = v.sub(H - 0.34).toVar();

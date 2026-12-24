@@ -12,8 +12,8 @@ from kit_props import candle, face_of, glow, wick, wood
 from kit_stone import cluster, orient, quad, rings, rubble_stones
 from mesh import A, PI, Field, Part, Piece, lathe, rng_of, stone, sweep, tube, xf
 
-ABBEY_LIMIT = dict(vat=5000, drip_a=2200, drip_b=3000, heap_a=2200, heap_b=2400, skirt=3000, dip_frame=1500, cakes=900, bucket_full=700, bucket_spilt=800, sacks_tallow=900,
-                   masonry_a=1500, masonry_b=800, hoop=1800, litter_a=700, litter_b=700, stubs=700, moulds=900, rope=500, cap_wax=1500, rafter=400)
+ABBEY_LIMIT = dict(vat=5000, drip_a=2200, drip_b=3000, heap_a=2200, heap_b=2400, skirt=3000, dip_frame=3300, cakes=1400, bucket_full=700, bucket_spilt=800, sacks_tallow=900,
+                   masonry_a=1500, masonry_b=800, hoop=2100, litter_a=700, litter_b=700, stubs=900, moulds=900, rope=500, cap_wax=2000, wall_low=1900, wall_low_b=1700, wall_low_c=1700, rafter=400)
 
 ground = lambda v: v[:, 1] < 0.004
 
@@ -116,40 +116,42 @@ def curtain(name, seed, w, top, n, tris, reach):
     p = Piece(name, wall=True, ao_reach=0.7)
     F = Field((-w - 0.45, -0.06, -0.06), (w + 0.45, top + 0.25, reach + 0.35), 0.026)
     ph = r.uniform(0, 6, 5)
-    # the sheet: thickest in its folds, its upper edge fraying into single runs
-    fold = 0.030 + 0.028 * np.sin(F.X * 15 + ph[0] + 0.6 * np.sin(F.Y * 2.1 + ph[1])) + 0.014 * np.sin(F.X * 33 + ph[2] + F.Y * 1.3)
-    side = w * (0.97 - 0.20 * np.clip(F.Y / top, 0, 1) + 0.07 * np.sin(4.3 * F.Y + ph[3]) + 0.035 * np.sin(9 * F.Y + ph[4]))
-    head = top * (0.80 + 0.10 * np.sin(F.X * 5 + ph[2]) + 0.05 * np.sin(F.X * 13 + ph[0]))
-    fade = np.clip((side - np.abs(F.X)) / 0.16, 0, 1) ** 0.5 * np.clip((head - F.Y) / 0.7, 0, 1) ** 0.6
-    flare = 0.30 * np.exp(-np.maximum(F.Y, 0) / 0.20)
+    # the sheet: folds that wander and part, its upper edge fraying into single runs
+    wx = F.X + 0.07 * np.sin(F.Y * 1.7 + ph[1]) + 0.035 * np.sin(F.Y * 4.1 + ph[2] + F.X * 3)
+    fold = 0.026 + 0.020 * np.sin(wx * 8.5 + ph[0]) + 0.013 * np.sin(wx * 19 + ph[2]) * np.sin(F.Y * 1.9 + wx * 4 + ph[3])
+    side = w * (0.97 - 0.30 * np.clip(F.Y / top, 0, 1) ** 1.4 + 0.08 * np.sin(3.1 * F.Y + ph[3]) + 0.05 * np.sin(7 * F.Y + ph[4]))
+    head = top * (0.72 + 0.13 * np.sin(F.X * 4.2 + ph[2]) + 0.07 * np.sin(F.X * 11 + ph[0]))
+    fade = np.clip((side - np.abs(F.X)) / 0.20, 0, 1) ** 0.5 * np.clip((head - F.Y) / 0.8, 0, 1) ** 0.6
+    flare = 0.34 * np.exp(-np.maximum(F.Y, 0) / 0.22)
     d = np.maximum(np.maximum(F.Z - face_of(F.Y) - np.maximum(fold, 0.004) * fade - flare * fade, np.abs(F.X) - side), F.Y - head) * 0.75
     F.join((slice(None),) * 3, d.astype(np.float32), 0.03)
     for i in range(n):
-        x = -w * 0.93 + 1.86 * w * (i + r.uniform(0.15, 0.85)) / n
-        t = top * r.uniform(0.80, 1.02) * (1 - 0.18 * abs(x / w) ** 2)
-        e = 0.05 if r.random() < 0.6 else r.uniform(0.4, 1.7)
-        k, s = r.uniform(0.020, 0.046), r.uniform(-1, 1) * 0.06
-        pts, m = [], 13
+        x = -w * 0.90 + 1.80 * w * (i + r.uniform(0.0, 1.0)) / n
+        t = top * r.uniform(0.62, 1.04) * (1 - 0.22 * abs(x / w) ** 2)
+        e = 0.05 if r.random() < 0.35 else r.uniform(0.3, max(0.5, t - 0.5))
+        k = r.uniform(0.020, 0.062) if i % 3 else r.uniform(0.055, 0.085)
+        s, q0 = r.uniform(-1, 1) * 0.13, r.uniform(0, 6)
+        pts, m = [], 15
         for q in np.linspace(0, 1, m):
             y = t + (e - t) * q
-            pts.append((x + s * math.sin(2.6 * q + i), y, float(face_of(A([y]))[0]) + 0.018 + 0.030 * math.sqrt(q) + 0.26 * math.exp(-max(y, 0) / 0.18)))
-        F.run(pts, k * 0.42, k, 1.5, 0.045)
+            pts.append((x * (1 + 0.12 * q) + s * math.sin(3.1 * q + q0) - s * math.sin(q0), y, float(face_of(A([y]))[0]) + 0.010 + 0.030 * math.sqrt(q) + 0.30 * math.exp(-max(y, 0) / 0.20)))
+        F.run(pts, k * 0.30, k, 1.45, 0.06)
     for i in range(int(9 * w + 4)):
         x = r.uniform(-w, w) * 1.05
         b = r.uniform(0.14, 0.30)
         F.ellipsoid((x, 0, r.uniform(0.15, reach) * (1 - 0.4 * abs(x / w))), (b * 1.2, r.uniform(0.03, 0.09), b), 0.12)
-    p.add(F.mesh(tris, layer='pour', cut=lambda v: (v[:, 2] < 0.010) | (v[:, 1] < 0.004), tint=0.5, soot=lambda v: 0.70 * np.clip((v[:, 1] - 0.9) / (top - 0.9), 0, 1) ** 0.8 + 0.18 * (np.sin(v[:, 0] * 11 + v[:, 1] * 2) > 0.3)))
+    p.add(F.mesh(tris, layer='pour', cut=lambda v: (v[:, 2] < 0.010) | (v[:, 1] < 0.004), tint=0.5, soot=lambda v: 0.62 * np.clip((v[:, 1] - 1.1) / (top - 1.1), 0, 1) ** 1.2 + 0.12 * np.clip(np.sin(v[:, 0] * 5 + v[:, 1] * 1.3), 0, 1)))
     q = p.parts[-1].v
     q[:, 1], q[:, 2] = np.maximum(q[:, 1], 0), np.maximum(q[:, 2], 0)
     return p
 
 
 def drip_a():
-    return curtain('drip_a', 709, 0.52, 2.55, 11, 1700, 0.40)
+    return curtain('drip_a', 709, 0.56, 2.55, 9, 1700, 0.42)
 
 
 def drip_b():
-    return curtain('drip_b', 719, 0.92, 3.15, 18, 2600, 0.52)
+    return curtain('drip_b', 719, 0.95, 3.15, 15, 2600, 0.55)
 
 
 def bank(name, seed, spots, mound, tris, lit, size, vox=0.0145, cut=ground):
@@ -213,25 +215,92 @@ def skirt():
 
 
 def cap_wax():
-    """Over the top of a low wall and down both its faces: 1.5 m of it, for the walls one looks over."""
+    """Candles burnt down on the top of a low wall, and what ran from them over both its faces. For the walls one looks over."""
     r = rng_of(743)
-    p = Piece('cap_wax', ground=False, ao_reach=0.4)
-    F = Field((-1.05, 0.10, -0.75), (1.05, 1.42, 0.35), 0.024)
-    ph = r.uniform(0, 6, 3)
-    for i in range(9):
-        x = -0.72 + 1.44 * i / 8
-        F.ellipsoid((x, 0.88 + 0.03 * math.sin(i * 1.7), -0.24), (0.20, r.uniform(0.05, 0.10), 0.36), 0.10)
-    for i in range(20):
-        x, s = -0.78 + 1.56 * (i // 2) / 9 + r.uniform(-0.04, 0.04), 1 if i % 2 else -1
-        z0, L, k = (0.10 if s > 0 else -0.57), r.uniform(0.12, 0.68), r.uniform(0.020, 0.042)
-        F.run([(x, 0.90, -0.24 + s * 0.20), (x, 0.87, z0 - s * 0.02), (x + 0.01, 0.80, z0), (x + 0.015, 0.80 - L * 0.5, z0 - s * 0.01), (x + 0.02, 0.80 - L, z0 - s * 0.01)], k * 0.8, k, 1.4, 0.05)
-    tips = [candle(F, r, x, z, h, k, y0=0.90, drips=4, k=0.02) for x, z, h, k in ((-0.55, -0.20, 0.30, 0.055), (-0.38, -0.33, 0.16, 0.06), (-0.10, -0.22, 0.38, 0.052), (0.08, -0.36, 0.12, 0.062), (0.42, -0.24, 0.22, 0.058), (0.60, -0.30, 0.10, 0.06))]
-    p.add(F.mesh(1300, tint=0.55, emit=glow([tips[0], tips[2]], 0.6, 0.12), soot=0.10))
+    p = Piece('cap_wax', ground=False, ao_reach=0.35)
+    F = Field((-1.05, 0.10, -0.78), (1.05, 1.52, 0.36), 0.0225)
+    spots = []
+    for i, (x, z) in enumerate(((-0.62, -0.30), (-0.47, -0.16), (-0.36, -0.36), (-0.24, -0.22), (0.02, -0.30), (0.14, -0.15), (0.38, -0.32), (0.50, -0.20), (0.62, -0.34))):
+        spots.append((x, z, (0.34, 0.15, 0.24, 0.44, 0.10, 0.28, 0.13, 0.30, 0.08)[i], r.uniform(0.042, 0.062)))
+        a = r.uniform(0.11, 0.19)
+        F.ellipsoid((x, 0.86, z), (a, r.uniform(0.05, 0.09), a * 0.9), 0.05)
+    for x, s, L, k in ((-0.66, 1, 0.40, 0.034), (-0.55, 1, 0.66, 0.045), (-0.44, 1, 0.22, 0.026), (-0.28, 1, 0.52, 0.036), (-0.60, -1, 0.55, 0.040), (-0.40, -1, 0.30, 0.030), (-0.26, -1, 0.70, 0.046), (0.05, -1, 0.26, 0.026), (0.10, 1, 0.34, 0.032), (0.20, 1, 0.60, 0.040),
+                       (0.42, -1, 0.62, 0.044), (0.54, -1, 0.34, 0.030), (0.50, 1, 0.28, 0.028), (0.64, 1, 0.50, 0.038)):
+        z0 = 0.055 if s > 0 else -0.555
+        F.run([(x, 0.88, -0.25 + s * 0.12), (x, 0.90, z0 - s * 0.09), (x + 0.005, 0.85, z0), (x + 0.012, 0.80 - L * 0.4, z0 - s * 0.012), (x + 0.02, 0.82 - L, z0 - s * 0.012)], k * 0.75, k, 1.4, 0.05)
+    tips = [candle(F, r, x, z, h, k, y0=0.90, drips=4, k=0.02) for x, z, h, k in spots]
+    p.add(F.mesh(1700, layer='wax', tint=0.45, emit=glow([tips[0], tips[3], tips[7]], 0.6, 0.12), soot=lambda v: 0.22 + 0.2 * np.clip(0.8 - v[:, 1], 0, 0.6)))
     for i, (x, y, z) in enumerate(tips):
         p.add(wick(x, y, z))
-        if i in (0, 2):
+        if i in (0, 3, 7):
             p.flame(x, y + 0.045, z)
     return p
+
+
+def ruin(name, seed, gone):
+    """A length of wall that came down: two faces of dressed stone and rubble between them, broken off in steps. The ends stand alike, so that lengths meet.
+    gone(course, x): how likely a stone of the upper courses is missing there."""
+    r = rng_of(seed)
+    p = Piece(name, tile='wall', ao_reach=0.6)
+    hs = [0.27, 0.23, 0.22, 0.20]
+    tops = np.full(41, 0.0)
+    xs = np.linspace(-1, 1, 41)
+    for sz, z0, th in ((1, 0.02, 0.24), (-1, -0.52, 0.22)):
+        y = 0.0
+        stand = np.full(41, True)
+        for c, h in enumerate(hs):
+            x = -1.0
+            cuts = [-1.0]
+            while x < 1:
+                x += r.uniform(0.30, 0.62)
+                cuts.append(x)
+            if 1 - cuts[-2] < 0.2:
+                cuts.pop(-2)
+            cuts[-1] = 1.0
+            for a, b in zip(cuts, cuts[1:]):
+                m = (xs >= a) & (xs <= b)
+                if not stand[m].all() and c or c and r.random() < gone(c, (a + b) / 2) and a > -0.98 and b < 0.98:
+                    stand[m] = False
+                    continue
+                w = b - a
+                q = stone((w - 0.012, h - 0.004, th), r, bevel=0.022, chips=2 if c > 1 else 1, chipsize=0.13, jitter=0.008, drop=('-y',), layer='flag', uvoff=(r.random(), r.random()), uvscale=0.9, soot=0.05, tint=r.random())
+                q.v[:, 0] = np.clip(q.v[:, 0], -w / 2, w / 2)
+                loose = c >= 2 and r.random() < 0.3
+                p.add(q, m=xf(((a + b) / 2, y + h / 2, z0 - sz * th / 2 + r.uniform(-0.012, 0.012)), ry=r.uniform(-7, 7) if loose else r.uniform(-1.2, 1.2), rz=r.uniform(-3, 3) if loose else 0))
+                tops[m] = np.maximum(tops[m], y + h)
+            y += h
+    # the core, and what lies loose on it
+    v, f = [], []
+    n = 15
+    for i in range(n):
+        x = -1 + 2 * i / (n - 1)
+        t = float(np.interp(x, xs, np.convolve(np.pad(tops, 3, mode='edge'), np.ones(7) / 7, 'valid'))) - 0.05
+        for z in (-0.02, -0.17, -0.33, -0.48):
+            v.append((x, t + (r.uniform(-0.05, 0.05) if 0 < i < n - 1 else 0) - (0.06 if z in (-0.02, -0.48) else 0), z))
+    for i in range(n - 1):
+        for j in range(3):
+            a = i * 4 + j
+            f += [(a, a + 1, a + 5), (a, a + 5, a + 4)]
+    p.add(orient(Part(v, f, 'grit', angle=30, tint=0.4), (0, 1, 0)))
+    spots = []
+    for i in range(9):
+        x = r.uniform(-0.85, 0.85)
+        spots.append((x, float(np.interp(x, xs, tops)) - 0.04, r.uniform(-0.38, -0.10), r.uniform(0.09, 0.19)))
+    p.add(rubble_stones(r, spots, layer='flag'))
+    p.add(rubble_stones(r, [(r.uniform(-0.8, 0.8), 0.02, 0.10 + r.uniform(0, 0.12), r.uniform(0.08, 0.17)) for _ in range(4)], layer='flag'))
+    return p
+
+
+def wall_low():
+    return ruin('wall_low', 853, lambda c, x: (0, 0, 0.12, 0.55)[c])
+
+
+def wall_low_b():
+    return ruin('wall_low_b', 857, lambda c, x: (0, 0.35, 0.75, 1.0)[c] if -0.35 < x < 0.6 else (0, 0, 0.1, 0.4)[c])
+
+
+def wall_low_c():
+    return ruin('wall_low_c', 859, lambda c, x: (0, 0.1, 0.3, 0.8)[c] if x < 0.1 else (0, 0, 0.05, 0.25)[c])
 
 
 def dip_frame():
@@ -515,4 +584,4 @@ def rafter():
     return p
 
 
-ABBEY = [vat, drip_a, drip_b, heap_a, heap_b, skirt, dip_frame, cakes, bucket_full, bucket_spilt, sacks_tallow, masonry_a, masonry_b, hoop, litter_a, litter_b, stubs, moulds, rope, cap_wax, rafter]
+ABBEY = [vat, drip_a, drip_b, heap_a, heap_b, skirt, dip_frame, cakes, bucket_full, bucket_spilt, sacks_tallow, masonry_a, masonry_b, hoop, litter_a, litter_b, stubs, moulds, rope, cap_wax, rafter, wall_low, wall_low_b, wall_low_c]

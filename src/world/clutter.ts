@@ -11,7 +11,7 @@ export interface Clutter { pieces: PieceList; pieceNames: string[]; holes: SkyHo
 /** What a wall's foot may hold: how much of the wall it takes, how far out its middle stands, and how often it comes. */
 const FOOT: readonly (readonly [name: string, wide: number, out: number, often: number])[] = [
   ['heap_a', 1.5, 0.36, 5], ['heap_b', 1.2, 0.46, 4], ['masonry_a', 2.1, 0.44, 3], ['masonry_b', 1.2, 0.32, 5], ['dip_frame', 2.2, 0.34, 4], ['cakes', 1.7, 0.28, 4], ['sacks_tallow', 1.6, 0.34, 3], ['bucket_full', 0.6, 0.30, 5], ['bucket_spilt', 1.2, 0.34, 3],
-  ['moulds', 1.1, 0.30, 3], ['stubs', 0.9, 0.30, 4], ['rope', 0.6, 0.30, 2], ['rafter', 2.4, 0.34, 2], ['barrel', 0.8, 0.42, 2], ['drip_a', 1.2, 0, 5], ['drip_b', 2.0, 0, 5],
+  ['moulds', 1.1, 0.30, 3], ['stubs', 0.9, 0.30, 2], ['rope', 0.6, 0.30, 2], ['rafter', 2.4, 0.34, 2], ['barrel', 0.8, 0.42, 2], ['drip_a', 1.2, 0, 5], ['drip_b', 2.0, 0, 5],
 ];
 /** These burn. No more than so many in one hall: it has one light. */
 const BURNS = /^(heap|skirt|hoop|cap)/, MOST = 11;
@@ -38,7 +38,7 @@ export function clutter(d: DungeonData, place = 'pouring'): Clutter {
   // Along the walls, one thing beside the next and now and then a gap. What is seen from behind gets wax over its top instead.
   for (let i = 0; i < P.count; i++) {
     const n = d.pieceNames[P.piece[i]!]!, x = P.x[i]!, z = P.z[i]!, rot = P.rot[i]!, s = Math.sin(rot), c = Math.cos(rot); if (!/^wall_(a|b|c|arch|low)$/.test(n) || !floor(x + s * 0.5, z + c * 0.5)) continue;
-    if (n === 'wall_low') { if (rng.chance(0.30) && clear(x, z, 0.3)) put('cap_wax', x + c * rng.range(-0.2, 0.2), rng.range(-0.05, 0), z - s * rng.range(-0.2, 0.2), rot + (rng.chance(0.5) ? Math.PI : 0)); if (rng.chance(0.35)) put(rng.chance(0.5) ? 'litter_a' : 'litter_b', x + s * 0.4 + c * rng.range(-0.7, 0.7), 0, z + c * 0.4 - s * rng.range(-0.7, 0.7), rng.range(0, 6)); continue; }
+    if (n === 'wall_low') { if (rng.chance(0.24) && clear(x, z, 0.3)) put('cap_wax', x + c * rng.range(-0.2, 0.2), rng.range(-0.05, 0), z - s * rng.range(-0.2, 0.2), rot + (rng.chance(0.5) ? Math.PI : 0)); if (rng.chance(0.35)) put(rng.chance(0.5) ? 'litter_a' : 'litter_b', x + s * 0.4 + c * rng.range(-0.7, 0.7), 0, z + c * 0.4 - s * rng.range(-0.7, 0.7), rng.range(0, 6)); continue; }
     for (let u = -1; u < 0.95;) {
       const all = FOOT.reduce((a, f) => a + (f[0] === last ? 0 : f[3]), 0); let k = rng.range(0, all), f = FOOT[0]!;
       for (const g of FOOT) { if (g[0] === last) continue; k -= g[3]; f = g; if (k <= 0) break; }
@@ -55,14 +55,14 @@ export function clutter(d: DungeonData, place = 'pouring'): Clutter {
   // Round what the work is done at: straw, stubs, a bucket within reach.
   for (let i = 0; i < P.count; i++) {
     const n = d.pieceNames[P.piece[i]!]!, x = P.x[i]!, z = P.z[i]!; if (!floor(x, z) || !/^(vat|mould_rack|table|crate)$/.test(n) || P.y[i]! > 0.2) continue;
-    for (let k = 0; k < 3; k++) { const a = rng.range(0, 6.283), r = (n === 'vat' ? 1.75 : 0.95) + rng.range(0, 0.3); if (floor(x + Math.sin(a) * r, z + Math.cos(a) * r)) put(k === 2 ? 'stubs' : k ? 'litter_a' : 'litter_b', x + Math.sin(a) * r, 0, z + Math.cos(a) * r, a, 0.9); }
+    for (let k = 0; k < 3; k++) { const a = rng.range(0, 6.283), r = (n === 'vat' ? 1.75 : 0.95) + rng.range(0, 0.3); if (floor(x + Math.sin(a) * r, z + Math.cos(a) * r)) put(k ? 'litter_a' : 'litter_b', x + Math.sin(a) * r, 0, z + Math.cos(a) * r, a, 0.9); }
   }
   // The moon finds its way in where the vault is gone: a few slanting shafts down the hall, off the vats.
   const hall = d.rooms.filter((r) => r.place === place).reduce((a, r) => (r.w * r.d > a.w * a.d ? r : a)), alongX = hall.w >= hall.d, long = alongX ? hall.w : hall.d, wide = alongX ? hall.d : hall.w, vat = d.pieceNames.indexOf('vat');
   for (let u = 3.5 + rng.range(0, 2); u < long - 2; u += rng.range(5.5, 8)) {
     const v = (rng.chance(0.5) ? 0.22 : 0.74) * wide + rng.range(-1.2, 1.2), x = hall.x + (alongX ? u : v), z = hall.z + (alongX ? v : u);
     let hot = false; for (let i = 0; i < P.count; i++) if (P.piece[i] === vat && Math.hypot(P.x[i]! - x, P.z[i]! - z) < 4) hot = true;
-    if (!hot) holes.push({ x, z, w: rng.range(1.1, 2.0), d: rng.range(2.0, 3.6), rot: rng.range(-0.5, 0.5) + (alongX ? 0.3 : 1.2), shape: rng.chance(0.5) ? 1 : 0, strength: rng.range(0.45, 0.8) });
+    if (!hot) holes.push({ x, z, w: rng.range(1.1, 2.0), d: rng.range(2.0, 3.6), rot: rng.range(-0.5, 0.5) + (alongX ? 0.3 : 1.2), shape: rng.chance(0.5) ? 1 : 0, strength: rng.range(0.4, 0.68) });
   }
   // Hoops hang over the edges of the hall, not over its middle.
   for (let u = 4; u < long - 3; u += 7.5) { const x = hall.x + (alongX ? u : 1.5), z = hall.z + (alongX ? 1.5 : u); if (floor(x, z)) put('hoop', x, 0.15, z, rng.range(0, 6)); }
@@ -70,6 +70,9 @@ export function clutter(d: DungeonData, place = 'pouring'): Clutter {
   const n = P.count + out.length, all: PieceList = { count: n, piece: new Uint16Array(n), x: new Float32Array(n), y: new Float32Array(n), z: new Float32Array(n), rot: new Float32Array(n), scale: new Float32Array(n), lit: new Uint8Array(n).fill(1) };
   for (const k of ['piece', 'x', 'y', 'z', 'rot', 'scale'] as const) (all[k] as Float32Array).set((P[k] as Float32Array).subarray(0, P.count));
   if (P.lit) all.lit!.set(P.lit.subarray(0, P.count));
+  // No two lengths of a low wall fell down alike.
+  const low = ['wall_low', 'wall_low_b', 'wall_low_c'].map(id);
+  for (let i = 0; i < P.count; i++) if (P.piece[i] === low[0] && floor(P.x[i]! + Math.sin(P.rot[i]!) * 0.5, P.z[i]! + Math.cos(P.rot[i]!) * 0.5)) all.piece[i] = low[rng.int(0, 3)]!;
   out.forEach((q, i) => { const o = P.count + i; all.piece[o] = q[0]!; all.x[o] = q[1]!; all.y[o] = q[2]!; all.z[o] = q[3]!; all.rot[o] = q[4]!; all.scale[o] = q[5]!; all.lit![o] = q[6]!; });
   return { pieces: all, pieceNames: names, holes };
 }
