@@ -28,6 +28,7 @@ from kit_field import FIELD, FIELD_LIMIT  # noqa: E402
 from kit_school import SCHOOL, SCHOOL_LIMIT  # noqa: E402
 from kit_snow import SNOW, SNOW_LIMIT  # noqa: E402
 from kit_weir import WEIR, WEIR_LIMIT  # noqa: E402
+from kit_yard import YARD  # noqa: E402
 
 OUT = os.path.join(HERE, 'out')
 DST = os.path.join(HERE, '..', '..', 'public', 'assets', 'kit.glb')
@@ -42,6 +43,10 @@ def main():
     global LIMIT, DST
     os.makedirs(OUT, exist_ok=True)
     weir, field, school, mended, snow, abbey = ('--' + k in sys.argv for k in ('weir', 'field', 'school', 'mended', 'snow', 'abbey'))
+    if '--yard' in sys.argv:                                 # the two iron ones that stand in every place but the abbey, for tools/yard_kit.mjs
+        raw = f'{OUT}/kit_yard_raw.glb'
+        mesh.write_glb(raw, [m().finish() for m in YARD])
+        return subprocess.run(['node', os.path.join(HERE, '..', 'pack.mjs'), raw, f'{OUT}/kit_yard.glb', '--kit'], check=True)
     want = [a for a in sys.argv[1:] if a not in ('--weir', '--field', '--school', '--mended', '--snow', '--abbey')]
     file = 'kit_weir' if weir else 'kit_field' if field else 'kit_school' if school else 'kit_mended' if mended else 'kit_snow' if snow else 'kit_abbey' if abbey else 'kit'
     if weir or field or school or mended or snow or abbey:

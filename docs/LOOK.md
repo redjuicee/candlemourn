@@ -104,8 +104,6 @@ Every kind stays one draw, one model and three textures. What differs is one row
 | `guest` | 5 231 (was 876) | 124 kB | 134 KB (was 66) |
 | `horse` | 9 429 (was 2 324) | 407 kB | 154 KB (was 53) |
 
-The table, headstone, skep, bell frame and grave keep their colours in the corners; they were only painted darker.
-
 ## The keeper and the dogs (`osmer.py`, `wickhound.py`)
 
 - **Osmer's cope** is one sheet of 1000 by 560 numbers round him (`make_robe`): a profile swept round, then folds, the open front, the gold bands and the wax pressed out of it along its normal. It takes 2 seconds, needs no cloth solver, and cannot tear. Where wax lies is a map painted flat (`arches`: runs with round ends beside one another; `rise`: what crept up the folds from the floor); its thickness comes from the distance to its own edge, so every edge is rounded.
@@ -169,3 +167,30 @@ Laid like the abbey's, by its own hands: setts in arches or courses, rings round
 - Weights of one bone only: `Kin.two` adds a second with nothing on it. Without it a scarf went to the lamp at the end of the pole.
 - The Neighbour has seven looks and six coats, the Lamplighter four and four, the Coalman four and three, geese two and four (`looks_snow.ts`). Perrin comes behind the title (`BEHIND` in `ids.ts`).
 - `node bench/round.mjs OUT [--at x,z] [--kinds 35,36] [--only quiet,wide,near]` stages a fight there.
+
+## Farthing, and what the six bring (`ferry_dog.py`, `longtable.py`, `belongings.py`)
+
+- **Fur** is laid lock by lock: `flesh` is the dog without it, `flow` a unit vector at every point (which way a hair wants to go), `comb` grows a lock from each of some 2000 places, lets it stand off, lie down and hang, and `fuse` makes one skin of it all. The strands inside a lock are noise drawn out along the same `flow` (`strand_`). Two sets of locks: long narrow ones lying close, and few that stand off at chest, belly, breeches and tail; those are what his outline is made of. All of it is sculpted in 15 s.
+- What was learnt: short broad locks with deep gaps are a knitted jumper, or scales; six times as long as wide is hair. The moonlight finds every edge, so half of the relief is taken out of the normals again and the locks are told apart by colour.
+- **What he has on** hangs on bones of its own, as before (`src/engine/dogparts.ts` folds away what is not wanted). The scarf is painted white and counts as wax for the coats of `looks.ts` (`thin` over 0.32): its wool is a colour in his row, its stripes are one of two scarves by `_PART`. Wet, his fur is darker by the same row.
+- `node bench/dog.mjs OUT.png [--wild] [--clips idle:.9:110:1,...]` shows him in any clip (clip, second, turned by, scarf); `--model 34` puts the table there, 17 to 20 the others.
+- **The long table**: two bays are made and stand in turn, so eleven metres share one picture. The folds of the cloth are the same at both ends of a bay.
+- Headstone, skep, bell frame and grave: 256, 256, 128, about 115 kB each for all three.
+
+| | triangles | pictures | file |
+| --- | --- | --- | --- |
+| `ferry_dog` | 13 342 with everything on (was 3 133) | 460 kB | 351 KB (was 246) |
+| `table` | 15 130 (was about 10 900) | 402 kB | 233 KB (was 180) |
+| `headstone`, `skep`, `bell_frame`, `grave` | 1 000 to 1 650 (were 500 to 1 350) | 107 to 119 kB | 21 to 30 KB (were 14 to 39) |
+
+## What stands about in every place (`tools/art/kit_yard.py`)
+
+Benches, tables, crates, barrels and chests are built by the abbey's carpenters (`kit_masonry.py`, `kit_halls.py`) in every place, out of that place's own boards: `SHEETS` lays the abbey's strips over a picture that is there already (the Weir's `plank`, the School's `deal`, the Field's `board`). The Round had no timber: the sheet of its old ice is `weathered` now. So they cost corners and no pictures. The brazier and the vigil lamp are iron, the same in all four, and stand in `kit_elder.glb` (`kit.py --yard`, then `node tools/yard_kit.mjs`; after `split_kit.mjs`, if that was run). `node bench/things.mjs OUT.png --area weir --names crate,hull` shows any piece where it stands.
+
+## Pictures of people from their bodies
+
+`tools/art/portraits_hi.py` (the class page, both coats: `--second`) and `tools/art/icons/build_dead.mjs` (the register's prints) read the shipped files: bones, `idle`, the three pictures. Run them after a body has changed. In a print, light and dark come from the colour picture, evened out, or black wool is a black shape.
+
+## The School, so that its dead are seen
+
+`SCHOOL_LIFT` and `STEP` in `looks_school.ts`: more of the two lights that only bodies have, a paler edge, and cloth 1.65 times as light. The floor keeps its mood. Between its white sun and its gold one (`dawn_school.ts`: `goes`, `there`, `between`) the light changes faster than in the abbey, and the grey day itself fills the gap.

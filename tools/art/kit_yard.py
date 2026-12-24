@@ -47,6 +47,8 @@ def made(place, make, more=None):
                 q.layer = 'iron' if q.uv is not None and q.uv[..., 1].min() >= IRON / 2 - 1e-6 else layer
                 if q.layer == 'iron':
                     q.wear = 0.6
+            if q.layer == 'pour' and make.__name__ == 'table':  # old wax, and what has fallen on it since
+                q.soot, q.tint = 0.45, 0.1
             q.layer = SHARED.get(q.layer, q.layer)
         return more(p) if more else p
     build.__name__ = make.__name__
@@ -61,10 +63,13 @@ def weedy(p):
     return p.add(tufts(r, [(lo[0] + (hi[0] - lo[0]) * r.uniform(0.05, 0.95), r.uniform(0.02, 0.12), (hi if s else lo)[1] - 0.05, 0.16, 0.24) for s in (0, 1, 1)]))
 
 
-def yard(place, without=()):
+def yard(place):
+    """What is of timber. The brazier and the vigil lamp are iron in every place, and are kept once, in kit_elder.glb (tools/yard_kit.mjs)."""
     more = dict(weir=dict(table=weedy, crate=weedy, barrel=weedy, bench=weedy)).get(place, {})
-    makes = [kit_masonry.bench, kit_masonry.table, kit_masonry.crate, kit_masonry.barrel, kit_halls.brazier, kit_halls.vigil_lamp, kit_halls.chest, kit_halls.chest_open]
-    return [made(place, m, more.get(m.__name__)) for m in makes if m.__name__ not in without]
+    makes = [kit_masonry.bench, kit_masonry.table, kit_masonry.crate, kit_masonry.barrel, kit_halls.chest, kit_halls.chest_open]
+    return [made(place, m, more.get(m.__name__)) for m in makes]
 
 
-YARD_LIMIT = dict(bench=330, table=560, crate=300, barrel=440, brazier=1300, vigil_lamp=2800, chest=1100, chest_open=1200)
+YARD_LIMIT = dict(bench=330, table=560, crate=300, barrel=440, chest=1100, chest_open=1200)
+YARD = [made('weir', kit_halls.brazier), made('weir', kit_halls.vigil_lamp)]
+# brazier 1185 triangles, vigil_lamp 2689: docs/ART.md has their ceilings
