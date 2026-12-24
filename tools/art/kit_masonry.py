@@ -796,8 +796,8 @@ def heart(seed):
     for k in (0.955, 0.62, 0.30):
         for i in range(n):
             a = 2 * PI * i / n
-            v.append((math.sin(a) * out(a) * k, STUMP + (0.03 if k > 0.9 else 0.02 + r.uniform(-0.035, 0.10)), math.cos(a) * out(a) * k))
-    v.append((0, STUMP + 0.09, 0))
+            v.append((math.sin(a) * out(a) * k, STUMP + (0.055 if k > 0.9 else 0.07 + r.uniform(-0.03, 0.09)), math.cos(a) * out(a) * k))
+    v.append((0, STUMP + 0.15, 0))
     for j in range(2):
         for i in range(n):
             a, b, c, d = j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i
@@ -805,7 +805,7 @@ def heart(seed):
     f += [(2 * n + i, 2 * n + (i + 1) % n, 3 * n) for i in range(n)]
     v = A(v)
     q = orient(Part(v, f, 'core', uv=(v[A(f)][:, :, [0, 2]] / 2), angle=35, tint=0.9, wear=0.8), (0, 1, 0))
-    q.pale = 0.6
+    q.pale = 0.9
     return q
 
 

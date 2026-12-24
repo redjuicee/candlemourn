@@ -6,6 +6,7 @@ import numpy as np
 from scipy.ndimage import gaussian_filter
 
 from kit_masonry import CARVED, SMOKE, STRING, TIMBER, along, behind, board, crown, dirt, face, line_of, loose, moulding, standing
+from kit_props import candle, glow, wick
 from kit_stone import AW, ARAD, ASPR, arch_x, course, orient, pointed, quad
 from mesh import A, PI, Field, Part, Piece, lathe, panel_stone, rng_of, stone, tube, xf
 
@@ -432,21 +433,22 @@ def bell_fallen():
     lean = xf((0.02, -0.10, -0.02), ry=20) @ xf(rx=11)
     ph = r.uniform(0, 6, 3)
     p.add(lathe(prof, 22, 'iron', angle=30, tint=0.75, soot=lambda v: np.clip(0.42 - v[:, 1] * 0.36, 0, 0.4), wear=0.6, wobble=lambda a, y: 1 + 0.006 * np.sin(3 * a + ph[0]) + 0.004 * np.sin(7 * a + ph[1])), m=lean)
-    # what is in it has a skin with a hollow where they ladled, and has run over where the lip is lowest
-    F = Field((-1.0, -0.04, -0.7), (1.0, 1.45, 1.40), 0.026)
-    for k in range(9):
-        a = k * 0.70
-        F.ellipsoid((math.sin(a) * 0.42 + 0.02, 1.075 + 0.02 * math.sin(a * 2 + ph[2]) - 0.035 * math.cos(a), math.cos(a) * 0.42 - 0.06), (0.30, 0.055, 0.30), 0.05)
-    F.ellipsoid((0.02, 1.065, -0.05), (0.42, 0.055, 0.42), 0.05)
-    F.sub_ellipsoid((0.10, 1.17, 0.02), (0.26, 0.085, 0.22), 0.05)
-    front = A([0.36, 0, 0.93]) / np.linalg.norm([0.36, 0, 0.93])
-    for a, L, k in ((-0.62, 0.35, 0.036), (-0.40, 0.75, 0.048), (-0.16, 1.3, 0.062), (0.06, 0.50, 0.040), (0.22, 1.3, 0.056), (0.47, 0.62, 0.044), (0.72, 0.30, 0.034)):
-        t = 0.37 + a
-        pts = [(math.sin(t) * d * 1.03, y, math.cos(t) * d * 1.03) for d, y in ((0.62, 1.09), (0.80, 1.10), (0.850, 1.02), (0.79, 0.88), (0.69, 0.66), (0.63, 0.42), (0.62, 0.05)) if 1.12 - y <= L]
-        F.run(pts, k * 0.85, k, 1.35, 0.06)
-    F.ellipsoid((0.28, 0, 0.80), (0.40, 0.055, 0.30), 0.07)
-    F.ellipsoid((0.00, 0, 0.92), (0.26, 0.045, 0.24), 0.07)
-    p.add(F.mesh(620, layer='pour', tint=0.6, cut=lambda v: v[:, 1] < 0.004, soot=0.05))
+    # what is in it has a skin with a hollow where they ladled, and has run over where the lip is lowest; all of it leans with the bell
+    F = Field((-1.02, 0.02, -1.02), (1.02, 1.50, 1.02), 0.026)
+    F.ellipsoid((0, 1.14, 0), (0.70, 0.050, 0.70), 0.03)
+    for k in range(7):
+        a = k * 0.9 + ph[2]
+        F.ellipsoid((math.sin(a) * 0.46, 1.165, math.cos(a) * 0.46), (0.22, 0.040, 0.17), 0.05)
+    F.sub_ellipsoid((0.12, 1.225, -0.02), (0.27, 0.075, 0.23), 0.05)
+    for a, L, k in ((-0.42, 0.42, 0.036), (-0.20, 0.95, 0.054), (0.02, 0.60, 0.040), (0.20, 1.10, 0.058), (0.44, 0.34, 0.034), (0.62, 0.74, 0.044)):
+        t = a - 0.05
+        pts = [(math.sin(t) * d, y, math.cos(t) * d) for d, y in ((0.52, 1.17), (0.70, 1.24), (0.79, 1.335), (0.845, 1.30), (0.79, 1.17), (0.69, 1.02), (0.62, 0.90), (0.54, 0.70), (0.49, 0.45), (0.47, 0.22)) if 1.34 - y <= L]
+        F.run(pts, k * 0.85, k, 1.35, 0.045)
+    p.add(F.mesh(520, layer='pour', tint=0.6, soot=0.05, cut=lambda v: (v[:, 1] < 1.10) & (np.hypot(v[:, 0], v[:, 2]) < 0.46)), m=lean)
+    G = Field((-0.3, -0.05, 0.2), (1.0, 0.30, 1.3), 0.024)
+    for x, z, q, h in ((0.34, 0.74, 0.30, 0.045), (0.12, 0.84, 0.22, 0.038), (0.56, 0.66, 0.16, 0.030)):
+        G.ellipsoid((x, 0, z), (q, h, q * 0.8), 0.06)
+    p.add(G.mesh(150, layer='pour', tint=0.55, cut=lambda v: v[:, 1] < 0.004))
     # the crack, and the stones it drove up
     t0 = -1.05
     for y0, y1, b in ((0.50, 0.70, 0.03), (0.70, 0.94, -0.03), (0.94, 1.20, 0.035)):
@@ -462,5 +464,60 @@ def bell_fallen():
     return p
 
 
-HALLS = [arch, sarcophagus, sarcophagus_open, wall_niches, tread_a, tread_b, chain, chest, chest_open, gate, bell_fallen]
-HALLS_LIMIT = dict(arch=2850, sarcophagus=1500, sarcophagus_open=1300, wall_niches=2000, tread_a=60, tread_b=60, chain=1500, chest=1100, chest_open=1200, gate=1100, bell_fallen=2100)
+def vigil_lamp():
+    """One of the three: a lantern like a chapel on an iron stem, on two steps of stone, and round its foot what people have burnt there since nobody lit it."""
+    r = rng_of(2541)
+    p = Piece('vigil_lamp', ao_reach=0.7)
+    octo = lambda R: [(math.sin(math.radians(22.5 + 45 * i)) * R, math.cos(math.radians(22.5 + 45 * i)) * R) for i in range(9)]
+    out = lambda i: (math.sin(math.radians(22.5 + 45 * i)), 0, math.cos(math.radians(22.5 + 45 * i)))
+    p.add(moulding('plinth', [(-0.20, 0.004), (-0.012, 0.0), (0.0, -0.018), (0.0, -0.13)], [(x, 0.125, z) for x, z in octo(0.47)], None, normal=out, angle=30, tint=0.35))
+    p.add(moulding('string', [(-0.34, 0.012), (-0.03, 0.008), (0.0, -0.045), (-0.025, -0.13)], [(x, 0.245, z) for x, z in octo(0.35)], None, normal=out, angle=50, tint=0.7))
+    p.add(lathe([(0.185, 0.24), (0.205, 0.265), (0.205, 0.29), (0.13, 0.33), (0.085, 0.40), (0.060, 0.52), (0.056, 0.68), (0.085, 0.72), (0.128, 0.755), (0.132, 0.79), (0.090, 0.83), (0.056, 0.87), (0.052, 1.04), (0.080, 1.10), (0.16, 1.165), (0.27, 1.215), (0.30, 1.225), (0.305, 1.275), (0.27, 1.275), (0.25, 1.262), (0.0, 1.262)],
+                14, 'iron', angle=36, tint=0.6, wear=0.8))
+    for k in range(4):                                        # a rib wound round the stem
+        t = np.linspace(0, 1, 8)
+        p.add(tube([(math.sin(k * PI / 2 + u * 2.4) * 0.058, 0.42 + 0.29 * u, math.cos(k * PI / 2 + u * 2.4) * 0.058) for u in t], 0.013, 3, 'iron', caps=False, angle=80, wear=1.0))
+    R = 0.262
+    for i in range(6):
+        a = i * PI / 3 + PI / 6
+        x, z = math.sin(a) * R, math.cos(a) * R
+        p.add(board((x, 1.265, z), (x, 1.93, z), 0.044, 0.044, r, 'band0', side=None, up=(math.sin(a), 0, math.cos(a)), tint=0.7))
+        p.add(lathe([(0.040, 1.90), (0.044, 1.93), (0.026, 1.96), (0.030, 1.99), (0.0, 2.16)], 5, 'iron', tint=0.9, wear=1.0).moved(xf((x * 1.12, 0, z * 1.12))))
+        b = a + PI / 6
+        d = R * math.cos(PI / 6)
+        w = R * math.sin(PI / 6) - 0.015
+        m = xf((math.sin(b) * d, 0, math.cos(b) * d), ry=math.degrees(b))
+        p.add(tube([(u, y, 0) for u, y in pointed(w, 1.66, w * 2.0, 3)], 0.016, 4, 'iron', caps=False, wear=0.8), m=m)
+        for sx in (-1, 1):                                    # tracery: two cusps, and a bar half way up
+            p.add(tube([(sx * w, 1.62, 0), (sx * w * 0.45, 1.66, 0.004), (sx * w * 0.62, 1.75, 0)], 0.010, 3, 'iron', caps=False), m=m)
+        p.add(tube([(-w, 1.42, 0), (w, 1.42, 0)], 0.012, 4, 'iron', caps=False), m=m)
+        g = [(-w - 0.03, 1.87), (w + 0.03, 1.87), (0, 2.11)]
+        p.add(Part(A([(*g[0], 0.03), (*g[1], 0.03), (*g[2], 0.0), (0, 1.99, -0.12)]), [(0, 1, 2), (1, 3, 2), (3, 0, 2)], 'iron', angle=20, tint=0.8), m=m)
+        p.add(tube([(g[0][0], g[0][1], 0.032), (0, g[2][1] + 0.004, 0.004), (g[1][0], g[1][1], 0.032)], 0.013, 3, 'iron', caps=False, wear=1.0), m=m)
+    p.add(lathe([(0.27, 1.86), (0.335, 1.872), (0.335, 1.90), (0.24, 1.955), (0.175, 2.03), (0.115, 2.14), (0.078, 2.22), (0.052, 2.25), (0.078, 2.27), (0.05, 2.295)], 6, 'iron', start=30, angle=25, tint=0.55, wear=0.7))
+    p.add(lathe([(0.066, 2.285), (0.070, 2.305), (0.018, 2.42), (0.0, 2.43)], 8, 'iron', tint=1.0, wear=1.0))      # a snuffer for a finial
+    for i in range(3):
+        a = i * 2 * PI / 3 + PI / 6
+        for pts, k in (([(0.245, 0.24), (0.215, 0.40), (0.115, 0.60), (0.078, 0.74)], (0.030, 0.024, 0.022, 0.018)), ([(0.075, 0.92), (0.17, 1.00), (0.240, 1.10), (0.240, 1.21)], (0.016, 0.022, 0.020, 0.018))):
+            p.add(tube([(math.sin(a) * d, y, math.cos(a) * d) for d, y in pts], list(k), 5, 'iron', caps=False, angle=70, wear=0.8))
+    F = Field((-0.62, -0.03, -0.62), (0.62, 1.80, 0.62), 0.0145)
+    tip = candle(F, r, 0, 0, 0.27, 0.085, y0=1.275, drips=6, k=0.02)
+    for i in range(8):                                         # over the lip of the dish, down stem and steps, in a few heavy runs
+        a, L = 0.6 + i * 0.80, (0.10, 0.34, 0.16, 0.07, 0.42, 0.12, 0.26, 0.09)[i]
+        F.run([(math.sin(a) * d, y, math.cos(a) * d) for d, y in ((0.20, 1.285), (0.295, 1.285), (0.318, 1.24), (0.314, 1.24 - L * 0.5), (0.312, 1.24 - L))], 0.018, 0.015 + 0.012 * (L > 0.2), 1.45, 0.02)
+    F.ellipsoid((0.02, 1.28, 0.0), (0.23, 0.018, 0.23), 0.02)
+    F.ellipsoid((0.12, 0.250, 0.12), (0.17, 0.026, 0.15), 0.04)
+    F.run([(0.18, 0.255, 0.18), (0.255, 0.25, 0.255), (0.280, 0.19, 0.280), (0.30, 0.135, 0.30), (0.355, 0.12, 0.355)], 0.03, 0.034, 1.3, 0.04)
+    tips = []
+    for x, z, y, h, k in ((0.24, -0.03, 0.245, 0.10, 0.026), (0.30, 0.42, 0.0, 0.16, 0.034), (0.44, 0.33, 0.0, 0.09, 0.038), (-0.10, 0.27, 0.245, 0.07, 0.028), (0.16, 0.53, 0.0, 0.11, 0.030), (0.52, 0.10, 0.0, 0.13, 0.030), (-0.27, 0.46, 0.0, 0.08, 0.032)):
+        F.ellipsoid((x, y + 0.004, z), (k * 2.6, 0.020, k * 2.4), 0.03)
+        F.capsule((x, y, z), (x + r.uniform(-0.008, 0.008), y + h, z + r.uniform(-0.008, 0.008)), k, k * 0.9, 0.018)
+        tips.append((x, y + h, z))
+    p.add(F.mesh(700, layer='pour', emit=glow([tip], 0.6, 0.16), tint=0.7, cut=lambda v: v[:, 1] < 0.004))
+    p.add(wick(*tip), [wick(*t, h=0.03) for t in tips])
+    p.flame(tip[0], tip[1] + 0.045, tip[2])
+    return p
+
+
+HALLS = [arch, sarcophagus, sarcophagus_open, wall_niches, tread_a, tread_b, chain, chest, chest_open, gate, bell_fallen, vigil_lamp]
+HALLS_LIMIT = dict(arch=2850, sarcophagus=1500, sarcophagus_open=1300, wall_niches=2000, tread_a=60, tread_b=60, chain=1100, chest=1100, chest_open=1200, gate=1100, bell_fallen=2100, vigil_lamp=2850)

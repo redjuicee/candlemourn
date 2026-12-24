@@ -17,11 +17,11 @@ test('every floor of the abbey: whole numbers, nothing above the floor of the ru
         for (let i = 0; i < q.index.length; i += 31) assert.ok(q.index[i]! < q.position.length / 3, say);
         some += q.index.length / 3;
       }
-      assert.ok(some > 5000 && some < 260000, `${say}: ${some}`); triangles += some;
+      assert.ok(some > 5000 && some < (p.place === 'pouring' ? 400000 : 260000), `${say}: ${some}`); triangles += some;
       assert.equal(p.sheet.length, p.sheetW * p.sheetH * 4); assert.equal(p.sheetW % 2 + p.sheetH % 2, 0); assert.equal(p.near.length, p.sheetW * p.sheetH / 4);
       p.instead.forEach((v, i) => { if (v) { assert.equal(seen[i], 0, `${say}: two floors in one place`); seen[i] = 1; } });
     }
-    assert.ok(triangles < 950000, `seed ${s}: ${triangles}`);
+    assert.ok(triangles < 1150000, `seed ${s}: ${triangles}`);
     // Nothing of the old floor is left over but for the steps of the Ninth Stair, which are half as large.
     let left = 0; for (let i = 0; i < d.pieces.count; i++) if (/^floor_[abc]$/.test(d.pieceNames[d.pieces.piece[i]!]!) && d.pieces.scale[i] === 1 && !seen[i]) left++; assert.ok(left === 0, `seed ${s}: ${left} old floors left`);
   }
