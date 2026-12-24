@@ -109,6 +109,8 @@ const OWN: readonly (readonly [number, number, number, number, number, number])[
 const BLACK = 1.45;
 /** `_PART` of the lower end of the Mourner's shaft (tools/art/hi/mourner.py). */
 const BUTT = 6;
+/** `_PART` of the wax over Osmer's face (tools/art/hi/osmer.py): for the last part of the fight it has come away, and the man is underneath. */
+const MASK = 1;
 /** Which way its death lies, from the front: where the head comes to rest, seen from the feet. NaN for one that folds where it stands. */
 function liesOf(rig: Rig): number {
   const head = rig.socket.get('head') ?? rig.socket.get('neck'), c = rig.clips[Clip.death]!;
@@ -583,6 +585,7 @@ export class Characters implements Presenter {
     }
     // In her second and third swing the lower end of the shaft would come out of her back: her sleeve has it for that moment.
     if (Model.id[e] === ModelId.Mourner) { const c = Anim.clip[e], t = Anim.time[e]!; if ((c === Clip.reap2 && t < 0.4) || (c === Clip.reap3 && t > 0.05 && t < 0.31)) data[o + 23] = ALL_PARTS & ~(1 << BUTT); }
+    if (Model.id[e] === ModelId.Osmer && g.level.bossPhase >= 3) data[o + 23] = ALL_PARTS & ~(1 << MASK);
     this.gaits.hang(e, data, o + 28); data[o + 30] = 0.022; data[o + 31] = w.own[e]! * 6.28;
   }
 
