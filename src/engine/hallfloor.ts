@@ -97,7 +97,7 @@ function floorMaterial(paving: Paving, q: Quality, { albedo, normal, orm, soft }
     const waxN: N = lay(wst, w, over, float(0.75)).toVar();
     // The rounded edge of a pool, out of how high the sheet says it stands beside this point.
     if (detail) {
-      const e = 0.055, l0: N = s.r, dx: N = look(p.xz.add(nudge).add(vec2(e, 0))).r.sub(l0), dz: N = look(p.xz.add(nudge).add(vec2(0, e))).r.sub(l0), flat: N = smoothstep(0.030, 0.012, wax).mul(0.8).add(0.2);
+      const e = 0.055, l0: N = s.r, dx: N = look(p.xz.add(nudge).add(vec2(e, 0))).r.sub(l0), dz: N = look(p.xz.add(nudge).add(vec2(0, e))).r.sub(l0), flat: N = smoothstep(0.012, 0.030, wax).oneMinus().mul(0.8).add(0.2);
       const slope: N = vec2(dx, dz).mul(LEVEL.span / e * 1.6).mul(flat).clamp(-0.9, 0.9).mul(drop.oneMinus());
       waxN.subAssign(cameraViewMatrix.mul(vec4(slope.x, 0, slope.y, 0)).xyz);
     }

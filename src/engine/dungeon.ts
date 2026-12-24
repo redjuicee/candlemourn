@@ -213,7 +213,7 @@ export class Dungeon implements Presenter {
     const hot: N = this.area === AreaId.Abbey ? saturate(extra.x.sub(10).abs().mul(4).oneMinus()).mul(smoothstep(0.35, 0.8, extra.y)).toVar() : null; let melt: N = null;
     if (hot) {
       const at: N = p.xz.mul(0.62).add(vec2(time.mul(0.011), time.mul(-0.008))), far: N = p.xz.mul(1.7).add(vec2(time.mul(-0.02), time.mul(0.013))), a: N = texture(orm, at).depth(int(10)).bias(soft).b, b: N = texture(orm, far).depth(int(10)).bias(soft).b;
-      const seam: N = smoothstep(0.56, 0.30, a.mul(0.68).add(b.mul(0.32))).toVar();
+      const seam: N = smoothstep(0.30, 0.56, a.mul(0.68).add(b.mul(0.32))).oneMinus().toVar();
       melt = hot.mul(mix(vec3(0.20, 0.022, 0.0015), vec3(1.55, 0.44, 0.045), seam));
       m.colorNode = mix(m.colorNode as N, (m.colorNode as N).mul(0.07), saturate(extra.y.mul(1.4).sub(0.3))) as N;
     }

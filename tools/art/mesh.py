@@ -113,8 +113,8 @@ class Piece:
         L, E, S, T, W = (np.concatenate(a) for a in (L, E, S, T, W))
         ao = bake(self, P.reshape(-1, 3), NN.reshape(-1, 3), rays).reshape(-1, 3)
         rows = np.concatenate([
-            np.round(P.reshape(-1, 3), 4), np.round(NN.reshape(-1, 3), 2), np.round(UV.reshape(-1, 2), 4),
-            L.reshape(-1, 1), np.round(E.reshape(-1, 1), 2),
+            np.round(P.reshape(-1, 3), 4), np.round(NN.reshape(-1, 3), 2), np.round(UV.reshape(-1, 2) * 1024) / 1024,   # in 2 mm, as numbers that end early: they pack to half
+            L.reshape(-1, 1), np.round(E.reshape(-1, 1) * 64) / 64,
             np.round(np.stack([ao, W, np.clip(S, 0, 1), T], -1).reshape(-1, 4) * 255) / 255], 1).astype(np.float32)
         uniq, inv = np.unique(rows, axis=0, return_inverse=True)
         idx = inv.reshape(-1, 3)

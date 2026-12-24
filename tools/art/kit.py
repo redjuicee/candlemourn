@@ -76,7 +76,7 @@ def main():
             print('missing:', *sorted(missing))
         raw = f'{OUT}/{file}_raw.glb'
         mesh.write_glb(raw, done)
-        subprocess.run(['node', os.path.join(HERE, '..', 'pack.mjs'), raw, os.path.abspath(DST)], check=True)
+        subprocess.run(['node', os.path.join(HERE, '..', 'pack.mjs'), raw, os.path.abspath(DST), '--kit'], check=True)
 
 
 if __name__ == '__main__':
