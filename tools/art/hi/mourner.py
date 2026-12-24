@@ -250,14 +250,14 @@ def snuffer():
     """Two metres: ash, iron, the bell that puts out and the blade for whoever will not lie down. Modelled upright (y along the shaft, x the way it strikes)."""
     out = []; ax = norm(np.array([1, -.22, 0.])); B0 = np.array([.118, 1.068, 0]); side = np.array([-ax[1], ax[0], 0])
     def add(p, extra=None): p.v = onto(p.v); p.low = None if p.low is None else (onto(p.low[0]), p.low[1]); p.bones = ['weapon']; p.weights = None; out.append(p)
-    def shaft(p): y = p[:, 1]; a = np.arctan2(p[:, 0], p[:, 2]); r = .0195 + .0016 * np.sin(y * 9) + .0012 * np.sin(a * 6) - .004 * smooth(.0, 1.0, np.abs(y)); return np.maximum(np.hypot(p[:, 0], p[:, 2]) - r, np.abs(y) - .96) * .9
+    def shaft(p): y = p[:, 1]; a = np.arctan2(p[:, 0], p[:, 2]); r = .0195 + .0016 * np.sin(y * 9) + .0012 * np.sin(a * 6) - .004 * smooth(.0, 1.0, np.abs(y)); return np.maximum(np.hypot(p[:, 0], p[:, 2]) - r, np.abs(y) - .94) * .9
     v, f = sculpt(shaft, (-.03, -1.0, -.03), (.03, 1.0, .03), .0036); add(Piece(v, f, 'wood', None, None, 200, .9))
     def grip(p): y = p[:, 1]; a = np.arctan2(p[:, 0], p[:, 2]); s = y / .021 + a / (2 * np.pi); k = s - np.floor(s); s2 = y / .06 - a / (2 * np.pi); k2 = np.abs(s2 - np.round(s2)); return np.maximum(np.hypot(p[:, 0], p[:, 2]) - .0215 - .0045 * k * smooth(1, .9, k) - .003 * smooth(.14, .1, k2), np.abs(y) - .185) * .8
     v, f = sculpt(grip, (-.04, -.21, -.04), (.04, .21, .04), .0026); add(Piece(v, f, 'grip', None, None, 160, 1.0))
     def iron(p):
         y = p[:, 1]; r = np.hypot(p[:, 0], p[:, 2]); a = np.arctan2(p[:, 0], p[:, 2]); d = np.full(len(p), 9., np.float32)
-        for y0, y1, R in ((-1.02, -.90, .025), (-.215, -.190, .026), (.190, .215, .026), (.585, .635, .0275), (.715, .815, .031), (.885, .955, .028)): b = np.maximum(r - R, np.maximum(y0 - y, y - y1)); d = np.minimum(d, b); [d := np.minimum(d, np.hypot(r - R, y - e) - .0055) for e in (y0 + .004, y1 - .004)]
-        d = np.minimum(d, limb(p, (0, -1.02, 0), (0, -1.10, 0), .018, .003)); lang = np.maximum(np.abs(np.abs(p[:, 2]) - .0225) - .0042, np.maximum(np.abs(p[:, 0]) - .012 * smooth(.36, .50, y) - .002, np.maximum(.38 - y, y - .73))); d = np.minimum(d, lang)
+        for y0, y1, R in ((-.975, -.88, .025), (-.215, -.190, .026), (.190, .215, .026), (.585, .635, .0275), (.715, .815, .031), (.885, .955, .028)): b = np.maximum(r - R, np.maximum(y0 - y, y - y1)); d = np.minimum(d, b); [d := np.minimum(d, np.hypot(r - R, y - e) - .0055) for e in (y0 + .004, y1 - .004)]
+        d = np.minimum(d, limb(p, (0, -.972, 0), (0, -.994, 0), .017, .006)); lang = np.maximum(np.abs(np.abs(p[:, 2]) - .0225) - .0042, np.maximum(np.abs(p[:, 0]) - .012 * smooth(.36, .50, y) - .002, np.maximum(.38 - y, y - .73))); d = np.minimum(d, lang)
         P_ = [(0, .92, 0), (.002, .985, 0), (.022, 1.046, 0), (.062, 1.076, 0), (.128, 1.072, 0)]; e = np.full(len(p), 9., np.float32)
         for k in range(4): e = smin(e, limb(p, P_[k], P_[k + 1], .021 - .0005 * k, .0205), .008)
         d = np.minimum(d, e); d = np.minimum(d, ball(p, (.030, 1.052, 0), .027)); q = p - V(*(B0 + ax * .088)); t = q @ ax.astype(np.float32); rr = np.linalg.norm(q - t[:, None] * ax.astype(np.float32), axis=1); d = np.minimum(d, np.hypot(rr - .070, t) - .0075); d = np.minimum(d, np.hypot(rr - .068, t - .016) - .0045)
