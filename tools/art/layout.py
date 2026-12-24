@@ -37,7 +37,7 @@ LAYERS = ['slab', 'brick', 'trim', 'rough', 'wax', 'iron', 'wood', 'cloth_bone']
 WEIR_LAYERS = ['wet', 'tar', 'moss', 'mud']
 
 # What only the Long Field has (field_*.ktx2). The game puts them where the Weir's would be, so in a mesh they are 8 to 11 as well.
-FIELD_LAYERS = ['straw', 'earth', 'redbrick', 'board']
+FIELD_LAYERS = ['straw', 'earth', 'redbrick', 'board', 'tilth', 'litter', 'turf', 'mire']  # the last four are its ground (tilth.py), 12 to 15
 
 # The Ferry School's four, in the same place on a night there.
 SCHOOL_LAYERS = ['lime', 'tarred', 'sett', 'slate']

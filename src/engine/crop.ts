@@ -50,7 +50,7 @@ export class Crop {
   private readonly focus = uniform(new Vector2()) as N;
   private clock = 1;
 
-  constructor(v: View, g: Game, sky: Sky, kit: (name: string) => KitPiece, ground: Material) {
+  constructor(v: View, g: Game, sky: Sky, kit: (name: string) => KitPiece, ground: Material, /** the ground has been laid by somebody else (fieldfloor.ts) */ laid = false) {
     const d = g.dungeon;
     this.people = g.world.query(Transform, Motion, Fighter, Model);
     this.fell = new Float32Array(d.w * d.h);
@@ -65,7 +65,7 @@ export class Crop {
     m.onBeforeShadow = () => { geo.setDrawRange(own, all - own); };
     m.onAfterShadow = () => { geo.setDrawRange(0, own); };
     v.scene.add(m);
-    for (const name of ['stubble_a', 'stubble_b', 'track_a']) {
+    if (!laid) for (const name of ['stubble_a', 'stubble_b', 'track_a']) {
       const g2 = kit(name).geometry.clone();
       g2.setAttribute('burn', new InstancedBufferAttribute(new Float32Array(TILES * 2), 2));
       const q = new InstancedMesh(g2, ground, TILES);
@@ -231,7 +231,7 @@ export class Crop {
         n++;
       }
       // Two metres to a tile, on whatever has no floor of its own.
-      if ((x & 1) || (z & 1)) continue;
+      if ((x & 1) || (z & 1) || tiles.length === 0) continue;
       const bare = inside && x + 1 < w && z + 1 < h ? (d.roomOf[i] ? 0 : 1) + (d.roomOf[i + 1] ? 0 : 1) + (d.roomOf[i + w] ? 0 : 1) + (d.roomOf[i + w + 1] ? 0 : 1) : 4;
       if (bare === 0) continue;
       const which = bare < 4 || zone === CORN.beyond || zone === CORN.standing ? 2 : hash(x + 7, z) < 0.6 ? 0 : 1, q = tiles[which]!, m = count[which]!;
