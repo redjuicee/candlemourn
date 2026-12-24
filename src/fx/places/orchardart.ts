@@ -127,7 +127,7 @@ function treeGeometry(): BufferGeometry {
   for (const t of tips) for (let c = 0; c < 6; c++) {
     const out = Math.atan2(t.x - fork.x, t.z - fork.z) + rng.range(-1.5, 1.5), long = rng.range(0.42, 0.86);
     way.set(Math.sin(out) * long, rng.range(-0.22, 0.62) * long, Math.cos(out) * long); end.copy(t).add(way);
-    const g = new CylinderGeometry(0.007, 0.020, long, 4, 1, true), m = new Mesh(g); m.quaternion.setFromUnitVectors(up, dir.copy(way).normalize()); m.position.copy(t).addScaledVector(way, 0.5); m.updateMatrix(); g.applyMatrix4(m.matrix); list.push(part(g.toNonIndexed(), (_x, y) => bark(y)));
+    const g = new CylinderGeometry(0.007, 0.020, long, 4, 1, true), m = new Mesh(g); m.quaternion.setFromUnitVectors(up, dir.copy(way).normalize()); m.position.copy(t).addScaledVector(way, 0.5); m.updateMatrix(); g.applyMatrix4(m.matrix); list.push(part(g.toNonIndexed(), (_x, y) => bark(y))); // shader-ok: no shader, and a twig has a length
     for (let n = 0; n < 7; n++) {
       const f = 0.12 + 0.92 * (n + rng.range(-0.3, 0.3)) / 6, bx = t.x + way.x * f + rng.range(-0.07, 0.07), by = t.y + way.y * f + rng.range(-0.03, 0.09), bz = t.z + way.z * f + rng.range(-0.07, 0.07), full = rng.range(0.085, 0.135), old = rng.next();
       // What one sees between them is further in, and dark.
