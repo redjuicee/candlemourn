@@ -83,8 +83,8 @@ export class Sky {
   }
 
   /** Out in the Long Field there is no vault: the sun is low, comes from the left, and reaches everywhere that is painted, past the edge of the plan as well. Before anything is built. */
-  evening() {
-    (this.direction.value as Vector3).set(-0.80, 0.50, 0.25).normalize(); // shader-ok: three fixed numbers
+  evening(moon: Vector3 | null = null) {
+    if (moon) (this.direction.value as Vector3).copy(moon); else (this.direction.value as Vector3).set(-0.80, 0.50, 0.25).normalize(); // shader-ok: three fixed numbers
     { const L = this.direction.value as Vector3; (this.slide.value as Vector2).set(L.x / L.y, L.z / L.y); }
     this.open = true;
   }

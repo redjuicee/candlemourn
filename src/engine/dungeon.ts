@@ -24,6 +24,7 @@ import type { Flames } from './flames.ts';
 import { Crop } from './crop.ts';
 import { FieldFloor } from './fieldfloor.ts';
 import { isTilled } from '../world/tillage.ts';
+import { onTheHill } from '../world/paving_jobs.ts';
 import { LINE } from './ground.ts';
 import { RIVER } from '../world/kit.ts';
 import { HallFloor } from './hallfloor.ts';
@@ -32,6 +33,7 @@ import { isPaved, paveAll } from '../world/paving.ts';
 import { pavingCame, takePaving } from '../world/paved.ts';
 import { clutter } from '../world/clutter.ts';
 import { weirClutter } from '../world/clutter_weir.ts';
+import { jobClutter } from '../world/clutter_jobs.ts';
 import { Winter, drift, glint, trodden } from './snow.ts';
 import { Snowground, loadSnowGround } from './snowground.ts';
 import { shades } from './shades.ts';
@@ -336,19 +338,19 @@ export class Dungeon implements Presenter {
     this.winter?.lay();
     this.water?.dispose(v); this.water = g.dungeon.water ? new Water(v, g, this.sky, g.dungeon) : null; this.crop?.dispose(v); this.crop = g.dungeon.corn ? new Crop(v, g, this.sky, this.kit, this.ground, tilled) : null;
     // The corn hides most of the ground it stands on, so the floor goes to the end again, behind it.
-    if (this.crop) { for (const b of this.batches) if (FLOOR.test(b.name)) v.scene.add(b.mesh); this.crop.last(v); this.land?.last(v); }
+    if (this.crop) { for (const b of this.batches) if (FLOOR.test(b.name)) v.scene.add(b.mesh); this.crop.last(v); this.land?.last(v); } else this.land?.last(v);
   }
 
   private build(v: View, d: DungeonData) {
     for (const b of this.batches) { v.scene.remove(b.mesh); b.mesh.dispose(); }
     this.batches = []; this.wicks = []; this.gateSlots = []; this.stoneSlots = []; this.stoneUp.fill(0); this.chestSlots = []; this.homeDoors.length = 0; this.lampLights = []; this.smallLights.length = 0; this.hallLights.length = 0; this.dirty = true;
     if (this.floor) { v.scene.remove(this.floor.group); this.floor.dispose(); this.floor = null; }
-    const paved = isPaved(d, this.area) && !this.surfaces.generated ? takePaving(d) ?? paveAll(d) : null, more = paved ? (this.area === AreaId.Weir ? weirClutter(d) : this.area === AreaId.Abbey ? clutter(d) : null) : null;
+    const tilled = isTilled(d, this.area) && !this.surfaces.generated, paved = isPaved(d, this.area) && !this.surfaces.generated ? takePaving(d) ?? paveAll(d) : null, more = paved || (tilled || isWhite(d)) && d.job ? (d.job || d.notice ? jobClutter(d) : this.area === AreaId.Weir ? weirClutter(d) : this.area === AreaId.Abbey ? clutter(d) : null) : null;
     if (paved) this.floor = new (this.area === AreaId.School ? SchoolFloor : HallFloor)(paved, v.quality, this.surfaces, this.sky, this.feet, this.weather);
     // The Round's is one net over all of it, and what the plan laid there is not drawn.
     const W = this.winter; if (W?.ground) { v.scene.remove(W.ground.mesh); W.ground.dispose(); W.ground = null; } if (this.houses) { v.scene.remove(this.houses); this.houses.geometry.dispose(); this.houses = null; }
     const white = W && this.white && isWhite(d); W?.stood(null); if (white) { const s = takeWhite(d); W.stood(s); W.ground = new Snowground(s, this.white!, v.quality, W, this.feet); }
-    const tilled = isTilled(d, this.area) && !this.surfaces.generated, { pieces: P, pieceNames } = more ?? d, per = pieceNames.map(() => 0), slotOf = new Int32Array(P.count);
+    const { pieces: P, pieceNames } = more ?? d, per = pieceNames.map(() => 0), slotOf = new Int32Array(P.count);
     for (let i = 0; i < P.count; i++) slotOf[i] = per[P.piece[i]!]!++;
     const batchOf: Batch[] = pieceNames.map((name, id) => {
       const n = Math.max(1, per[id]!), piece = this.kit(name), burns = new Float32Array(n * 2), burn = new InstancedBufferAttribute(new Float32Array(n * 2), 2);
@@ -370,7 +372,7 @@ export class Dungeon implements Presenter {
     for (let i = 0; i < P.count; i++) {
       const b = batchOf[P.piece[i]!]!, k = slotOf[i]!, x = P.x[i]!, y = P.y[i]!, z = P.z[i]!, rot = P.rot[i]!, sc = P.scale[i] || 1;
       m.compose(pos.set(x, y, z), q.setFromAxisAngle(up, rot), s.set(sc, sc, sc)).toArray(b.matrices, k * 16);
-      b.x[k] = x; b.y[k] = y; b.z[k] = z; if (paved && i < d.pieces.count && paved.some((q) => q.instead[i])) b.shown[k] = 0; if (tilled && TILLED.test(b.name)) b.shown[k] = 0; if (white && UNDER.test(b.name)) b.shown[k] = 0;
+      b.x[k] = x; b.y[k] = y; b.z[k] = z; if (paved && i < d.pieces.count && paved.some((q) => q.instead[i])) b.shown[k] = 0; if (tilled && TILLED.test(b.name) && !onTheHill(d, y)) b.shown[k] = 0; if (white && UNDER.test(b.name) && !onTheHill(d, y)) b.shown[k] = 0;
       for (let f = 0; f + 2 < b.piece.flames.length; f += 3) {
         pos.fromArray(b.piece.flames, f).applyMatrix4(m);
         const lamp = b.name === 'vigil_lamp' || b.name === 'brazier' ? nearest(lamps, x, z, 1.2) : -1;

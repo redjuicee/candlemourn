@@ -18,8 +18,8 @@ const TOP = -0.004;
 /** Half of what lies between the two wheels of a cart, and how wide a rut is, metres. */
 const GAUGE = 0.74;
 
-/** Out of doors on a night of its own: the jobs have grounds of theirs. */
-export const isTilled = (d: DungeonData, area: number) => area === 2 && !!d.corn && !d.job && !d.notice && d.seed !== 0;
+/** Out of doors on a night of its own, and on the jobs that are done in a field. */
+export const isTilled = (d: DungeonData, area: number) => area === 2 && (!!d.corn || !!d.job) && !d.notice && d.seed !== 0;
 
 /** Blurs a sheet of w by h in place, twice along each side with a box of 2r+1: close to a bell. */
 function soften(a: Float32Array, w: number, h: number, r: number) {

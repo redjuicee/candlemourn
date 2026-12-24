@@ -144,11 +144,11 @@ export class FieldFloor {
     this.gather(g, x, z, reach, inside);
   }
   private gather(g: Game, fx: number, fz: number, reach: number, inside: boolean) {
-    const { level } = g, d = g.dungeon, { w, h } = d, corn = d.corn!, C = this.cells.array as Float32Array, span = Math.ceil(24 * reach), X = Math.floor(fx), Z = Math.floor(fz); let n = 0;
+    const { level } = g, d = g.dungeon, { w, h } = d, corn = d.corn, C = this.cells.array as Float32Array, span = Math.ceil(24 * reach), X = Math.floor(fx), Z = Math.floor(fz); let n = 0;
     if (!inside) for (let z = Z + span; z >= Z - span; z--) for (let x = X + span; x >= X - span; x--) {
       const dx = x + 0.5 - fx, dz = z + 0.5 - fz, right = (dx - dz) * S, on = -(dx + dz) * S;
       if (right < -15.5 * reach || right > 15.5 * reach || on < -9.5 * reach || on > 14 * reach || n >= MOST) continue;
-      const i = clamp(z, 0, h - 1) * w + clamp(x, 0, w - 1), in_ = x >= 0 && z >= 0 && x < w && z < h, zone = corn[i]!;
+      const i = clamp(z, 0, h - 1) * w + clamp(x, 0, w - 1), in_ = x >= 0 && z >= 0 && x < w && z < h, zone = corn ? corn[i]! : 0;
       if (zone && level.corn[zone]! > 0.3 && (in_ ? level.mown[i] === 0 : zone === CORN.beyond)) continue; // nobody sees the ground for the corn
       const o = n * 4, r = hash(x, z); C[o] = x; C[o + 1] = z; C[o + 2] = r; C[o + 3] = (r * 57.31) % 1; n++;
     }
