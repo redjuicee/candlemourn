@@ -79,8 +79,8 @@ function floorOf(d: DungeonData, place: string, list: readonly number[], kinds: 
     const age = clouds(mx * 0.16 + 40, mz * 0.16 + 9), fine = (key & 1) !== 0 && strip % 3 === 1, mended = !fine && rng.chance(age > 0.60 ? 0.13 : 0.015), sunk = rng.chance(0.07) ? rng.range(0.004, 0.012) : 0;
     const top = base + HIGHEST - 0.001 - noise(mx * 0.5, mz * 0.5) * 0.007 - rng.range(0, 0.005) - sunk, lean = rng.range(-1, 1) * (rng.chance(0.12) ? 0.030 : 0.010), rise = rng.range(-1, 1) * (rng.chance(0.10) ? 0.006 : 0.0015);
     const shade = fine ? 1 : mended ? rng.range(0.78, 0.95) : clamp(0.42 + rng.range(-0.34, 0.34) + (age - 0.5) * 0.5, 0, 1), warm = fine ? 0.95 : mended ? rng.range(0.6, 0.9) : stage ? rng.range(0, 0.35) : rng.range(0.1, 0.75);
-    const pick = rng.int(0, 8), flip = rng.chance(0.5) ? -1 : 1, from = Math.round(rng.range(0, 4)) * 0.5 - (u0 % 0.5) + 2, wide = v1 - v0;
-    const at = (x: number, z: number): P2 => { const u = across ? x : z, v = across ? z : x; return [(u - U0 + from) * 0.5 % 15 + 0.5, (pick * 0.25 + 0.004 + clamp((v - vm) / wide * flip + 0.5, 0, 1) * 0.242) / 2]; };
+    const pick = rng.int(0, 8), flip = rng.chance(0.5) ? -1 : 1, from = Math.round(rng.range(0, 4)) * 0.5 - (u0 % 0.5) + 2, wide = v1 - v0, start = (u0 - U0 + from) * 0.5 % 15 + 0.5; // once for the whole board, or it wraps in the middle of one
+    const at = (x: number, z: number): P2 => { const u = across ? x : z, v = across ? z : x; return [start + (u - u0) * 0.5, (pick * 0.25 + 0.004 + clamp((v - vm) / wide * flip + 0.5, 0, 1) * 0.242) / 2]; };
     const h = (x: number, z: number) => Math.min(base + HIGHEST, top + ((across ? z : x) - vm) * lean + ((across ? x : z) - um) / Math.max(0.5, u1 - u0) * 2 * rise);
     const poly: P2[] = [], end = (u: number, s: number, torn: boolean) => { const a = u - s * g; if (!torn) { poly.push(swap(a, vm - s * (wide / 2 - g)), swap(a, vm + s * (wide / 2 - g))); return; } for (const [k, o] of [[-1, 0.06], [-0.4, 0.14], [0.2, 0.05], [0.55, 0.16], [1, 0.03]] as const) poly.push(swap(a - s * rng.range(0, o), vm + s * k * (wide / 2 - g))); };
     end(u0, -1, broken0); end(u1, 1, broken1);
@@ -137,7 +137,7 @@ function floorOf(d: DungeonData, place: string, list: readonly number[], kinds: 
     }
   }
   // Under all of it the dark: joists and river, or trodden earth.
-  for (let z = z0; z < z1; z += 1) for (let x = x0; x < x1; x += 1) { const c = cell(x, z); if (c < 0) continue; const yard = kinds[c] === YARD, y = low(c) - (yard ? 0.036 : 0.17), l = yard ? SETT : 9, q = [[x, z], [x + 1, z], [x + 1, z + 1], [x, z + 1]].map(([a, b]) => corner(a!, y, b!, 0, 1, 0, a! % 16 * 0.5 + 0.5, b! % 16 * 0.5 + 0.5, l, yard ? 0.12 : 0, yard ? 0.8 : 0.3, yard ? -0.35 : -0.8)); face(q[0]!, q[1]!, q[2]!); face(q[0]!, q[2]!, q[3]!); }
+  for (let z = z0; z < z1; z += 1) for (let x = x0; x < x1; x += 1) { const c = cell(x, z); if (c < 0) continue; const yard = kinds[c] === YARD, y = low(c) - (yard ? 0.036 : 0.17), l = yard ? SETT : 9, q = [[x, z], [x + 1, z], [x + 1, z + 1], [x, z + 1]].map(([a, b]) => corner(a!, y, b!, 0, 1, 0, (x % 16 + a! - x) * 0.5 + 0.5, (z % 16 + b! - z) * 0.5 + 0.5, l, yard ? 0.12 : 0, yard ? 0.8 : 0.3, yard ? -0.35 : -0.8)); face(q[0]!, q[1]!, q[2]!); face(q[0]!, q[2]!, q[3]!); }
 
   // ---- what lies about: pages where somebody writes, leaves where a door stands open
   const solids = d.solids, clear = (x: number, z: number) => { const c = cell(x, z); if (c < 0 || wetCell(c)) return false; if (solids) for (let i = 0; i < solids.length; i += 5) if (solidDistance(solids, i, x, z) < 0.05) return false; for (const h of holes) if (x > h[0]! - 0.1 && x < h[2]! + 0.1 && z > h[1]! - 0.1 && z < h[3]! + 0.1) return false; return true; };

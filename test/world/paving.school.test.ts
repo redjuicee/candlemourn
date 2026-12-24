@@ -12,6 +12,7 @@ test('the floors of the Ferry School: whole numbers, never above the floor of th
       let n = 0; assert.equal(p.sheet.length, p.sheetW * p.sheetH * 4);
       for (const q of p.parts) {
         n += q.index.length / 3; assert.equal(q.index.length % 3, 0); const corners = q.position.length / 3; for (const c of q.index) if (c >= corners) assert.fail(`${p.place}: corner ${c} of ${corners}`);
+        for (let i = 0; i < q.index.length; i += 3) { const u = [0, 1, 2].map((k) => q.uv[q.index[i + k]! * 2]! / 65535 * PACK.uv); if (Math.max(...u) - Math.min(...u) > 6) assert.fail(`${seed} ${p.place}: a board whose grain wraps in its middle`); }
         for (let c = 0; c < corners; c++) {
           const y = q.position[c * 3 + 1]! / 32767 * PACK.reach, x = Math.floor(q.x + q.position[c * 3]! / 32767 * PACK.reach), z = Math.floor(q.z + q.position[c * 3 + 2]! / 32767 * PACK.reach), g = ground?.[z * d.w + x] ?? 0;
           if (q.stone[c * 4] !== 13 && g >= 0) high = Math.max(high, y - g);          // pages may curl a finger high
