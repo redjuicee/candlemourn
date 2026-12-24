@@ -24,9 +24,11 @@ const TRIS = { mourner: 14000, tallowed_a: 4500, tallowed_b: 4500, wickhound: 40
  * most triangles (the common dead carry every build of theirs in one mesh, so that a crowd of them stays one draw), most kB of its three pictures before the door, and how large those may be: colour, normal, what it is made of. The pictures are as fine as
  * the nearest camera sees them (tools/art/hi/slim.py), and no finer.
  */
-const PAINT = { hero: [26000, 900, [1024, 512, 512]], common: [13500, 480, [512, 512, 256]], big: [14000, 480, [512, 512, 256]], keeper: [24000, 480, [768, 512, 256]] };
+const PAINT = { hero: [26000, 900, [1024, 512, 512]], common: [13500, 480, [512, 512, 256]], big: [14000, 480, [512, 512, 256]], keeper: [24000, 480, [768, 512, 256]],
+  /** The four of the Late House: every night fetches them. */ folk: [8200, 260, [512, 384, 192]] };
 const PAINT_OF = { mourner: 'hero', ringer: 'hero', sexton: 'hero', teller: 'hero', tallowed_a: 'common', tallowed_b: 'common', chandler: 'big', tollman: 'big', bidder: 'hero', eater: 'hero', guest: 'common', horse: 'big', osmer: 'keeper', wickhound: 'common', drowned: 'common', eelwife: 'common', lockman: 'big', hester: 'keeper', slate: 'common', monitor: 'common', allbright: 'keeper', gleaner: 'common', mower: 'big', crowman: 'big', harvey: 'keeper',
-  neighbour: 'common', lamplighter: 'big', coalman: 'big', goose: 'common', perrin: 'keeper' };
+  neighbour: 'common', lamplighter: 'big', coalman: 'big', goose: 'common', perrin: 'keeper',
+  ida: 'folk', bess: 'folk', tobit: 'folk', maud: 'folk' };
 const EVERYONE = ['idle', 'walk', 'run', 'hit', 'death', 'alert'];
 const TALLOWED = ['attack', 'attack2', 'rise', 'sit'];
 const CLIPS = {
@@ -63,7 +65,7 @@ test('the check itself: reads triangles, influences and texture memory', () => {
   assert.throws(() => readGlb(Buffer.from('nope')), /not a GLB/);
 });
 
-test('what one night fetches stays under 12.25 MB, 18 with the finest stone, and all five places together under 60', (t) => {
+test('what one night fetches stays under 12.25 MB, 18 with the finest stone, and all five places together under 64', (t) => {
   const every = files(ASSETS), size = (list) => list.reduce((s, f) => s + fs.statSync(f).size, 0), of = (area) => [...filesFor(area), ...filesAfter(area)];
   if (!every.length) return t.skip('no assets in this checkout yet');
   // A place that is still shut (AREA_COUNT) is fetched by nobody. It counts from the day it opens, and until then it has a limit of its own.
@@ -71,7 +73,7 @@ test('what one night fetches stays under 12.25 MB, 18 with the finest stone, and
   const all = every.filter((f) => !shut.some((s) => s.has(key(f)))), total = size(all);
   for (const [i, s] of shut.entries()) { const more = size(every.filter((f) => s.has(key(f)))); t.diagnostic(`${PLACE_KEYS[AREA_COUNT + i]}, still shut: ${(more / MB).toFixed(1)} MB more`); assert.ok(more < 5 * MB, `${PLACE_KEYS[AREA_COUNT + i]}: ${(more / MB).toFixed(1)} MB`); }
   t.diagnostic(`${(total / MB).toFixed(1)} MB in ${all.length} files`);
-  assert.ok(total < 60 * MB, `${(total / MB).toFixed(1)} MB`);
+  assert.ok(total < 64 * MB, `${(total / MB).toFixed(1)} MB`);
   // Nobody fetches all of it: a night has its own place and hers. The next place comes quietly while she plays.
   for (const [a, k] of PLACE_KEYS.entries()) { const need = new Set([...filesFor(a), ...filesWith(0)]), fine = new Set(filesAfter(a)), one = size(every.filter((f) => need.has(key(f)))), more = size(every.filter((f) => fine.has(key(f)))); t.diagnostic(`a night in the ${k}: ${(one / MB).toFixed(1)} MB, and ${(more / MB).toFixed(1)} for a picture that can show it`); assert.ok(one < 12.25 * MB && one + more < 18 * MB, `${k}: ${(one / MB).toFixed(1)} and ${(more / MB).toFixed(1)} MB`); }
 });

@@ -309,14 +309,19 @@ def hearth():
     p = Piece('hearth', ao_reach=1.0)
     W, D, ow, oh = 1.30, 0.62, 0.74, 1.12
     p.add(stone((2.72, 0.10, 0.62), r, bevel=0.025, chips=2, chipsize=0.10, drop=('-y', '-z'), layer='slab'), m=xf((0, 0.05, D + 0.28)))
-    # the jambs, big dressed stones, and the front above the lintel
+    # the jambs: field stone in courses, no two alike, black where the smoke has leaned out
+    black = lambda v: 0.10 + 0.62 * np.clip((ow + 0.13 - np.abs(v[:, 0])) / 0.16, 0, 1) + 0.25 * np.clip((v[:, 1] - 0.9) / 0.6, 0, 1)
     for s in (-1, 1):
         y = 0.0
-        for i, h in enumerate((0.42, 0.36, 0.42, 0.34)):
-            d = D + 0.02 * r.uniform(-1, 1)
-            p.add(stone((W - ow + 0.03 * r.uniform(-1, 1), h - 0.008, d), r, bevel=0.026, chips=1 if i % 2 else 0, chipsize=0.09, drop=('-y', '-z'), layer='brick', soot=lambda v, s=s: 0.45 * np.clip((ow + 0.15 - np.abs(v[:, 0])) / 0.2, 0, 1)),
-                  m=xf((s * (W + ow) / 2, y + h / 2, d / 2)))
+        for i, h in enumerate((0.31, 0.25, 0.29, 0.22, 0.27, 0.20)):
+            cuts = ((0.0, 0.33, 1.0), (0.0, 0.62, 1.0), (0.0, 0.45, 1.0), (0.0, 1.0), (0.0, 0.36, 1.0), (0.0, 0.58, 1.0))[(i + (s > 0) * 2) % 6]
+            for a, b in zip(cuts, cuts[1:]):
+                w = (W - ow) * (b - a)
+                d = D + 0.030 * r.uniform(-1, 1)
+                p.add(stone((w - 0.014, h - 0.014, d), r, bevel=0.034, chips=1 if r.random() < 0.4 else 0, chipsize=0.08, jitter=0.03, drop=('-y', '-z'), layer='trim', tint=r.random(), soot=black, uvoff=(r.random(), r.random())),
+                      m=xf((s * (ow + (W - ow) * (a + b) / 2), y + h / 2, d / 2)))
             y += h
+        p.add(quad(*[(s * x, yy, D - 0.035) for x, yy in (((ow, 0), (W, 0), (W, 1.54), (ow, 1.54)) if s > 0 else ((W, 0), (ow, 0), (ow, 1.54), (W, 1.54)))], 'rough', soot=0.75))          # what one sees between them
     top = 1.54
     p.add(wood(2.86, 0.24, 0.30, r, bevel=0.028, chips=2, chipsize=0.07, drop=('-z',), tint=0.4, soot=lambda v: 0.7 * np.clip((0.0 - v[:, 1]) / 0.1, 0, 1) * np.clip((0.9 - np.abs(v[:, 0])) / 0.2, 0, 1)), m=xf((0, oh + 0.30, D - 0.02)))   # the bressummer
     p.add(quad((-ow, oh, D - 0.05), (ow, oh, D - 0.05), (ow, oh + 0.2, D - 0.05), (-ow, oh + 0.2, D - 0.05), 'brick', soot=0.85))
@@ -358,6 +363,12 @@ def hearth():
     p.add(tube([(-0.66, 0.10, 0.30), (-0.66, 1.06, 0.30)], 0.020, 4, 'iron'), tube([(-0.66, 1.02, 0.30), (-0.20, 1.02, 0.42), (-0.16, 0.99, 0.43)], 0.016, 4, 'iron'), tube([(-0.17, 1.0, 0.43), (-0.17, 0.80, 0.43)], 0.008, 3, 'iron', caps=False))
     p.add(lathe([(0.0, 0.0), (0.10, 0.02), (0.145, 0.09), (0.13, 0.17), (0.15, 0.19), (0.12, 0.185), (0.0, 0.17)], 9, 'iron', angle=40, soot=0.3, tint=0.4).moved(xf((-0.17, 0.55, 0.43))))
     p.add(tube([(-0.30, 0.73, 0.43), (-0.17, 0.82, 0.43), (-0.04, 0.73, 0.43)], 0.008, 3, 'iron', caps=False))
+    # copper: three pans on hooks along the beam, by size, and a jelly mould on the shelf
+    for i, (x, q) in enumerate(((-1.18, 0.135), (-0.90, 0.115), (1.14, 0.125))):
+        m = xf((x, oh + 0.10, D + 0.145), rx=-6, rz=(5, -4, 3)[i])
+        p.add(lathe([(0.0, 0.055), (q * 0.80, 0.050), (q, 0.0), (q * 0.92, 0.004), (q * 0.74, 0.040), (0.0, 0.042)], 10, 'iron', dye=MUSTARD, tint=1.0, wear=1.0, emit=0.015, angle=40), m=m @ xf((0, -0.27, 0), rx=90))
+        p.add(slab_cut([(-0.012, -0.20), (0.012, -0.20), (0.016, 0.0), (0.0, 0.02), (-0.016, 0.0)], -0.004, 0.006, 'iron', bevel=0.0, back=False, tint=0.7), m=m)
+    p.add(lathe([(0.085, 0), (0.090, 0.05), (0.055, 0.11), (0.030, 0.12), (0.0, 0.10)], 8, 'iron', dye=MUSTARD, tint=1.0, wear=1.0, angle=25).moved(xf((-0.50, top + 0.06, D - 0.13))))
     # on the shelf: a jug, a tin, two candles that have been let burn down
     jar(p, r, -0.98, top + 0.06, D - 0.12, 0.24, 0.075, 'cloth_bone', 7, half=1, tint=0.7, soot=0.1, wear=0)
     jar(p, r, -0.76, top + 0.06, D - 0.14, 0.15, 0.055, 'iron', 6, tint=0.9)
@@ -376,15 +387,39 @@ def armchair():
     """Ida's. Faces +z; the seat is at 0.45 and 0.56 wide between the arms."""
     r = rng_of(761)
     p = Piece('armchair', ao_reach=0.5)
-    so = 0.12
-    p.add(cloth((0.60, 0.20, 0.60), r, bevel=0.05, soot=so, dye=GREEN, tint=0.4, drop=('-y',), segments=1), m=xf((0, 0.31, 0.03)))
-    p.add(cloth((0.56, 0.11, 0.56), r, bevel=0.045, soot=0.10, tint=0.8, dye=MUSTARD, drop=('-y',)), m=xf((0, 0.405, 0.06)))                      # the cushion
-    p.add(cloth((0.64, 0.84, 0.15), r, bevel=0.06, soot=so, dye=GREEN, tint=0.4, drop=('-y',)), m=xf((0, 0.79, -0.30), rx=-9))                                      # back
+    so = 0.10
+    worn = lambda v: 0.10 + 0.22 * np.clip((0.35 - v[:, 1]) / 0.3, 0, 1)
+    kw = dict(dye=GREEN, soot=worn)
+    p.add(cloth((0.60, 0.20, 0.60), r, bevel=0.04, tint=0.4, drop=('-y',), **kw), m=xf((0, 0.31, 0.03)))
+    # the cushion has a hollow in it, by now
+    n = 5
+    v = [(-0.275 + 0.55 * i / n, 0.462 - 0.040 * (math.sin(PI * i / n) * math.sin(PI * j / n)) ** 0.8 - (0.035 if i in (0, n) or j in (0, n) else 0), -0.20 + 0.53 * j / n) for j in range(n + 1) for i in range(n + 1)]
+    f = [q for j in range(n) for i in range(n) for q in ((j * (n + 1) + i, (j + 1) * (n + 1) + i, (j + 1) * (n + 1) + i + 1), (j * (n + 1) + i, (j + 1) * (n + 1) + i + 1, j * (n + 1) + i + 1))]
+    p.add(orient(Part(v, f, 'cloth_bone', half=0, dye=MUSTARD, soot=0.10, tint=0.8, wear=0, angle=80), (0, 1, 0)))
+    p.add(cloth((0.56, 0.075, 0.55), r, bevel=0.030, soot=0.14, tint=0.7, dye=MUSTARD, drop=('-y', '+y')), m=xf((0, 0.392, 0.065)))
+    # the back: a pad that swells between buttons, and a roll over the top of it
+    m = xf((0, 0.79, -0.30), rx=-9)
+    nx, ny = 6, 7
+    def pad(i, j):
+        x, y = -0.27 + 0.54 * i / nx, -0.36 + 0.74 * j / ny
+        dent = 1.0 if (i + j) % 2 == 0 and 0 < i < nx and 0 < j < ny else 0.0
+        return (x, y, 0.112 - 0.040 * dent - 0.055 * (i in (0, nx) or j in (0, ny)))
+    v = [pad(i, j) for j in range(ny + 1) for i in range(nx + 1)]
+    f = []
+    for j in range(ny):
+        for i in range(nx):
+            a, b, c, d = j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i
+            f += [(a, b, c), (a, c, d)] if (i + j) % 2 == 0 else [(a, b, d), (b, c, d)]
+    p.add(orient(Part(v, f, 'cloth_bone', half=0, dye=GREEN, tint=0.6, wear=0, angle=75, soot=lambda q: 0.05 + 6.0 * np.clip(0.098 - q[:, 2], 0, 0.05)), (0, 0, 1)), m=m)
+    p.add(cloth((0.62, 0.80, 0.13), r, bevel=0.045, tint=0.35, drop=('-y', '+z'), **kw), m=m @ xf((0, -0.01, -0.02)))
+    p.add(tube([(-0.31, 0.37, 0.035), (-0.16, 0.42, 0.045), (0.16, 0.42, 0.045), (0.31, 0.37, 0.035)], 0.055, 7, 'cloth_bone', dye=GREEN, tint=0.7, soot=0.08, wear=0, angle=80), m=m)
     for s in (-1, 1):
-        p.add(cloth((0.14, 0.44, 0.60), r, bevel=0.055, soot=so, dye=GREEN, tint=0.4, drop=('-y',)), m=xf((s * 0.36, 0.44, 0.02)))                                  # arms
-        p.add(cloth((0.10, 0.52, 0.26), r, bevel=0.045, soot=so, dye=GREEN, tint=0.35), m=xf((s * 0.345, 0.93, -0.20), ry=-s * 10, rx=-7))                         # wings
+        p.add(cloth((0.11, 0.36, 0.58), r, bevel=0.035, tint=0.4, drop=('-y', '+y'), **kw), m=xf((s * 0.36, 0.40, 0.02)))                                      # arms, and the roll on each
+        p.add(tube([(s * 0.365, 0.595, -0.27), (s * 0.370, 0.605, 0.05), (s * 0.370, 0.600, 0.315)], [0.066, 0.075, 0.078], 8, 'cloth_bone', dye=GREEN, tint=0.75, soot=0.06, wear=0, angle=70))
+        p.add(lathe([(0.0, 0.012), (0.022, 0.010), (0.058, 0.004), (0.070, 0.0)], 8, 'cloth_bone', dye=MUSTARD, tint=0.6, soot=0.15, wear=0).moved(xf((s * 0.370, 0.600, 0.318), rx=90)))
+        p.add(cloth((0.10, 0.52, 0.26), r, bevel=0.045, tint=0.35, **kw), m=xf((s * 0.345, 0.93, -0.20), ry=-s * 10, rx=-7))                         # wings
         for z in (-0.24, 0.27):
-            p.add(tube([(s * 0.33, 0, z * 1.06), (s * 0.31, 0.22, z)], [0.022, 0.034], 5, 'wood', tint=0.3, soot=0.2, uvrot=90))
+            p.add(tube([(s * 0.33, 0, z * 1.06), (s * 0.31, 0.12, z), (s * 0.31, 0.22, z)], [0.022, 0.038, 0.030], 6, 'wood', tint=0.3, soot=0.2, uvrot=90))
     # the shawl over the back and down one side, knitted, fringed by being old
     def fn(s, t):
         u = t * 1.9 - 0.55
@@ -907,5 +942,5 @@ def notice_board():
 
 HOUSE = [door_frame, door_light, house_floor, house_wall, house_wall_window, house_wall_low, house_corner, house_door, beam, hearth, armchair, counter, shelf_clothes, shelf_things, dipping_pot,
          cupboard, table_laid, stool, rug, hanging_lamp, firewood, coat_pegs, kettle, dress_form, bundle, pennies, notice_board]
-HOUSE_LIMIT = dict(door_frame=700, door_light=400, house_floor=200, house_wall=300, house_wall_window=600, house_wall_low=250, house_corner=250, house_door=500, beam=350, hearth=1200, armchair=700, counter=900,
+HOUSE_LIMIT = dict(door_frame=700, door_light=400, house_floor=200, house_wall=300, house_wall_window=600, house_wall_low=250, house_corner=250, house_door=500, beam=350, hearth=1900, armchair=1000, counter=900,
                    shelf_clothes=1350, shelf_things=1350, dipping_pot=1200, cupboard=1000, table_laid=1050, stool=200, rug=400, hanging_lamp=350, firewood=700, coat_pegs=1500, kettle=200, dress_form=500, bundle=520, pennies=250, notice_board=760)
