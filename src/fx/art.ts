@@ -12,6 +12,8 @@ type N = any;
  */
 export interface Art { floor: Texture; marks: Texture; strand: Texture; fire: Texture }
 export const FLOOR = 3.2;
+/** Texels along one side of `floor`: 160 to a metre. The nearest camera has as many pixels there. */
+export const FLOOR_SIDE = 512;
 /** The game's own folder, also for the effects room, which lies deeper. */
 const HERE = import.meta.env?.BASE_URL ?? './';
 const NAMES = ['floor', 'marks', 'strand', 'fire'] as const;

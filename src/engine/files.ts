@@ -10,16 +10,21 @@ export const MENDED_KIT = 'kit_mended';
 /** What the texture files of a place start with, behind the ones that all places share. */
 export const ownTextures = (area: number): string | null => (area === 0 ? 'abbey_' : `${PLACE_KEYS[area]!}_`);
 const TEX = ['albedo', 'normal', 'orm'] as const;
-const body = (id: number) => `char/${MODEL_FILES[id]!}.glb`;
+/** Whose bodies are painted (docs/LOOK.md): each comes with three pictures. test/perf/files.test.ts holds this against what is in the folder. */
+export const PAINTED: ReadonlySet<string> = new Set(['mourner', 'tallowed_a', 'tallowed_b', 'chandler', 'tollman']);
+const PICTURES = ['color', 'normal', 'surface'] as const;
+const body = (id: number): string[] => { const f = `char/${MODEL_FILES[id]!}`; return [`${f}.glb`, ...(PAINTED.has(MODEL_FILES[id]!) ? PICTURES.map((p) => `${f}_${p}.ktx2`) : [])]; };
+/** What effects are made of (fx/art.ts), everywhere. */
+const FX = ['floor', 'marks', 'strand', 'fire'].map((n) => `fx/${n}.ktx2`);
 /** What `cls` brings (ClassId): her body, and whatever only she has beside her. */
-export const filesWith = (cls: number): string[] => modelsWith(cls).map(body);
+export const filesWith = (cls: number): string[] => modelsWith(cls).flatMap(body);
 /** All a night in `area` needs before the door opens, but for whoever goes in. */
 export const filesFor = (area: number, dog = false): string[] => [
-  ...kitFiles(area).map((f) => `${f}.glb`), ...modelsOfPlace(area, dog).map(body),
+  ...kitFiles(area).map((f) => `${f}.glb`), ...modelsOfPlace(area, dog).flatMap(body), ...FX,
   ...TEX.map((t) => `tex/${t}.ktx2`), ...(ownTextures(area) ? TEX.map((t) => `tex/${ownTextures(area)!}${t}.ktx2`) : []),
 ];
 /** The same for a job where the dead of all places may turn up (`fromAll` in data/jobs.ts). */
-export const filesForAll = (area: number): string[] => [...filesFor(area).filter((f) => !f.startsWith('char/')), ...modelsOfAll().map(body)];
+export const filesForAll = (area: number): string[] => [...filesFor(area).filter((f) => !f.startsWith('char/')), ...modelsOfAll().flatMap(body)];
 /** What comes later, and only to a picture with more than 1080 lines or to somebody who goes nearer than the camera stands: the finest level of the stone (surfaces.ts). */
 export const filesAfter = (area: number): string[] => ['', ...(ownTextures(area) ? [ownTextures(area)!] : [])].flatMap((p) => [`tex/${p}normal_fine.ktx2`, `tex/${p}orm_fine.ktx2`]);
 

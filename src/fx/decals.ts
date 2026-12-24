@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry, Mesh, MeshBasicNodeMaterial, Vector4, type DataTexture } from 'three/webgpu';
 import { Fn, If, Loop, abs, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cross, dFdx, dFdy, dot, float, floor, fract, max, min, mix, mod, saturate, select, sign, sin, sqrt, step, texture, uniform, uniformArray, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
 import { ramp } from './ramp.ts';
-import { FLOOR, levelOf, type Art } from './art.ts';
+import { FLOOR, FLOOR_SIDE, levelOf, type Art } from './art.ts';
 import type { LightGrid } from '../engine/lights.ts';
 import { Instances } from './buffer.ts';
 import { notHero, sceneDistance } from './depth.ts';
@@ -173,7 +173,7 @@ export class Decals {
       const n: N = (texture(noiseTex, hit.xz.mul(0.23).add(off)) as N).level(0).toVar();
 
       /** What lies in the floor here: breaks, fine breaks, the skin of wax, soot. */
-      const inFloor = (at: N): N => (texture(art.floor, at.div(FLOOR)) as N).level(levelOf(foot.mul(1024 / FLOOR))); // shader-ok: a constant
+      const inFloor = (at: N): N => (texture(art.floor, at.div(FLOOR)) as N).level(levelOf(foot.mul(FLOOR_SIDE / FLOOR))); // shader-ok: a constant
       const from: N = cameraPosition.xz.sub(v0.xz), eye: N = from.div(max(sqrt(max(dot(from, from) as N, 1e-6)), 1e-3)).toVar(); // the side the camera sees, on the floor
       const ctx: Ctx = { art, now, base, cover, rgb, a, rel, dist, rn, R, lx, lz, len, t, seed, hit, n, foot, eye, lit: vLit, share: v3.z, inFloor, noise: noiseTex, off };
 

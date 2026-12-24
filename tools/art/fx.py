@@ -3,7 +3,7 @@
     nice python3 tools/art/fx_fire.py tools/art/out/fx_fire.png     the fluid, once
     python3 tools/art/fx.py                                         the rest, then encode into public/assets/fx
 
-floor   1024, tiles every 3.2 m.  r: nearness to a great break in the stone (1 on it, falls to 0 over 12 cm), g: the same for fine ones,
+floor    512 (drawn at 1024), tiles every 3.2 m.  r: nearness to a great break in the stone (1 on it, falls to 0 over 12 cm), g: the same for fine ones,
         b: the skin of poured wax, as height, a: soot and grit
 marks   1024, 4 x 4 pictures.     r: cover, g: height, b: where it stays hot, a: something of its own
         row 0 four splashes of wax that fell straight down; row 1 four that were thrown (along +v, from the near edge); row 2 two burns,
@@ -215,6 +215,9 @@ def main():
         if '--look' in sys.argv:
             continue
         dst = os.path.join(DST, f'{name}.ktx2')
+        if name == 'floor':  # never seen finer than this (src/fx/art.ts, FLOOR_SIDE)
+            a = np.asarray(Image.open(src)).astype(np.float32); half = src.replace('.png', '_512.png')
+            Image.fromarray(((a[::2, ::2] + a[1::2, ::2] + a[::2, 1::2] + a[1::2, 1::2]) / 4).round().astype(np.uint8), 'RGBA').save(half); src = half
         p = subprocess.run([BASISU, '-ktx2', '-uastc', '-uastc_level', '2', '-uastc_rdo_l', '1.5', '-ktx2_zstandard_level', '18', '-linear', '-mipmap', *(['-mip_clamp'] if name in ('marks', 'fire') else ['-mip_wrap'] if False else []), '-output_file', dst, src], capture_output=True, text=True)
         if p.returncode:
             sys.exit(p.stdout[-2000:] + p.stderr[-2000:])
