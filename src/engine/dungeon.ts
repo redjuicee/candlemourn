@@ -55,14 +55,18 @@ const DYES: readonly (readonly [number, number, number])[] = [[0.95, 0.17, 0.14]
 const STANDS_UP = 0.55;
 /** What a vigil lamp is worth on top of the sun. */
 const BY_DAY = 0.62;
+/** How high a pillar stays when it stands between the camera and her, metres. The same number as STUMP in tools/art/kit_masonry.py. */
+const STUMP = 1.45;
+/** Pieces that go that way. In the abbey's own nights only: there they have the rubble in them. */
+const PILLAR = /^pillar(_broken)?$/;
 /** How much of what falls on a square metre of floor comes back up from it. */
 const BOUNCE = 0.045;
 /** Sky.night while the candle burns. */
 const NIGHT = 1.8;
 /** Too flat or too small to throw a shadow anybody would miss. */
-const STILL = /^(floor|candles|drip|shoes|bones|door_light|house|rug|beam|kettle|coat_pegs|notice_board|bundle|hanging_lamp|deck|cobble|shingle|bed|kerb|boy_cap|oars|hatch|reeds|wall_lantern|quay_rope|net_floats|stubble|track|thresh|poppies|grass_tuft|wall_lamp|plates|cider|straw_hat|straw_heap|grain_heap|board|sett|stage|hopscotch|quay_rail|pegs|school_cap|slate_pile|dinner|dog_dish|rest_mat|rushes|landing_stage|far_|hook_lamp|mitten_line|snowbed|lane_|yard_|ice_|brook|snow_lip|snow_heap|snowfield|last_lamp|eave_lamp|broom|far_cottage|litter|stubs|moulds|rope|bucket|hoop|cap_wax)/;
+const STILL = /^(floor|tread|candles|drip|shoes|bones|door_light|house|rug|beam|kettle|coat_pegs|notice_board|bundle|hanging_lamp|deck|cobble|shingle|bed|kerb|boy_cap|oars|hatch|reeds|wall_lantern|quay_rope|net_floats|stubble|track|thresh|poppies|grass_tuft|wall_lamp|plates|cider|straw_hat|straw_heap|grain_heap|board|sett|stage|hopscotch|quay_rail|pegs|school_cap|slate_pile|dinner|dog_dish|rest_mat|rushes|landing_stage|far_|hook_lamp|mitten_line|snowbed|lane_|yard_|ice_|brook|snow_lip|snow_heap|snowfield|last_lamp|eave_lamp|broom|far_cottage|litter|stubs|moulds|rope|bucket|hoop|cap_wax)/;
 /** Flat on the ground, drawn after everything that may hide it, and never dissolved. */
-const FLOOR = /^(floor|house_floor|house_ragrug|rug|deck|cobble|shingle|bed|stubble|track|thresh|board|sett|stage|snowbed|lane_[ab]|yard|ice_|brook|snowfield)/;
+const FLOOR = /^(floor|tread|house_floor|house_ragrug|rug|deck|cobble|shingle|bed|stubble|track|thresh|board|sett|stage|snowbed|lane_[ab]|yard|ice_|brook|snowfield)/;
 const FLAME_SIZE: Record<string, number> = { brazier: 0.8, vigil_lamp: 0.95, wall_torch: 0.6, great_candle: 2.3, candelabrum: 0.24, vat: 0.3, hearth: 0.68, dipping_pot: 0.26, hanging_lamp: 0.17, ferry_lantern: 0.2, wall_lantern: 0.18, gateway: 0.2, stake_lantern: 0.2, wall_lamp: 0.19, gateposts: 0.2, doorway: 0.2, stove: 0.34, deck_lantern: 0.2, hook_lamp: 0.19, lamp_post: 0.5, snow_lantern: 0.21, eave_lamp: 0.2, lane_arch: 0.21, forge: 0.42, last_lamp: 0.26 };
 const BROAD: Record<string, number> = { great_wheel: 9, far_bank: 16, far_bank_b: 11, landing_stage: 7, snowfield: 12, last_house: 8, far_cottage: 6 };
 /** What lets one through: the abbey's grilles go up, Hester's sluices go down into the river. Metres. */
@@ -204,13 +208,19 @@ export class Dungeon implements Presenter {
     const tone: N = mix(float(0.62), float(1.12), stain).mul(paint.a.mul(0.3).add(0.85));
     // Whatever stands between the camera and the Mourner dissolves around them, and darkens as it goes,
     // so its grain sinks into the night instead of sparkling.
+    // A pillar goes in one piece, down to a stump with its rubble in it (tools/art/kit_masonry.py, heart): the whole of what is over STUMP, by where the pillar stands and not by which pixel it is.
+    const column: N = floor ? null : varying(attribute('burn', 'vec2').y.lessThan(-0.5).select(float(1), float(0)), 'vColumn');
     const gone: N = floor ? float(0) : Fn(() => {
+      const off: N = p.xz.sub(this.eye.xz).toVar(), ahead: N = off.x.add(off.y).mul(Math.SQRT1_2), aside: N = off.x.sub(off.y).mul(Math.SQRT1_2).abs();
+      const low: N = sin(p.x.mul(9.7).add(p.z.mul(4.1))).mul(sin(p.z.mul(11.3).sub(p.x.mul(3.7)))).mul(0.045).add(STUMP), over: N = p.y.greaterThan(low).select(float(1), float(0));
+      const cutOff: N = over.mul(smoothstep(0.0, 0.7, ahead)).mul(smoothstep(4.4, 5.4, ahead).oneMinus()).mul(smoothstep(1.7, 2.6, aside).oneMinus()).toVar();
       const f: N = cameraViewMatrix.mul(vec4(this.eye, 1)).xyz;
       // On the camera's side of the Mourner, along the floor: what is behind them hides nothing.
       const nearer: N = smoothstep(0.2, 1.5, p.x.sub(this.eye.x).add(p.z.sub(this.eye.z)).mul(Math.SQRT1_2)).mul(smoothstep(0.6, 1.5, p.y));
       // A wide feather with an uneven rim, so it never reads as a circle; the foot of a wall always stays.
       const rim: N = sin(p.x.mul(2.3).add(p.y.mul(1.9))).mul(sin(p.z.mul(2.1).sub(p.y.mul(1.3)))).mul(0.3);
-      return nearer.mul(smoothstep(0.9, 2.9, length(positionView.xy.sub(f.xy).mul(vec2(1, 0.85))).add(rim)).oneMinus()).mul(this.home.oneMinus());
+      const near: N = nearer.mul(smoothstep(0.9, 2.9, length(positionView.xy.sub(f.xy).mul(vec2(1, 0.85))).add(rim)).oneMinus());
+      return select(column.greaterThan(0.5), cutOff, near).mul(this.home.oneMinus());
     })().toVar();
     // Most of it out of the light that comes from everywhere, a little out of all the rest.
     const stood: N = floor && this.feet ? this.feet.open(p).toVar() : float(1);
@@ -392,6 +402,7 @@ export class Dungeon implements Presenter {
       const id = v.lights.add(w.x, w.y + 0.45, w.z, 3.4, 1.75, 0.62, 3.6, LightFlag.Flicker);
       if (id >= 0) { v.lights.soft[id] = 0.5; this.ownLights.push(id); }
     }
+    if (this.area === AreaId.Abbey && !this.surfaces.generated) for (const b of this.batches) if (PILLAR.test(b.name)) for (let k = 0; k < b.count; k++) b.burns[k * 2 + 1] = -1;
     for (const w of this.wicks) { const o = w.slot * 2; w.batch.burns[o] = w.lamp >= 0 || w.after ? 0 : 1; w.batch.burns[o + 1] = Math.max(w.batch.burns[o + 1]!, w.y - w.batch.y[w.slot]!); }
     this.wickData = new Float32Array(this.wicks.length * 6);
     this.wicks.forEach((w, i) => this.wickData.set([w.x, w.y, w.z, w.size, w.seed, 1], i * 6));

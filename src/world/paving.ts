@@ -54,7 +54,7 @@ const STYLES: Readonly<Record<string, Style>> = {
   /** The ringers stood on boards. */
   belfry: { per: 14, patch: 0.72, wet: [0.57, 0.70], crack: 0.2, gone: 1 },
   /** Tiles, light and dark, laid cornerwise. */
-  ninth: { per: 13, patch: 0.80, wet: [0.60, 0.74], crack: 0.14, gone: 0.6 },
+  ninth: { per: 13, patch: 0.95, wet: [0.56, 0.70], crack: 0.26, gone: 0.6 },
   /** A round floor for the great candle, one ring in another, and its wax. */
   keeping: { per: 14, patch: 0.90, wet: [2, 3], crack: 0.12, gone: 0.3 },
 };
@@ -115,7 +115,7 @@ export function pave(d: DungeonData, place = 'pouring'): Paving | null {
   const toEdge = (x: number, z: number) => { let best = 2; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const X = Math.floor(x) + a, Z = Math.floor(z) + b; if (X >= 0 && Z >= 0 && X < W && Z < H && on[Z * W + X]) continue; const dx = Math.max(X - x, 0, x - X - 1), dz = Math.max(Z - z, 0, z - Z - 1), q = Math.sqrt(dx * dx + dz * dz); if (q < best) best = q; } return best; };
   const hall = d.rooms.filter((r) => r.place === place).reduce((a, r) => (r.w * r.d > a.w * a.d ? r : a)), alongX = hall.w >= hall.d;
   const vats: P2[] = [], candles: [number, number, number][] = [];
-  for (let i = 0; i < P.count; i++) { const n = pieceNames[P.piece[i]!]!, x = P.x[i]!, z = P.z[i]!; if (!at(x, z) && !/^drip/.test(n)) continue; if (n === 'vat') vats.push([x, z]); else if (P.y[i]! < 0.2 && (/^candles|^candelabrum/.test(n) || (/^drip/.test(n) && x > x0 - 1 && x < x1 + 1 && z > z0 - 1 && z < z1 + 1))) candles.push([x + Math.sin(P.rot[i]!) * (/^drip/.test(n) ? 0.35 : 0), z + Math.cos(P.rot[i]!) * (/^drip/.test(n) ? 0.35 : 0), /^drip/.test(n) ? 0.95 : 0.55]); }
+  for (let i = 0; i < P.count; i++) { const n = pieceNames[P.piece[i]!]!, x = P.x[i]!, z = P.z[i]!; if (!at(x, z) && !/^drip/.test(n)) continue; if (n === 'vat') vats.push([x, z]); else if (P.y[i]! < 0.2 && (/^candles|^candelabrum/.test(n) || (/^drip/.test(n) && x > x0 - 1 && x < x1 + 1 && z > z0 - 1 && z < z1 + 1))) candles.push([x + Math.sin(P.rot[i]!) * (/^drip/.test(n) ? 0.35 : 0), z + Math.cos(P.rot[i]!) * (/^drip/.test(n) ? 0.35 : 0), /^drip/.test(n) ? 0.95 : common ? 0.55 : 0.30]); }
   // The channel: along the hall, on the side of the vats' line that the camera looks at, bending as whoever laid it did.
   const mid = alongX ? hall.z + hall.d / 2 : hall.x + hall.w / 2, from = (alongX ? hall.x : hall.z) + 1.6, to = (alongX ? hall.x + hall.w : hall.z + hall.d) - 2.2;
   const lane = (u: number) => mid + 2.45 + Math.sin(u * 0.21 + d.seed) * 0.22, HALF = 0.145, KERB = 0.125;
@@ -173,7 +173,7 @@ export function pave(d: DungeonData, place = 'pouring'): Paving | null {
 
   // ---- what a hall has in place of flags: they are laid round it
   /** Rectangles, x0 z0 x1 z1, and a circle, x z r, that flags stop at. */
-  const kept: number[][] = []; let disc: [number, number, number] | null = null;
+  const kept: number[][] = [], holes: number[][] = []; let disc: [number, number, number] | null = null;
   /** What of a flag lies outside all of them. */
   const round = (whole: P2[]): P2[][] => {
     let parts: P2[][] = [area(whole) < 0 ? [...whole].reverse() : whole];
@@ -213,23 +213,25 @@ export function pave(d: DungeonData, place = 'pouring'): Paving | null {
   else if (place === 'keeping') { disc = [hx, hz, 10.6]; const ring = [0.9, 0.3, 0.62, 0.05, 0.62, 0.4, 0.75, 0.1, 0.62, 0.45, 0.8]; rings(hx, hz, 0.9, 5.0, 1.0, 1.25, (n) => ring[n]!); rings(hx, hz, 5.0, 5.44, 0.22, 0.25, () => 0.0); rings(hx, hz, 5.44, 10.2, 1.05, 1.4, (n) => ring[n + 4]!); rings(hx, hz, 10.2, 10.6, 0.4, 0.5, () => 0.0); const p: P2[] = []; for (let k = 0; k < 14; k++) p.push([hx + Math.cos(k / 14 * 6.2832) * 0.88, hz + Math.sin(k / 14 * 6.2832) * 0.88]); cover(p); lay(p, -0.008, 0.003, { round: 0.02, arris: 0.03, dish: 0.012, shade: 0.7, warm: 0.6 }); }
   else if (place === 'ninth') {
     // One corner to the next 0.62 m, a border of flags round them.
-    const m = 1.15, T = 0.62, box = { x: hall.x + m, z: hall.z + m, w: hall.w - m * 2, d: hall.d - m * 2 }; kept.push([box.x, box.z, box.x + box.w, box.z + box.d]);
+    const m = 1.15, T = 0.62; let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+    for (let z = hall.z; z < hall.z + hall.d; z++) for (let x = hall.x; x < hall.x + hall.w; x++) if (at(x + 0.5, z + 0.5)) { a0 = Math.min(a0, x); a1 = Math.max(a1, x + 1); b0 = Math.min(b0, z); b1 = Math.max(b1, z + 1); }
+    const box = { x: a0 + m, z: b0 + m, w: a1 - a0 - m * 2, d: b1 - b0 - m * 2 }; kept.push([box.x, box.z, box.x + box.w, box.z + box.d]);
     for (let j = 0; j <= Math.ceil(box.d / T) * 2; j++) for (let i = 0; i <= Math.ceil(box.w / T); i++) {
       const cx = box.x + (i + (j % 2) * 0.5) * T, cz = box.z + j * 0.5 * T, h = T / 2 - 0.006, p = within([[cx - h, cz], [cx, cz - h], [cx + h, cz], [cx, cz + h]], box, 0.004); if (p.length < 3 || Math.abs(area(p)) < 0.01 || !at(cx, cz)) continue;
-      const bare = clouds(cx * 0.31 + 3, cz * 0.31 + 8); if (rng.chance(bare > 0.62 ? 0.5 : 0.012)) continue;
-      cover(p); const dark = j % 2 === 0, top = -0.007 - noise(cx * 0.5, cz * 0.5) * 0.016 - rng.range(0, 0.004) - (rng.chance(0.06) ? 0.012 : 0), o = { round: 0.012, arris: 0.010, dish: 0.002, shade: clamp((dark ? 0.0 : 0.94) + rng.range(-0.07, 0.07), 0, 1), warm: dark ? 0.1 : 0.55 + rng.next() * 0.4, plain: true, scale: 0.6 };
+      const bare = clouds(cx * 0.31 + 3, cz * 0.31 + 8); if (rng.chance(bare > 0.60 ? 0.62 : 0.02)) continue;
+      cover(p); const dark = j % 2 === 0, top = -0.007 - noise(cx * 0.5, cz * 0.5) * 0.020 - rng.range(0, 0.006) - (rng.chance(0.10) ? 0.014 : 0), o = { round: 0.012, arris: 0.010, dish: 0.002, shade: clamp((dark ? 0.08 : 0.66) + rng.range(-0.14, 0.14), 0, 1), warm: dark ? rng.next() * 0.35 : 0.35 + rng.next() * 0.6, plain: true, scale: 0.6 };
       if (rng.chance(look.crack)) for (const q of broken(p, rng.int(1, 3))) lay(q, top - rng.range(0, 0.010), rng.range(0, 0.008), { ...o, round: 0.006 }); else lay(p, top, rng.range(0, 0.004), o);
     }
   } else if (place === 'belfry') {
     // Bays of boards between beams that lie across them.
     const m = 2.3, bx0 = hall.x + m, bx1 = hall.x + hall.w - m, bz0 = hall.z + m, bz1 = hall.z + hall.d - m, BAY = 3.1, bays = Math.round((bx1 - bx0) / BAY), bay = (bx1 - bx0) / bays, B = 0.2; kept.push([bx0 - B / 2, bz0, bx1 + B / 2, bz1]);
-    const wood = (poly: P2[], cx: number, cz: number, wide: number, strip: readonly [number, number], alongU: boolean, top: number, tilt: number, shade: number) => { const o = rng.range(0, 2), flip = rng.chance(0.5) ? -1 : 1; cover(poly); lay(poly, top, tilt, { layer: TIMBER, round: 0, arris: 0.007, dish: 0.001, shade, warm: 0.35 + rng.next() * 0.5, plain: true, face: (x, z) => { const a = alongU ? x : z, b = (alongU ? z - cz : x - cx) / wide; return [(a + o) / 2, (strip[0] + clamp(b * flip + 0.5, 0, 1) * (strip[1] - strip[0])) / 2]; } }); };
+    const wood = (poly: P2[], cx: number, cz: number, wide: number, strip: readonly [number, number], alongU: boolean, top: number, tilt: number, shade: number) => { const o = rng.range(0, 2), flip = rng.chance(0.5) ? -1 : 1; cover(poly); lay(poly, top, tilt, { layer: TIMBER, round: 0, arris: 0.007, dish: 0.001, shade, warm: 0.05 + rng.next() * rng.next() * 0.8, plain: true, face: (x, z) => { const a = alongU ? x : z, b = (alongU ? z - cz : x - cx) / wide; return [(a + o) / 2, (strip[0] + clamp(b * flip + 0.5, 0, 1) * (strip[1] - strip[0])) / 2]; } }); };
     for (let k = 0; k <= bays; k++) for (let z = bz0; z < bz1 - 0.1;) { const long = Math.min(rng.range(3, 5), bz1 - z), cx = bx0 + k * bay, cz = z + long / 2; z += long; if (at(cx, cz)) wood(block(cx, cz, B, long, 0.004), cx, cz, B, BEAM, false, -0.007 - rng.range(0, 0.004), rng.range(0, 0.004), 0.5 + rng.range(-0.15, 0.15)); }
     for (let k = 0; k < bays; k++) for (let z = bz0; z < bz1 - 0.05;) {
       const n = rng.int(0, 4), wide = Math.min([0.23, 0.205, 0.26, 0.19][n]! * rng.range(0.92, 1.12), bz1 - z), cz = z + wide / 2, a = bx0 + k * bay + B / 2, b = a + bay - B; z += wide; if (wide < 0.06) continue;
-      const rot = clouds(a * 0.21 + 7, cz * 0.33 + 2), top = -0.009 - rng.range(0, 0.007), shade = clamp(0.42 + rng.range(-0.26, 0.30), 0, 1), ends: [number, number][] = [];
+      const rot = clouds(a * 0.21 + 7, cz * 0.33 + 2), top = -0.009 - rng.range(0, 0.007), shade = clamp(0.50 + rng.range(-0.42, 0.42), 0, 1), ends: [number, number][] = [];
       // One is gone, one has broken through, some were cut and joined.
-      if (rng.chance(rot > 0.6 ? 0.30 : 0.02)) { if (rng.chance(0.5)) continue; const q = a + (b - a) * rng.range(0.15, 0.8), w = rng.range(0.25, 0.9); if (q - a > 0.3) ends.push([a, q]); if (b - q - w > 0.3) ends.push([q + w, b]); } else if (rng.chance(0.25)) { const q = a + (b - a) * rng.range(0.3, 0.7); ends.push([a, q - 0.004], [q + 0.004, b]); } else ends.push([a, b]);
+      if (rng.chance(rot > 0.6 ? 0.30 : 0.02)) { const all = rng.chance(0.5), q = all ? a : a + (b - a) * rng.range(0.15, 0.8), w = all ? b - a : rng.range(0.25, 0.9); cover(block(q + w / 2, cz, w, wide)); holes.push([q, cz - wide / 2, q + w, cz + wide / 2]); if (all) continue; if (q - a > 0.3) ends.push([a, q]); if (b - q - w > 0.3) ends.push([q + w, b]); } else if (rng.chance(0.25)) { const q = a + (b - a) * rng.range(0.3, 0.7); ends.push([a, q - 0.004], [q + 0.004, b]); } else ends.push([a, b]);
       for (const [p, q] of ends) {
         const cx = (p + q) / 2, h = wide / 2 - 0.005, tear = (e: number, side: number): P2[] => (Math.abs(e - a) < 0.02 || Math.abs(e - b) < 0.02 || ends.length < 2 ? [[e, cz + side * h], [e, cz - side * h]] : [[e + rng.range(-0.05, 0.05), cz + side * h], [e + rng.range(-0.10, 0.10), cz], [e + rng.range(-0.05, 0.05), cz - side * h]]);
         if (at(cx, cz)) wood([...tear(p, 1), ...tear(q, -1)], cx, cz, wide, PLANKS[n]!, true, top - (ends.length > 1 && rng.chance(0.4) ? 0.012 : 0), rng.range(0, 0.007), shade);
@@ -380,7 +382,7 @@ export function pave(d: DungeonData, place = 'pouring'): Paving | null {
   }
 
   // What somebody wrote or drew with a candle, for want of ink. `s` is how far a point lies from the middle of the stroke, metres.
-  const line = (x: number, z: number, i: number, s: number, thick: number) => { const l = thick - s * 0.95 - smooth(0.50, 0.74, clouds(x * 0.62 + 20, z * 0.62 + 4)) * 0.05; if (l > wax[i]!) wax[i] = l; };
+  const line = (x: number, z: number, i: number, s: number, thick: number, worn = 0.05) => { const l = thick - s * 0.95 - smooth(0.50, 0.74, clouds(x * 0.62 + 20, z * 0.62 + 4)) * worn; if (l > wax[i]!) wax[i] = l; };
   if (place === 'names') {
     // The wall was full, so they went on in the nave, a name to a line, on either side of the way. It reads from where one looks.
     const room = hall, all = MORE_ABBEY.map((q) => q.name.replace('Brother ', '').toUpperCase()), STEP = 0.78, lamp = d.lamps.find((l) => l.place === place); let k = rng.int(0, all.length);
@@ -403,7 +405,7 @@ export function pave(d: DungeonData, place = 'pouring'): Paving | null {
     over(cx, cz, R + 0.5, (x, z, i) => {
       const dx = x - cx, dz = z - cz, q = Math.hypot(dx, dz), a = Math.atan2(dx, -dz), hour = Math.round(a / Math.PI * 6), off = Math.abs(a - hour * Math.PI / 6) * q, long = hour % 3 === 0, shake = (noise(x * 1.9, z * 1.9) - 0.5) * 0.10;
       const ring = Math.min(Math.abs(q - R + shake), Math.abs(q - R + 0.42 + shake * 0.6) + 0.02), s1 = Math.max(off - (long ? 0.05 : 0), 0, (long ? 6.5 : 7.3) - q, q - 8.0), turn = Math.abs(Math.atan2(Math.sin(a + Math.PI / 2), Math.cos(a + Math.PI / 2))) * q, tip = q > 5 ? Math.max(0, (6.5 - q) * 0.30) : 0.03, s2 = Math.max(Math.abs(turn - tip + shake * 0.3), 1.1 - q, q - 6.5);
-      line(x, z, i, Math.min(ring, s1, s2), 0.022);
+      line(x, z, i, Math.min(ring, s1, s2) * 0.7, 0.036, 0.055);
     });
   } else if (place === 'keeping') {
     // The dish the great candle stands in (engine/ground.ts): thick at its foot, a rim right round, and tongues that ran out over the stones.
@@ -417,6 +419,7 @@ export function pave(d: DungeonData, place = 'pouring'): Paving | null {
   for (const v of vats) over(v[0], v[1], 4.2, (x, z, i) => { const q = Math.hypot(x - v[0], z - v[1]); soot[i] = Math.max(soot[i]!, clamp(1.25 - q / (2.2 + (clouds(x * 1.3, z * 1.3) - 0.5) * 2.6), 0, 1) * 0.9); });
   const S = d.solids, boards = place === 'belfry' ? kept[0] : undefined;
   if (S) for (let k = 0; k < S.length; k += 5) { const r = Math.max(S[k + 2]!, S[k + 3]!) * 1.3; if (!at(S[k]!, S[k + 1]!)) continue; over(S[k]!, S[k + 1]!, r + 1.1, (x, z, i) => { const q = solidDistance(S, k, x, z); dark[i] = dark[i]! * (1 - 0.72 * Math.exp(-Math.max(0, q) / 0.24)); soot[i] = Math.max(soot[i]!, 0.6 * Math.exp(-Math.max(0, q) / 0.3)); }); }
+  for (const h of holes) over((h[0]! + h[2]!) / 2, (h[1]! + h[3]!) / 2, Math.max(h[2]! - h[0]!, h[3]! - h[1]!) / 2, (x, z, i) => { if (x > h[0]! && x < h[2]! && z > h[1]! && z < h[3]!) { soot[i] = 1; dark[i] = 0.1; } });
   for (let b = 0; b < sh; b++) for (let a = 0; a < sw; a++) {
     const x = x0 + (a + 0.5) / PER, z = z0 + (b + 0.5) / PER, i = b * sw + a, o = i * 4; if (!at(x, z)) { sheet[o + 3] = 60; continue; }
     const near = toEdge(x, z), wet = clouds(x * 0.34 + 90, z * 0.34 + 12) - (near < 1 ? 0.02 : 0), foot = Math.exp(-near / 0.42);

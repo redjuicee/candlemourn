@@ -1,0 +1,307 @@
+"""What stands in all halls of the abbey, on the pictures of masonry.py: the arches between the halls, the tombs, the wall with places for the dead.
+The game takes these in place of the older pieces of the same name on the abbey's own nights (kit_abbey.glb is laid over kit.glb)."""
+import math
+
+import numpy as np
+from scipy.ndimage import gaussian_filter
+
+from kit_masonry import CARVED, SMOKE, STRING, along, behind, crown, dirt, face, line_of, loose, moulding, standing
+from kit_stone import AW, ARAD, ASPR, arch_x, course, orient, pointed, quad
+from mesh import A, PI, Field, Part, Piece, panel_stone, rng_of, stone, xf
+
+
+def ragged(seed, high, low, x0, x1, n=9, wob=0.05):
+    """The line where a wall was broken off: steps as long as stones. high at the ends, low somewhere between."""
+    r = rng_of(seed)
+    xs = np.linspace(x0, x1, 401)
+    cut = np.sort(np.concatenate([[x0, x1], np.linspace(x0, x1, n)[1:-1] + r.uniform(-0.1, 0.1, n - 2)]))
+    y = np.zeros(401)
+    for i in range(len(cut) - 1):
+        y[(xs >= cut[i]) & (xs <= cut[i + 1])] = r.uniform(low, high)
+    y = gaussian_filter(y, 1.6) + gaussian_filter(r.standard_normal(401), 8) * wob
+    return line_of(xs, y)
+
+
+def quoins(p, r, x, w, steps, depth, soot=None, lean=0.010, layer='flag'):
+    """Dressed blocks one on the other, no two alike, the edges they have lost in their outline."""
+    y = 0.0
+    for i, h in enumerate(steps):
+        k, d = w + r.uniform(-0.035, 0.035), depth + r.uniform(-0.05, 0.05)
+        last = i == len(steps) - 1
+        b = stone((k, h - 0.010, d), r, bevel=0.022, chips=int(r.integers(0, 3)) + (2 if last else 0), chipsize=0.30 if last else 0.15, drop=('-y',) if last else ('-y', '+y'), layer=layer, uvoff=(r.random(), r.random()), tint=r.uniform(0.15, 0.9), angle=32, soot=soot or 0)
+        p.add(b, m=xf((x + r.uniform(-lean, lean), y + h / 2, r.uniform(-lean, lean)), ry=r.uniform(-1.2, 1.2)))
+        y += h
+    return y
+
+
+def arch():
+    """The way from one hall to the next: a pointed ring of wedge stones that have moved, some of them out, under what is left of the wall over it."""
+    r = rng_of(2101)
+    p = Piece('arch', ao_reach=0.8)
+    top, edge = ragged(2103, 4.86, 4.40, -2.04, 2.04, 9)
+    DEEP = 0.46
+    ring = 0.40
+    half = lambda y, o: np.array([arch_x(AW + o, ASPR, ARAD + o, t) for t in np.atleast_1d(y)])
+    hole = lambda x, y: np.abs(x) < half(y, ring - 0.05)
+    rim = [(x, y) for x, y in pointed(AW + ring, ASPR, ARAD + ring, 7)]
+    for turn, seed in ((0, 0), (180, 1)):                    # the wall over it, both faces from the same relief
+        t = top if turn == 0 else (lambda x: top(-np.asarray(x)))
+        e = edge if turn == 0 else [(-x, y) for x, y in edge]
+        q = face('wall_foot', 'wall_foot2', t, e, hole=hole, rim=rim, want=(16, 74), plinth=False, soot=SMOKE, x0=-2.04, x1=2.04)
+        p.add(q, m=xf((0, 0, DEEP * (1 if turn == 0 else -1)), ry=turn))
+    # over 4 m the relief ends: a course of loose blocks, and rubble between the faces
+    x = -2.0
+    while x < 1.95:
+        w = r.uniform(0.34, 0.62)
+        w = min(w, 2.0 - x)
+        for z in (-0.28, 0.27):
+            if r.random() < 0.20 or w < 0.2:
+                continue
+            h = r.uniform(0.24, 0.52) * (0.72 if abs(x + w / 2) < 0.7 else 1)
+            s = stone((w - 0.012, h, 0.46), r, bevel=0.024, chips=2, chipsize=0.24, drop=('-y',), layer='flag', soot=0.35, uvoff=(r.random(), r.random()), tint=r.random(), angle=32)
+            p.add(s, m=xf((x + w / 2, 4.0 + h / 2 - 0.02, z + r.uniform(-0.03, 0.03)), ry=r.uniform(-4, 4), rz=r.uniform(-2, 2)))
+        x += w
+    core = [(-2.0, 4.10, -0.42), (2.0, 4.10, -0.42), (2.0, 4.10, 0.42), (-2.0, 4.10, 0.42)]
+    p.add(orient(quad(*core, 'core', soot=0.3, tint=0.6, wear=0), (0, 1, 0)))
+    p.add(loose(r, [(r.uniform(-1.8, 1.8), 4.14 + r.uniform(0, 0.1), r.uniform(-0.2, 0.2), r.uniform(0.18, 0.30)) for _ in range(7)], soot=0.3))
+    # the ring: wedge after wedge, each its own depth
+    P = A(pointed(AW, ASPR, ARAD, 7))
+    Q = A(pointed(AW + ring, ASPR, ARAD + ring, 7))
+    n = len(P)
+    for i in range(n - 1):
+        k = 2
+        for j in range(k):
+            a, b = j / k, (j + 1) / k
+            pt = lambda S, t, i=i: S[i] + (S[i + 1] - S[i]) * t
+            quad4 = A([pt(P, a), pt(P, b), pt(Q, b), pt(Q, a)])
+            c = quad4.mean(0)
+            quad4 = c + (quad4 - c) * (1 - 0.010 / np.maximum(np.linalg.norm(quad4 - c, axis=1, keepdims=True), 0.05))
+            slip = r.uniform(0.0, 0.018) + (0.06 if r.random() < 0.10 else 0)
+            out = (quad4[2] + quad4[3] - quad4[0] - quad4[1]) / 2
+            out = out / np.linalg.norm(out)
+            quad4 = quad4 - out * slip
+            d = DEEP + 0.075 + r.uniform(-0.022, 0.030)
+            soot = lambda v: 0.55 * np.clip((v[:, 1] - 2.4) / 1.4, 0, 1)
+            w0, w1 = 0.050 + 0.03 * r.random(), 0.050 + 0.03 * r.random()
+            V, F = [], []
+            tan = quad4[1] - quad4[0]
+            prof = [(0.0, d - w0 * 1.3), (w0, d), (ring - 0.03, d - r.uniform(0, 0.02)), (ring, d - 0.06)]
+            prof = prof + [(o, -z) for o, z in prof[::-1]]
+            for s, (p0, p1) in enumerate(((quad4[0], quad4[3]), (quad4[1], quad4[2]))):
+                for o, z in prof:
+                    q = p0 + (p1 - p0) * (o / ring) + (tan / np.linalg.norm(tan)) * (0.012 if s == 0 else -0.012) * (1 if o in (0.0, ring) else 0)
+                    V.append((q[0], q[1], z + r.normal(0, 0.006) - math.copysign((0.05 * r.random() if r.random() < 0.10 else 0), z)))
+            m = len(prof)
+            F = [(a0, (a0 + 1) % m, m + (a0 + 1) % m) for a0 in range(m)] + [(a0, m + (a0 + 1) % m, m + a0) for a0 in range(m)]
+            F = [f for f in F if not ({f[0] % m, f[1] % m, f[2] % m} <= {3, 4})]      # where it lies against the next course nobody looks
+            b = Part(A(V), F, 'flag', angle=30, uvoff=(r.random(), r.random()), tint=r.uniform(0.15, 0.95), wear=0.8, soot=soot)
+            fn = np.cross(b.v[b.f[:, 1]] - b.v[b.f[:, 0]], b.v[b.f[:, 2]] - b.v[b.f[:, 0]])
+            cc = b.v.mean(0)
+            bad = ((b.v[b.f].mean(1) - cc) * fn).sum(1) < 0
+            b.f[bad] = b.f[bad][:, ::-1]
+            p.add(b)
+    # behind the wedges, so that no light falls through between them
+    B0, B1 = A(pointed(AW + 0.09, ASPR, ARAD + 0.09, 5)), A(pointed(AW + ring + 0.03, ASPR, ARAD + ring + 0.03, 5))
+    for i in range(len(B0) - 1):
+        for z in (DEEP - 0.06, -DEEP + 0.06):
+            p.add(orient(quad((*B0[i], z), (*B0[i + 1], z), (*B1[i + 1], z), (*B1[i], z), 'core', soot=0.5, tint=0.3, wear=0), (0, 0, np.sign(z))))
+        m = (B0[i] + B0[i + 1]) / 2
+        p.add(orient(quad((*B0[i], DEEP - 0.06), (*B0[i + 1], DEEP - 0.06), (*B0[i + 1], -DEEP + 0.06), (*B0[i], -DEEP + 0.06), 'core', soot=0.5, tint=0.3, wear=0), (-m[0], 1.75 - m[1], 0)))
+    # the jambs it stands on, and the piers over the ends of the walls
+    for sx in (-1, 1):
+        steps = [0.46, 0.40, 0.47, ASPR - 1.33]
+        quoins(p, r, sx * (AW + ring / 2 - 0.01), ring, steps, 2 * DEEP + 0.16)
+        s = stone((ring + 0.10, 0.10, 2 * DEEP + 0.26), r, bevel=0.03, chips=2, chipsize=0.08, drop=(), layer='flag', tint=0.8, uvoff=(0.3, 0.1))      # what the ring springs from
+        p.add(s, m=xf((sx * (AW + ring / 2 - 0.02), ASPR - 0.01, 0)))
+        high = [0.52, 0.46, 0.50, 0.44, 0.52, 0.48, 0.42, 0.50, 0.44, 0.36] if sx < 0 else [0.48, 0.52, 0.44, 0.50, 0.46, 0.50, 0.44, 0.40]
+        y = quoins(p, r, sx * 2.29, 0.52, high, 1.20, soot=lambda v: 0.4 * np.clip((v[:, 1] - 2.6) / 1.6, 0, 1))
+        p.add(loose(r, [(sx * 2.24, y - 0.03, 0.16, 0.26), (sx * 2.34, y - 0.02, -0.26, 0.20)], soot=0.4))
+        p.add(stone((0.70, 0.20, 1.40), r, bevel=0.035, chips=2, chipsize=0.12, drop=('-y',), layer='flag', tint=0.3, uvoff=(0.6, 0.4)), m=xf((sx * 2.27, 0.10, 0)))
+        p.add(loose(r, [(sx * 1.52, 0.02, 0.66 * r.choice([-1, 1]), 0.20), (sx * 1.75, 0.02, 0.74, 0.15), (sx * 2.2, 0.02, 0.86, 0.22), (sx * 1.86, 0.02, -0.72, 0.17)]))
+    return p
+
+
+
+# ---- tombs --------------------------------------------------------------------------------------------------------------------------
+
+SLABS = CARVED['slabs'][0]
+
+
+def relief(j, w, h, out=0.0, y0=0.02, y1=0.62, tint=0.6, soot=0.1, nx=1, ny=1, hollow=0.0):
+    """A piece of one of the three memorial slabs as a face of w by h, its foot at y = 0, looking along +z: 0 the sitter, 1 the linnet, 2 the hands."""
+    V, UV, F = [], [], []
+    for i in range(ny + 1):
+        for k in range(nx + 1):
+            s, t = k / nx, i / ny
+            V.append(((s - 0.5) * w, h * (1 - t), out - hollow * math.sin(PI * s)))
+            UV.append(((j * 2 / 3 + 0.012 + s * 0.643) / 2, (SLABS + y0 + t * (y1 - y0)) / 2))
+    for i in range(ny):
+        for k in range(nx):
+            a = i * (nx + 1) + k
+            F += [(a, a + nx + 1, a + nx + 2), (a, a + nx + 2, a + 1)]
+    F = A(F)
+    return orient(Part(A(V), F, 'carved', uv=A(UV)[F], angle=30, wear=0.2, tint=tint, soot=soot), (0, 0, 1))
+
+
+def candles_on(p, r, F, spots, y, k=0.02):
+    """Stubs in a field of wax, for what stands on a tomb."""
+    for x, z, h, w in spots:
+        F.ellipsoid((x, y, z), (w * 3.2, 0.022, w * 2.8), 0.04)
+        F.capsule((x, y, z), (x + r.uniform(-0.01, 0.01), y + h, z), w, w * 0.92, k)
+
+
+def chest_of(p, r, open_=False):
+    """The chest of it: a plinth, a figure under an arch four times on each long side and once at head and foot, buttresses between, a line of letters under the lid."""
+    ring = lambda a, b: [(-a, b), (a, b), (a, -b), (-a, -b), (-a, b)]
+    way = [(0, 0, 1), (1, 0, 0), (0, 0, -1), (-1, 0, 0), (0, 0, 1)]
+    corner = lambda i: {0: (-1, 0, 1), 1: (1, 0, 1), 2: (1, 0, -1), 3: (-1, 0, -1), 4: (-1, 0, 1)}[i]
+    p.add(moulding('plinth', [(-0.12, 0.004), (0.0, 0.0), (0.022, -0.05), (0.022, -0.16)], [(x, 0.16, z) for x, z in ring(0.55, 1.09)], None, normal=corner, angle=30, tint=0.35, soot=0.25))
+    p.add(moulding('string', [(-0.02, 0.03), (0.05, 0.02), (0.04, -0.03), (0.0, -0.05)], [(x, 0.21, z) for x, z in ring(0.45, 0.99)], None, normal=corner, angle=50, tint=0.5, soot=0.15))
+    for sx in (-1, 1):
+        for i in range(4):
+            z = -0.99 + 0.495 * (i + 0.5)
+            p.add(relief(int(r.integers(3)), 0.44, 0.50, soot=lambda v: np.clip((0.40 - v[:, 1]) * 0.6, 0, 1) + 0.08), m=xf((sx * 0.44, 0.21, z), ry=90 * sx))
+        for i in range(5):
+            z = -0.99 + 0.495 * i
+            p.add(stone((0.055, 0.54, 0.05), r, bevel=0.010, chips=1 if r.random() < 0.3 else 0, chipsize=0.03, drop=('-y', '+y'), layer='flag', tint=0.75, uvoff=(r.random(), r.random())), m=xf((sx * 0.452, 0.46, np.clip(z, -0.965, 0.965)), ry=90))
+    for sz in (-1, 1):
+        for x in (-0.22, 0.22):
+            p.add(relief(int(r.integers(3)), 0.42, 0.50), m=xf((x, 0.21, sz * 0.985), ry=0 if sz > 0 else 180))
+        p.add(stone((0.05, 0.54, 0.05), r, bevel=0.010, chips=0, drop=('-y', '+y'), layer='flag', tint=0.75, uvoff=(r.random(), r.random())), m=xf((0, 0.46, sz * 0.99)))
+    p.add(moulding('letters', [(0.0, 0.0), (0.012, 0.0), (0.012, -0.075), (0.0, -0.075)], [(x, 0.785, z) for x, z in ring(0.475, 1.02)], None, normal=corner, angle=30, tint=0.8, soot=0.05))
+
+
+def lid_of(r, z0, z1, j, y0, y1, chips=2, seed=0):
+    """A lid, or the piece of one between z0 and z1, with whoever lies under it on top."""
+    w, h = 1.10, 0.15
+    q = stone((w, h, z1 - z0), r, bevel=0.045, chips=chips, chipsize=0.20, drop=('-y',) if chips < 3 else (), layer='flag', tint=0.55, uvoff=(r.random(), r.random()))
+    t = relief(j, w - 0.13, z1 - z0 - 0.13, y0=y0, y1=y1, tint=0.75, soot=0.02, nx=3, ny=5, hollow=-0.014)
+    return [q.moved(xf((0, h / 2, (z0 + z1) / 2))), t.moved(xf((0, h + 0.004, (z0 + z1) / 2 + (z1 - z0 - 0.13) / 2), rx=-90))]
+
+
+def sarcophagus():
+    """Whole, its lid on, and somebody has kept a candle on it for a long time."""
+    r = rng_of(2201)
+    p = Piece('sarcophagus', ao_reach=0.7)
+    chest_of(p, r)
+    for q in lid_of(r, -1.09, 1.09, 0, 0.01, 0.89):
+        p.add(q, m=xf((0, 0.785, 0), ry=0.6))
+    F = Field((-0.75, -0.04, 0.05), (0.80, 1.20, 1.45), 0.022)
+    y = 0.945
+    candles_on(p, r, F, [(0.28, 0.78, 0.10, 0.036), (0.38, 0.93, 0.05, 0.042), (0.16, 0.92, 0.15, 0.032)], y)
+    for x, z, a, b in ((0.30, 0.86, 0.22, 0.17), (0.43, 0.70, 0.13, 0.12), (0.12, 0.98, 0.14, 0.09)):
+        F.ellipsoid((x, y - 0.004, z), (a, 0.020, b), 0.04)
+    for x, z, L, k in ((0.555, 0.92, 0.46, 0.024), (0.560, 0.80, 0.84, 0.030), (0.555, 0.68, 0.20, 0.018), (0.560, 0.735, 0.34, 0.020), (0.560, 0.98, 0.15, 0.016)):
+        F.run([(x * 0.86, y, z), (x, y - 0.005, z), (x + 0.012, y - 0.10, z), (x - 0.045, y - 0.17, z), (x - 0.055, y - 0.17 - (L - 0.17) * 0.5, z), (x - 0.055, y - L, z)] if L > 0.25 else [(x * 0.86, y, z), (x, y - 0.005, z), (x + 0.014, y - 0.08, z), (x + 0.012, y - L, z)], k * 0.8, k, 1.45, 0.025)
+    for x, L, k in ((0.10, 0.30, 0.022), (0.22, 0.16, 0.017), (-0.02, 0.13, 0.015)):
+        F.run([(x, y, 1.0), (x, y - 0.004, 1.09), (x, y - 0.08, 1.105), (x, y - L, 1.10 if L < 0.17 else 1.05)], k * 0.8, k, 1.45, 0.025)
+    F.ellipsoid((0.58, 0.0, 0.82), (0.17, 0.035, 0.20), 0.05)
+    p.add(F.mesh(560, layer='pour', tint=0.6, cut=lambda v: v[:, 1] < 0.004))
+    p.add(loose(r, [(-0.68, 0.02, 0.75, 0.13), (0.70, 0.02, -0.55, 0.16)]))
+    return p
+
+
+def sarcophagus_open():
+    """Somebody got up. The lid slid off at its foot and broke, and the shape of her is still in the wax."""
+    r = rng_of(2211)
+    p = Piece('sarcophagus_open', ao_reach=0.9)
+    chest_of(p, r)
+    o, i, y0, y1 = (0.475, 1.02), (0.35, 0.89), 0.785, 0.30
+    v = [(sx * o[0], y0, sz * o[1]) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))] + [(sx * i[0], y0 - 0.012, sz * i[1]) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    f = [t for a in range(4) for t in ((a, 4 + (a + 1) % 4, (a + 1) % 4), (a, 4 + a, 4 + (a + 1) % 4))]
+    p.add(orient(Part(A(v), f, 'flag', tint=0.7, wear=0.8), (0, 1, 0)))
+    dark = lambda v: np.clip((0.80 - v[:, 1]) * 1.9, 0, 0.9)
+    for sx, sz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        w = i[1] if sx else i[0]
+        q = quad((-w, y0, 0), (w, y0, 0), (w, y1, 0), (-w, y1, 0), 'flag', soot=dark, tint=0.2)
+        p.add(orient(q, (0, 0, 1)), m=xf((-sx * i[0], 0, 0), ry=90 * sx) if sx else xf((0, 0, -sz * i[1]), ry=0 if sz > 0 else 180))
+    F = Field((-0.45, 0.15, -1.0), (0.45, 0.80, 1.0), 0.020)
+    F.ellipsoid((0, 0.32, 0), (0.44, 0.15, 1.1), 0.05)
+    F.sub_ellipsoid((0, 0.49, -0.62), (0.115, 0.12, 0.14), 0.03)
+    F.sub_ellipsoid((0, 0.50, -0.20), (0.20, 0.13, 0.32), 0.04)
+    F.sub_ellipsoid((0.10, 0.48, 0.42), (0.075, 0.10, 0.42), 0.03)
+    F.sub_ellipsoid((-0.08, 0.48, 0.42), (0.075, 0.10, 0.42), 0.03)
+    p.add(F.mesh(260, layer='pour', tint=0.4, soot=0.1, cut=lambda v: v[:, 1] < 0.33))
+    for q in lid_of(r, -0.56, 0.56, 1, 0.01, 0.46, chips=3):
+        p.add(q, m=xf((0.07, 0.79, -0.62), ry=6))
+    for q in lid_of(r, -0.52, 0.52, 1, 0.46, 0.89, chips=3):
+        p.add(q, m=xf((-0.06, 0.36, 1.32), ry=-7) @ xf(rx=61))
+    p.add(loose(r, [(0.42, 0.03, 1.72, 0.20), (-0.66, 0.02, 1.35, 0.17), (0.10, 0.02, 1.95, 0.13), (0.72, 0.02, 1.10, 0.14), (-0.30, 0.02, 1.86, 0.10)]))
+    return p
+
+
+# ---- the wall with places for the dead ------------------------------------------------------------------------------------------------
+
+def wall_niches():
+    """Three shelves cut into the wall, one over the other: two lie open, in the wax that found its way out, the middle one is still shut."""
+    r = rng_of(2301)
+    p = Piece('wall_niches', tile='wall', ao_reach=0.7)
+    half = 0.76
+    shelf = [(course(c)[0][1], course(c)[0][3]) for c in (1, 3, 5)]
+    hole = lambda x, y: (np.abs(x) < half - 0.004) & np.any([(np.asarray(y) > a + 0.004) & (np.asarray(y) < b - 0.004) for a, b in shelf], axis=0)
+    rim = [(sx * half, y) for sx in (-1, 1) for a, b in shelf for y in (a, b)] + [(x, y) for x in (-0.38, 0.0, 0.38) for a, b in shelf for y in (a, b)]
+    top, edge = standing(2303, lambda x, y: 0.0 if y < 3.5 else 0.45)
+    p.add(face('wall_foot2', 'wall_head', top, edge, hole=hole, rim=rim, want=(96, 86), soot=SMOKE))
+    cap, h = crown(top, 2309, want=60, soot=0.12)
+    p.add(cap, along('string', STRING, 3.045, r, n=6, soot=0.35))
+    p.add(loose(r, [(x, float(h(A([x]), A([z]))[0]) + 0.01, z, s) for x, z, s in ((r.uniform(-0.8, 0.8), r.uniform(-0.40, -0.12), r.uniform(0.13, 0.24)) for _ in range(4))], soot=0.1))
+    D = -0.46
+    S = lambda v: np.clip(-v[:, 2] * 1.7, 0, 0.8)
+    for n, (a, b) in enumerate(shelf):
+        # a moulded sill, worn where hands have lain on it, and a head
+        front = float(0.070 * np.clip((0.55 - a) / 0.12, 0, 1))
+        p.add(stone((1.68, 0.075, 0.16), r, bevel=0.016, chips=2, chipsize=0.06, drop=('-z', '-y'), layer='flag', tint=0.85, uvoff=(r.random(), r.random())), m=xf((0, a + 0.012, 0.015 + front)))
+        if n == 1:                                              # still shut, and the name scraped off
+            p.add(panel_stone([(-half, a), (0.20, a), (0.08, b), (-half, b)], -0.045, -0.14, r, bevel=0.022, chip=0.2, nick=0, layer='flag', tint=0.7, uvoff=(0.3, 0.3)))
+            p.add(panel_stone([(0.215, a), (half, a), (half, b - 0.02), (0.36, b - 0.2), (0.20, a + 0.3)], -0.040, -0.14, r, bevel=0.022, chip=0.2, nick=0, layer='flag', tint=0.45, uvoff=(0.1, 0.6)))
+            L = b - a
+            p.add(along('letters', [(0.0, 0.085), (0.010, 0.080), (0.010, -0.080), (0.0, -0.085)], a + L * 0.5, r, -0.68, 0.04, n=2, z=-0.046, soot=0.0, rough=0.0, tint=0.9))
+        for q, d in ((quad((-half, a, D), (half, a, D), (half, b, D), (-half, b, D), 'core', soot=0.85, tint=0.1), (0, 0, 1)), (quad((-half, a + 0.03, 0.06), (half, a + 0.03, 0.06), (half, a + 0.03, D), (-half, a + 0.03, D), 'flag', soot=S, tint=0.4), (0, 1, 0)),
+                     (quad((-half, a, 0), (-half, a, D), (-half, b, D), (-half, b, 0), 'flag', soot=S, tint=0.3), (1, 0, 0)), (quad((half, a, 0), (half, a, D), (half, b, D), (half, b, 0), 'flag', soot=S, tint=0.3), (-1, 0, 0)), (quad((-half, b, 0), (half, b, 0), (half, b, D), (-half, b, D), 'flag', soot=S, tint=0.3), (0, -1, 0))):
+            if n != 1 or d == (0, 1, 0):
+                p.add(orient(q, d))
+        if n == 1:
+            continue
+        # who is in it, wrapped and waxed; what ran over the sill hangs as a few heavy runs
+        sg, y = (1, a + 0.03) if n == 0 else (-1, a + 0.03)
+        F = Field((-0.80, y - 0.62, -0.50), (0.80, y + 0.52, 0.26), 0.019)
+        z = -0.13
+        F.ellipsoid((sg * -0.52, y + 0.15, z), (0.100, 0.115, 0.095), 0.03)
+        F.ellipsoid((sg * -0.545, y + 0.215, z + 0.02), (0.03, 0.045, 0.03), 0.03)                   # a nose, a chin
+        F.capsule((sg * -0.40, y + 0.12, z), (sg * -0.08, y + 0.13, z), 0.105, 0.13, 0.06)
+        F.capsule((sg * -0.28, y + 0.22, z + 0.07), (sg * -0.06, y + 0.245, z + 0.02), 0.040, 0.042, 0.03)
+        F.capsule((sg * -0.05, y + 0.11, z), (sg * 0.35, y + 0.10, z), 0.115, 0.085, 0.06)
+        F.capsule((sg * 0.35, y + 0.10, z), (sg * 0.58, y + 0.08, z), 0.085, 0.055, 0.05)
+        F.ellipsoid((sg * 0.62, y + 0.12, z), (0.05, 0.11, 0.07), 0.03)
+        for t in np.linspace(-0.36, 0.5, 6):                    # bands round the shroud
+            F.capsule((sg * t, y + 0.05, z + 0.115), (sg * (t + 0.03), y + 0.225 - 0.10 * max(0, t), z + 0.04), 0.014, 0.014, 0.012)
+        F.ellipsoid((0, y, z - 0.02), (0.74, 0.038, 0.20), 0.05)
+        w = front + 0.095
+        for x, L, k in (((-0.40, 0.42, 0.030), (-0.31, 0.16, 0.020), (0.10, 0.26, 0.024), (0.19, 0.46, 0.034), (0.27, 0.12, 0.018), (0.50, 0.20, 0.020)) if n == 0 else ((-0.14, 0.46, 0.032), (-0.05, 0.18, 0.020), (0.03, 0.30, 0.024), (0.44, 0.36, 0.030), (0.53, 0.12, 0.018), (-0.55, 0.14, 0.020))):
+            F.run([(x, y + 0.01, -0.08), (x, y + 0.012, w - 0.02), (x, y - 0.03, w + 0.014), (x + 0.005, y - 0.075, w - 0.02)] + ([(x + 0.01, y - 0.05 - L * 0.5, 0.030 + front), (x + 0.012, y - 0.05 - L, 0.028 + front)] if L > 0.17 else [(x + 0.005, y - L, w - 0.01)]), k * 0.8, k, 1.45, 0.025)
+        p.add(F.mesh(430 if n == 0 else 360, layer='pour', tint=0.45, soot=0.25 if n == 2 else 0.05, cut=lambda v: (v[:, 2] < -0.36) | (v[:, 1] < y + 0.006) & (v[:, 2] < 0.0)))
+    p.add(dirt(2311), behind(3.0))
+    return p
+
+
+# ---- steps ----------------------------------------------------------------------------------------------------------------------------
+
+def tread_of(name, seed):
+    """One stone of a stair, 2 m square and laid at half that: hollowed where they walked."""
+    r = rng_of(seed)
+    p = Piece(name, ground=False, tile='floor', ao_reach=0.3, ao_power=0.7)
+    b = stone((1.97, 0.30, 1.97), r, bevel=0.055, chips=3, chipsize=0.22, drop=('-y',), layer='flag', tint=r.uniform(0.3, 0.8), uvoff=(r.random(), r.random()), angle=30)
+    p.add(b, m=xf((0, -0.158, 0)))
+    return p
+
+
+def tread_a():
+    return tread_of('tread_a', 2401)
+
+
+def tread_b():
+    return tread_of('tread_b', 2407)
+
+
+HALLS = [arch, sarcophagus, sarcophagus_open, wall_niches, tread_a, tread_b]
+HALLS_LIMIT = dict(arch=2850, sarcophagus=1500, sarcophagus_open=1300, wall_niches=2000, tread_a=60, tread_b=60)

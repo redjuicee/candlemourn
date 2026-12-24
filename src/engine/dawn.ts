@@ -81,15 +81,33 @@ export function morningWindows(d: DungeonData): SkyHole[] {
   return out;
 }
 
-/** The moon's holes as the plan has them, but for the Pouring Hall's: there each is a few long chinks between the ribs of the vault, turned the way one looks. */
+/**
+ * Where the moon comes in: the plan's holes, but what is a square or a window there is a few long chinks between the ribs of a vault here, turned the way one looks. And the
+ * halls with too few of them get some more: broken vaults everywhere, and in the belfry the louvres, five narrow lights beside each other.
+ */
 export function moonHoles(holes: readonly SkyHole[], moon: Vector3, d: DungeonData): SkyHole[] {
-  const grain = grainOf(moon, new Vector2()), along = Math.atan2(grain.x, grain.y), out: SkyHole[] = [];
+  const grain = grainOf(moon, new Vector2()), along = Math.atan2(grain.x, grain.y), out: SkyHole[] = [], common = d.seed !== 0 && !d.job && !d.notice;
+  const chinks = (x: number, z: number, long: number, strength: number, n: number, bar: boolean) => {
+    const rnd = (k: number) => dice(n * 31 + k, d.seed);
+    for (let i = 0; i < 3; i++) { const off = (i - 1) * (0.92 + rnd(i) * 0.35), slip = (rnd(i + 5) - 0.5) * 1.4; out.push({ x: x + grain.x * slip - grain.y * off, z: z + grain.y * slip + grain.x * off, w: [0.34, 0.62, 0.24][(i + n) % 3]! * (0.85 + rnd(i + 9) * 0.3), d: long * (0.72 + rnd(i + 14) * 0.4), rot: along + (rnd(i + 20) - 0.5) * 0.10, shape: i === 1 && bar ? 5 : 0, strength }); }
+  };
   holes.forEach((h, n) => {
     const r = d.rooms.find((q) => h.x >= q.x && h.z >= q.z && h.x < q.x + q.w && h.z < q.z + q.d);
-    if (r?.place !== 'pouring' || h.shape > 1) { out.push(h); return; }
-    const rnd = (k: number) => dice(n * 31 + k, d.seed);
-    for (let i = 0; i < 3; i++) { const off = (i - 1) * (0.92 + rnd(i) * 0.35), slip = (rnd(i + 5) - 0.5) * 1.4; out.push({ x: h.x + grain.x * slip - grain.y * off, z: h.z + grain.y * slip + grain.x * off, w: [0.34, 0.62, 0.24][(i + n) % 3]! * (0.85 + rnd(i + 9) * 0.3), d: h.d * (0.72 + rnd(i + 14) * 0.4), rot: along + (rnd(i + 20) - 0.5) * 0.10, shape: i === 1 && h.shape === 1 ? 5 : 0, strength: h.strength * 1.5 }); }
+    if (!r || (r.place !== 'pouring' && (!common || r.place === 'house')) || h.shape > 1) { out.push(h); return; }
+    chinks(h.x, h.z, Math.max(h.w, h.d) * (r.place === 'pouring' ? h.d / Math.max(h.w, h.d) : 0.8), h.strength * (r.place === 'pouring' ? 1.5 : 1.35), n, h.shape === 1);
   });
+  if (!common) return out;
+  for (const r of d.rooms) {
+    if (r.place === 'house' || r.place === 'pouring' || r.w * r.d < 60) continue;
+    const rnd = (k: number) => dice(r.id * 71 + k * 17 + 5, d.seed), keep = r.place === 'keeping'; let k = 0;
+    for (let x = r.x + 3.4 + rnd(1) * 2; x < r.x + r.w - 2; x += 7.6) for (let z = r.z + 2.6 + rnd(2) * 1.6 + (k % 2) * 2.6; z < r.z + r.d - 1.6; z += 7.2) {
+      k++; const px = x + (rnd(k + 10) - 0.5) * 1.8, pz = z + (rnd(k + 40) - 0.5) * 1.6;
+      // Nothing where there is one already, and round the last fight only along the walls.
+      if (rnd(k + 70) < 0.30 || holes.some((h) => Math.hypot(h.x - px, h.z - pz) < 4.4) || (keep && Math.hypot(px - r.x - r.w / 2, pz - r.z - r.d / 2) < 10.5)) continue;
+      if (r.place === 'belfry') for (let i = -2; i <= 2; i++) out.push({ x: px - grain.y * i * 0.46, z: pz + grain.x * i * 0.46, w: 0.20, d: 3.4 - Math.abs(i) * 0.3, rot: along, shape: 5, strength: 0.95 });
+      else chinks(px, pz, 2.6 + rnd(k + 100) * 1.6, 0.62 + rnd(k + 130) * 0.3, k + r.id * 9, rnd(k + 160) < 0.4);
+    }
+  }
   return out;
 }
 

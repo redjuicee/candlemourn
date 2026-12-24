@@ -8,12 +8,13 @@ textures (layout.ABBEY_LAYERS)."""
 import math
 
 import numpy as np
+from kit_halls import HALLS, HALLS_LIMIT
 from kit_masonry import MASONRY, MASONRY_LIMIT
 from kit_props import candle, face_of, glow, wick, wood
 from kit_stone import cluster, orient, quad, rings, rubble_stones
 from mesh import A, PI, Field, Part, Piece, lathe, rng_of, stone, sweep, tube, xf
 
-ABBEY_LIMIT = dict(vat=5000, drip_a=2200, drip_b=3000, heap_a=2200, heap_b=2400, skirt=3000, dip_frame=3300, cakes=1400, bucket_full=700, bucket_spilt=800, sacks_tallow=900,
+ABBEY_LIMIT = dict(**HALLS_LIMIT, vat=5000, drip_a=2200, drip_b=3000, heap_a=2200, heap_b=2400, skirt=3000, dip_frame=3300, cakes=1400, bucket_full=700, bucket_spilt=800, sacks_tallow=900,
                    masonry_a=1500, masonry_b=800, hoop=2100, litter_a=700, litter_b=700, stubs=900, moulds=900, rope=500, cap_wax=2000, rafter=400, **MASONRY_LIMIT)
 
 ground = lambda v: v[:, 1] < 0.004
@@ -521,4 +522,4 @@ def rafter():
     return p
 
 
-ABBEY = [vat, drip_a, drip_b, heap_a, heap_b, skirt, dip_frame, cakes, bucket_full, bucket_spilt, sacks_tallow, masonry_a, masonry_b, hoop, litter_a, litter_b, stubs, moulds, rope, cap_wax, rafter] + MASONRY
+ABBEY = [vat, drip_a, drip_b, heap_a, heap_b, skirt, dip_frame, cakes, bucket_full, bucket_spilt, sacks_tallow, masonry_a, masonry_b, hoop, litter_a, litter_b, stubs, moulds, rope, cap_wax, rafter] + MASONRY + HALLS

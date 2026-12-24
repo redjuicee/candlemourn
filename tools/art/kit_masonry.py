@@ -784,9 +784,35 @@ def base_of(r, p):
     p.add(loose(r, [(0.55, 0.02, 0.50, 0.22), (-0.62, 0.02, 0.36, 0.15), (0.40, 0.02, -0.64, 0.17)]))
 
 
+# Where the game cuts a pillar off that stands between the camera and her (engine/dungeon.ts, STUMP): what one then looks into is rubble, and always there.
+STUMP = 1.45
+
+
+def heart(seed):
+    """The rubble in the middle of a shaft at the height of STUMP. Inside the drums nobody sees it."""
+    r = rng_of(seed)
+    out = lambda a: max(max((0.265 if i % 2 == 0 else 0.330) * math.cos(a - i * PI / 4) + math.sqrt(max(0, (0.168 if i % 2 == 0 else 0.085) ** 2 - ((0.265 if i % 2 == 0 else 0.330) * math.sin(a - i * PI / 4)) ** 2)) * (math.cos(a - i * PI / 4) > 0) for i in range(8)), 0.30)
+    v, f, n = [], [], 24
+    for k in (0.955, 0.62, 0.30):
+        for i in range(n):
+            a = 2 * PI * i / n
+            v.append((math.sin(a) * out(a) * k, STUMP + (0.03 if k > 0.9 else 0.02 + r.uniform(-0.035, 0.10)), math.cos(a) * out(a) * k))
+    v.append((0, STUMP + 0.09, 0))
+    for j in range(2):
+        for i in range(n):
+            a, b, c, d = j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i
+            f += [(a, b, c), (a, c, d)]
+    f += [(2 * n + i, 2 * n + (i + 1) % n, 3 * n) for i in range(n)]
+    v = A(v)
+    q = orient(Part(v, f, 'core', uv=(v[A(f)][:, :, [0, 2]] / 2), angle=35, tint=0.9, wear=0.8), (0, 1, 0))
+    q.pale = 0.6
+    return q
+
+
 def pillar():
     r = rng_of(1501)
     p = Piece('pillar', ao_reach=0.9)
+    p.add(heart(1503))
     base_of(r, p)
     F = shaft(r, 0.40, 4.02, joints=(1.18, 1.95, 2.66, 3.40))
     soot = lambda v: 0.45 * np.clip((v[:, 1] - 2.6) / 1.4, 0, 1)
@@ -795,10 +821,10 @@ def pillar():
     n, ring = 8, lambda R: [(math.sin(2 * PI * i / 8 + PI / 8) * R, math.cos(2 * PI * i / 8 + PI / 8) * R) for i in range(9)]
     out = lambda i: (math.sin(2 * PI * i / 8 + PI / 8), 0, math.cos(2 * PI * i / 8 + PI / 8))
     p.add(moulding('frieze', [(0.20, 0.34), (0.16, 0.20), (0.05, 0.06), (0.0, 0.0)], [(x, 4.02, z) for x, z in ring(0.47)], None, normal=out, angle=70, soot=0.35, tint=0.6))
-    p.add(moulding('string', [(-0.30, 0.15), (0.0, 0.14), (0.02, 0.04), (-0.02, -0.02)], [(x, 4.37, z) for x, z in ring(0.70)], None, normal=out, angle=40, soot=0.2, tint=0.6))
-    p.add(orient(Part([(x, 4.50, z) for x, z in ring(0.52)[:8]] + [(0, 4.62, 0)], [(i, (i + 1) % 8, 8) for i in range(8)], 'core', angle=20, soot=0.1), (0, 1, 0)))
+    p.add(moulding('string', [(-0.30, 0.15), (0.0, 0.14), (0.02, 0.04), (-0.02, -0.02)], [(x, 4.37, z) for x, z in ring(0.70)], None, normal=out, angle=40, soot=0.05, tint=0.8))
+    p.add(orient(Part([(x, 4.50, z) for x, z in ring(0.52)[:8]] + [(0, 4.62, 0)], [(i, (i + 1) % 8, 8) for i in range(8)], 'core', angle=20, soot=0.0, tint=1.0, wear=0.8), (0, 1, 0)))
     for i, h in enumerate((0.50, 0.26, 0.42, 0.18)):                               # what is left of the ribs
-        b = stone((0.20, h, 0.24), r, bevel=0, chips=2, chipsize=0.18, drop=('-y',), layer='flag', soot=0.45, uvoff=(r.random(), 0))
+        b = stone((0.20, h, 0.24), r, bevel=0, chips=2, chipsize=0.18, drop=('-y',), layer='flag', soot=0.12, uvoff=(r.random(), 0))
         b.v[:, 2] += (b.v[:, 1] + h / 2) ** 2 * 0.6
         p.add(b, m=xf((0, 4.50 + h / 2, 0), ry=90 * i + 8) @ xf((0, 0, 0.38)))
     return p
@@ -814,6 +840,7 @@ def broken_off(q, where):
 def pillar_broken():
     r = rng_of(1511)
     p = Piece('pillar_broken', ao_reach=0.8)
+    p.add(heart(1517))
     base_of(r, p)
     ph = r.uniform(0, 6, 3)
     slant = lambda x, z: 1.98 + 0.62 * x - 0.42 * z + 0.10 * np.sin(x * 11 + ph[0]) + 0.08 * np.sin(z * 13 + ph[1])
@@ -1064,7 +1091,7 @@ def floor_board():
     return p
 
 
-MASONRY = [floor_a, floor_b, floor_c, floor_name, floor_board, wall_a, wall_b, wall_c, wall_arch, wall_low, wall_low_b, wall_low_c, corner, corner_low, pillar, pillar_broken, table, table_b, bench, crate, crate_b, crate_c, barrel, barrel_b, barrel_c, mould_rack, mould_rack_b,
+MASONRY = [floor_a, floor_b, floor_c, wall_a, wall_b, wall_c, wall_arch, wall_low, wall_low_b, wall_low_c, corner, corner_low, pillar, pillar_broken, table, table_b, bench, crate, crate_b, crate_c, barrel, barrel_b, barrel_c, mould_rack, mould_rack_b,
            ladder, hoist, memorial_a, memorial_b]
-MASONRY_LIMIT = dict(floor_a=230, floor_b=200, floor_c=230, floor_name=230, floor_board=190, wall_a=700, wall_b=700, wall_c=800, wall_arch=1500, wall_low=640, wall_low_b=640, wall_low_c=640, corner=420, corner_low=380, pillar=1300, pillar_broken=1400, table=340, table_b=300, bench=140, crate=200, crate_b=330, crate_c=220,
+MASONRY_LIMIT = dict(floor_a=230, floor_b=200, floor_c=230, wall_a=700, wall_b=700, wall_c=800, wall_arch=1500, wall_low=640, wall_low_b=640, wall_low_c=640, corner=420, corner_low=380, pillar=1450, pillar_broken=1550, table=340, table_b=300, bench=140, crate=200, crate_b=330, crate_c=220,
                      barrel=280, barrel_b=400, barrel_c=400, mould_rack=1150, mould_rack_b=1150, ladder=140, hoist=520, memorial_a=720, memorial_b=720)
