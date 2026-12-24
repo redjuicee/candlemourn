@@ -62,7 +62,7 @@ function floorMaterial(paving: Paving, q: Quality, { albedo, normal, orm, soft }
   const high: N = p.y.add(rough.b.sub(0.75).mul(DEEP)).toVar();
   const wax: N = s.r.mul(LEVEL.span).add(LEVEL.low).add(wrough.b.sub(0.5).mul(0.010)).sub(high).toVar();
   const water: N = s.g.mul(LEVEL.span).add(LEVEL.low).sub(high).toVar();
-  const waxed: N = max(smoothstep(0.0, 0.0045, wax), drop).toVar(), thick: N = max(smoothstep(0.0005, 0.013, wax), drop).toVar();
+  const waxed: N = max(smoothstep(0.0, 0.0045, wax), drop).toVar(), thick: N = max(smoothstep(0.0, 0.009, wax), drop).toVar();
   const been: N = sky.ground(p).toVar(), way: N = smoothstep(0.15, 0.7, been.x).toVar();
   const wet: N = smoothstep(0.0, 0.0035, water).mul(waxed.oneMinus()).toVar(), damp: N = max(smoothstep(-0.030, 0.002, water), 0).mul(waxed.oneMinus()).toVar();
   const open: N = s.a, soot: N = s.b.mul(rough.b.mul(0.5).add(0.6)).toVar(), standing: N = feet ? feet.open(p).toVar() : float(1);

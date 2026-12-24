@@ -120,28 +120,29 @@ def curtain(name, seed, w, n, tris, reach):
     ph = r.uniform(0, 6, 6)
     face = lambda y: float(face_of(A([y]))[0])
     # how far down the sheet has come, along the wall
-    hang = lambda x: 1.45 + 0.42 * np.sin(x * 3.1 + ph[0]) + 0.30 * np.sin(x * 7.3 + ph[1]) + 0.9 * (np.abs(x) / w) ** 2.2
+    hang = lambda x: 2.05 + 0.34 * np.sin(x * 3.1 + ph[0]) + 0.24 * np.sin(x * 7.3 + ph[1]) + 0.55 * (np.abs(x) / w) ** 2.2
     wx = F.X + 0.05 * np.sin(F.Y * 1.9 + ph[2])
-    fold = 0.040 + 0.020 * np.sin(wx * 11 + ph[3]) + 0.012 * np.sin(wx * 23 + ph[4])
+    fold = 0.062 + 0.034 * np.sin(wx * 9 + ph[3]) + 0.018 * np.sin(wx * 21 + ph[4])
     low = (F.Y - hang(F.X))
     thick = fold * np.clip(low / 0.5, 0, 1) ** 0.5 + 0.03 * np.clip((F.Y - 2.7) / 0.35, 0, 1)
-    d = np.maximum(np.maximum(np.maximum(F.Z - face_of(F.Y) - thick, np.abs(F.X) - w * (0.98 + 0.03 * np.sin(F.Y * 5 + ph[5]))), -low), F.Y - top) * 0.7
+    d = np.maximum(np.maximum(np.maximum(F.Z - face_of(F.Y) - thick, np.abs(F.X) - w * (0.90 + 0.09 * np.sin(F.Y * 4 + ph[5]) + 0.05 * np.sin(F.Y * 9 + F.X * 2))), -low), F.Y - top + 0.05 + 0.10 * np.sin(F.X * 6 + ph[1])) * 0.7
     F.join((slice(None),) * 3, d.astype(np.float32), 0.03)
     down = set(r.choice(n, max(2, n // 3), replace=False).tolist())
     for i in range(n):
         x = -w * 0.92 + 1.84 * w * (i + r.uniform(0.2, 0.8)) / n
         long = i in down
-        e = 0.03 if long else max(0.35, float(hang(x)) - r.uniform(0.15, 0.95))
-        k = r.uniform(0.045, 0.075) if long else r.uniform(0.022, 0.050)
+        e = 0.03 if long else max(0.5, float(hang(x)) - 0.12 - 1.5 * r.random() ** 2.0)
+        k = r.uniform(0.058, 0.095) if long else r.uniform(0.026, 0.068)
         s, q0 = r.uniform(-1, 1) * 0.05, r.uniform(0, 6)
         pts = [(x + s * math.sin(2.5 * q + q0), 3.02 + (e - 3.02) * q, face(3.02 + (e - 3.02) * q) + 0.030 + (0.16 * math.exp(-(3.02 + (e - 3.02) * q) / 0.22) if long else 0)) for q in np.linspace(0, 1, 15)]
-        F.run(pts, k * 1.05, k * (0.95 if long else 0.62), 1.55, 0.05)
+        F.run(pts, k * 1.25, k * (0.85 if long else 0.58), 1.7, 0.07)
+        F.ellipsoid((x, 3.10, 0.06), (k * 2.2, 0.07, 0.09), 0.06)
         if long:
             for _ in range(4):
                 b = r.uniform(0.14, 0.27)
                 F.ellipsoid((x + r.normal() * 0.16, 0, r.uniform(0.12, reach)), (b * 1.15, r.uniform(0.04, 0.12), b), 0.13)
             F.capsule((x, 0.0, 0.17), (x, 0.42, face(0.42) + 0.05), 0.17, k * 1.1, 0.12)
-    p.add(F.mesh(tris, layer='pour', cut=lambda v: (v[:, 2] < 0.010) | (v[:, 1] < 0.004), tint=0.5, soot=lambda v: 0.50 * np.clip((v[:, 1] - 1.8) / 1.3, 0, 1) + 0.12 * np.clip(np.sin(v[:, 0] * 5 + v[:, 1] * 1.3), 0, 1)))
+    p.add(F.mesh(tris, layer='pour', cut=lambda v: (v[:, 2] < 0.010) | (v[:, 1] < 0.004), tint=0.5, soot=lambda v: 0.34 * np.clip((v[:, 1] - 2.0) / 1.1, 0, 1) + 0.12 * np.clip(np.sin(v[:, 0] * 5 + v[:, 1] * 1.3), 0, 1)))
     q = p.parts[-1].v
     q[:, 1], q[:, 2] = np.maximum(q[:, 1], 0), np.maximum(q[:, 2], 0)
     return p

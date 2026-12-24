@@ -14,21 +14,21 @@ const FOOT: readonly (readonly [name: string, wide: number, out: number, often: 
   ['moulds', 1.1, 0.30, 3], ['stubs', 0.9, 0.30, 2], ['rope', 0.6, 0.30, 2], ['rafter', 2.4, 0.34, 2], ['barrel', 0.8, 0.42, 2], ['drip_a', 1.2, 0, 5], ['drip_b', 2.0, 0, 5],
 ];
 /** These burn. No more than so many in one hall: it has one light. */
-const BURNS = /^(heap|skirt|hoop|cap)/, MOST = 11;
+const BURNS = /^(heap|skirt|hoop|cap)/, MOST = 18;
 
 export function clutter(d: DungeonData, place = 'pouring'): Clutter {
   const rng = new Rng((Math.imul(d.seed, 1597334677) ^ 0x3c6e) >>> 0), P = d.pieces, W = d.w, names = [...d.pieceNames], out: number[][] = [], holes: SkyHole[] = [], S = d.solids ?? new Float32Array(0);
   const id = (n: string) => { let i = names.indexOf(n); if (i < 0) i = names.push(n) - 1; return i; };
   const floor = (x: number, z: number) => { const c = Math.floor(z) * W + Math.floor(x), r = d.roomOf[c]; return r && d.tile[c] ? d.rooms[r - 1]!.place === place : false; };
-  const taken: number[] = []; let lit = 0;
+  const taken: number[] = []; let lit = 0; const caps: number[] = [];
   const put = (n: string, x: number, y: number, z: number, rot: number, scale = 1) => { const b = BURNS.test(n); out.push([id(n), x, y, z, rot, scale, b && lit++ < MOST ? 1 : 0]); };
   // Where something of the plan stands, or somebody has to get through, there is no room.
-  for (let i = 0; i < P.count; i++) { const n = d.pieceNames[P.piece[i]!]!, r = n === 'vigil_lamp' ? 1.7 : n === 'door_frame' ? 1.7 : n === 'chest' ? 1.3 : n === 'arch' ? 2.9 : n === 'wall_torch' ? 0.35 : /^(candles|lectern|shoes|drip)/.test(n) ? 0.65 : 0; if (r) taken.push(P.x[i]!, P.z[i]!, r); }
+  for (let i = 0; i < P.count; i++) { const n = d.pieceNames[P.piece[i]!]!, r = n === 'vigil_lamp' ? 1.7 : n === 'door_frame' ? 1.7 : n === 'chest' ? 1.3 : n === 'arch' ? 2.9 : n === 'wall_torch' ? 0.35 : /^(candles|lectern|shoes|drip)/.test(n) ? 0.42 : 0; if (r) taken.push(P.x[i]!, P.z[i]!, r); }
   for (const q of d.inscriptions) taken.push(q.x, q.z, 1.1);
   const clear = (x: number, z: number, r: number) => { for (let i = 0; i < taken.length; i += 3) if (Math.hypot(x - taken[i]!, z - taken[i + 1]!) < r + taken[i + 2]!) return false; for (let i = 0; i < S.length; i += 5) if (solidDistance(S, i, x, z) < r * 0.8) return false; return true; };
 
   // Pillars first: they are what one sees from everywhere.
-  let last = '';
+  let last: string[] = [];
   for (let i = 0; i < P.count; i++) {
     const n = d.pieceNames[P.piece[i]!]!, x = P.x[i]!, z = P.z[i]!; if (!/^pillar/.test(n) || !floor(x, z)) continue;
     put('skirt', x, 0, z, rng.range(0, 6.283));
@@ -38,18 +38,22 @@ export function clutter(d: DungeonData, place = 'pouring'): Clutter {
   // Along the walls, one thing beside the next and now and then a gap. What is seen from behind gets wax over its top instead.
   for (let i = 0; i < P.count; i++) {
     const n = d.pieceNames[P.piece[i]!]!, x = P.x[i]!, z = P.z[i]!, rot = P.rot[i]!, s = Math.sin(rot), c = Math.cos(rot); if (!/^wall_(a|b|c|arch|low)$/.test(n) || !floor(x + s * 0.5, z + c * 0.5)) continue;
-    if (n === 'wall_low') { if (rng.chance(0.15) && clear(x, z, 0.3)) put('cap_wax', x + c * rng.range(-0.2, 0.2), rng.range(-0.05, 0), z - s * rng.range(-0.2, 0.2), rot + (rng.chance(0.5) ? Math.PI : 0)); if (rng.chance(0.35)) put(rng.chance(0.5) ? 'litter_a' : 'litter_b', x + s * 0.4 + c * rng.range(-0.7, 0.7), 0, z + c * 0.4 - s * rng.range(-0.7, 0.7), rng.range(0, 6)); continue; }
+    if (n === 'wall_low') { if (lit < MOST - 3 && caps.every((q, k) => k % 2 || Math.hypot(q - x, caps[k + 1]! - z) > 3.4) && rng.chance(0.42) && clear(x, z, 0.3)) { caps.push(x, z); put('cap_wax', x + c * rng.range(-0.2, 0.2), rng.range(-0.05, 0), z - s * rng.range(-0.2, 0.2), rot); } if (rng.chance(0.35)) put(rng.chance(0.5) ? 'litter_a' : 'litter_b', x + s * 0.4 + c * rng.range(-0.7, 0.7), 0, z + c * 0.4 - s * rng.range(-0.7, 0.7), rng.range(0, 6)); continue; }
     for (let u = -1; u < 0.95;) {
-      const all = FOOT.reduce((a, f) => a + (f[0] === last ? 0 : f[3]), 0); let k = rng.range(0, all), f = FOOT[0]!;
-      for (const g of FOOT) { if (g[0] === last) continue; k -= g[3]; f = g; if (k <= 0) break; }
-      const at = u + f[1] / 2, X = x + c * at + s * (f[2] + 0.09), Z = z - s * at + c * (f[2] + 0.09);
-      // Whatever is broad may lean out over the next length of wall, but not round a corner.
-      const ends = [at - f[1] / 2, at + f[1] / 2].every((e) => floor(x + c * e + s * 0.5, z - s * e + c * 0.5) && !floor(x + c * e - s * 0.5, z - s * e - c * 0.5));
-      if (ends && clear(X, Z, f[1] * 0.46) && !(BURNS.test(f[0]) && lit >= MOST && rng.chance(0.4))) {
-        put(f[0], f[2] ? X : x + c * at, 0, f[2] ? Z : z - s * at, rot + (f[2] ? rng.range(-0.12, 0.12) : 0), f[0].startsWith('drip') ? 1 : rng.range(0.88, 1.08)); last = f[0]; taken.push(X, Z, f[1] * 0.42);
+      let step = 0.3;
+      // What was thought of first may be too wide: then something else, down to a bucket.
+      for (let tries = 0; tries < 7; tries++) {
+        const all = FOOT.reduce((a, f) => a + (last.includes(f[0]) ? 0 : f[3]), 0); let k = rng.range(0, all), f = FOOT[0]!;
+        for (const g of FOOT) { if (last.includes(g[0])) continue; k -= g[3]; f = g; if (k <= 0) break; }
+        const at = u + f[1] / 2, X = x + c * at + s * (f[2] + 0.09), Z = z - s * at + c * (f[2] + 0.09);
+        // Whatever is broad may lean out over the next length of wall, but not round a corner.
+        const ends = [at - f[1] / 2, at + f[1] / 2].every((e) => floor(x + c * e + s * 0.5, z - s * e + c * 0.5) && !floor(x + c * e - s * 0.5, z - s * e - c * 0.5));
+        if (!ends || !clear(X, Z, f[1] * 0.42) || (BURNS.test(f[0]) && lit >= MOST)) continue;
+        put(f[0], f[2] ? X : x + c * at, 0, f[2] ? Z : z - s * at, rot + (f[2] ? rng.range(-0.12, 0.12) : 0), f[0].startsWith('drip') ? 1 : rng.range(0.88, 1.08)); last = [f[0], last[0] ?? '']; taken.push(X, Z, f[1] * 0.40);
         if (rng.chance(0.5)) put(rng.chance(0.5) ? 'litter_a' : 'litter_b', X + s * 0.4 + c * rng.range(-0.5, 0.5), 0, Z + c * 0.4 - s * rng.range(-0.5, 0.5), rng.range(0, 6), rng.range(0.8, 1.2));
-        u += f[1] * 0.92;
-      } else u += 0.35;
+        step = f[1] * 0.9 + (rng.chance(0.3) ? rng.range(0.3, 0.9) : 0); break;
+      }
+      u += step;
     }
   }
   // Round what the work is done at: straw, stubs, a bucket within reach.
@@ -59,11 +63,11 @@ export function clutter(d: DungeonData, place = 'pouring'): Clutter {
   }
   // The moon finds its way in where the vault is gone: a few slanting shafts down the hall, off the vats.
   const hall = d.rooms.filter((r) => r.place === place).reduce((a, r) => (r.w * r.d > a.w * a.d ? r : a)), alongX = hall.w >= hall.d, long = alongX ? hall.w : hall.d, wide = alongX ? hall.d : hall.w, vat = d.pieceNames.indexOf('vat');
-  for (let u = 2.6 + rng.range(0, 0.8), k = 0; u < long - 1.5; u += rng.range(5.8, 6.8), k++) {
+  for (let u = 2.6 + rng.range(0, 0.8), k = 0; u < long - 1.5; u += rng.range(5.2, 6.2), k++) {
     // One side, then the other; a vat has light enough, so it moves over for one.
     let v = (k % 2 ? 0.72 : 0.20) * wide + rng.range(-0.5, 0.5); const hot = (q: number) => { const x = hall.x + (alongX ? u : q), z = hall.z + (alongX ? q : u); for (let i = 0; i < P.count; i++) if (P.piece[i] === vat && Math.hypot(P.x[i]! - x, P.z[i]! - z) < 4.6) return true; return false; };
     if (hot(v)) v = v > wide / 2 ? wide * 0.88 : wide * 0.10; if (hot(v)) continue;
-    holes.push({ x: hall.x + (alongX ? u : v), z: hall.z + (alongX ? v : u), w: rng.range(1.3, 2.0), d: rng.range(2.6, 3.8), rot: rng.range(-0.25, 0.25) + (alongX ? 0.35 : 1.2), shape: k % 2 ? 1 : 0, strength: rng.range(0.42, 0.62) });
+    holes.push({ x: hall.x + (alongX ? u : v), z: hall.z + (alongX ? v : u), w: rng.range(1.3, 2.0), d: rng.range(2.6, 3.8), rot: rng.range(-0.25, 0.25) + (alongX ? 0.35 : 1.2), shape: k % 2 ? 1 : 0, strength: rng.range(0.48, 0.66) });
   }
   // Hoops hang over the edges of the hall, not over its middle.
   for (let u = 4; u < long - 3; u += 7.5) { const x = hall.x + (alongX ? u : 1.5), z = hall.z + (alongX ? 1.5 : u); if (floor(x, z)) put('hoop', x, 0.15, z, rng.range(0, 6)); }

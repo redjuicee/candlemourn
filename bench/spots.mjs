@@ -12,7 +12,7 @@ try {
     const at = await page.evaluate(async ([x, z, eye]) => {
       const cm = window.__cm, { g, T } = cm, p = g.player, o = new Float32Array(2); g.ps.godMode = true;
       g.nav.nearestFree(x, z, 0.5, o); T.x[p] = T.px[p] = o[0]; T.z[p] = T.pz[p] = o[1]; cm.rig.snap(o[0], o[1]); cm.rig.eye = eye;
-      for (let i = 0; i < 30; i++) await cm.tick(false, false);
+      for (let i = 0; i < 160; i++) await cm.tick(false, false);
       T.x[p] = T.px[p] = o[0]; T.z[p] = T.pz[p] = o[1]; cm.rig.snap(o[0], o[1]);
       await cm.advance(0.02); const R = cm.view.renderer.info; R.reset(); cm.view.pipeline.render(cm.view.scene, cm.view.fxScene, cm.rig.camera);
       return { at: [o[0], o[1]], calls: R.render.drawCalls, tris: R.render.triangles, mb: Math.round(R.memory.total / 1048576) };
