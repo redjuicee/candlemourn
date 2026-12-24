@@ -15,7 +15,7 @@ import { clipLength } from '../game/anim.ts';
 import { anchor, anchorTo, at, Bone } from './anchors.ts';
 import { A, Arcs, type Swing } from './arcs.ts';
 import { fetchArt, loadArt } from './art.ts';
-import { D, Decals, Manner } from './decals.ts';
+import { D, Decals, Manner, TOGETHER } from './decals.ts';
 import { setNotHero } from './depth.ts';
 import { forAllbright, type AllbrightFx } from './allbright.ts';
 import { forPerrin, type PerrinFx } from './perrin.ts';
@@ -1019,6 +1019,7 @@ export class Fx implements Presenter {
 
   private showWarnings(g: Game) {
     const dt = this.dt, d = this.decals;
+    if (this.forged) this.gathered();
     for (let i = 0; i < WARNINGS; i++) {
       if (!this.wOn[i]) continue;
       const age = g.time - this.wFrom[i]!, t = Math.min(1, Math.max(0, age / this.wFor[i]!));
@@ -1032,9 +1033,9 @@ export class Fx implements Presenter {
       const a = d.q, b = this.over.q;
       a[0] = b[0] = this.wX[i]!; a[1] = b[1] = this.wY[i]!; a[2] = b[2] = this.wZ[i]!; a[3] = b[3] = this.wR[i]!; a[4] = b[4] = this.wDx[i]!; a[5] = b[5] = this.wDz[i]!; a[6] = b[6] = this.wLen[i]!; a[10] = b[10] = this.forged ? this.manner(i) + 0.05 + ((i * 0.137) % 0.9) : i * 0.13;
       const pale = this.wPale[i]!;
-      a[7] = 0; a[8] = (this.field !== null ? 0.84 : this.forged ? 0.95 : 0.7 + 0.2 * pale) * on; a[9] = t; a[11] = 1; a[12] = pale; d.lay(kind, BLACK);
+      a[7] = 0; a[8] = (this.field !== null ? 0.84 : this.forged ? 0.95 : 0.7 + 0.2 * pale) * on; a[9] = t; a[11] = 1; a[12] = this.forged ? this.wSlot[i]! : pale; d.lay(kind, BLACK);
       if (this.forged && this.wOn[i] === 1) this.draws(i, t);
-      b[7] = show; b[8] = 0; b[9] = landed ? 1 : t; b[11] = this.alone(i); b[12] = pale; this.over.lay(kind, this.warn); a[12] = b[12] = 0;
+      b[7] = show; b[8] = 0; b[9] = landed ? 1 : t; b[11] = this.alone(i); b[12] = this.forged ? this.wSlot[i]! : pale; this.over.lay(kind, this.warn); a[12] = b[12] = 0;
     }
     // In a crowd the floor under the hero goes dark and quiet, and everything that burns there keeps low.
     this.press = damp(this.press, g.ps.dead || g.level.state !== 'playing' ? 0 : 0.1 + 0.9 * saturate((this.close - 2) / 8), 3, dt);
@@ -1042,6 +1043,18 @@ export class Fx implements Presenter {
     this.life(g);
     if (g.input.pad) this.aimedAt(g);
   }
+  /** Tells the floor which warnings are out together. One that has just been announced, or is going, does not yet or no longer count. */
+  private gathered() {
+    const list = this.decals.together; let n = 0;
+    for (let i = 0; i < WARNINGS; i++) {
+      this.wSlot[i] = -9;
+      if (this.wOn[i] !== 1 || this.wShape[i]! > TelegraphShape.Line || n >= TOGETHER) continue;
+      list[n * 2]!.set(this.wX[i]!, this.wZ[i]!, this.wR[i]!, this.wShape[i]!); list[n * 2 + 1]!.set(this.wDx[i]!, this.wDz[i]!, this.wLen[i]!, 1);
+      this.wSlot[i] = n++;
+    }
+    this.decals.many.value = n;
+  }
+  private readonly wSlot = new Int8Array(WARNINGS);
   /** How the floor gives way under a blow, by what the blow is. */
   private manner(i: number): number {
     const skill = likeOf(this.wSkill[i]!), shape = this.wShape[i]!;
@@ -1074,7 +1087,7 @@ export class Fx implements Presenter {
     v[1] = now > v[1]! ? now : this.time - v[3]! > 0.35 ? Math.max(now, v[1]! - dt * 0.9) : v[1]!;
     if (now < v[0]! - 0.002) v[3] = this.time;
     v[0] = now;
-    const low = smooth(0.42, 0.22, now), want = on ? Math.max(now < 0.995 ? 0.75 : 0.07, this.press, low) : 0;
+    const low = smooth(0.42, 0.22, now), want = on ? Math.max(now < 0.995 ? 0.75 : 0.07, this.press * (this.fine && now > 0.995 ? 0.35 : 1), low) : 0;
     v[2] = damp(v[2]!, want, 5, dt);
     if (v[2]! < 0.02 || e < 0) return;
     const c = this.lifeColor, beat = 1 + low * 0.3 * Math.sin(this.time * 7.5), hurt = Math.max(0, 1 - (this.time - v[3]!) * 4) * 0.6;
@@ -1093,7 +1106,7 @@ export class Fx implements Presenter {
     if (this.wSkill[i] === SkillId.AllbrightBeam || this.wSkill[i] === SkillId.PerrinGates) return 0.5;
     let n = 0;
     for (let k = 0; k < WARNINGS; k++) { if (!this.wOn[k]) continue; const dx = this.wX[k]! - this.wX[i]!, dz = this.wZ[k]! - this.wZ[i]!; if (dx * dx + dz * dz < 9) n++; }
-    return n > 1 ? 1.3 / n : 1;
+    return n > 1 ? (this.forged ? Math.max(0.5, 1.5 / n) : 1.3 / n) : 1;
   }
   /** Tells fire, sparks and lights where the hero stands and how clear of them to keep: a little always, much in a crowd. */
   private room(g: Game) {

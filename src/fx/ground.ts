@@ -35,7 +35,8 @@ const WAX: N = vec3(0.36, 0.325, 0.275);
  * A warning. Nothing is drawn on the floor; the floor gives way: it is burnt black up to the exact edge of the blow, where it still
  * smoulders, and the heat below comes up through it from whoever strikes to the rim, which it reaches as the blow lands.
  */
-export function warned(c: Ctx, edge: N, flank: N, fill: N) {
+export function warned(c: Ctx, edge: N, flank: N, fill: N, within: N) {
+  /** 1 where another warning covers this place too. */ const shared: N = ramp(0.0, 0.10, within).toVar();
   const { t, dist, lx, lz, hit, base, cover, rgb, a } = c;
   const manner: N = floor(c.seed).toVar(), shift: N = fract(c.seed).mul(7.3).toVar();
   const sdf: N = min(edge, flank).toVar(), inside: N = ramp(-0.012, 0.012, sdf).toVar();
@@ -53,7 +54,7 @@ export function warned(c: Ctx, edge: N, flank: N, fill: N) {
   // Wax: the low places fill first.
   const level: N = heat.mul(0.80).add(late.mul(0.12)).toVar(), deep: N = level.sub(f.z).toVar(), wet: N = ramp(-0.02, 0.05, deep).mul(heat).toVar();
 
-  const line: N = select(manner.equal(0), breaks, select(manner.equal(2), max(breaks.mul(0.7), 0), max(scored, breaks.mul(0.55)))).toVar();
+  const line: N = select(manner.equal(0), breaks, select(manner.equal(2), breaks.mul(0.7), max(scored.mul(shared.mul(0.9).oneMinus()), breaks.mul(shared.mul(0.45).add(0.55))))).toVar();
   const glow: N = line.mul(heat.mul(0.40).add(late.mul(0.32)).add(select(rush, 0.34, 0.10))).add(about.mul(heat).mul(late.mul(0.30).add(0.10))).toVar();
   glow.assign(select(manner.equal(2), max(glow.mul(wet.oneMinus()), wet.mul(ramp(0, 0.40, deep).mul(0.46).add(0.22).add(late.mul(0.12)).sub(f.z.mul(0.42)).add(ramp(0.75, 1, f.y).mul(0.22)).add(c.n.x.sub(0.5).mul(0.35)).max(0.16))), glow));
   // The rim: a seam that eats its way along the burnt edge. Uneven, but nowhere gone.
@@ -63,8 +64,8 @@ export function warned(c: Ctx, edge: N, flank: N, fill: N) {
   const eaten: N = f.w.sub(0.30).mul(0.42).add(c.n.y.sub(0.5).mul(0.16)).add(mix(0.03, 0.07, late)).clamp(0.035, 0.34).toVar(), side: N = select(rush, sdf, edge).toVar();
   const seamed: N = inside.mul(select(rush, select(edge.lessThan(flank), float(1), ramp(0.06, 0.5, fill).mul(0.62)), ramp(0, 0.30, flank))).toVar();
   const front: N = ramp(0.045, 0.004, abs(side.sub(eaten))).mul(ramp(0.25, 0.75, c.n.z.mul(0.7).add(f.y.mul(0.5)).add(0.28))).toVar();
-  const lipped: N = ramp(mix(0.030, 0.050, late).add(c.n.x.mul(0.045)), 0.006, side).mul(ramp(0.33, 0.66, c.n.y.mul(0.62).add(f.w.mul(0.42)).add(late.mul(0.10))).mul(0.78).add(0.22)).toVar();
-  const seam: N = max(lipped.mul(late.mul(0.24).add(0.58)), front.mul(late.mul(0.25).add(0.50))).mul(seamed).toVar(), bank: N = ramp(eaten.add(0.16), eaten.mul(0.7), sdf).mul(inside).mul(keeps).toVar();
+  const lipped: N = ramp(mix(0.030, 0.050, late).add(ramp(0.42, 0.75, f.w).mul(0.085)).add(c.n.x.mul(0.03)), 0.0, side).mul(ramp(0.33, 0.66, c.n.y.mul(0.62).add(f.w.mul(0.42)).add(late.mul(0.10))).mul(0.82).add(0.18)).toVar();
+  const seam: N = max(lipped.mul(late.mul(0.24).add(0.58)), front.mul(late.mul(0.25).add(0.50))).mul(seamed).mul(shared.mul(0.80).oneMinus()).toVar(), bank: N = ramp(eaten.add(0.16), eaten.mul(0.7), sdf).mul(inside).mul(keeps).mul(shared.mul(0.7).oneMinus()).toVar();
   const rim: N = seam;
   const crumbs: N = ramp(0.70, 0.95, f.y).mul(bank).mul(late.mul(0.3).add(0.36));
   const total: N = max(max(glow.mul(inside), rim), crumbs).toVar();
@@ -172,8 +173,8 @@ export function lifeLeft(c: Ctx) {
   const f: N = c.inFloor(c.hit.xz).toVar(), lit: N = ramp(c.t.add(0.004), c.t.sub(0.004), share).toVar(), was: N = ramp(c.share.add(0.004), c.share.sub(0.004), share).mul(lit.oneMinus()).toVar();
   const thin: N = low.mul(0.020).add(0.013).toVar(), line: N = ramp(thin.mul(2), thin.mul(0.5), away).toVar();
   // Worn away in places and gone over a joint; whole when there is little left of it.
-  const worn: N = max(ramp(0.38, 0.62, c.n.y.mul(0.6).add(f.w.mul(0.45))).mul(0.85).add(0.15), low.mul(0.75)).mul(ramp(1, 0.86, f.x).mul(0.6).add(0.4)).toVar(), end: N = ramp(c.t.sub(0.035), c.t, share).mul(lit).mul(step(c.t, 0.995));
-  c.rgb.assign(c.base.mul(line.mul(worn).mul(lit.mul(end.mul(0.42).add(0.17).add(low.mul(0.38))).add(was.mul(0.14)).add(0.025)).add(ramp(0.10, 0, away).mul(lit).mul(0.018))));
+  const worn: N = max(ramp(0.44, 0.64, c.n.y.mul(0.6).add(f.w.mul(0.45))).mul(0.95).add(0.05), low.mul(0.75)).mul(ramp(1, 0.86, f.x).mul(0.6).add(0.4)).toVar(), end: N = ramp(c.t.sub(0.035), c.t, share).mul(lit).mul(step(c.t, 0.995));
+  c.rgb.assign(c.base.mul(line.mul(worn).mul(lit.mul(end.mul(0.34).add(0.12).add(low.mul(0.42))).add(was.mul(0.14)).add(0.025)).add(ramp(0.10, 0, away).mul(lit).mul(0.018))));
   c.a.assign(ramp(0.09, 0.02, away).mul(0.42).mul(worn.mul(0.5).add(0.5)).mul(c.cover));
 }
 

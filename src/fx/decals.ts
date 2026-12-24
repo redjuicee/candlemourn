@@ -1,5 +1,5 @@
-import { BufferAttribute, BufferGeometry, Mesh, MeshBasicNodeMaterial, type DataTexture } from 'three/webgpu';
-import { Discard, Fn, If, abs, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cross, dFdx, dFdy, dot, float, floor, fract, max, min, mix, mod, saturate, select, sign, sin, sqrt, step, texture, uniform, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
+import { BufferAttribute, BufferGeometry, Mesh, MeshBasicNodeMaterial, Vector4, type DataTexture } from 'three/webgpu';
+import { Discard, Fn, If, Loop, abs, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cross, dFdx, dFdy, dot, float, floor, fract, max, min, mix, mod, saturate, select, sign, sin, sqrt, step, texture, uniform, uniformArray, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
 import { ramp } from './ramp.ts';
 import { FLOOR, levelOf, type Art } from './art.ts';
 import type { LightGrid } from '../engine/lights.ts';
@@ -50,7 +50,11 @@ const NAMES = ['d0', 'd1', 'd2', 'd3'] as const, F = NAMES.length * 4;
  * There are two of these: one under the fire and the smoke, and one over them for what has to be
  * read whatever burns there (`like` shares the material).
  */
+/** How many warnings know of each other at once. */
+export const TOGETHER = 12;
 export class Decals {
+  /** The warnings that are out now, two vectors each: x, z, radius (half width), shape; dx, dz, length (half angle), 1. Every one is drawn without its edge where it lies in another. */
+  readonly together: Vector4[]; readonly many: { value: number };
   readonly mesh: Mesh;
   private readonly inst: Instances;
   private readonly now: { value: number };
@@ -60,6 +64,7 @@ export class Decals {
 
   /** `forged`: the floor itself cracks, seeps and burns. Without it (the other places) warnings are drawn on it as lines. */
   constructor(lights: LightGrid, noise: DataTexture, hero: N, art: Art, forged: boolean, fine: boolean, cap = 224, like: Decals | null = null) {
+    this.together = like ? like.together : Array.from({ length: TOGETHER * 2 }, () => new Vector4()); this.many = like ? like.many : uniform(0, 'int') as N;
     this.cap = cap; this.now = like ? like.now : uniform(0) as N;
     const quad = new BufferGeometry();
     // Eight corners for whatever is round, a sixth less of the floor to work out; for the rest they fold back into four.
@@ -178,7 +183,18 @@ export class Decals {
           edge.assign(min(edge, dist.sub(inner)));
           fill.assign(dist.sub(inner).div(max(R.sub(inner), 0.05)));
         });
-        if (forged) { warned(ctx, edge, flank, fill); return; }
+        if (forged) {
+          // How deep this place lies in any other warning: there only the outline of all of them together burns, and the strands of each give way to the breaks they share.
+          const deep: N = float(-1).toVar(), list: N = uniformArray(this.together, 'vec4');
+          Loop({ start: 0, end: this.many as N, type: 'int', condition: '<' }, ({ i }: N) => {
+            const p: N = list.element(i.mul(2)).toVar(), q: N = list.element(i.mul(2).add(1)).toVar();
+            If(abs(float(i).sub(v3.w)).greaterThan(0.5), () => {
+              const r: N = hit.xz.sub(p.xy).toVar(), x: N = abs(r.x.mul(q.y).sub(r.y.mul(q.x))).toVar(), z: N = r.x.mul(q.x).add(r.y.mul(q.y)).toVar(), round: N = p.z.sub(sqrt(max(dot(r, r) as N, 1e-8)));
+              deep.assign(max(deep, select(p.w.lessThan(0.5), round, select(p.w.lessThan(1.5), min(round, z.mul(sin(q.z)).sub(x.mul(sin(q.z.add(1.5708))))), min(p.z.sub(x), q.z.sub(abs(z)))))));
+            });
+          });
+          warned(ctx, edge, flank, fill, deep); return;
+        }
         const sdf: N = min(edge, flank).toVar(), inside: N = ramp(0, 0.03, sdf).toVar(), urgent: N = t.mul(t).toVar();
         // The far edge says how far it reaches and is drawn whole. The flanks fade towards whoever strikes,
         // so that four blows at once are four arcs and not a tangle of crossing lines.
