@@ -1,6 +1,7 @@
 import { InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3, type Color, type Mesh, type MeshBasicNodeMaterial, type MeshStandardNodeMaterial } from 'three/webgpu';
 import { Fn, bool, int, cameraViewMatrix, cross, dFdx, dFdy, dot, float, interleavedGradientNoise, length, max, min, mix, normalView, output, positionLocal, positionView, positionWorld, saturate, screenCoordinate, select, sin, smoothstep, sqrt, texture, uniform, attribute, uv, varying, vec2, vec3, vec4 } from './tsl.ts';
 import type { Feet } from './feet.ts';
+import { LEAFY, leafOf, sprays } from './spray.ts';
 import { undercroft, undercroftMaterial } from './undercroft.ts';
 import type { Game } from '../game/game.ts';
 import { JobId } from '../game/data/jobs.ts';
@@ -140,7 +141,7 @@ export class Dungeon implements Presenter {
   private crop: Crop | null = null;
   /** The Long Field's ground, stubble and grass, in place of its floor pieces. */ private land: FieldFloor | null = null;
   /** The Round: how deep the snow lies, and what is coming down. */ private readonly winter: Winter | null; /** What tonight's weather has in the air. */ private readonly weather: WeatherAir;
-  /** Reeds in a high wind. */ private readonly reeds: MeshStandardNodeMaterial | null;
+  /** Reeds in a high wind. */ private readonly reeds: MeshStandardNodeMaterial | null; /** What grows in the Long Field (spray.ts). */ private readonly leafy: MeshStandardNodeMaterial | null;
   /** The mill wheels: which batch, how far round, and how fast. */
   private wheels: Batch | null = null; private readonly turned = new Float64Array(2);
   /** Tobit's clock at the Late House: its two hands, its pendulum, and how long that has been swinging. */
@@ -178,7 +179,7 @@ export class Dungeon implements Presenter {
   private constructor(v: View, sky: Sky, flames: Flames, surfaces: Surfaces, kit: (n: string) => KitPiece, area: number) {
     this.area = area; this.sky = sky; this.flames = flames; this.surfaces = surfaces; this.kit = kit;
     this.usesStandIns = surfaces.generated; this.winter = area === AreaId.Snow ? new Winter(v) : null; this.weather = new WeatherAir(v, sky);
-    this.material = this.makeMaterial(v.quality, false, v.time); this.feet = area === AreaId.Field ? null : v.crowd.feet; this.ground = this.makeMaterial(v.quality, true, v.time); this.reeds = blowing() ? this.makeMaterial(v.quality, false, v.time) : null; if (this.reeds) this.reeds.positionNode = blownAbout(v.time);
+    this.material = this.makeMaterial(v.quality, false, v.time); this.feet = area === AreaId.Field ? null : v.crowd.feet; this.ground = this.makeMaterial(v.quality, true, v.time); this.reeds = blowing() ? this.makeMaterial(v.quality, false, v.time) : null; if (this.reeds) this.reeds.positionNode = blownAbout(v.time); this.leafy = area === AreaId.Field ? this.makeMaterial(v.quality, false, v.time, true) : null;
   }
   /** Brings the finest level of the stone; with `ifSeen` only when this picture could show it, which is asked again whenever somebody comes nearer. */
   sharpen(ifSeen = false): Promise<void> {
@@ -190,9 +191,9 @@ export class Dungeon implements Presenter {
   private shows = false;
   /** Floor at the lower edge of the picture lies this much nearer than what the camera looks at. */
   private static readonly NEARER = 0.82;
-  get textures() { return [this.surfaces.albedo, this.surfaces.normal, this.surfaces.orm, ...(this.floor ? [this.floor.sheet, this.floor.near] : []), ...(this.water ? this.water.textures : []), ...(this.crop ? this.crop.textures : []), ...(this.land ? [this.land.sheet] : []), ...(this.winter ? [this.winter.tex] : []), ...(this.weather.wet ? [this.weather.cover] : []), ...(this.feet ? [this.feet.tex] : [])]; }
+  get textures() { return [...(this.leafy ? [sprays()] : []), this.surfaces.albedo, this.surfaces.normal, this.surfaces.orm, ...(this.floor ? [this.floor.sheet, this.floor.near] : []), ...(this.water ? this.water.textures : []), ...(this.crop ? this.crop.textures : []), ...(this.land ? [this.land.sheet] : []), ...(this.winter ? [this.winter.tex] : []), ...(this.weather.wet ? [this.weather.cover] : []), ...(this.feet ? [this.feet.tex] : [])]; }
 
-  private makeMaterial(quality: Quality, floor: boolean, time: N): MeshStandardNodeMaterial {
+  private makeMaterial(quality: Quality, floor: boolean, time: N, leafy = false): MeshStandardNodeMaterial {
     const m = solid(quality), { detail } = quality;
     const { albedo, normal, orm, soft } = this.surfaces;
     const st: N = uv(), extra: N = attribute('uv1', 'vec2'), paint: N = attribute('color', 'vec4');
@@ -275,6 +276,10 @@ export class Dungeon implements Presenter {
     }
     if (!floor) m.maskNode = interleavedGradientNoise(screenCoordinate.xy).greaterThanEqual(smoothstep(0.3, 0.7, gone).mul(1.02));
     m.maskShadowNode = bool(true);
+    if (leafy) {
+      const leaf = leafOf(extra.x, st, paint.a), was = { c: m.colorNode as N, r: m.roughnessNode as N, a: m.aoNode as N, k: m.metalnessNode as N, n: m.normalNode as N, mask: m.maskNode as N };
+      m.colorNode = mix(was.c, leaf.colour.mul(soot.mul(0.85).oneMinus()).mul(dim), leaf.is) as N; m.roughnessNode = mix(was.r, float(0.62), leaf.is); m.metalnessNode = was.k.mul(leaf.is.oneMinus()); m.aoNode = mix(was.a, paint.r.mul(0.6).add(0.4), leaf.is); m.normalNode = select(leaf.is.greaterThan(0.5), normalView, was.n); m.maskNode = was.mask.and(leaf.there); m.maskShadowNode = leaf.there;
+    }
     return m;
   }
 
@@ -335,7 +340,7 @@ export class Dungeon implements Presenter {
       // Hot wax and the like glow by themselves; whatever holds a flame glows only while that burns.
       if (!piece.flames.length) for (let k = 0; k < n; k++) burns[k * 2] = name === 'house_wall_window' ? -1 : 1;
       piece.geometry.setAttribute('burn', burn);
-      const mesh = new InstancedMesh(piece.geometry, FLOOR.test(name) ? this.ground : this.reeds && name.startsWith('reeds') ? this.reeds : this.material, n);
+      const mesh = new InstancedMesh(piece.geometry, FLOOR.test(name) ? this.ground : this.reeds && name.startsWith('reeds') ? this.reeds : this.leafy && LEAFY.test(name) ? this.leafy : this.material, n);
       mesh.name = `kit ${name}`; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true; mesh.castShadow = !STILL.test(name); mesh.count = 0; mesh.visible = false;
       return { name, margin: BROAD[name] ?? 5, piece, mesh, count: per[id]!, matrices: new Float32Array(n * 16), x: new Float32Array(n), y: new Float32Array(n), z: new Float32Array(n), shown: new Float32Array(n).fill(1), casts: new Uint8Array(n), byMoon: new Uint8Array(n), bySun: new Uint8Array(n), casters: 0, burns, burn };
     });

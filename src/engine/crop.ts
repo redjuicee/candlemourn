@@ -16,7 +16,7 @@ import { tonight } from '../game/weather.ts';
 type N = any;
 
 /** Stalks to a square metre, and how many square metres fit in one draw. */
-const STALKS = 76, MOST = 900, TILES = 420;
+const STALKS = 112, MOST = 900, TILES = 420;
 /** The sheet that says which way the corn is pushed: cells on a side (a power of two), metres to a cell. It wraps round the camera. */
 const SHEET = 128, STEP = 0.32;
 /** What is left of a push after a sixtieth of a second, and how long a blow takes to lay it flat. */
@@ -28,7 +28,7 @@ const STEM = 0, EAR = 1, POPPY = 2, CARD = 3;
 
 /**
  * The corn of the Long Field, and the stubble beyond its hedges: whatever of either is near the camera, gathered from the plan by the
- * metre. A square metre of corn is one copy of the same seventy stalks, each of them shifted round by the copy's own numbers, so no two are
+ * metre. A square metre of corn is one copy of the same hundred stalks, each of them shifted round by the copy's own numbers, so no two are
  * alike. Bodies push it aside: they write into a small sheet on the main thread, like the rings in the Weir's water, which the stalks read.
  * In the shadow of the sun a square metre is one jagged card.
  */
@@ -258,16 +258,17 @@ function stalks(light: boolean): InstancedBufferGeometry {
   // The camera never turns: what is thin is laid across its view, a little this way and that.
   for (let i = 0; i < n; i++) {
     const rx = ((i % side) + rng.range(0.1, 0.9)) / side, rz = (Math.floor(i / side) + rng.range(0.1, 0.9)) / side, own = rng.next(), a = -Math.PI / 4 + rng.range(-0.55, 0.55), c = Math.cos(a), s = Math.sin(a);
-    const high = CORN.high * rng.range(0.80, 1.06), w = (light ? 0.030 : 0.022), lx = rng.range(-0.07, 0.07), lz = rng.range(-0.07, 0.07), neck = high - 0.17;
+    const high = CORN.high * rng.range(0.80, 1.06), w = (light ? 0.030 : 0.0125), lx = rng.range(-0.07, 0.07), lz = rng.range(-0.07, 0.07), neck = high - 0.17;
     const p = (u: number, y: number, k: number) => corner(c * u + lx * (y / high), y, s * u + lz * (y / high), rx, rz, own, k);
     // Stem: one long triangle upside down, thickest where it is seen.
     idx.push(p(0, 0, STEM), p(w, neck, STEM), p(-w, neck, STEM));
     // Leaf, hanging over.
-    const l = rng.range(0.1, 0.2) * (rng.chance(0.5) ? 1 : -1), ly = high * rng.range(0.42, 0.68);
-    if (l > 0) idx.push(p(0, ly - 0.05, STEM), p(l, ly + 0.02, STEM), p(0, ly + 0.06, STEM)); else idx.push(p(0, ly + 0.06, STEM), p(l, ly + 0.02, STEM), p(0, ly - 0.05, STEM));
-    // Ear: a long lozenge, nodding.
-    const nod = rng.range(-0.06, 0.06), e = light ? 0.038 : 0.030, lo = p(0, neck - 0.02, EAR), up = p(nod, high + 0.03, EAR), ri = p(e + nod * 0.4, neck + 0.09, EAR), le = p(-e + nod * 0.4, neck + 0.09, EAR);
+    const leaf = light ? 0.05 : 0.026, l = rng.range(0.1, 0.24) * (rng.chance(0.5) ? 1 : -1), ly = high * rng.range(0.42, 0.68);
+    if (l > 0) idx.push(p(0, ly - leaf, STEM), p(l, ly - 0.03, STEM), p(0, ly + leaf, STEM)); else idx.push(p(0, ly + leaf, STEM), p(l, ly - 0.03, STEM), p(0, ly - leaf, STEM));
+    // Ear: a long lozenge, nodding, and the beard of it.
+    const nod = rng.range(-0.075, 0.075), e = light ? 0.038 : 0.0205, lo = p(0, neck - 0.02, EAR), up = p(nod, high + 0.03, EAR), ri = p(e + nod * 0.4, neck + 0.09, EAR), le = p(-e + nod * 0.4, neck + 0.09, EAR);
     idx.push(lo, ri, up, lo, up, le);
+    if (!light) for (const q of [-1, 1]) { const y = neck + 0.06 + rng.range(0, 0.04), u = nod * 0.6 + q * 0.012; idx.push(p(u - 0.006, y, EAR), p(u + 0.006, y, EAR), p(nod * 1.5 + q * rng.range(0.002, 0.020), high + rng.range(0.06, 0.15), EAR)); }
   }
   for (let i = 0; i < 3; i++) {
     const rx = rng.next(), rz = rng.next(), own = rng.next(), y = CORN.high * rng.range(0.86, 0.98), r = 0.055, m = corner(0, y - 0.02, 0, rx, rz, own, POPPY), ring: number[] = [];
