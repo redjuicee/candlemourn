@@ -15,6 +15,8 @@ A point in the air is lit if the floor under it, slid along the light, is lit (`
 - `BEAMS` in `mood.ts` has the numbers: `air` is dust that only shows in a beam, `low` what the haze on the floor is worth in it. Too much of either and whoever stands in the beam goes pale: that is the first thing to look at.
 - The pools throw light back up: one light of the grid each, without a shadow (`poolLights` in `dungeon.ts`).
 
+- **One shadow map** (`cascades: 1`) that reaches as far as the picture does and no further (`Pipeline.fitShadow`), instead of two of which the second mostly lay behind it: 16 to 20 draws less in the staged fight and every body drawn into it once. In the abbey the floor only asks it where the sky's sheet has light at all (`keyLight`).
+
 ## First light
 
 A night in the abbey ends in the morning. `mood.dawn` goes from 0 to 1 (`morningOf`): a little with each vigil lamp (0.14, 0.30), over the wall with the third (0.70), nearly there when the keeper lies down, all of it when he has been laid to rest. He says himself that he is only keeping her until morning. The rules know nothing of it and no save has it.
