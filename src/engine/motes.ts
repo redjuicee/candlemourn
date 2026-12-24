@@ -31,11 +31,11 @@ export class Motes {
       const z: N = fract(s.y.add(t.mul(0.0035)).sub(this.at.y.div(BOX))).sub(0.5).mul(BOX).add(this.at.y).add(sin(t.mul(0.27).add(turn.mul(1.7))).mul(0.22)).toVar();
       // They sink, slowly, and come in again at the top.
       const y: N = fract(s.z.sub(t.mul(own.mul(0.006).add(0.003)))).mul(HIGH).add(0.05).toVar();
-      const open: N = saturate(sky.falls(vec2(x, z).sub(sky.slide.mul(y)), 0).mul(1.4).sub(0.25)).toVar();
+      const down: N = vec2(x, z).sub(sky.slide.mul(y)).toVar(), open: N = saturate(sky.rays ? sky.lane(down).mul(1.5).sub(0.35) : sky.falls(down, 0).mul(1.4).sub(0.25)).toVar();
       const glint: N = sin(t.mul(own.mul(1.3).add(0.5)).add(turn.mul(3))).mul(0.5).add(0.5).toVar(); glint.assign(glint.mul(glint).mul(glint).mul(glint));
       const k: N = open.mul(glint).mul(smoothstep(0, 0.6, y)).mul(smoothstep(0, 1.5, float(HIGH).sub(y))).toVar();
       const view: N = cameraViewMatrix.mul(vec4(x, y, z, 1)).toVar(), size: N = fract(s.w.mul(7.7)).toVar(); size.assign(size.mul(size).mul(size).mul(0.009).add(0.006));
-      where.assign(vec3(c.xy, view.z.negate())); lit.assign(sky.color.mul(k.mul(0.65)));
+      where.assign(vec3(c.xy, view.z.negate())); lit.assign(sky.color.mul(k.mul(sky.rays ? 0.42 : 0.65)));
       return cameraProjectionMatrix.mul(select(k.lessThan(0.02), vec4(0, 0, 1, 1), vec4(view.xy.add(c.xy.mul(size)), view.z, 1)));
     })();
     m.fragmentNode = Fn(() => {

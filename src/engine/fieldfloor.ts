@@ -1,9 +1,9 @@
 import { BufferAttribute, BufferGeometry, DataTexture, DynamicDrawUsage, FrontSide, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, Mesh, RGBAFormat, UnsignedByteType, Vector2, Vector3, Vector4, type MeshStandardNodeMaterial, type Texture } from 'three/webgpu';
-import { Fn, attribute, cameraViewMatrix, dot, float, fract, length, max, mix, positionWorld, property, saturate, select, sin, smoothstep, texture, uniform, varying, vec2, vec3, vec4 } from './tsl.ts';
+import { Fn, attribute, cameraViewMatrix, dot, float, floor, fract, length, max, mix, positionWorld, property, saturate, select, sin, smoothstep, texture, uniform, varying, vec2, vec3, vec4 } from './tsl.ts';
 import { Rng, clamp } from '../core/math.ts';
 import { CORN } from '../game/corn.ts';
 import type { Game } from '../game/game.ts';
-import { LIE, till } from '../world/tillage.ts';
+import { LIE, MUD, WOOD, till } from '../world/tillage.ts';
 import type { DungeonData } from '../world/types.ts';
 import { solid } from './cheap.ts';
 import { soil } from './ground.ts';
@@ -15,7 +15,9 @@ import type { View } from './view.ts';
 type N = any;
 
 /** The Field's own ground among its textures (tools/art/tilth.py). */
-const TILTH = 12, LITTER = 13, TURF = 14, MIRE = 15;
+const TILTH = 12, LITTER = 13, TURF = 14, MIRE = 15, BOARD = 11;
+/** A board of the threshing floor: how wide, how long, metres. */
+const PLANK = { wide: 0.27, long: 3.4 } as const;
 /** Metres from one corner of the ground's net to the next, and how far the net reaches to the sides, ahead and back, at the usual distance. */
 const NET = 0.17, SIDE = 16.8, AHEAD = 15.2, BACK = 10.4;
 /** Metres that a picture of the ground covers. */
@@ -72,21 +74,28 @@ export class FieldFloor {
       const uv: N = p.div(WIDE).add(vec2(sin(p.y.mul(0.61).add(sin(p.x.mul(0.23)).mul(2))), sin(p.x.mul(0.53).add(sin(p.y.mul(0.31)).mul(2)))).mul(0.07)).toVar();
       const from = (t: unknown, l: N, at: N): N => (t === albedo ? texture(t as Texture, at).depth(l) : texture(t as Texture, at).depth(l).bias(soft));
       const big: N = sin(p.x.mul(0.37).add(sin(p.y.mul(0.29)).mul(1.9))).mul(sin(p.y.mul(0.43).add(sin(p.x.mul(0.21).add(1)).mul(1.7)))).mul(0.5).add(0.5).toVar(), mid: N = sin(p.x.mul(1.13).add(sin(p.y.mul(0.83)).mul(1.6))).mul(sin(p.y.mul(1.31).add(sin(p.x.mul(0.71)).mul(1.8)))).toVar();
-      const soilL: N = select(s.b.add(mid.mul(0.10)).greaterThan(0.40), float(MIRE), float(TILTH)).toInt().toVar();
+      const mud: N = saturate(s.b.div(MUD)).toVar(), isWood: N = s.b.greaterThan(WOOD).toVar(), soilL: N = select(isWood, float(BOARD), select(mud.add(mid.mul(0.10)).greaterThan(0.40), float(MIRE), float(TILTH))).toInt().toVar();
+      // The threshing floor: boards along x, no two of a length or a colour, black between them. Earth and chaff lie on it as on everything else.
+      const row: N = floor(p.y.div(PLANK.wide)).toVar(), r1: N = fract(sin(row.mul(12.9898)).mul(4375.85)).toVar(), run: N = p.x.div(PLANK.long).add(r1.mul(7)).toVar(), nth: N = floor(run).toVar(), r2: N = fract(sin(row.mul(39.35).add(nth.mul(78.23))).mul(4375.85)).toVar();
+      const ax: N = fract(p.y.div(PLANK.wide)).toVar(), ay: N = fract(run).toVar(), gapX: N = ax.min(ax.oneMinus()).mul(PLANK.wide), gapY: N = ay.min(ay.oneMinus()).mul(PLANK.long), seam: N = smoothstep(0.002, 0.012, gapX.min(gapY)).toVar();
+      const uv0: N = select(isWood, vec2(p.x.mul(0.5).add(r2.mul(3)), ax.mul(PLANK.wide * 0.5).add(floor(r2.mul(7)).mul(0.143))), uv).toVar();
       const green: N = saturate(been.y.mul(1.15).sub(been.x.mul(0.55)).add(mid.mul(0.16)).add(big.sub(0.5).mul(0.16))).toVar(), isTurf: N = green.greaterThan(s.a.mul(0.75)).toVar(), overL: N = select(isTurf, float(TURF), float(LITTER)).toInt().toVar();
       const much: N = select(isTurf, smoothstep(0.16, 0.72, green), s.a.add(mid.mul(0.08))).toVar(), at2: N = uv.mul(1.07).add(0.37).toVar();
-      const o0: N = from(orm, soilL, uv).toVar(), o1: N = from(orm, overL, at2).toVar(), c0: N = from(albedo, soilL, uv).rgb.toVar(), c1: N = from(albedo, overL, at2).rgb.toVar();
+      const o0: N = from(orm, soilL, uv0).toVar(), o1: N = from(orm, overL, at2).toVar(), c0: N = from(albedo, soilL, uv0).rgb.toVar(), c1: N = from(albedo, overL, at2).rgb.toVar();
+      // A board has its shine where the others keep their sun, and no height.
+      const oak: N = select(isWood, float(1), float(0)).toVar(); o0.assign(vec3(o0.r, mix(o0.g, float(1), oak), mix(o0.b, seam.mul(0.42).add(0.04), oak)));
       // What lies on top: the more there is of it the deeper it fills, over the clods last.
       const k: N = smoothstep(-0.10, 0.10, much.mul(1.9).sub(0.95).add(o1.b.sub(0.42).mul(0.95)).sub(o0.b.mul(0.40))).toVar();
-      const strip: N = smoothstep(0.30, 0.62, been.z).toVar(), way: N = smoothstep(0.25, 0.85, been.x).toVar(), wet: N = saturate(s.b.sub(0.45).mul(1.6)).mul(saturate(float(0.62).sub(o0.b).mul(1.7))).toVar();
+      const strip: N = smoothstep(0.30, 0.62, been.z).toVar(), way: N = smoothstep(0.25, 0.85, been.x).toVar(), wet: N = saturate(mud.sub(0.45).mul(1.6)).mul(oak.oneMinus()).mul(saturate(float(0.62).sub(o0.b).mul(1.7))).toVar();
       c0.mulAssign(mix(vec3(0.80, 0.80, 0.84), vec3(1.30, 1.20, 1.06), big).mul(way.mul(0.24).add(1)).mul(wet.mul(0.50).oneMinus()));
+      c0.mulAssign(mix(vec3(1), mix(vec3(0.50, 0.44, 0.40), vec3(1.22, 1.05, 0.88), r2).mul(seam.mul(0.92).add(0.08)).mul(mid.mul(0.12).add(big.mul(0.25)).add(0.72)), oak));
       c1.assign(select(isTurf, mix(c1.mul(vec3(0.95, 0.92, 0.85)), dot(c1, vec3(0.30, 0.55, 0.15)).mul(vec3(1.75, 1.25, 0.42)), smoothstep(0.25, 0.8, big.add(mid.mul(0.25))).mul(0.55).add(0.12)), c1.mul(mix(vec3(0.74, 0.70, 0.68), vec3(1.12, 1.05, 0.92), strip))));
-      const n0: N = from(normal, soilL, uv).xyz.mul(2).sub(1).toVar(), n1: N = from(normal, overL, at2).xyz.mul(2).sub(1).toVar(), n: N = mix(n0, n1, k).toVar();
+      const n0: N = from(normal, soilL, uv0).xyz.mul(2).sub(1).toVar(), n1: N = from(normal, overL, at2).xyz.mul(2).sub(1).toVar(), n: N = mix(n0, n1, k).toVar();
       // The lie of the land, out of the sheet: what is steep there leans with it.
       const e: N = this.texel, dx: N = this.height(p.add(vec2(e.x, 0))).sub(this.height(p.sub(vec2(e.x, 0)))).div(e.x.mul(2)), dz: N = this.height(p.add(vec2(0, e.y))).sub(this.height(p.sub(vec2(0, e.y)))).div(e.y.mul(2)); // shader-ok: a texel has a size
       const up: N = vec3(n.x.sub(dx.mul(1.25)), max(n.z, 0.2), n.y.negate().sub(dz.mul(1.25))).toVar(); kUp.assign(up.div(max(length(up), 0.1)));
       const low: N = smoothstep(0.15, 0.62, s.r);
-      kSun.assign(mix(o0.g, o1.g, k)); kOpen.assign(mix(o0.r, o1.r, k).mul(low.mul(0.42).add(0.58))); kRough.assign(mix(mix(float(0.93), float(0.42), wet), select(isTurf, float(0.80), float(0.66)), k));
+      kSun.assign(mix(o0.g, o1.g, k)); kOpen.assign(mix(o0.r, o1.r, k).mul(low.mul(0.42).add(0.58))); kRough.assign(mix(mix(mix(float(0.93), float(0.42), wet), float(0.62), oak), select(isTurf, float(0.80), float(0.66)), k));
       return mix(c0, c1, k).mul(mix(low.mul(0.25).add(0.75), float(1), k)).mul(mid.mul(0.06).add(1));
     })();
     m.roughnessNode = kRough; m.metalnessNode = float(0); m.aoNode = kOpen;

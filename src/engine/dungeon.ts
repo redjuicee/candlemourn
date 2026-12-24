@@ -70,7 +70,7 @@ const STILL = /^(floor|tread|candles|drip|shoes|bones|door_light|house|rug|beam|
 /** Flat on the ground, drawn after everything that may hide it, and never dissolved. */
 const FLOOR = /^(floor|tread|house_floor|house_ragrug|rug|deck|cobble|shingle|bed|stubble|track|thresh|board|sett|stage|snowbed|lane_[ab]|yard|ice_|brook|snowfield)/;
 /** What the Long Field's own ground (fieldfloor.ts) takes the place of. */
-const TILLED = /^(stubble|track)/;
+const TILLED = /^(stubble|track|thresh)/;
 const FLAME_SIZE: Record<string, number> = { brazier: 0.8, vigil_lamp: 0.95, wall_torch: 0.6, great_candle: 2.3, candelabrum: 0.24, vat: 0.3, hearth: 0.68, dipping_pot: 0.26, hanging_lamp: 0.17, ferry_lantern: 0.2, wall_lantern: 0.18, gateway: 0.2, stake_lantern: 0.2, wall_lamp: 0.19, gateposts: 0.2, doorway: 0.2, stove: 0.34, deck_lantern: 0.2, hook_lamp: 0.19, lamp_post: 0.5, snow_lantern: 0.21, eave_lamp: 0.2, lane_arch: 0.21, forge: 0.42, last_lamp: 0.26 };
 const BROAD: Record<string, number> = { great_wheel: 9, far_bank: 16, far_bank_b: 11, landing_stage: 7, snowfield: 12, last_house: 8, far_cottage: 6 };
 /** What lets one through: the abbey's grilles go up, Hester's sluices go down into the river. Metres. */

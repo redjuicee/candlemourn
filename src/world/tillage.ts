@@ -7,12 +7,14 @@ import type { DungeonData } from './types.ts';
  * hooves have made mud of it, and how thick the straw lies. engine/fieldfloor.ts draws it. For the eye only: the floor of the rules is flat, and nothing here is
  * higher than what effects paint on it.
  */
-export interface Tillage { x: number; z: number; w: number; h: number; /** four bytes a texel: height (`LIE`), what grows, mud, straw */ data: Uint8Array }
+export interface Tillage { x: number; z: number; w: number; h: number; /** four bytes a texel: height (`LIE`), what grows, mud (under WOOD) or boards (over it), straw */ data: Uint8Array }
 export const PER = 8, MARGIN = 26;
+/** Over this share of the third byte there are boards; mud goes up to MUD. */
+export const WOOD = 0.7, MUD = 0.45;
 /** A byte of height in metres. */
 export const LIE = { low: -0.135, span: 0.150 } as const;
-/** The highest it may lie, and how far earth may have been carried on to boards. */
-const TOP = -0.004, SPILT = 0.011;
+/** The highest it may lie. */
+const TOP = -0.004;
 /** Half of what lies between the two wheels of a cart, and how wide a rut is, metres. */
 const GAUGE = 0.74;
 
@@ -34,8 +36,8 @@ export function till(d: DungeonData, soil: Uint8Array): Tillage {
   const { w: W, h: H, pieces: P, pieceNames } = d, w = (W + MARGIN * 2) * PER, h = (H + MARGIN * 2) * PER, data = new Uint8Array(w * h * 4), seed = (d.seed % 977) * 1.37;
   const cell = (x: number, z: number) => clamp(z, 0, H - 1) * W + clamp(x, 0, W - 1);
   // Boards, by the metre, and the Late House, which is no part of this.
-  const boards = new Uint8Array(W * H), home = d.home ? d.home.room + 1 : -1;
-  for (let i = 0; i < P.count; i++) if (/^thresh/.test(pieceNames[P.piece[i]!]!)) for (let b = -1; b < 1; b++) for (let a = -1; a < 1; a++) boards[cell(Math.round(P.x[i]!) + a, Math.round(P.z[i]!) + b)] = 1;
+  const boards = new Uint8Array(W * H), yard = new Uint8Array(W * H), home = d.home ? d.home.room + 1 : -1;
+  for (let i = 0; i < P.count; i++) if (/^(thresh|track)/.test(pieceNames[P.piece[i]!]!)) for (let b = -1; b < 1; b++) for (let a = -1; a < 1; a++) (pieceNames[P.piece[i]!]!.startsWith('track') ? yard : boards)[cell(Math.round(P.x[i]!) + a, Math.round(P.z[i]!) + b)] = 1;
   // The middle of every way, laid down as a line: each step of it as much as it is long.
   const way = new Float32Array(w * h), on = (x: number, z: number) => x >= 0 && z >= 0 && x < W && z < H && soil[(z * W + x) * 3]! >= 254;
   const drop = (x: number, z: number, k: number) => { const X = Math.round((x + MARGIN) * PER), Z = Math.round((z + MARGIN) * PER), o = Z * w + X; if (o >= 0 && o < way.length) way[o] = Math.max(way[o]!, k); };
@@ -61,13 +63,12 @@ export function till(d: DungeonData, soil: Uint8Array): Tillage {
     // Against the ceiling it goes soft and not flat.
     y = y > -0.020 ? TOP - 0.016 * Math.exp(-(y + 0.020) / 0.016) : y;
     if (wood > 0.001) {
-      // Earth and chaff have been carried a hand's breadth or two on to the boards, and nothing lies under the middle of them.
-      const reach = wood + n2 * 0.55 + n3 * 0.42 + n4 * 0.2; y = reach < 0.62 ? lerpTo(y, SPILT - Math.max(0, reach - 0.2) * 0.012, smooth(0.10, 0.45, wood)) : -0.13;
+      y = lerpTo(y, TOP, smooth(0.2, 0.6, wood));
     }
     const mud = clamp(Math.max(rut * 1.05, smooth(0.62, 0.95, line) * smooth(0.46, 0.66, noise(x * 0.5 + 3, z * 0.5 + seed)) * 0.9, smooth(0.63, 0.76, noise(x * 0.22 + 13 + seed, z * 0.22 + 41)) * (0.35 + 0.5 * trod)), 0, 1);
     // Straw lies in long heaps the way the rows go, where the mower dropped it, and is kicked aside where people walk.
-    const row = noise(x * 0.10 + seed, z * 0.62 + 3), heap = smooth(0.42, 0.74, row + n2 * 0.30 + n3 * 0.16), straw = clamp((0.20 + heap * 0.85) * (1 - trod * 0.80) * (1 - green * 0.85) * (1 - rut * 0.9) + (wood > 0.001 ? 0.45 : 0), 0, 1);
-    data[o] = clamp((y - LIE.low) / LIE.span, 0, 1) * 255; data[o + 1] = clamp((1 - wood * 4) * (1 - rut) * (1 - smooth(0.55, 0.95, trod) * 0.93), 0, 1) * 255; data[o + 2] = mud * 255; data[o + 3] = straw * 255;
+    const row = noise(x * 0.10 + seed, z * 0.62 + 3), heap = smooth(0.42, 0.74, row + n2 * 0.30 + n3 * 0.16), straw = clamp((0.20 + heap * 0.85) * (1 - trod * 0.80) * (1 - green * 0.85) * (1 - rut * 0.9) * (1 - wood) + wood * (0.16 + heap * 0.55 + (1 - smooth(0.62, 0.97, wood + n2 * 0.5 + n3 * 0.35)) * 0.9), 0, 1), farm = inside ? yard[i]! * q0 + yard[Math.min(i + 1, W * H - 1)]! * q1 + yard[Math.min(i + W, W * H - 1)]! * q2 + yard[Math.min(i + W + 1, W * H - 1)]! * q3 : 0;
+    data[o] = clamp((y - LIE.low) / LIE.span, 0, 1) * 255; data[o + 1] = clamp((1 - wood * 4) * (1 - rut) * (1 - smooth(0.55, 0.95, trod) * 0.93) * (1 - farm * (1 - green) * 0.86), 0, 1) * 255; data[o + 2] = Math.max(mud * MUD * (1 - wood), wood) * 255; data[o + 3] = straw * 255;
   }
   return { x: -MARGIN, z: -MARGIN, w: W + MARGIN * 2, h: H + MARGIN * 2, data };
 }
