@@ -39,7 +39,7 @@ export class Frost {
     const here: N = texture(this.map, uv), big: N = texture(noise, at.mul(0.11)), mid: N = texture(noise, at.mul(0.43).add(0.31)), fine: N = texture(noise, at.mul(1.9).add(0.17)), blades: N = texture(noise, vec2(at.x.sub(at.y).mul(2.6), at.x.add(at.y).mul(0.75)));
     // It comes in along the blades: ferns first, then white.
     const ragged: N = mid.x.sub(0.5).mul(0.55).add(fine.z.mul(0.22)).add(blades.y.sub(0.5).mul(0.35)), ice: N = ramp(0.34, 0.62, here.x.add(ragged)), edge: N = ramp(0.22, 0.42, here.x.add(ragged)).mul(ice.oneMinus());
-    const speck: N = texture(noise, at.mul(3.1)), petal: N = ramp(0.80, 0.85, speck.y.add(here.y.mul(0.17)).add(mid.x.sub(0.5).mul(0.10))).mul(ramp(0.10, 0.5, here.y));
+    const speck: N = texture(noise, at.mul(3.1)), petal: N = ramp(0.80, 0.85, speck.y.add(here.y.mul(0.25)).add(mid.x.sub(0.5).mul(0.10))).mul(ramp(0.10, 0.5, here.y));
     const far: N = here.z, land: N = ramp(0.0, 0.16, far.sub(mid.x.mul(0.6).add(0.05)));
     m.colorNode = Fn(() => {
       const grass: N = mix(vec3(0.026, 0.050, 0.018), vec3(0.070, 0.112, 0.036), saturate(blades.x.mul(0.7).add(big.x.sub(0.5).mul(1.1)))).mul(fine.x.mul(0.45).add(0.75)).toVar();
@@ -122,7 +122,7 @@ function treeGeometry(): BufferGeometry {
     for (let i = 0; i < q.count; i++) { const x = q.getX(i) / r, y = q.getY(i) / r, z = q.getZ(i) / r, k = 0.86 + 0.20 * Math.sin(x * 7 + c * 3 + t.x * 5) * Math.sin(y * 8 + t.z * 4) + 0.10 * Math.sin(z * 13 + x * 9); q.setXYZ(i, q.getX(i) * k, q.getY(i) * k * 0.78, q.getZ(i) * k); }
     heart.computeVertexNormals(); heart.translate(cx, cy, cz);
     list.push(part(heart, (_x, y) => { const low = Math.max(0, Math.min(1, (y - cy) / r + 0.5)); return { c: [0.10 + 0.24 * low, 0.052 + 0.13 * low, 0.050 + 0.12 * low], rough: 0.95, metal: 1, own: 0.8 }; }));
-    for (let n = 0; n < 140; n++) {
+    for (let n = 0; n < 112; n++) {
       const h = rng.range(-0.75, 1), a = rng.next() * 6.283, k = Math.sqrt(Math.max(0, 1 - h * h)), nx = Math.sin(a) * k, ny = h, nz = Math.cos(a) * k, d = r * rng.range(0.70, 1.14), s = rng.range(0.050, 0.088);
       const px = cx + nx * d, py = cy + ny * d * 0.8, pz = cz + nz * d, tilt = rng.next() * 6.283, ux = Math.cos(a) * Math.cos(tilt) + rng.range(-0.3, 0.3), uy = Math.sin(tilt), uz = -Math.sin(a) * Math.cos(tilt) + rng.range(-0.3, 0.3);
       let vx = ny * uz - nz * uy, vy = nz * ux - nx * uz, vz = nx * uy - ny * ux; const l = Math.hypot(vx, vy, vz) || 1; vx /= l; vy /= l; vz /= l;

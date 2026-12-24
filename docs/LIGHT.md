@@ -56,3 +56,6 @@ The water is nearly black. What it shows it mirrors (`Pipeline.mirrorNode` with 
 ## The Round
 - One moon, low behind the roofs (`Sky.moonlit`), blue, with shadows; and whatever burns in windows, lamps and hands, yellow. Nothing else has a colour.
 - The village has no sunrise: they go to bed. `morningOf` clears the clouds a step with each lamp that is lit (`CLEARS`), and when it has ended the sky is open. `?dawn=0..1` holds it anywhere between.
+
+## Jobs
+Each has its own (docs/JOBS.md, "The grounds in the new look"): `engine/jobsky.ts` gives a job an `OwnSky`, as the school has one, and `Look.beam` in `mood.ts` says how much dust shows in it. More dust than 0.01 and a pit fills up with fog. In the fields `Sky.evening(moon)` puts a moon where the sun of the Long Field stands, and the same lanes come down from it.

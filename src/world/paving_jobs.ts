@@ -11,13 +11,14 @@ import type { DungeonData } from './types.ts';
 export interface JobFloor {
   as: string; like: string; of: string; per: number; patch: number; wet: readonly [number, number]; crack: number; gone: number;
   /** How much larger than a flagstone each piece of it is. */ big?: number;
+  /** How much larger than the abbey's own its cobbles are. */ sett?: number;
   /** Into how many parts it breaks, at the most. */ parts?: number;
   /** What fills the gaps was struck off the stone here: chips, in no rows. */ chips?: boolean;
   /** Eleven years before: nothing has sunk, broken or been written on, and the floor is swept. */ whole?: boolean;
 }
 const QUARRY: JobFloor = { as: 'quarry', like: 'quarry', of: 'well', per: 16, patch: 0.565, wet: [0.545, 0.63], crack: 0.86, gone: 2.2, big: 2.0, parts: 6, chips: true };
 /** The abbey's stretch of the Long Way Home: a cart road of flags that nobody has mended, cobbled where it had to be. */
-const ROAD: JobFloor = { as: 'road', like: 'road', of: 'well', per: 9, patch: 0.545, wet: [0.50, 0.63], crack: 0.24, gone: 2 };
+const ROAD: JobFloor = { as: 'road', like: 'road', of: 'well', per: 9, patch: 0.600, wet: [0.50, 0.63], crack: 0.20, gone: 1.6, sett: 1.75 };
 const WHOLE = { patch: 2, wet: [2, 3] as const, crack: 0.02, gone: 0, whole: true };
 const EVENING: readonly JobFloor[] = [
   { ...WHOLE, as: 'old_stair', like: 'stair', of: 'stair', per: 14 }, { ...WHOLE, as: 'old_pouring', like: 'pouring', of: 'pouring', per: 18 }, { ...WHOLE, as: 'old_names', like: 'names', of: 'names', per: 14 },

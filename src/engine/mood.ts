@@ -40,7 +40,7 @@ const SALT: Look = { fog: new Color(0.026, 0.074, 0.088), density: 0.017, haze: 
 /** The Wake: the middle of the night on the green, clear and still, with one warm thing in it. */
 const VIGIL: Look = { fog: new Color(0.034, 0.042, 0.084), density: 0.012, haze: 0.18, tint: new Color(0.70, 0.94, 1.34), night: 0.88, saturation: 1.04, vignette: 0.42, exposure: 1.12, near: 1, moon: new Color(0.50, 0.68, 1).multiplyScalar(4.6), shafts: 1, dust: 0.015, contrast: 0.32, ao: 1.5 };
 /** The Long Way Home: late, no lamps, a small high moon behind thin cloud. What is lit is lit by whoever walks. */
-const LONGWAY: Look = { fog: new Color(0.028, 0.042, 0.086), density: 0.014, haze: 0.22, tint: new Color(0.72, 0.94, 1.38), night: 0.95, saturation: 1.0, vignette: 0.40, exposure: 1.12, near: 1, moon: new Color(0.56, 0.74, 1).multiplyScalar(5.6), shafts: 1, dust: 0.012, contrast: 0.30, ao: 1.5, mirror: 0.36 };
+const LONGWAY: Look = { fog: new Color(0.040, 0.054, 0.094), density: 0.014, haze: 0.24, tint: new Color(0.86, 0.98, 1.24), night: 1.18, saturation: 0.98, vignette: 0.36, exposure: 1.16, near: 1, moon: new Color(0.62, 0.78, 1).multiplyScalar(6.8), shafts: 1, dust: 0.013, contrast: 0.28, ao: 1.5, mirror: 0.36, beam: { air: 0.013, low: 0.24, top: 9 } };
 /**
  * The Night of the Notice (docs/NOTICE.md): blue before the door, with the last of the day in it; gold inside, as at the Late House and more of it; nothing but what she
  * carries once a room has gone out; and a grey morning. In this order in EVENING, and `before` goes from one to the other as she does.

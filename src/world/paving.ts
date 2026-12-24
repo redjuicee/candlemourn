@@ -322,7 +322,7 @@ export function pave(d: DungeonData, place = 'pouring', job?: JobFloor): Paving 
   // ---- cobbles wherever nothing else lies
   const free = (x: number, z: number, r: number) => { for (let k = 0; k < 7; k++) { const a = k * 1.0472, q = k === 6 ? 0 : r, X = Math.floor((x + Math.cos(a) * q - x0) * COV), Z = Math.floor((z + Math.sin(a) * q - z0) * COV); if (X >= 0 && Z >= 0 && X < covW && Z < covH && covered[Z * covW + X]) return false; } return true; };
   // They were set in rows that sag, each stone as wide as the row and as long as it happened to be.
-  const ROW = 0.146;
+  const sett = job?.sett ?? 1, ROW = 0.146 * sett;
   if (job?.chips) for (let n = Math.round((x1 - x0) * (z1 - z0) * 15); n > 0; n--) {
     // Spall: what the hammers struck off, any shape and any way round, the larger ones first.
     const x = rng.range(x0, x1), z = rng.range(z0, z1), r = rng.range(0.045, 0.125) * (n % 7 ? 1 : 1.8), k = rng.int(3, 6), a0 = rng.range(0, 6.283), poly: P2[] = []; if (!at(x, z) || !free(x, z, r * 0.8)) continue;
@@ -330,7 +330,7 @@ export function pave(d: DungeonData, place = 'pouring', job?: JobFloor): Paving 
     cover(poly); lay(poly, -0.012 - rng.range(0, 0.030), rng.range(0.004, 0.022), { round: 0.012, arris: 0.013, dish: 0, shade: clamp(0.35 + rng.next() * 0.65, 0, 1), warm: rng.next(), scale: 0.7, plain: true });
   } else
   for (let j = 0, z = z0; z < z1; j++, z += ROW) for (let x = x0 - rng.range(0, 0.2); x < x1;) {
-    const long = rng.range(0.125, 0.235), mx = x + long / 2, sag = (q: number) => z + ROW / 2 + (noise(q * 0.55, z * 0.35) - 0.5) * 0.62 + (noise(q * 1.7 + 9, z * 1.3) - 0.5) * 0.07, Z = sag(mx); x += long;
+    const long = rng.range(0.125, 0.235) * sett, mx = x + long / 2, sag = (q: number) => z + ROW / 2 + (noise(q * 0.55, z * 0.35) - 0.5) * 0.62 + (noise(q * 1.7 + 9, z * 1.3) - 0.5) * 0.07, Z = sag(mx); x += long;
     const r = ROW * 0.5, hx = long / 2 - rng.range(0.005, 0.010), hz = r - rng.range(0.003, 0.009);
     if (!at(mx, Z) || inLane(mx, Z) < HALF + KERB + r || !free(mx, Z, r * 0.72)) continue;
     const kept = cobbled(mx, Z); if (kept < 0.40 && rng.chance(0.55)) continue; if (rng.chance(0.045)) continue;
