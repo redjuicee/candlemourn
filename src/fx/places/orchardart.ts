@@ -117,13 +117,13 @@ function treeGeometry(): BufferGeometry {
   const at_: number[] = [], nor: number[] = [], dye: number[] = [], what: number[] = [], face: number[] = [];
   for (const t of tips) for (let c = 0; c < 2; c++) {
     const cx = t.x + rng.range(-0.28, 0.28), cy = t.y + rng.range(-0.05, 0.22), cz = t.z + rng.range(-0.28, 0.28), r = rng.range(0.40, 0.60);
-    const heart = new IcosahedronGeometry(r * 0.60, 1), q = heart.getAttribute('position');
+    const heart = new IcosahedronGeometry(r * 0.50, 1), q = heart.getAttribute('position');
     // Lumps in it, the same wherever two corners meet.
     for (let i = 0; i < q.count; i++) { const x = q.getX(i) / r, y = q.getY(i) / r, z = q.getZ(i) / r, k = 0.86 + 0.20 * Math.sin(x * 7 + c * 3 + t.x * 5) * Math.sin(y * 8 + t.z * 4) + 0.10 * Math.sin(z * 13 + x * 9); q.setXYZ(i, q.getX(i) * k, q.getY(i) * k * 0.78, q.getZ(i) * k); }
     heart.computeVertexNormals(); heart.translate(cx, cy, cz);
     list.push(part(heart, (_x, y) => { const low = Math.max(0, Math.min(1, (y - cy) / r + 0.5)); return { c: [0.13 + 0.26 * low, 0.070 + 0.16 * low, 0.066 + 0.14 * low], rough: 0.95, metal: 1, own: 0.8 }; }));
     for (let n = 0; n < 112; n++) {
-      const h = rng.range(-0.75, 1), a = rng.next() * 6.283, k = Math.sqrt(Math.max(0, 1 - h * h)), nx = Math.sin(a) * k, ny = h, nz = Math.cos(a) * k, d = r * rng.range(0.56, 1.10), s = rng.range(0.054, 0.092);
+      const h = rng.range(-0.75, 1), a = rng.next() * 6.283, k = Math.sqrt(Math.max(0, 1 - h * h)), nx = Math.sin(a) * k, ny = h, nz = Math.cos(a) * k, d = r * rng.range(0.50, 1.08), s = rng.range(0.056, 0.094);
       const px = cx + nx * d, py = cy + ny * d * 0.8, pz = cz + nz * d, tilt = rng.next() * 6.283, ux = Math.cos(a) * Math.cos(tilt) + rng.range(-0.3, 0.3), uy = Math.sin(tilt), uz = -Math.sin(a) * Math.cos(tilt) + rng.range(-0.3, 0.3);
       let vx = ny * uz - nz * uy, vy = nz * ux - nx * uz, vz = nx * uy - ny * ux; const l = Math.hypot(vx, vy, vz) || 1; vx /= l; vy /= l; vz /= l;
       const pink = rng.next(), deep = 0.55 + 0.45 * Math.max(0, Math.min(1, (py - cy) / r + 0.55)), col = (pink < 0.14 ? [0.78, 0.30, 0.34] : pink < 0.26 ? [0.13, 0.19, 0.06] : [0.90, 0.66 + rng.next() * 0.12, 0.64 + rng.next() * 0.12]).map((q) => q * deep), leaf = pink >= 0.14 && pink < 0.26 ? 3 : 0;
