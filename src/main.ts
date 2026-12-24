@@ -26,6 +26,7 @@ import { wantsMended } from './world/furnish.ts';
 import { asMended, roomOf } from './game/mending.ts';
 import { LightFlag, LightGrid } from './engine/lights.ts';
 import { Overlay, type FrameStats } from './engine/overlay.ts';
+import { Motes } from './engine/motes.ts';
 import { Pipeline } from './engine/pipeline.ts';
 import { QUALITY, remembered, tierFromProbe, tooMuch, lostCard, type Tier } from './engine/quality.ts';
 import { GpuClock } from './engine/gpuclock.ts';
@@ -153,6 +154,7 @@ async function boot() {
   const scene = new Scene(), fxScene = new Scene(), time = uniform(0), sky = new Sky(job?.id === JobId.Home ? ROAD_EDGE : job?.id === JobId.Notice ? HALL_EDGE : undefined), rig = new CameraRig(), camera = rig.camera;
   scene.matrixWorldAutoUpdate = true;
   if (area === AreaId.Field && !job) sky.evening();
+  sky.vault = area === AreaId.Abbey && !job;
   keyLight(scene, sky, quality);
   const pipeline = new Pipeline(renderer, quality, lights, sky, time);
   const flames = new Flames(fxScene, time, (d, z) => pipeline.softDepth(d, z)), crowd = new Characters(sky);
@@ -186,6 +188,7 @@ async function boot() {
   halls.init(view, g);
   // Effects hide behind the world through the pipeline's depth, and sit on the real bones.
   setSceneDistance(() => pipeline.sceneDistance());
+  const motes = sky.vault && quality.motes > 0 ? new Motes(view, sky) : null;
   const BONES = ['flame', 'lantern', 'weapon'];
   setBoneSource((e, bone, out) => crowd.socket(e, BONES[bone]!, out) || (bone === 1 && crowd.socket(e, 'lamp', out)));
   setWicks(new Float32Array(5), 0);
@@ -254,7 +257,7 @@ async function boot() {
     if (k === 'dynamicRes') { drs.enabled = settings.dynamicRes; if (!drs.enabled) drs.scale = 1; }
     else if (k === 'frameGraph') overlay.toggle(settings.frameGraph);
   });
-  const news: EventReader = g.events.reader(), mood = new Mood();
+  const news: EventReader = g.events.reader(), mood = new Mood(); { const d = Number(url.get('dawn') ?? NaN); if (quick && d >= 0 && d <= 1) { mood.dawn = d; mood.held = true; } }
   /** Her lantern's light; what she carries changes it a little (engine/worn.ts). */
   const LAMP = [60, 28, 9] as const;
   const glow = new CrowdLight(lights), lantern = lights.add(0, 1.2, 0, LAMP[0], LAMP[1], LAMP[2], 9, LightFlag.Dynamic | LightFlag.CharacterShadows | LightFlag.Flicker), hand = new Float32Array(3);
@@ -314,6 +317,7 @@ async function boot() {
     }
     flames.end(); glow.end(dt);
     mood.after(pipeline, sky, rig, settings.reducedFlashes);
+    motes?.frame(view.focusX, view.focusZ, !g.home.inside);
     lights.update(view.focusX, view.focusZ, seconds);
     pipeline.setScale(drs.scale);
   };
@@ -390,7 +394,7 @@ async function boot() {
   const sounding = () => audioParts.stage?.mixer.ctx.state === 'running';
   const about = (adapter: string, hz: number) => ({ place: PLACE_KEYS[area]!, who: CLASS_KEYS[g.ps.cls]!, sound: sounding(), probe, tier, adapter, backend: info.backend, software: info.software, width: canvas.width, height: canvas.height, inW, inH, hz });
   const api = {
-    about, info, tier, probe, stats, drs, g, view, pipeline, sky, rig, lights, bench, crowd, T: Transform, H: Health,
+    about, info, tier, probe, stats, drs, g, view, pipeline, sky, mood, rig, lights, bench, crowd, T: Transform, H: Health,
     ready: !still, weather: overhead, slam: SkillId.TollSlam, inPicture, dead: deadAt(area), keeper: () => boss(g), more: moreMind, spawnEnemy, presenters, spawnOsmer, spawnHester, dropLoot, wake, crown, give, offer, aside: things, moments, farthing, along, damage, candle, chooseAtWake, road, hall: burning, notice, F: components.Fighter, longway: { chooseArm, atBench, buy },
     /** One step by hand, with the script of the speed test playing if asked, and a frame drawn if asked. */
     async tick(scripted: boolean, drawn: boolean) {

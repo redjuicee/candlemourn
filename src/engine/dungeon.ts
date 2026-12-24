@@ -1,4 +1,4 @@
-import { InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3, type Mesh, type MeshBasicNodeMaterial, type MeshStandardNodeMaterial } from 'three/webgpu';
+import { InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3, type Color, type Mesh, type MeshBasicNodeMaterial, type MeshStandardNodeMaterial } from 'three/webgpu';
 import { Fn, bool, int, cameraViewMatrix, cross, dFdx, dFdy, dot, float, interleavedGradientNoise, length, max, min, mix, normalView, output, positionLocal, positionView, positionWorld, saturate, screenCoordinate, select, sin, smoothstep, sqrt, texture, uniform, attribute, uv, varying, vec2, vec3, vec4 } from './tsl.ts';
 import type { Feet } from './feet.ts';
 import { deepMaterial, deeps } from './deeps.ts';
@@ -36,7 +36,7 @@ import { sky as air, tonight } from '../game/weather.ts';
 type N = any;
 
 /** All placed copies of one kit piece. Only the ones near the camera are copied into the draw. */
-interface Batch { name: string; /** how far outside the picture its middle can be while some of it is still in */ margin: number; piece: KitPiece; mesh: InstancedMesh; count: number; matrices: Float32Array; x: Float32Array; z: Float32Array; y: Float32Array; shown: Float32Array; /** 1 where the piece can stand in the way of the moon */ casts: Uint8Array; casters: number; /** per piece: how brightly its own fire burns, and how high it sits */ burns: Float32Array; burn: InstancedBufferAttribute }
+interface Batch { name: string; /** how far outside the picture its middle can be while some of it is still in */ margin: number; piece: KitPiece; mesh: InstancedMesh; count: number; matrices: Float32Array; x: Float32Array; z: Float32Array; y: Float32Array; shown: Float32Array; /** 1 where the piece can stand in the way of the moon */ casts: Uint8Array; /** the same under the moon and under the morning's sun (dawn.ts); `casts` is one of the two */ byMoon: Uint8Array; bySun: Uint8Array; casters: number; /** per piece: how brightly its own fire burns, and how high it sits */ burns: Float32Array; burn: InstancedBufferAttribute }
 interface Wick { x: number; y: number; z: number; size: number; seed: number; lamp: number; batch: Batch; slot: number; /** burns once this many lamps are lit */ after: number; /** the one that goes out at the end */ great: boolean; /** which of the small lights of the lane it is, or -1 */ small: number; /** the vigil lamp of the hall it burns in, or -1 */ hall: number; /** on the Night of the Notice its room there, else -1 */ room: number }
 
 /**
@@ -55,6 +55,8 @@ const DYES: readonly (readonly [number, number, number])[] = [[0.95, 0.17, 0.14]
 const STANDS_UP = 0.55;
 /** What a vigil lamp is worth on top of the sun. */
 const BY_DAY = 0.62;
+/** How much of what falls on a square metre of floor comes back up from it. */
+const BOUNCE = 0.045;
 /** Sky.night while the candle burns. */
 const NIGHT = 1.8;
 /** Too flat or too small to throw a shadow anybody would miss. */
@@ -121,6 +123,8 @@ export class Dungeon implements Presenter {
   /** The lights of the Night of the Notice, which go down with their rooms. */
   private readonly eveningLights: { id: number; room: number }[] = [];
   private readonly ownLights: number[] = [];
+  /** What the pools of moonlight and sunlight on the floor throw back, and by which of the two the shadows were last chosen. */
+  private readonly poolLights: { id: number; sun: number; share: number }[] = []; private underSun = false;
   private readonly doorLights: { id: number; after: number }[] = [];
   /** The doors to the Late House: the pane that glows, its light, and how far each is open. */
   private readonly homeDoors: { batch: Batch; slot: number; lamp: number; light: number; open: number }[] = [];
@@ -317,7 +321,7 @@ export class Dungeon implements Presenter {
       piece.geometry.setAttribute('burn', burn);
       const mesh = new InstancedMesh(piece.geometry, FLOOR.test(name) ? this.ground : this.reeds && name.startsWith('reeds') ? this.reeds : this.material, n);
       mesh.name = `kit ${name}`; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true; mesh.castShadow = !STILL.test(name); mesh.count = 0; mesh.visible = false;
-      return { name, margin: BROAD[name] ?? 5, piece, mesh, count: per[id]!, matrices: new Float32Array(n * 16), x: new Float32Array(n), y: new Float32Array(n), z: new Float32Array(n), shown: new Float32Array(n).fill(1), casts: new Uint8Array(n), casters: 0, burns, burn };
+      return { name, margin: BROAD[name] ?? 5, piece, mesh, count: per[id]!, matrices: new Float32Array(n * 16), x: new Float32Array(n), y: new Float32Array(n), z: new Float32Array(n), shown: new Float32Array(n).fill(1), casts: new Uint8Array(n), byMoon: new Uint8Array(n), bySun: new Uint8Array(n), casters: 0, burns, burn };
     });
     const m = new Matrix4(), q = new Quaternion(), up = new Vector3(0, 1, 0), pos = new Vector3(), s = new Vector3();
     const nearest = (list: { x: number; z: number }[], x: number, z: number, r: number) => { let best = -1, bd = r * r; list.forEach((p, i) => { const k = (p.x - x) ** 2 + (p.z - z) ** 2; if (k < bd) { bd = k; best = i; } }); return best; };
@@ -408,9 +412,17 @@ export class Dungeon implements Presenter {
       if (id >= 0) { v.lights.level[id] = 0; v.lights.soft[id] = 1; this.ownLights.push(id); }
     }
     this.sky.paint(more ? [...d.skyHoles, ...more.holes] : d.skyHoles, d);
-    // The moon only reaches the floor through a few holes, so only what stands around those pools has a shadow to throw.
+    // The moon only reaches the floor through a few holes, so only what stands around those pools has a shadow to throw. In the abbey the morning's sun has others.
+    const was = this.sky.bySun.value > 0.5;
+    for (const sun of this.sky.vault ? [true, false] : [was]) { this.sky.turn(sun); for (const b of this.batches) { const to = sun ? b.bySun : b.byMoon; if (b.mesh.castShadow) for (let k = 0; k < b.count; k++) to[k] = this.sky.reaches(b.x[k]!, b.z[k]!, 1.4, 5) ? 1 : 0; } }
+    this.sky.turn(was); for (const b of this.batches) b.casts = was ? b.bySun : b.byMoon; this.underSun = was;
+    // What the light paints on the floor lights what stands round it from below.
+    this.poolLights.length = 0;
+    for (const [sun, list] of [[0, this.sky.moonPools], [1, this.sky.sunPools]] as const) for (const p of list) {
+      const id = v.lights.add(p.x, 0.35, p.z, 0, 0, 0, Math.min(6.5, 2.6 + p.size * 0.6), LightFlag.NoShadow);
+      if (id >= 0) { v.lights.soft[id] = 1.1 + p.size * 0.22; v.lights.level[id] = 0; this.ownLights.push(id); this.poolLights.push({ id, sun, share: p.share }); }
+    }
     for (const b of this.batches) {
-      for (let k = 0; k < b.count; k++) b.casts[k] = b.mesh.castShadow && this.sky.reaches(b.x[k]!, b.z[k]!, 1.4, 5) ? 1 : 0;
       let all = 0;
       b.mesh.onBeforeShadow = () => { all = b.mesh.count; b.mesh.count = b.casters; lightTriangles(b.mesh.geometry); };
       b.mesh.onAfterShadow = () => { b.mesh.count = all; allTriangles(b.mesh.geometry, v.quality.lightModels); };
@@ -436,6 +448,8 @@ export class Dungeon implements Presenter {
       if (l.up === 1 && to === 1) continue;
       l.up = Math.abs(l.up - to) < 0.01 ? to : damp(l.up, to, 7, dt); if (l.id >= 0) v.lights.level[l.id] = l.up;
     }
+    { const by = this.sky.bySun.value as number, c = this.sky.color.value as Color; if (by > 0.5 !== this.underSun) { this.underSun = by > 0.5; this.dirty = true; for (let i = 0; i < this.batches.length; i++) { const b = this.batches[i]!; b.casts = this.underSun ? b.bySun : b.byMoon; } }
+      for (let i = 0; i < this.poolLights.length; i++) { const p = this.poolLights[i]!, k = p.share * BOUNCE; v.lights.level[p.id] = p.sun === by ? 1 : 0; if (p.sun === by) { v.lights.r[p.id] = c.r * k; v.lights.g[p.id] = c.g * k; v.lights.b[p.id] = c.b * k; } } }
     for (let i = 0; i < this.doorLights.length; i++) { const l = this.doorLights[i]!; v.lights.level[l.id] = damp(v.lights.level[l.id]!, level.lampsLit >= l.after ? 1 : 0, 3, dt); }
     if (level.stones) for (let k = 0; k < level.stones.length; k++) {
       const up = level.stones[k]!; if (up === this.stoneUp[k]) continue;

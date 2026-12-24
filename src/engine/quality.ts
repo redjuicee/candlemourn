@@ -11,13 +11,21 @@ export interface Quality {
   lightsPerCell: number;
   /** Lights whose polar shadow map is redrawn every frame. */
   dynamicShadowLights: number;
+  /** One will do since it reaches no further than the picture (Pipeline.fitShadow): each more draws every body again. */
   cascades: number;
   shadowSize: number;
   ao: boolean;
-  /** Fraction of the internal size. */
+  /** Haze and what flames light of it, which has no edges: fraction of the internal size, readings along the way, lights at each. */
   fogScale: number;
   fogSteps: number;
   fogLights: number;
+  /** The beams of the moon and the sun, which have: the same. They are only looked for where the sheet of the sky says that one is near. */
+  beamScale: number;
+  beamSteps: number;
+  /** Bodies and pillars cut dark lanes into the beams. */
+  beamShadows: boolean;
+  /** Dust that glints in the beams, how many grains. */
+  motes: number;
   fxScale: number;
   bloomLevels: number;
   /** Size of the first bloom level as a fraction of the internal size. */
@@ -38,9 +46,9 @@ export interface Quality {
 }
 
 export const QUALITY: Record<Tier, Quality> = {
-  low: { tier: 'low', maxPixels: 1152 * 648, minScale: 0.55, lightsPerCell: 3, dynamicShadowLights: 1, cascades: 1, shadowSize: 1024, ao: false, fogScale: 0.25, fogSteps: 5, fogLights: 0, fxScale: 0.75, bloomLevels: 3, bloomFrom: 0.25, particles: 0.5, anisotropy: 2, detail: false, fullLighting: false, softShadows: false, sharpen: false, lightModels: true },
-  medium: { tier: 'medium', maxPixels: 1920 * 1080, minScale: 0.55, lightsPerCell: 6, dynamicShadowLights: 3, cascades: 1, shadowSize: 2048, ao: true, fogScale: 0.25, fogSteps: 10, fogLights: 3, fxScale: 0.75, bloomLevels: 5, bloomFrom: 0.5, particles: 0.8, anisotropy: 4, detail: true, fullLighting: true, softShadows: true, sharpen: true, lightModels: false },
-  high: { tier: 'high', maxPixels: 2560 * 1440, minScale: 0.5, lightsPerCell: 8, dynamicShadowLights: 6, cascades: 2, shadowSize: 2048, ao: true, fogScale: 0.5, fogSteps: 12, fogLights: 4, fxScale: 1, bloomLevels: 6, bloomFrom: 0.5, particles: 1, anisotropy: 8, detail: true, fullLighting: true, softShadows: true, sharpen: true, lightModels: false },
+  low: { tier: 'low', maxPixels: 1152 * 648, minScale: 0.55, lightsPerCell: 3, dynamicShadowLights: 1, cascades: 1, shadowSize: 1024, ao: false, fogScale: 0.25, fogSteps: 4, fogLights: 0, beamScale: 0.25, beamSteps: 6, beamShadows: false, motes: 0, fxScale: 0.75, bloomLevels: 3, bloomFrom: 0.25, particles: 0.5, anisotropy: 2, detail: false, fullLighting: false, softShadows: false, sharpen: false, lightModels: true },
+  medium: { tier: 'medium', maxPixels: 1920 * 1080, minScale: 0.55, lightsPerCell: 6, dynamicShadowLights: 3, cascades: 1, shadowSize: 2048, ao: true, fogScale: 0.25, fogSteps: 7, fogLights: 3, beamScale: 0.5, beamSteps: 9, beamShadows: true, motes: 1500, fxScale: 0.75, bloomLevels: 5, bloomFrom: 0.5, particles: 0.8, anisotropy: 4, detail: true, fullLighting: true, softShadows: true, sharpen: true, lightModels: false },
+  high: { tier: 'high', maxPixels: 2560 * 1440, minScale: 0.5, lightsPerCell: 8, dynamicShadowLights: 6, cascades: 1, shadowSize: 2048, ao: true, fogScale: 0.25, fogSteps: 9, fogLights: 4, beamScale: 0.5, beamSteps: 14, beamShadows: true, motes: 3000, fxScale: 1, bloomLevels: 6, bloomFrom: 0.5, particles: 1, anisotropy: 8, detail: true, fullLighting: true, softShadows: true, sharpen: true, lightModels: false },
 };
 
 /** Frame budget in milliseconds and the GPU time the dynamic resolution steers towards. */
@@ -62,8 +70,8 @@ export const GPU_TARGET_MS = 12.5;
  *   Iris Xe (96 EU)     768 x 1.3       3.1      low
  *   UHD 620             192 x 1.0      14        low
  *
- * High asks roughly twice the work of medium for a pixel (8 lights with shadows against 6, two shadow
- * cascades against one, fog at four times the pixels, effects at full size) and may draw 1.8 times as
+ * High asks roughly twice the work of medium for a pixel (8 lights with shadows against 6, half as many
+ * more readings in the beams, effects at full size) and may draw 1.8 times as
  * many. Low has 0.36 times the pixels of medium, a shorter light model, half the lights and a third of the
  * triangles. So a line at half the
  * contract's card and one at about a fifth. The probe says nothing about memory speed.

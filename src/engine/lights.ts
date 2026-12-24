@@ -1,6 +1,7 @@
 import { DataTexture, FloatType, LightsNode, Lighting, NearestFilter, RGBAFormat, RGFormat, UnsignedByteType, Vector2, type Light, type Scene } from 'three/webgpu';
-import { Break, Fn, If, Loop, atan, cameraViewMatrix, float, floor, int, ivec2, max, mix, positionWorld, saturate, textureLoad, uniform, vec3, vec4 } from './tsl.ts';
+import { Break, Fn, If, Loop, atan, cameraViewMatrix, diffuseContribution, dot, float, floor, int, ivec2, max, mix, normalView, positionWorld, saturate, textureLoad, uniform, vec3, vec4 } from './tsl.ts';
 import { TAU } from '../core/math.ts';
+import { through } from './thin.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
@@ -355,13 +356,15 @@ class GridLightsNode extends LightsNode {
     builder.context.reflectedLight.directDiffuse.toStack();
     builder.context.reflectedLight.directSpecular.toStack();
     (LightsNode.prototype as N).setupLights.call(this, builder, lightNodes);
-    const characters = builder.material.userData.character !== true;
+    const characters = builder.material.userData.character !== true, thin: N = builder.material.userData.thin ?? null;
     const pos = positionWorld;
     (Fn(() => {
       this.grid.forEach(pos, { characters }, (toLight, radiance) => {
         const lightDirection: N = (cameraViewMatrix as N).mul(vec4(toLight.add(vec3(0, 1e-4, 0)), 0)).xyz.normalize(); // shader-ok: nudged off zero
 
         (this as N).setupDirectLight(builder, this, { lightDirection, lightColor: radiance });
+        // Thin wax and cloth: a share of what falls on the other side (thin.ts).
+        if (thin) builder.context.reflectedLight.directDiffuse.addAssign(radiance.mul(diffuseContribution).mul(thin).mul(through(dot(normalView, lightDirection))).mul(1 / Math.PI));
       });
     }, 'void') as N)();
   }
