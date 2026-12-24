@@ -15,6 +15,7 @@ import { ForPlayer, arrive } from './arrive.ts';
 import { fewer, solid } from './cheap.ts';
 import { dyeing, redress } from './dresses.ts';
 import { PARTS, lightOf, lookOf } from './worn.ts';
+import { letsThrough, sunThrough } from './thin.ts';
 import { loadPaint, type Paint } from './paint.ts';
 import { Feet } from './feet.ts';
 import { uniformArray as uniforms } from 'three/tsl';
@@ -160,7 +161,7 @@ export class Characters implements Presenter {
   private readonly second = new Uint8Array(CLASS_COUNT);
   /** Warm light of head flames and glowing wax. */
   readonly glowColor = uniform(new Color(1.0, 0.27, 0.035).multiplyScalar(1.5)) as N;
-  readonly heroKey = uniform(new Color(1.25, 1.02, 0.92)) as N;
+  readonly heroKey = uniform(new Color(0.92, 0.76, 0.68)) as N;
   readonly crowdKey = uniform(new Color(0.26, 0.29, 0.36)) as N;
   readonly heroRim = uniform(new Color(0.6, 0.92, 1.6)) as N;
   /** Her own two lights in the thick of it: more of them round her, more light on her. */
@@ -384,12 +385,14 @@ export class Characters implements Presenter {
     const key: N = mix(this.crowdKey, this.heroKey.mul(this.apart).mul(paint ? smoothstep(0.35, 1.25, on.y).oneMinus().mul(1.0).add(1.55) : 1), hero).mul(front.mul(front)).mul(color.a);
     const behind: N = saturate(dot(nw, vec3(-0.62, 0.50, -0.60)).mul(0.6).add(0.4));
     // A painted hero has edges of her own in every fold: the light behind her takes the colour of what it falls on, or red wool goes tan.
-    const edgeLight: N = mix(this.crowdRim, this.heroRim.mul(this.apart), hero).mul(rim.mul(rim).mul(behind)).mul(color.a.mul(0.6).add(0.4)).mul(paint ? mix(vec3(1), skinColor.mul(9).add(0.34), hero) : 1);
+    const edgeLight: N = mix(this.crowdRim, this.heroRim.mul(this.apart), hero).mul(rim.mul(rim).mul(behind)).mul(color.a.mul(0.6).add(0.4)).mul(paint ? mix(vec3(1), skinColor.mul(9).add(0.13), hero) : 1);
     m.emissiveNode = this.glowColor.mul(mix(vec3(1), this.lamp, hero)).mul(surface.z.add(loved.mul(0.085)).mul(heat.mul(0.85).add(0.15)).add(inner))
       .add(key.mul(skinColor)).add(edgeLight.mul(back))
       // A blow lights the edge of the body for a moment, as if the wax were struck like a match. Never the whole of it.
-      .add(mix(vec3(1, 0.46, 0.13), vec3(0.5, 0.6, 0.72), cold).mul(flash).mul(rim.mul(rim).mul(1.9).add(skinColor.g.mul(0.5))).mul(mix(float(1), 0.4, hero)))
+      .add(mix(vec3(1, 0.46, 0.13), vec3(0.5, 0.6, 0.72), cold).mul(flash).mul(rim.mul(rim).mul(paint ? 0.75 : 1.9).add(skinColor.g.mul(0.5))).mul(mix(float(1), 0.4, hero)))
       .add(mix(vec3(1, 0.30, 0.05), vec3(0.24, 0.34, 0.5), cold).mul(edge.mul(edge)).mul(1.5));
+    // Thin wax and frayed cloth let through what falls on their far side: every flame, and the moon or the sun.
+    if (paint) { letsThrough(m, told.z.mul(0.4)); m.emissiveNode = (m.emissiveNode as N).add(sunThrough(this.sky, told.z, nw, skinColor)); }
     // Marks the Mourner's own pixels, so that what hides them can be told from themselves.
     m.outputNode = vec4(output.rgb, hero.oneMinus());
     return m;

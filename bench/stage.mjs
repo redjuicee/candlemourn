@@ -25,7 +25,7 @@ try {
       const cm = window.__cm, { g, T } = cm, C = window.candlemourn.components, [x, z] = window.at, o = new Float32Array(2), kinds = [1, 1, 2, 1, 2, 1, 4, 1, 2, 1, 1, 2]; window.them = [];
       for (let i = 0; i < window.crowd; i++) { const k = i * 2.4 + 0.6, r = 1.9 + Math.sqrt(i) * 0.62; g.nav.nearestFree(x + Math.sin(k) * r, z + Math.cos(k) * r, 0.45, o); const e = cm.spawnEnemy(g, kinds[i % kinds.length], o[0], o[1], Math.atan2(x - o[0], z - o[1]), -1, 'idle', 3); if (e >= 0) { cm.wake(g, e, 0); C.Health.hp[e] = C.Health.max[e] = 1e4; window.them.push(e); } }
       // Three swings: held on the nearest of them.
-      g.input.aimX = x + 1.6; g.input.aimZ = z + 1.2; for (let i = 0; i < 74; i++) { g.input.held |= 256; if (i === 0) g.input.pressed |= 256; await cm.tick(false, false); if (i % 20 === 0) await new Promise((f) => setTimeout(f, 0)); }
+      g.input.aimX = x + 1.6; g.input.aimZ = z + 1.2; for (let i = 0; i < 74; i++) { g.input.held = 257; if (i === 0) g.input.pressed = 257; await cm.tick(false, false); if (i % 20 === 0) await new Promise((f) => setTimeout(f, 0)); }
     });
     if (only.includes('wide')) await shot('wide', +opt('eye', 1), true);
     if (only.includes('near')) await shot('near', 0.494, false);
