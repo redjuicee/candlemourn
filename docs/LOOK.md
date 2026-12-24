@@ -73,3 +73,21 @@ Every kind stays one draw, one model and three textures. What differs is one row
 - **Shine.** Where a normal map shrinks, its averaged normals get shorter; that loss is added to the roughness, so steel and wet wax don't flicker.
 
 `node bench/crowd.mjs OUT` draws six of each kind in a row, twenty and sixty, and prints what the bodies cost; `--only film` is a tenth of a second between pictures.
+
+## The Bidder, the Sin-Eater, the guest and the horse (`bidder.py`, `eater.py`, `guest.py`, `horse.py`, all by `tailor.py`)
+
+- **`tailor.py`** is the Mourner's tailoring on another skeleton. `Hero(name, k, dx, hx, panels, y2)` reads the old body from `rigs/`, points the functions of `mourner.py` at its bones, and keeps the steps `make clay bake paint file look`. Everything is modelled at her size; `k` makes it larger when it is baked. `Stuff` is a painter: `wool`, `linen`, `leather`, `steel`, `skin`, `hair`, `wood`, each with its colours. `python3 tailor.py bidder idle:0:25,reap3:.3:200 OUT.png` shows the finished body in its clips (clip, second, turned by) in half a minute.
+- A whole body is made in 2 to 3 minutes, baked and painted in 1.5. All of `make` for a second cape over the first: not the solver (it crumpled), but the first cape again, lifted off along its normals and calmed.
+- **Patches** (`PATCH` in `eater.py`) are a list: place on the sheet, size, turn, stuff. `patches()` is asked twice, when the cloth is made (they lie 5 mm higher) and when it is painted (stuff, stitches).
+- **Dark cloth has no colour to know it by.** Red wool is found by its red; black and soot are found by the corner: `_PART` 2 (skirts, cape) and 7 (cloth of their own that nothing worn dyes). `src/engine/owncloth.ts` says what takes the second coat. The vertex shader has no room for one more varying (16, all taken): 1 and 0.5 travel in the one that was there.
+- Black is painted at 0.004 to 0.015 linear, bone white at 0.31 to 0.39, plum at 0.046 / 0.003 / 0.027. White braid 1 cm wide in dull silver is what makes black cloth readable at 150 pixels; wider or paler it becomes an outline drawn with a pen.
+- The guest may visit anybody, so every night fetches him: 256, 256, 128 (`OWN` in `slim.py`), 124 kB for all three.
+
+| | triangles | pictures | file |
+| --- | --- | --- | --- |
+| `bidder` | 24 630 (was 9 842) | 842 kB | 515 KB (was 362) |
+| `eater` | 21 308 (was 12 460) | 825 kB | 476 KB (was 397) |
+| `guest` | 5 231 (was 876) | 124 kB | 134 KB (was 66) |
+| `horse` | 9 429 (was 2 324) | 407 kB | 154 KB (was 53) |
+
+The table, headstone, skep, bell frame and grave keep their colours in the corners; they were only painted darker.
