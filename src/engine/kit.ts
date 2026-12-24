@@ -4,6 +4,8 @@ import { ForPlayer, arrive } from './arrive.ts';
 import { lighten } from './cheap.ts';
 import { kitFiles, MENDED_KIT } from './files.ts';
 import { MENDED_PIECES } from '../world/kit.ts';
+import { FLAG } from '../world/paving.ts';
+import { AreaId } from '../game/ids.ts';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 export interface KitPiece { geometry: BufferGeometry; /** wick positions, x y z each */ flames: number[]; triangles: number }
@@ -21,8 +23,16 @@ export async function loadKit(light: boolean, area: number, mended = false): Pro
   const pieces = new Map<string, KitPiece>();
   // A place's own file may have a better one of something that every place has: it comes after, whichever was read first.
   const sets = await Promise.all([...kitFiles(area), ...(mended ? [MENDED_KIT] : [])].map(async (f) => { const m = new Map<string, KitPiece>(); if (f === MENDED_KIT) await read(m, f, light).catch((e: unknown) => { console.warn('What was bought for the house did not arrive', e); }); else await read(m, f, light); return m; }));
+  if (area === AreaId.Abbey) for (const [name, p] of sets[0]!) if (!INDOORS.test(name)) restone(p.geometry);
   for (const m of sets) for (const [name, p] of m) pieces.set(name, p);
   return (name) => { let p = pieces.get(name); if (!p) { p = bought.has(name) ? { geometry: nothing(), flames: [], triangles: 12 } : fallback(name); pieces.set(name, p); } return p; };
+}
+/** What is of the Late House and keeps its own stone. */
+const INDOORS = /^(house|hearth|door_|armchair|counter|shelf|cupboard|dipping|kettle|firewood|bundle|notice)/;
+/** What every place has is built of the first eight layers. In the abbey its stone is cut from the abbey's own (tools/art/masonry.py), so that a doorway belongs to the wall it stands in. */
+function restone(g: BufferGeometry) {
+  const extra = g.getAttribute('uv1') as BufferAttribute | undefined; if (!extra) return;
+  for (let i = 0; i < extra.count; i++) { const l = extra.getX(i); if (l === BRICK || l === TRIM || l === ROUGH) extra.setX(i, FLAG); }
 }
 const bought: ReadonlySet<string> = new Set(MENDED_PIECES), nothing = () => finish(new BoxGeometry(0.001, 0.001, 0.001).translate(0, -0.2, 0), WOOD);
 async function read(pieces: Map<string, KitPiece>, file: string, light: boolean) {

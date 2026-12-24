@@ -1076,6 +1076,8 @@ def encode(first=0, count=len(COMMON), prefix=''):
         'normal': ['-uastc', '-uastc_level', '2', '-uastc_rdo_l', '0.6', '-uastc_rdo_m', '-linear', '-mip_linear', '-mip_renorm'],
         'orm': ['-uastc', '-uastc_level', '2', '-uastc_rdo_l', '1.5', '-uastc_rdo_m', '-linear', '-mip_linear'],
     }
+    if prefix == 'abbey_':                                     # ten layers, much of it rough stone: nobody sees the loss, and it is a third less to fetch
+        jobs['normal'][jobs['normal'].index('0.6')], jobs['orm'][jobs['orm'].index('1.5')] = '1.6', '4.0'
     for k, opt in jobs.items():
         files = [shipped(k, i) for i in range(first, first + count)]
         dst = os.path.abspath(f'{TEX}/{prefix}{k}.ktx2')

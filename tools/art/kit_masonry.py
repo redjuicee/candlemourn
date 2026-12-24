@@ -167,7 +167,8 @@ def crown(top, seed, z0=-0.02, z1=-0.50, want=60, back=None, soot=0.3, swell=0.0
     P, f = terra(-1, 1, z1, z0, h, want, fx)
     v = np.stack([P[:, 0], h(P[:, 0], P[:, 1]), P[:, 1]], 1)
     uv = np.stack([P[:, 0] / 2, P[:, 1] / 2], 1)
-    p = orient(Part(v, f, layer, uv=uv[f], angle=70, wear=0, tint=0.5, soot=soot), (0, 1, 0))
+    p = orient(Part(v, f, layer, uv=uv[f], angle=70, wear=0, tint=0.6, soot=soot), (0, 1, 0))
+    p.pale = 0.5
     return p, h
 
 
@@ -175,7 +176,8 @@ def loose(r, spots, soot=0.1, layer='flag'):
     """Stones that lie where they fell, few triangles each."""
     out = []
     for x, y, z, s in spots:
-        b = stone((s * r.uniform(1.0, 1.7), s * r.uniform(0.5, 0.8), s * r.uniform(0.8, 1.1)), r, bevel=0, chips=2, chipsize=0.4, jitter=0.18, drop=('-y',), layer=layer, soot=soot, uvoff=(r.random(), r.random()), angle=18, tint=r.random())
+        b = stone((s * r.uniform(1.0, 1.7), s * r.uniform(0.5, 0.8), s * r.uniform(0.8, 1.1)), r, bevel=0, chips=2, chipsize=0.4, jitter=0.18, drop=('-y',), layer=layer, soot=soot, uvoff=(r.random(), r.random()), angle=18, tint=r.uniform(0.3, 1))
+        b.pale = 0.22
         out.append(b.moved(xf((x, y, z), ry=r.uniform(0, 360), rx=r.uniform(-16, 16), rz=r.uniform(-16, 16))))
     return out
 
@@ -250,9 +252,9 @@ def built(name, seed, foot, gone, bands=((-1.0, 1.0),), frieze=False, head='wall
     p = Piece(name, tile='wall', ao_reach=0.7)
     top, edge = standing(seed, gone)
     p.add(face(foot, head, top, edge, hole=hole, rim=rim, want=want, soot=SMOKE))
-    cap, h = crown(top, seed + 5, want=64, swell=lump)
+    cap, h = crown(top, seed + 5, want=64, swell=lump, soot=0.12)
     p.add(cap)
-    p.add(loose(r, [(x, float(h(A([x]), A([z]))[0]) + 0.01, z, s) for x, z, s in ((r.uniform(-0.8, 0.8), r.uniform(-0.40, -0.12), r.uniform(0.13, 0.24)) for _ in range(4))], soot=0.25))
+    p.add(loose(r, [(x, float(h(A([x]), A([z]))[0]) + 0.01, z, s) for x, z, s in ((r.uniform(-0.8, 0.8), r.uniform(-0.40, -0.12), r.uniform(0.13, 0.24)) for _ in range(4))], soot=0.1))
     for a, b in bands:
         p.add(along('string', STRING, 3.045, r, a, b, n=max(2, int(round((b - a) * 2.5)) + 1), soot=0.35))
     if frieze:
@@ -398,7 +400,7 @@ def table_of(name, seed, long=1.80, broken=False):
         p.add(board((sx * 0.70, 0.23, -0.05), (sx * 0.70, 0.23, 0.05), 0.030, 0.12, r, 'rail0', 'rail1', up=(0, 1, 0), ends=False))
     top = 0.80
     x = -0.30 if broken else 0.42
-    p.add(drip_on(r, ((-1.0, 0.45, -0.6), (1.0, 0.95, 0.62)), [((x, top, 0.10), (0.26, 0.016, 0.20)), ((x + 0.20, top, 0.30), (0.16, 0.014, 0.17)), ((x - 0.25, top, 0.32), (0.12, 0.012, 0.13))], 120, cut=lambda v: v[:, 1] < 0.792,
+    p.add(drip_on(r, ((-1.0, 0.45, -0.6), (1.0, 0.95, 0.62)), [((x, top, 0.26), (0.17, 0.012, 0.12)), ((x + 0.18, top, 0.35), (0.12, 0.012, 0.09)), ((x - 0.2, top, 0.36), (0.09, 0.010, 0.08))], 120, cut=lambda v: v[:, 1] < 0.792,
                   runs=[([(x + d, top, 0.36), (x + d, top + 0.004, 0.447), (x + d + 0.005, 0.74, 0.462), (x + d + 0.01, 0.80 - L, 0.460)], k) for d, L, k in ((0.0, 0.16, 0.017), (0.13, 0.26, 0.021), (0.24, 0.12, 0.014), (-0.22, 0.20, 0.018))] if not broken else []))
     return p
 
@@ -665,11 +667,9 @@ def sack_uv(q):
 # ---- what one looks over ----------------------------------------------------------------------------------------------------
 
 def low(name, seed, seedb, gone):
-    """What is left of a wall towards the camera: two faces of stone, broken off course by course, rubble between them, and what has rolled off. Ends stand 0.88 m, all alike."""
+    """What is left of a wall towards the camera: two faces of stone, broken off course by course, rubble between them, and what has rolled off. Ends stand 0.69 m, all alike."""
     r = rng_of(seed)
     p = Piece(name, tile='wall', ao_reach=0.6)
-    H = [0.20, 0.21, 0.28, 0.20, 0.25]                       # the same courses as the picture's, from the floor: 0.41, 0.62, 0.90
-    ys = [0.0, 0.41, 0.62, 0.90]
     lines = []
     for q in (0, 1):
         rr = rng_of(seedb + q)
@@ -678,11 +678,11 @@ def low(name, seed, seedb, gone):
         top = np.zeros(401)
         for (a, y0, b, y1), s in rects:
             lo, hi = 2 - y1, 2 - y0
-            if hi > 0.93:
+            if hi > 0.98:
                 continue
             for o in (-1, 1) if a < 0 else (-1,):
                 m = (xs > a + o) & (xs < b + o)
-                if m.any() and top[m].min() > lo - 0.02 and (a < 0 or rr.random() >= gone((a + b) / 2 + o, lo, q)):
+                if m.any() and top[m].min() > lo - 0.02 and (rr.random() >= gone((a + b) / 2 + o, lo, q) if a >= 0 else hi < 0.75):
                     top[m] = hi
         top = np.maximum(gaussian_filter(top, 1.5), 0.10) - 0.015
         w = gaussian_filter(rr.standard_normal(401), 8) * 0.09 * np.clip((1 - np.abs(xs)) / 0.12, 0, 1)
@@ -794,8 +794,8 @@ def pillar():
     n, ring = 8, lambda R: [(math.sin(2 * PI * i / 8 + PI / 8) * R, math.cos(2 * PI * i / 8 + PI / 8) * R) for i in range(9)]
     out = lambda i: (math.sin(2 * PI * i / 8 + PI / 8), 0, math.cos(2 * PI * i / 8 + PI / 8))
     p.add(moulding('frieze', [(0.20, 0.34), (0.16, 0.20), (0.05, 0.06), (0.0, 0.0)], [(x, 4.02, z) for x, z in ring(0.47)], None, normal=out, angle=70, soot=0.35, tint=0.6))
-    p.add(moulding('string', [(-0.30, 0.15), (0.0, 0.14), (0.02, 0.04), (-0.02, -0.02)], [(x, 4.37, z) for x, z in ring(0.70)], None, normal=out, angle=40, soot=0.4, tint=0.5))
-    p.add(orient(Part([(x, 4.50, z) for x, z in ring(0.52)[:8]] + [(0, 4.62, 0)], [(i, (i + 1) % 8, 8) for i in range(8)], 'core', angle=20, soot=0.5), (0, 1, 0)))
+    p.add(moulding('string', [(-0.30, 0.15), (0.0, 0.14), (0.02, 0.04), (-0.02, -0.02)], [(x, 4.37, z) for x, z in ring(0.70)], None, normal=out, angle=40, soot=0.2, tint=0.6))
+    p.add(orient(Part([(x, 4.50, z) for x, z in ring(0.52)[:8]] + [(0, 4.62, 0)], [(i, (i + 1) % 8, 8) for i in range(8)], 'core', angle=20, soot=0.1), (0, 1, 0)))
     for i, h in enumerate((0.50, 0.26, 0.42, 0.18)):                               # what is left of the ribs
         b = stone((0.20, h, 0.24), r, bevel=0, chips=2, chipsize=0.18, drop=('-y',), layer='flag', soot=0.45, uvoff=(r.random(), 0))
         b.v[:, 2] += (b.v[:, 1] + h / 2) ** 2 * 0.6
@@ -803,14 +803,21 @@ def pillar():
     return p
 
 
+def broken_off(q, where):
+    """The faces where a drum came apart show what is inside it."""
+    fn, _ = face_normals(q.v, q.f)
+    m = where(q.v[q.f].mean(1)) & (fn[:, 1] > 0.35)
+    return [Part(q.v, q.f[~m], q.layer, n=q.n, tint=q.tint, wear=q.wear, soot=q.soot), Part(q.v, q.f[m], 'core', n=q.n, tint=0.8, wear=0.6)]
+
+
 def pillar_broken():
     r = rng_of(1511)
     p = Piece('pillar_broken', ao_reach=0.8)
     base_of(r, p)
     ph = r.uniform(0, 6, 3)
-    slant = lambda x, z: 1.98 + 0.62 * x - 0.42 * z + 0.10 * np.sin(x * 11 + ph[0]) + 0.08 * np.sin(z * 13 + ph[1]) - 0.16 * np.exp(-((x - 0.05) ** 2 + (z + 0.05) ** 2) / 0.05)
+    slant = lambda x, z: 1.98 + 0.62 * x - 0.42 * z + 0.10 * np.sin(x * 11 + ph[0]) + 0.08 * np.sin(z * 13 + ph[1])
     F = shaft(r, 0.40, 2.6, vox=0.028, joints=(1.18,), slant=slant, scars=7)
-    p.add(F.mesh(760, layer='flag', tint=0.55, cut=lambda v: v[:, 1] < 0.42, wear=1.0))
+    p.add(broken_off(F.mesh(760, layer='flag', tint=0.55, cut=lambda v: v[:, 1] < 0.42, wear=1.0), lambda v: v[:, 1] - slant(v[:, 0], v[:, 2]) > -0.09))
     F2 = shaft(rng_of(1513), 0.0, 0.92, vox=0.034, slant=lambda x, z: 0.80 + 0.5 * x + 0.1 * np.sin(z * 14), scars=4)
     p.add(F2.mesh(300, layer='flag', tint=0.4, wear=1.0), m=xf((1.02, 0.40, 0.34), ry=-24) @ xf(rx=86) @ xf((0, -0.45, 0)))
     p.add(loose(r, [(0.55, 0.05, 0.92, 0.30), (1.02, 0.04, -0.22, 0.25), (0.28, 0.03, 1.08, 0.18), (1.40, 0.03, 0.80, 0.22), (0.80, 0.02, -0.52, 0.14)]))

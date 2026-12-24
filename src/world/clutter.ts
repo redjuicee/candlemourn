@@ -11,10 +11,12 @@ export interface Clutter { pieces: PieceList; pieceNames: string[]; holes: SkyHo
 /** What a wall's foot may hold: how much of the wall it takes, how far out its middle stands, and how often it comes. */
 const FOOT: readonly (readonly [name: string, wide: number, out: number, often: number])[] = [
   ['heap_a', 1.5, 0.36, 5], ['heap_b', 1.2, 0.46, 4], ['masonry_a', 2.1, 0.44, 3], ['masonry_b', 1.2, 0.32, 5], ['dip_frame', 2.2, 0.34, 4], ['cakes', 1.7, 0.28, 4], ['sacks_tallow', 1.6, 0.34, 3], ['bucket_full', 0.6, 0.30, 5], ['bucket_spilt', 1.2, 0.34, 3],
-  ['moulds', 1.1, 0.30, 3], ['stubs', 0.9, 0.30, 2], ['rope', 0.6, 0.30, 2], ['rafter', 2.4, 0.34, 2], ['barrel', 0.8, 0.42, 2], ['drip_a', 1.2, 0, 5], ['drip_b', 2.0, 0, 5],
+  ['moulds', 1.1, 0.30, 3], ['stubs', 0.9, 0.30, 2], ['rope', 0.6, 0.30, 2], ['rafter', 2.4, 0.34, 2], ['barrel', 0.8, 0.42, 2], ['barrel_b', 0.8, 0.42, 2], ['barrel_c', 0.8, 0.42, 2], ['crate_b', 1.0, 0.40, 2], ['ladder', 0.9, 0, 3], ['hoist', 1.1, 0, 2], ['memorial_a', 1.5, 0, 2], ['memorial_b', 1.5, 0, 2], ['drip_a', 1.2, 0, 5], ['drip_b', 2.0, 0, 5],
 ];
+/** What there is more than one make of: the plan's name, those one can put something on, and all of them. */
+const KINDS: readonly (readonly [name: string, shut: readonly string[], any: readonly string[]])[] = [['crate', ['crate', 'crate_c'], ['crate', 'crate_b', 'crate_c']], ['barrel', ['barrel'], ['barrel', 'barrel_b', 'barrel_c']], ['mould_rack', ['mould_rack', 'mould_rack_b'], ['mould_rack', 'mould_rack_b']], ['table', ['table'], ['table', 'table_b']]];
 /** These burn. No more than so many in one hall: it has one light. */
-const BURNS = /^(heap|skirt|hoop|cap)/, MOST = 18;
+const BURNS = /^(heap|skirt|hoop|cap|memorial)/, MOST = 18;
 
 export function clutter(d: DungeonData, place = 'pouring'): Clutter {
   const rng = new Rng((Math.imul(d.seed, 1597334677) ^ 0x3c6e) >>> 0), P = d.pieces, W = d.w, names = [...d.pieceNames], out: number[][] = [], holes: SkyHole[] = [], S = d.solids ?? new Float32Array(0);
@@ -26,6 +28,9 @@ export function clutter(d: DungeonData, place = 'pouring'): Clutter {
   for (let i = 0; i < P.count; i++) { const n = d.pieceNames[P.piece[i]!]!, r = n === 'vigil_lamp' ? 1.7 : n === 'door_frame' ? 1.7 : n === 'chest' ? 1.3 : n === 'arch' ? 2.9 : n === 'wall_torch' ? 0.35 : /^(candles|lectern|shoes|drip)/.test(n) ? 0.42 : 0; if (r) taken.push(P.x[i]!, P.z[i]!, r); }
   for (const q of d.inscriptions) taken.push(q.x, q.z, 1.1);
   const clear = (x: number, z: number, r: number) => { for (let i = 0; i < taken.length; i += 3) if (Math.hypot(x - taken[i]!, z - taken[i + 1]!) < r + taken[i + 2]!) return false; for (let i = 0; i < S.length; i += 5) if (solidDistance(S, i, x, z) < r * 0.8) return false; return true; };
+
+  // Not everything in every abbey: one kind more is one draw more.
+  const less = [['stubs', 'moulds'], ['rope', 'bucket_spilt'], ['memorial_a', 'memorial_b'], ['barrel_b', 'barrel_c']].map((q) => q[rng.int(0, 2)]!), foot = FOOT.filter((f) => !less.includes(f[0]));
 
   // Pillars first: they are what one sees from everywhere.
   let last: string[] = [];
@@ -43,8 +48,8 @@ export function clutter(d: DungeonData, place = 'pouring'): Clutter {
       let step = 0.3;
       // What was thought of first may be too wide: then something else, down to a bucket.
       for (let tries = 0; tries < 7; tries++) {
-        const all = FOOT.reduce((a, f) => a + (last.includes(f[0]) ? 0 : f[3]), 0); let k = rng.range(0, all), f = FOOT[0]!;
-        for (const g of FOOT) { if (last.includes(g[0])) continue; k -= g[3]; f = g; if (k <= 0) break; }
+        const all = foot.reduce((a, f) => a + (last.includes(f[0]) ? 0 : f[3]), 0); let k = rng.range(0, all), f = foot[0]!;
+        for (const g of foot) { if (last.includes(g[0])) continue; k -= g[3]; f = g; if (k <= 0) break; }
         const at = u + f[1] / 2, X = x + c * at + s * (f[2] + 0.09), Z = z - s * at + c * (f[2] + 0.09);
         // Whatever is broad may lean out over the next length of wall, but not round a corner.
         const ends = [at - f[1] / 2, at + f[1] / 2].every((e) => floor(x + c * e + s * 0.5, z - s * e + c * 0.5) && !floor(x + c * e - s * 0.5, z - s * e - c * 0.5));
@@ -78,6 +83,16 @@ export function clutter(d: DungeonData, place = 'pouring'): Clutter {
   // No two lengths of a low wall fell down alike.
   const low = ['wall_low', 'wall_low_b', 'wall_low_c'].map(id);
   for (let i = 0; i < P.count; i++) if (P.piece[i] === low[0] && floor(P.x[i]! + Math.sin(P.rot[i]!) * 0.5, P.z[i]! + Math.cos(P.rot[i]!) * 0.5)) all.piece[i] = low[rng.int(0, 3)]!;
+  // Nor are any two crates, barrels, racks or tables that stand by each other alike. Whatever has something standing on it stays shut.
+  for (const [name, shut, any] of KINDS) {
+    const from = names.indexOf(name), had: number[] = []; if (from < 0) continue;
+    for (let i = 0; i < P.count; i++) if (P.piece[i] === from && floor(P.x[i]!, P.z[i]!)) {
+      const x = P.x[i]!, z = P.z[i]!; let bears = false; for (let k = 0; k < P.count && !bears; k++) bears = k !== i && P.y[k]! > 0.3 && P.y[k]! < 1.2 && Math.hypot(P.x[k]! - x, P.z[k]! - z) < 0.95;
+      const may = bears ? shut : any, near = (n: string) => { let best = 9; for (let k = 0; k < had.length; k += 3) if (names[had[k]!] === n) best = Math.min(best, Math.hypot(had[k + 1]! - x, had[k + 2]! - z)); return best; };
+      let pick = may[rng.int(0, may.length)]!; for (const n of may) if (near(n) > near(pick)) pick = n;
+      all.piece[i] = id(pick); had.push(id(pick), x, z);
+    }
+  }
   out.forEach((q, i) => { const o = P.count + i; all.piece[o] = q[0]!; all.x[o] = q[1]!; all.y[o] = q[2]!; all.z[o] = q[3]!; all.rot[o] = q[4]!; all.scale[o] = q[5]!; all.lit![o] = q[6]!; });
   return { pieces: all, pieceNames: names, holes };
 }

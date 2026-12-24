@@ -89,10 +89,10 @@ def courses(heads, common, seed, small=0.10):
         x, end = b, TILE - a
         while x < end - 1e-6:
             w = h * r.choice([0.75, 1.0, 1.35, 1.7, 2.2, 2.7], p=[0.12, 0.2, 0.26, 0.22, 0.14, 0.06]) * r.uniform(0.9, 1.12)
-            w = min(w, 0.70)
+            w = min(w, 0.95)
             if end - x - w < 0.10:
                 w = end - x
-            if w > 0.7:
+            if w > 0.95:
                 w = w / 2
             q = r.random()
             if q < small and h > 0.19 and w > 0.16:         # two thin ones in the place of one
@@ -114,8 +114,8 @@ def seams(rects):
     return np.array([x0 < 0 for (x0, *_), _ in rects])
 
 
-FOOT = [0.22, 0.26, 0.17, 0.25, 0.20, 0.28, 0.21, 0.41]       # from 2 m down to the floor: the lowest course is the largest
-HEAD = [0.19, 0.24, 0.17, 0.26, 0.20, 0.23, 0.18, 0.25, 0.28]
+FOOT = [0.36, 0.30, 0.38, 0.27, 0.28, 0.41]       # from 2 m down to the floor: the lowest course is the largest
+HEAD = [0.24, 0.32, 0.28, 0.38, 0.34, 0.44]
 
 
 def wall(which, heads, common, seed, foot):
@@ -187,8 +187,8 @@ def wall(which, heads, common, seed, foot):
     c = np.where(q < 0.42, grey, np.where(q < 0.76, warm, np.where(q < 0.88, ochre, dark))) * (0.62 + 0.80 * tone[ids])[..., None]
     c = c * (1 + 0.50 * mid + 0.24 * fine + 0.10 * perlin(220, 220, 9))[..., None]
     c = tint(c, (col(0.205, 0.190, 0.160), smooth(0.05, 0.6, shed / 3) * 0.35), (col(0.050, 0.044, 0.040), smooth(0.0, 0.5, fbm(5, 5, common + 25, 6, 0.6)) * 0.45))
-    limec = col(0.165, 0.150, 0.124) * (0.7 + 0.5 * lime[..., None])
-    c = mix(c, limec, ((1 - body) * smooth(0.25, -0.15, lime) * 0.85)[..., None])
+    limec = col(0.185, 0.168, 0.138) * (0.75 + 0.5 * lime[..., None])
+    c = mix(c, limec, ((1 - body) * smooth(0.42, -0.10, lime) * 0.9)[..., None])
     c = mix(c, rc * 0.62, hole[..., None])
     bc = np.where((pick(bi, 400, 6) > 0.6)[..., None], col(0.150, 0.056, 0.032), col(0.105, 0.046, 0.034)) * (0.7 + 0.6 * pick(bi, 400, 7))[..., None] * (1 + 0.4 * fine[..., None])
     bc = mix(bc, limec * 0.9, (1 - smooth(0.0, 0.006, bd))[..., None])
@@ -220,7 +220,7 @@ def wall(which, heads, common, seed, foot):
     # ---- what the years have put on it
     cav = np.clip((blur(h, 0.022) - h) / 0.010, 0, 1)
     high = np.clip((h - blur(h, 0.030)) / 0.0075, 0, 1)
-    c = tint(c, (col(0.235, 0.222, 0.198), high * 0.55 * (1 - pl)), (col(0.012, 0.011, 0.011), cav * 0.82))
+    c = tint(c, (col(0.235, 0.222, 0.198), high * 0.55 * (1 - pl)), (col(0.018, 0.016, 0.015), cav * 0.68))
     run = streaks(np.clip(cav * 1.2 - 0.25, 0, 1) * smooth(0.0, 0.5, fbm(10, 4, seed + 61, 3)), 0.30, 0.6, seed + 62)
     c = tint(c, (col(0.026, 0.024, 0.024), run * 0.50))
     if foot:
@@ -310,7 +310,7 @@ def core():
     moss = smooth(0.18, 0.45, fbm(5, 5, 804, 6, 0.6) + 0.35 * cav)
     h = h + moss * 0.010 * (1 + fbm(50, 50, 805, 3))
     c = tint(c, (col(0.215, 0.200, 0.176), high * 0.45), (col(0.060, 0.052, 0.042), dust * 0.45), (col(0.012, 0.011, 0.010), cav * 0.85), (col(0.036, 0.048, 0.018), moss * 0.62))
-    return c, h, np.clip(0.86 + 0.08 * fine, 0.4, 1), level01(h), None
+    return np.clip(c * 1.65, 0, 0.42), h, np.clip(0.86 + 0.08 * fine, 0.4, 1), level01(h), None
 
 
 # ---- timber ---------------------------------------------------------------------------------------------------
@@ -423,7 +423,7 @@ def timber():
     h = h + dome * 0.006
     c = tint(c, (col(0.330, 0.250, 0.135), smooth(0.05, 0.4, dome) * 0.85))
     r = mix(r, 0.38, smooth(0.05, 0.4, dome))
-    return np.clip(c, 0.005, 0.45), h, np.clip(r, 0.25, 1), level01(h), None
+    return np.clip(c * 1.4, 0.005, 0.45), h, np.clip(r, 0.25, 1), level01(h), None
 
 
 # ---- carved stone ---------------------------------------------------------------------------------------------------
