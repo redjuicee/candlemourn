@@ -45,7 +45,7 @@ C0 = V(0, 1.690, .012)
 def head():
     out = [H.face('face', nose=1.25, wide=1.08, tris=520, c=(0, 1.665, .056))]
     def mass(q): s = MO.sym(q); d = smin(ball(q, (0, -.092, .050), (.086, .070, .056)), limb(q, (0, -.12, .062), (0, -.225, .098), .072, .024), .05); d = smin(d, limb(s, (.060, -.045, .025), (.040, -.10, .045), .032, .045), .03); return smin(d, smin(limb(s, (.004, -.036, .086), (.058, -.052, .062), .019, .012), limb(s, (.058, -.052, .062), (.082, -.080, .054), .012, .005), .01), .008)
-    v, f = sculpt(lambda p: smax(ball(p, (0, 1.670, .000), (.122, .135, .118)), p[:, 2] - .075, .02), (-.14, 1.52, -.14), (.14, 1.82, .10), .006); out.append(Piece(v, f, 'coif', ['head'], None, 90, .4)); out.append(beard((0, 1.665, .056), mass, (-.15, -.27, -.05), (.15, .02, .19), tris=620, density=1.1)); return out
+    v, f = sculpt(lambda p: smax(smin(ball(p, (0, 1.670, .000), (.122, .135, .118)), limb(p, (0, 1.62, -.03), (0, 1.52, -.02), .115, .125), .03), p[:, 2] - .075, .02), (-.16, 1.44, -.17), (.14, 1.82, .10), .006); out.append(Piece(v, f, 'coif', ['head'], None, 90, .4)); out.append(beard((0, 1.665, .056), mass, (-.15, -.27, -.05), (.15, .02, .19), tris=620, density=1.1)); return out
 def shell(p, r, y0=-.02):
     """The cap: four pieces of hide drawn over a block."""
     q = p - C0; a = np.arctan2(q[:, 0], q[:, 2]); d = ball(q, (0, .005, -.006), (.143 * r, .168 * r, .150 * r)); s = np.abs(np.sin(a * 2 + np.pi / 4 * 2)); d = d + .010 * fall(s, 0, .16) * smooth(.0, .06, np.hypot(q[:, 0], q[:, 2])) - .0045 * fall(s, .22, .08) + (fbm(p, 16, 5, 3) - .5) * .008; return d
@@ -143,12 +143,15 @@ def pole():
 VERDI = dict(dark=(.0015, .0125, .0140), base=(.0026, .0330, .0305), light=(.0048, .0560, .0480), crest=(.016, .098, .082))
 def frieze(K, b, wide):
     """Bells in a row between two cords, in brass thread, along the hem of the cape."""
-    u, v, e = K.K[b, 0], K.K[b, 1], K.K[b, 2] * .06; low = smooth(.70, .80, v); n = round(wide / .088); x = (u * n) % 1 - .5; d = bell2d(x * .088 / .046, (e - .036) / -.046) * .046; r = np.hypot(x * .088, 0) ; g = smooth(.0010, -.0010, d) * low; dots = smooth(.0045, .0030, np.hypot((np.abs(x) - .5) * .088, (e - .034))) * low; return np.maximum(g, dots)
+    u, v, e = K.K[b, 0], K.K[b, 1], K.K[b, 2] * .06; low = smooth(.70, .80, v); n = round(wide / .078); x = (u * n) % 1 - .5; d = bell2d(x * .078 / .036, (e - .0385) / -.036) * .036; r = np.hypot(x * .088, 0) ; g = smooth(.0010, -.0010, d) * low; dots = smooth(.0060, .0045, np.hypot((np.abs(x) - .5) * .078, (e - .038))) * low; return np.maximum(g, dots)
 def paint(M, tags):
-    K = Trade(M, tags); mix = K.mix; gold = (.150, .078, .020)
+    K = Trade(M, tags); mix = K.mix; gold = (.200, .108, .030)
     for t, w, a in (('cape', 3.0, .55), ('skirt', .42, .35)):
-        b = K.wool([t], **VERDI, dust=.30, mud=.62 if t == 'skirt' else 0, stain=.45, trim=(gold, .006, .0125, .75)); p = K.P[b]; g = frieze(K, b, w) if t == 'cape' else 0 * p[:, 0]; e = K.K[b, 2] * .06; g = np.maximum(g, smooth(.0020, .0010, np.abs(e - .0585)) * (K.K[b, 1] > .75) * .9 if t == 'cape' else 0); worn = lerp(.35, 1, smooth(.28, .52, fbm(p, 24, 81, 3))); shade = lerp(.25, 1, smooth(-.6, .3, K.mid[b]))
+        b = K.wool([t], **VERDI, dust=.30, mud=.62 if t == 'skirt' else 0, stain=.45, trim=(gold, .005, .0165 if t == 'cape' else .0125, .8)); p = K.P[b]; g = frieze(K, b, w) if t == 'cape' else 0 * p[:, 0]; e = K.K[b, 2] * .06; g = np.maximum(g, smooth(.0022, .0010, np.abs(e - .0205)) * smooth(.70, .80, K.K[b, 1]) * .9 if t == 'cape' else 0); worn = lerp(.35, 1, smooth(.28, .52, fbm(p, 24, 81, 3))); shade = lerp(.25, 1, smooth(-.6, .3, K.mid[b]))
         K.col[b] = mix(K.col[b], V(*gold)[None] * shade[:, None] * 1.25, g * worn * .92); K.h[b] += .0020 * g * worn; K.rough[b] = lerp(K.rough[b], .58, g * worn); K.metal[b] = np.maximum(K.metal[b], .2 * g * worn)
+        if t == 'cape':
+            u, v = K.K[b, 0], K.K[b, 1]; K.col[b] *= (lerp(1.16, .62, smooth(.30, .92, v + .25 * (fbm(p, 9, 97) - .5))))[:, None]; s = np.abs(((u + .125) * 4) % 1 - .5) / 4 * 2.6 * v; q = smooth(.0042, .0016, s); K.h[b] -= .0022 * q; K.col[b] = mix(K.col[b], K.col[b] * .3, q * .8); q = smooth(.0022, .0012, np.abs(s - .011)) * (np.sin(v * 330) > -.2); K.col[b] = mix(K.col[b], V(*gold) * .8, q * .6 * worn)
+            soot = smooth(.52, .74, fbm(p, (6, 9, 6), 131, 4)); K.col[b] = mix(K.col[b], V(.0045, .0085, .0085), soot * .62)
         if t == 'cape':   # the ringers' mark on his back: a bell in a ring of cord
             x, y = p[:, 0] / .125, (1.305 - p[:, 1]) / .125; r = np.hypot(x, y); d = np.minimum(np.abs(r - 1) - .065, np.abs(r - .83) - .022); d = np.minimum(d, bell2d(x / 1.02, y / 1.02)); d = np.maximum(d, -(np.maximum(np.abs(y - .22) - .022, np.abs(x) - .30))); g = smooth(.012, -.012, d) * (p[:, 2] < -.05) * worn; K.col[b] = mix(K.col[b], V(.27, .185, .075) * shade[:, None], g * .95); K.h[b] += .0022 * g; K.rough[b] = lerp(K.rough[b], .6, g)
     K.wool(['coat', 'sleeve'], (.0012, .008, .0085), (.0020, .020, .0185), (.0035, .034, .029), (.011, .062, .052), dust=.2, stain=.4); K.wool(['under', 'trousers'], (.007, .005, .004), (.016, .0115, .0085), (.028, .020, .014), (.050, .037, .027), dust=.2, mud=.45, stain=.4)

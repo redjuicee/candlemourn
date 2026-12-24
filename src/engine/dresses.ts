@@ -73,7 +73,7 @@ export function redress(body: Body, cls: number, second: boolean, looks: ArrayLi
  */
 export const PAINTED: readonly (readonly number[] | undefined)[] = [
   [0.0185, 0.0156, 0.0215, 0.0227, 0.0203, 0.0779],
-  [0.0294, 0.0454, 0.0294, 0.0227, 0.0276, 0.0551],
+  [0.0194, 0.0289, 0.0194, 0.0275, 0.0220, 0.0551],
 ];
 /**
  * How the shader finds the wool of her own colour in the picture (by ClassId, where it is not the Mourner's): the first three numbers times the colour, over the next three times the
