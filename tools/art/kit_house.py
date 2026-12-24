@@ -60,7 +60,8 @@ def cup(p, x, y, z, s=1.0):
 def plate(p, x, y, z, s=1.0, dye=INDIGO):
     """China: what is wax elsewhere, dry and shiny, with a painted ring."""
     m = xf((x, y, z), s=s)
-    p.add(lathe([(0.070, 0.0), (0.120, 0.016), (0.118, 0.019)], 12, 'wax', tint=0.9, wear=0, angle=50), lathe([(0.118, 0.019), (0.100, 0.0155)], 12, 'wax', dye=dye, tint=0.9, wear=0, angle=60), lathe([(0.100, 0.0155), (0.072, 0.009), (0.0, 0.009)], 12, 'wax', tint=1.0, wear=0, angle=60), m=m)
+    # The ring lies on the plate instead of being cut into it: the low tier's models lose corners, and the middle must not take the ring's colour.
+    p.add(lathe([(0.070, 0.0), (0.120, 0.018), (0.072, 0.009), (0.0, 0.009)], 12, 'wax', tint=1.0, wear=0, angle=60), lathe([(0.117, 0.0192), (0.100, 0.0160)], 12, 'wax', dye=dye, tint=0.9, wear=0, angle=60), m=m)
 
 
 def loaf(p, r, m, s=1.0):
