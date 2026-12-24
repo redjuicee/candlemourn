@@ -801,7 +801,14 @@ export class Fx implements Presenter {
             f[3] = 0.055 * k; f[5] = 0.9;
             for (let w = 0; w < 3; w++) { const o = 0.12 - w * 0.24; f[0] = ax + s * o; f[1] = ay - w * 0.03; f[2] = az + c * o; f[4] = (0.2 - w * 0.03) * k * burning; f[6] = (seed + w * 0.31) % 1; this.burn(P.Flame, WICK_HOUND, 0, 0.25); }
           } else if (model === ModelId.Chandler) { f[3] = 0.1 * k; f[4] = 0.24 * k * burning; f[5] = 0.85; this.burn(P.Flame, WICK_CHANDLER, 0, 0.25); f[3] = f[4] = 0.42; f[5] = 0.08; this.burn(P.Glow, MOLTEN, 0.3, 0); }
-          else { const big = isBig(model); f[3] = (big ? 0.13 : 0.075) * k; f[4] = (big ? 0.46 : 0.26) * k * burning; this.burn(P.Flame, big ? WICK_TOLLMAN : model === ModelId.TallowedB ? WICK_B : FLAME, 0, 0.25); }
+          else {
+            // No two burn alike: one stands tall, one has nearly drowned in its own wax, every sixth has a second wick, and now and then the air takes one for a moment.
+            const big = isBig(model), own = (seed * 7.13) % 1, other = (seed * 13.7 + 0.31) % 1, color = big ? WICK_TOLLMAN : model === ModelId.TallowedB ? WICK_B : FLAME;
+            const gust = Math.max(0, Math.sin(this.time * (0.7 + other * 0.8) + seed * 90) - 0.86) * 4.5;
+            f[3] = (big ? 0.13 : 0.075) * k * (0.84 + 0.42 * other); f[4] = (big ? 0.46 : 0.26) * k * burning * (0.62 + 0.8 * own * own + 0.12 * other) * (1 - gust); f[7] = f[7]! + gust * 0.5 + (other - 0.5) * 0.18; f[8] = f[8]! + (own - 0.5) * 0.18;
+            this.burn(P.Flame, color, 0, 0.25);
+            if (!big && other > 0.83) { f[0] = at[0]! + 0.075 * k; f[1] = at[1]! - 0.03; f[2] = at[2]! - 0.05 * k; f[3] = f[3]! * 0.8; f[4] = f[4]! * 0.62; f[6] = (seed + 0.37) % 1; this.burn(P.Flame, color, 0, 0.25); }
+          }
           if (lit < fxOptions.headLights && model !== ModelId.Osmer) { lit++; this.lights.hold(e + 1, at[0]!, at[1]! + 0.15, at[2]!, FLAME, 0.34 * burning, 3.2, LightFlag.NoShadow | LightFlag.Flicker); }
         }
       }

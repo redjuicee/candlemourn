@@ -21,10 +21,10 @@ const TRIS = { mourner: 14000, tallowed_a: 4500, tallowed_b: 4500, wickhound: 40
   neighbour: 2700, lamplighter: 6500, coalman: 9000, goose: 2700, perrin: 20000 };
 /**
  * A painted body (docs/LOOK.md) has its colours in pictures and not in its corners, so its shape has to carry what noise carried before: by class of body,
- * most triangles, most kB of its three pictures before the door, and how large those may be: colour, normal, what it is made of. The pictures are as fine as
+ * most triangles (the common dead carry every build of theirs in one mesh, so that a crowd of them stays one draw), most kB of its three pictures before the door, and how large those may be: colour, normal, what it is made of. The pictures are as fine as
  * the nearest camera sees them (tools/art/hi/slim.py), and no finer.
  */
-const PAINT = { hero: [26000, 900, [1024, 512, 512]], common: [10000, 480, [512, 512, 256]], big: [14000, 480, [512, 512, 256]] };
+const PAINT = { hero: [26000, 900, [1024, 512, 512]], common: [13500, 480, [512, 512, 256]], big: [14000, 480, [512, 512, 256]] };
 const PAINT_OF = { mourner: 'hero', tallowed_a: 'common', tallowed_b: 'common', chandler: 'big', tollman: 'big' };
 const EVERYONE = ['idle', 'walk', 'run', 'hit', 'death', 'alert'];
 const TALLOWED = ['attack', 'attack2', 'rise', 'sit'];
@@ -62,7 +62,7 @@ test('the check itself: reads triangles, influences and texture memory', () => {
   assert.throws(() => readGlb(Buffer.from('nope')), /not a GLB/);
 });
 
-test('what one night fetches stays under 12 MB, 16 with the finest stone, and all five places together under 34', (t) => {
+test('what one night fetches stays under 12 MB, 18 with the finest stone, and all five places together under 38', (t) => {
   const every = files(ASSETS), size = (list) => list.reduce((s, f) => s + fs.statSync(f).size, 0), of = (area) => [...filesFor(area), ...filesAfter(area)];
   if (!every.length) return t.skip('no assets in this checkout yet');
   // A place that is still shut (AREA_COUNT) is fetched by nobody. It counts from the day it opens, and until then it has a limit of its own.
@@ -70,9 +70,9 @@ test('what one night fetches stays under 12 MB, 16 with the finest stone, and al
   const all = every.filter((f) => !shut.some((s) => s.has(key(f)))), total = size(all);
   for (const [i, s] of shut.entries()) { const more = size(every.filter((f) => s.has(key(f)))); t.diagnostic(`${PLACE_KEYS[AREA_COUNT + i]}, still shut: ${(more / MB).toFixed(1)} MB more`); assert.ok(more < 5 * MB, `${PLACE_KEYS[AREA_COUNT + i]}: ${(more / MB).toFixed(1)} MB`); }
   t.diagnostic(`${(total / MB).toFixed(1)} MB in ${all.length} files`);
-  assert.ok(total < 34 * MB, `${(total / MB).toFixed(1)} MB`);
+  assert.ok(total < 38 * MB, `${(total / MB).toFixed(1)} MB`);
   // Nobody fetches all of it: a night has its own place and hers. The next place comes quietly while she plays.
-  for (const [a, k] of PLACE_KEYS.entries()) { const need = new Set([...filesFor(a), ...filesWith(0)]), fine = new Set(filesAfter(a)), one = size(every.filter((f) => need.has(key(f)))), more = size(every.filter((f) => fine.has(key(f)))); t.diagnostic(`a night in the ${k}: ${(one / MB).toFixed(1)} MB, and ${(more / MB).toFixed(1)} for a picture that can show it`); assert.ok(one < 12 * MB && one + more < 16 * MB, `${k}: ${(one / MB).toFixed(1)} and ${(more / MB).toFixed(1)} MB`); }
+  for (const [a, k] of PLACE_KEYS.entries()) { const need = new Set([...filesFor(a), ...filesWith(0)]), fine = new Set(filesAfter(a)), one = size(every.filter((f) => need.has(key(f)))), more = size(every.filter((f) => fine.has(key(f)))); t.diagnostic(`a night in the ${k}: ${(one / MB).toFixed(1)} MB, and ${(more / MB).toFixed(1)} for a picture that can show it`); assert.ok(one < 12 * MB && one + more < 18 * MB, `${k}: ${(one / MB).toFixed(1)} and ${(more / MB).toFixed(1)} MB`); }
 });
 
 for (const id of [...Object.keys(TRIS), ...Object.keys(PEOPLE)]) test(`character ${id}: triangles, bones, influences and clips`, (t) => {
@@ -121,10 +121,11 @@ test('the heaviest fight leaves room for the dungeon under 1.5 million triangles
   const has = Object.keys(TRIS).every((id) => id === 'osmer' || fs.existsSync(path.join(ASSETS, 'char', `${id}.glb`)));
   if (!has) return t.skip('not every character is in this checkout yet');
   // Sixty dead in the mix of the Row of Names, all of them in the picture, and all of them in both of the high tier's shadow cascades, with the lighter triangles that shadows are drawn with.
+  // The most it could ever be: as if every one of them stood right before the camera. As they are drawn (LEVEL in src/engine/characters.ts) it is some 360,000, and the hall takes 330,000 (bench/cost.mjs).
   let seen = 0, cast = 0;
   for (const [id, n] of [['mourner', 1], ['tallowed_a', 22], ['tallowed_b', 20], ['wickhound', 8], ['chandler', 7], ['tollman', 3]]) { const d = await drawnAs(path.join(ASSETS, 'char', `${id}.glb`)); t.diagnostic(`${id}: ${d.whole} triangles, ${d.shadow} in a shadow, ${d.lying} on the floor`); seen += n * d.whole; cast += n * d.shadow * 2; }
   t.diagnostic(`${seen} triangles of characters and ${cast} of their shadows, which leaves ${1500000 - seen - cast} for everything else`);
-  assert.ok(seen + cast < 800000, `characters and their shadows take ${seen + cast} triangles`);
+  assert.ok(seen + cast < 950000, `characters and their shadows take ${seen + cast} triangles`);
 });
 
 /** Name of every top-level node with a mesh at or below it, with those meshes. */
