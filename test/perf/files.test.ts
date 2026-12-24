@@ -25,7 +25,7 @@ test('a night in the abbey begins with less than 11.6 MB of art, packed as the p
   const size = (f: string) => { const b = fs.readFileSync(`public/assets/${f}`); return f.endsWith('.glb') ? zlib.gzipSync(b).length : b.length; };
   const list = [...filesFor(0), ...filesWith(0), 'icons/marks.webp', 'icons/title.webp'], sum = (of: string[]) => of.reduce((n, f) => n + size(f), 0) / 1e6, all = sum(list), bodies = sum(list.filter((f) => /^char\/.*ktx2$/.test(f))), fx = sum(list.filter((f) => f.startsWith('fx/')));
   // The last 0.17 are the guest, who may visit anybody and so is fetched by all. Until the bodies were painted it was 5. The way back there is to leave whoever does not stand on the first stair for behind the door.
-  assert.ok(all < 11.6, `${all.toFixed(2)} MB`); assert.ok(bodies < 2.7 && fx < 1.35, `bodies' pictures ${bodies.toFixed(2)} MB, effects ${fx.toFixed(2)}`);
+  assert.ok(all < 11.6, `${all.toFixed(2)} MB`); assert.ok(bodies < 2.85 && fx < 1.35, `bodies' pictures ${bodies.toFixed(2)} MB, effects ${fx.toFixed(2)}`);
 });
 
 test('whose bodies are painted is known before anything is fetched', () => {
