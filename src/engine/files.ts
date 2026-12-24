@@ -12,7 +12,7 @@ export const ownTextures = (area: number): string | null => (area === 0 ? 'abbey
 const TEX = ['albedo', 'normal', 'orm'] as const;
 /** Whose bodies are painted (docs/LOOK.md): each comes with three pictures. test/perf/files.test.ts holds this against what is in the folder. */
 export const PAINTED: ReadonlySet<string> = new Set([
-  'slate', 'monitor',
+  'slate', 'monitor', 'allbright',
   'mourner', 'tallowed_a', 'tallowed_b', 'chandler', 'tollman', 'ringer', 'sexton', 'teller', 'bidder', 'eater', 'guest', 'horse', 'osmer', 'wickhound']);
 const PICTURES = ['color', 'normal', 'surface'] as const;
 const body = (id: number): string[] => { const f = `char/${MODEL_FILES[id]!}`; return [`${f}.glb`, ...(PAINTED.has(MODEL_FILES[id]!) ? PICTURES.map((p) => `${f}_${p}.ktx2`) : [])]; };
