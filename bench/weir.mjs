@@ -1,12 +1,12 @@
 // The Weir from the game's own camera, several views out of one page: places, a staged fight, the keeper on her floor, bodies alone.   npx vite build first
-//   node bench/weir.mjs OUT "spot:66,43 fight:43,72 near:43,72 keeper body:21" [--dist dist] [--w 1280 --h 720] [--seed 1207] [--tier high] [--webgl] [--ui] [--q "dawn=1"] [--js "code with cm"] [--pieces]
+//   node bench/weir.mjs OUT "spot:66,43 fight:43,72 near:43,72 keeper body:21" [--dist dist] [--w 1280 --h 720] [--seed 1207] [--tier high] [--area weir] [--webgl] [--ui] [--q "dawn=1"] [--js "code with cm"] [--pieces]
 //   spot:x,z[,eye]  fight:x,z[,many[,eye]]  near:x,z  keeper[:part[,eye]]  body:kind[,eye]  row:kind (six of them)  lit (all lamps)
 import fs from 'node:fs'; import { launch, open, serve } from './browser.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, out = a[0], gl = a.includes('--webgl');
 fs.mkdirSync(out, { recursive: true });
 const site = await serve(opt('dist', 'dist')), browser = await launch(gl), t0 = Date.now();
 try {
-  const { page, log } = await open(browser, `${site.url}?still&ui&area=weir&tier=${opt('tier', 'high')}&seed=${opt('seed', '1207')}&class=${opt('class', 'mourner')}${gl ? '&webgl' : ''}${opt('q', '') && '&' + opt('q', '')}`, +opt('w', 1280), +opt('h', 720));
+  const { page, log } = await open(browser, `${site.url}?still&ui&area=${opt('area', 'weir')}&tier=${opt('tier', 'high')}&seed=${opt('seed', '1207')}&class=${opt('class', 'mourner')}${gl ? '&webgl' : ''}${opt('q', '') && '&' + opt('q', '')}`, +opt('w', 1280), +opt('h', 720));
   await page.evaluate(async (js) => {
     const cm = window.__cm, { g, T } = cm, p = g.player, C = window.candlemourn.components; g.ps.godMode = true; g.ps.level = 6;
     cm.presenters.find((p) => p.name === 'dungeon').sharpen();
