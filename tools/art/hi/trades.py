@@ -89,12 +89,12 @@ def bare(H, tag='arm', k=1.0, tris=300):
         for a, r0, r1 in ((.4, .050, .028), (2.0, .046, .024), (3.6, .050, .026), (5.1, .044, .024)): u = o * math.cos(a) + np.cross(f_, o) * math.sin(a); d = smin(d, limb(p, EL + f_ * .04 + u * r0 * .72 * k, WR - f_ * .02 + u * r1 * .72, .017 * k, .008), .010)
         return smax(d, t - .30, .01) * .9
     v, g = biggest(*sculpt(f, np.minimum(EL, WR) - .09, np.maximum(EL, WR) + .09, .0035)); return Piece(v, g, tag, ['foreL'], None, tris, 1.0)
-def rolled(H, tag='rolled', k=1.0, at=.055, tris=260):
+def rolled(H, tag='rolled', k=1.0, at=.055, tris=360):
     """A sleeve turned up in three thick rolls."""
     EL, WR = MO.EL, MO.WR; f_ = norm(WR - EL)
     def f(p):
         q = p - EL; t = q @ f_; r = q - t[:, None] * f_; u = norm(np.cross(f_, V(0, 0, 1))); h = np.arctan2(r @ np.cross(f_, u), r @ u); R = np.linalg.norm(r, axis=1); d = np.full(len(p), 9., np.float32)
-        for i, (x, rad, w) in enumerate(((at, .070, .022), (at + .026, .074, .021), (at - .026, .073, .021))): y = t - x - .007 * np.sin(h * 2 + i * 2); d = smin(d, np.hypot((R - rad * k + .006 * np.sin(h * 5 + i * 3)) * 1.0, y) - w - .003 * np.sin(h * 9 + i), .004)
+        for i, (x, rad, w) in enumerate(((at, .072, .024), (at + .028, .076, .022), (at - .028, .073, .022))): y = t - x - .007 * np.sin(h * 2 + i * 2); d = smin(d, np.hypot(np.maximum(R - rad * k + .004 * np.sin(h * 5 + i * 3), 0), y) - w - .0015 * np.sin(h * 9 + i), .004)
         return d * .8
     v, g = biggest(*sculpt(f, EL + f_ * at - .15, EL + f_ * at + .15, .0036)); return Piece(v, g, tag, ['foreL'], None, tris, .9)
 
@@ -117,10 +117,11 @@ class Trade(Stuff):
         c = s.mix(c, V(*light) * V(1.05, 1.15, 1.7) * .9, bd * .75); c *= lerp(.10, 1.12, smooth(.0, .62, round_))[:, None] * lerp(.7, 1.15, fbm(p, 7, 17))[:, None]; s.col[b] = c * lerp(.55, 1.05, smooth(-.7, .3, s.mid[b]))[:, None]; s.rough[b] = lerp(r + .15, r - .12, g); s.h[b] = round_ * .0060 + (g - .5) * .0016 + bd * .0018; s.thin[b] = .05; return b
 
 # ------------------------------------------------------------------------------------------------ skirts
-def skirts(H, lay, rows, wide, hem, half=(31, 41, 38), folds=1.0, amp=(.007, .055), y0=.965, tag='skirt', tris=520, inner=110, torn=1.0, order=None, open_=9, flat=.87, lamp=None, bend=6, step=.0045, density=.95, m=30, n=44, gap=.006):
+def skirts(H, lay, rows, wide, hem, half=(31, 41, 38), folds=1.0, amp=(.007, .055), y0=.965, tag='skirt', tris=520, inner=110, torn=1.0, order=None, open_=9, flat=.87, lamp=None, bend=6, step=.0045, density=.95, m=30, n=44, gap=.006, only=None, by=.012):
     """The panels of a coat or a dress, one bone pair each. rows, wide: heights and radii of what they hang round; hem(name): how high each ends; lamp: (x, z, radius, y0, y1) of the hollow a lantern has beaten."""
     out = []; lay = list(lay); names = list(H.panels); order = order or [k for k in range(len(names)) if k % 2] + [k for k in range(len(names)) if not k % 2]
     for k in order:
+        if only and names[k] not in only: continue
         name = names[k]; deg = H.panels[name]; front = 'F' in name; deg = deg + open_ * (1 if name.endswith('L') else -1 if name.endswith('R') else 0) * front; a = np.linspace(-1, 1, n); t = np.linspace(0, 1, m); h = half[0] if front else half[1] if k % 2 else half[2]; over = 0 if k % 2 else .018; ph = (k * 2.399) % 6.28; fo = (1.9 + .45 * (k % 3)) * folds; warp = a + .13 * np.sin(a * 4.3 + k * 2.1) + .05 * np.sin(a * 9 + k); G = np.zeros((m, n, 3)); lo = hem(name)
         for i in range(m):
             y = lerp(y0, lo, t[i]); am = lerp(*amp, smooth(.0, .75, t[i])); r = np.interp(y, rows, wide) + .010 + over + am; th = np.radians(deg + a * h * lerp(.94, 1.0, t[i])); f = am * np.sin(warp * np.pi * fo + ph) + am * .35 * np.sin(warp * np.pi * fo * 2.3 + ph * 2); r = r + f + .03 * smooth(.55, 1, t[i]); G[i] = np.stack([np.sin(th) * r, np.full(n, y), np.cos(th) * r * flat], 1)
@@ -129,8 +130,16 @@ def skirts(H, lay, rows, wide, hem, half=(31, 41, 38), folds=1.0, amp=(.007, .05
             lx, lz, R_, l0, l1 = lamp; x, y, z = G[..., 0], G[..., 1], G[..., 2]; r_ = R_ * smooth(l0 - .1, l0 + .02, y) * smooth(l1 + .12, l1, y); d = np.abs(z - lz); lim = lx - np.sqrt(np.maximum(r_ ** 2 - d ** 2, 0)) + 9 * (d >= r_); G[..., 0] = np.where(x > 0, smin(x, np.maximum(lim, .15), .02), x)
         lay.append(thicken(G))
         def keep(u, v, P, k=k): q = np.stack([u * 5 + k * 7, 0 * u, 0 * u], 1); return (1 - v) - torn * (.02 + .07 * fbm(q, 1.0, 3 + k, 2) ** 1.5 + .06 * ridge(q, 2.6, 9 + k, 2) ** 4) + 1e-4
-        out += cloth(tag, G, by=.012, step=step, keep=keep, tris=tris, inner=inner, weights=('panel', name), density=density, lining=.30, extra=lambda u, v, P, k=k: np.full(len(u), k / 8), ripple=lambda u, v, P: (fbm(P, (9, 5, 9), 60, 3) - .5) * .012)
+        out += cloth(tag, G, by=by, step=step, keep=keep, tris=tris, inner=inner, weights=('panel', name), density=density, lining=.30, extra=lambda u, v, P, k=k: np.full(len(u), k / 8), ripple=lambda u, v, P: (fbm(P, (9, 5, 9), 60, 3) - .5) * .012)
     return out, lay
+def laid(H, name, P, off, up=.3):
+    """Lays a path on the outside of a sheet that was kept (H.keep)."""
+    G = H.lay(name); f = tri(quads(*G.shape[:2])); v = G.reshape(-1, 3); n = vnormals(v, f); n = n if (n * (v * [1, 0, 1] + [0, up, 0])).sum() > 0 else -n; v = v + n * .010; P = np.asarray(P, float)
+    d, i = cKDTree(v).query(P, k=12); w = 1 / np.maximum(d, .004) ** 2; w /= w.sum(1, keepdims=True); q = (v[i] * w[..., None]).sum(1); m = norm((n[i] * w[..., None]).sum(1)); return q + m * off, d[:, 0]
+def hat(H, rows, tag='hat', c=(0, 0, .012), wave=None, tris=1500, inner=420, by=.014, step=.0045, n=120, keep=None, density=1.3, ripple=None, lining=.5, gores=4):
+    """Crown and brim in one sheet. rows: (radius, height) from the top outwards; wave(angle, radius) -> metres up."""
+    C, _ = spline(np.c_[np.array(rows), np.zeros(len(rows))], 60); C = C[:, :2]; th = np.arange(n) / n * 2 * np.pi; G = np.stack([np.stack([np.sin(th) * max(r, .004), y + (wave(th, r) if wave else 0 * th), np.cos(th) * max(r, .004)], 1) for r, y in C]) + np.asarray(c)
+    return cloth(tag, G, closed=True, by=by, step=step, keep=keep, tris=tris, inner=inner, weights=('one', 'head'), density=density, lining=lining, gores=gores, outward=lambda v: (v - [0, 1.60, 0]) * [.2, 1, .2], ripple=ripple), G
 def round_(prof, z=0.0, top=1.5, low=.86):
     """A trunk as a field, from rows (height, half width, half depth, middle in z)."""
     q = np.array(prof, float)

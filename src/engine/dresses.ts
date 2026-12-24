@@ -74,6 +74,7 @@ export function redress(body: Body, cls: number, second: boolean, looks: ArrayLi
 export const PAINTED: readonly (readonly number[] | undefined)[] = [
   [0.0185, 0.0156, 0.0215, 0.0227, 0.0203, 0.0779],
   [0.0194, 0.0289, 0.0194, 0.0275, 0.0220, 0.0551],
+  [0.0139, 0.0140, 0.0139, 0.0615, 0.0345, 0.0501],
 ];
 /**
  * How the shader finds the wool of her own colour in the picture (by ClassId, where it is not the Mourner's): the first three numbers times the colour, over the next three times the
@@ -82,6 +83,7 @@ export const PAINTED: readonly (readonly number[] | undefined)[] = [
 export const OWN_WOOL: readonly (readonly number[] | undefined)[] = [
   [1, 0, 0, 0, 1, 1, 1.7, 3.4, 0, 0.24, 0.5],
   [0, 0.5, 0.5, 1, 0, 0, 2.2, 3.6, 1, 0.5, 0.64],
+  [0, 1, 0, 1, 0, 1, 0.8, 1.2, 0, 0.42, 0.6],
 ];
 /** The colours of worn.ts were chosen for bodies three times as pale as the painted ones. */
 const DEEP = 0.36;
