@@ -14,11 +14,11 @@ const APART = 1.6;
 const WOOL: readonly (readonly [number, number, number])[] = [[0.03, 0.085, 0.24], [0.46, 0.24, 0.018], [0.05, 0.13, 0.035]];
 
 /** What his coat is times: wet through, as he was found and when he has been in the river; dry it is as it was painted. */
-const WET = [0.46, 0.44, 0.47] as const;
+const WET = [0.70, 0.62, 0.54] as const;
 /** The scarf's wool is painted this bright, in white (tools/art/hi/ferry_dog.py). `_PART` 1 has pale stripes, 2 dark ones: which of them goes with which wool. */
 const WHITE = 0.62, STRIPES = [1, 2, 1] as const;
 /** How much brighter than the lantern's own measure the wool is: the picture brings its folds and shadows with it. */
-const FULL = 1.35;
+const FULL = 1.1;
 
 export class DogParts {
   private readonly wax: number[]; private readonly scarf: number[]; private readonly bowl: number; private readonly bones: number; private wet = 0;
@@ -39,6 +39,7 @@ export class DogParts {
     }
     if (this.bowl >= 0) none(data, o + this.bowl * 12);
     const his = ref === farthing.ref, which = his ? g.home.register.counts[DOG.scarf] ?? 0 : 0;
+    if (!his) for (let k = 0; k < 3; k++) data[c + k] = 0.8;
     this.wet = his ? Math.min(1, Math.max(0, farthing.wet)) : 1;
     for (let k = 0; k < 3; k++) data[c + 4 + k] = 1 + (WET[k]! - 1) * this.wet;
     if (his) for (let i = 0; i < this.wax.length; i++) none(data, o + this.wax[i]! * 12);

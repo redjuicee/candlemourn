@@ -900,3 +900,7 @@ SCHOOL = [board_a, board_b, sett_a, sett_b, stage_a, stage_b, stage_new, kerb_bo
 SCHOOL_LIMIT = dict(board_a=170, board_b=180, sett_a=160, sett_b=160, stage_a=120, stage_b=120, stage_new=140, kerb_board=60, hopscotch=260, lime_wall_a=360, lime_wall_b=560, window_wall=560, shed_wall=260, low_wall=260, quay_rail=300,
                     corner_post=200, stub_post=120, doorway=500, school_gate=700, form_desk=760, low_bench=240, high_desk=600, blackboard=560, globe=900, stove=700, coat_row_a=1550, coat_row_b=1550, pegs=800, mitten_line=1700, towel_line=460,
                     school_cap=140, slate_pile=260, dinner=300, dog_dish=100, rest_mat=260, teacher_chair=460, boot_shelf=760, pump=520, bell_post=420, landing_stage=1000, ferry_boat=760, lamp_post=700, rushes=200, far_bank=760, far_bank_b=440, far_window=20, deck_lantern=360, hook_lamp=300)
+
+from kit_yard import YARD_LIMIT, yard as stands  # noqa: E402
+SCHOOL += stands('school')
+SCHOOL_LIMIT.update(YARD_LIMIT)

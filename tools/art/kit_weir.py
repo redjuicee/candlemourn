@@ -1063,3 +1063,7 @@ WEIR_LIMIT = dict(deck_a=120, deck_b=130, cobble_a=140, cobble_b=180, shingle_a=
                   mill_wall_a=500, mill_wall_b=700, cottage_a=600, cottage_b=900, cottage_c=1200, quay_stone=500, quay_rope=500, post_tall=400, post_low=300, gateway=900, sluice_gate=640, willow=7000, reeds_a=300, reeds_b=360,
                   punt=700, hull=900, net_curtain=1500, net_rack=900, net_floats=900, eel_tank=900, eel_traps=900, windlass=900, hatch=400, ferry_lantern=400, wall_lantern=300, great_wheel=3000, mill_gear=900, millstone=300,
                   sacks=700, boot_rack=900, oars=250, ferry_bell=500, boy_cap=200, sluice=600, washing=440)
+
+from kit_yard import YARD_LIMIT, yard as stands  # noqa: E402
+WEIR += stands('weir')
+WEIR_LIMIT.update(YARD_LIMIT)

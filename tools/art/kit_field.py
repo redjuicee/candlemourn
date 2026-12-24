@@ -1029,3 +1029,7 @@ FIELD_LIMIT = dict(stubble_a=330, stubble_b=330, stubble_c=280, track_a=160, tra
                    hurdle_a=1000, hurdle_b=800, bank_low=700, brick_low=600, post_corn=420, post_stub=340, gateposts=1250, field_gate=500, hawthorn=4600, thorn_bush=1250, poppies=420, grass_tuft=200, rick=1150, rick_half=1000, rick_long=1150,
                    stook=1250, sheaf=440, straw_heap=300, cart=2000, cart_wheel=420, tools_rack=880, scythe=150, grindstone=440, winnower=600, corn_sacks=680, grain_heap=200, ladder=260, trough=360, plates=380, cider=360, nan_chair=500,
                    straw_hat=200, crow_post=400, stake_lantern=400, wall_lamp=250)
+
+from kit_yard import YARD_LIMIT, yard as stands  # noqa: E402
+FIELD += stands('field')
+FIELD_LIMIT.update(YARD_LIMIT)

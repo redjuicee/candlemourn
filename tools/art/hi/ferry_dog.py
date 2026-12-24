@@ -83,7 +83,7 @@ def furred(field, lo, hi_, tag, sets, tris, density=1.0, extra=None, step=.0034,
 c_ = lambda x: (lambda p: np.full(len(p), x, np.float32))
 def make_trunk():
     under = lambda p: np.maximum(smooth(.47, .40, p[:, 1]) * smooth(-.26, -.2, p[:, 2]), smooth(.22, .30, p[:, 2]) * smooth(.60, .52, p[:, 1])); rump = lambda p: smooth(-.27, -.35, p[:, 2]) * smooth(.52, .46, p[:, 1]); mane = lambda p: smooth(.10, .20, p[:, 2]) * smooth(.58, .62, p[:, 1])
-    return furred(trunk, (-.17, .28, -.44), (.17, .80, .50), 'trunk', [(c_(.0165), lambda p: .082 + .030 * under(p) + .02 * rump(p) + .016 * mane(p), c_(.0135), .24, .25), (lambda p: np.where(under(p) + rump(p) + mane(p) > .45, .030, 9), lambda p: .092 + .040 * under(p), c_(.026), .80, .95)], 3100, 1.0)
+    return furred(trunk, (-.17, .28, -.44), (.17, .80, .50), 'trunk', [(c_(.0165), lambda p: .082 + .030 * under(p) + .02 * rump(p) + .016 * mane(p), c_(.0135), .24, .25), (lambda p: np.where(under(p) + rump(p) + mane(p) > .4, .023, .044), lambda p: .080 + .050 * under(p) + .02 * rump(p), c_(.0215), 1.05, .95)], 3250, 1.0)
 def make_head():
     top = lambda p: smooth(.70, .74, p[:, 1]) * smooth(.47, .43, p[:, 2]); face = lambda p: np.minimum(np.minimum(np.linalg.norm(p - H_(0, -.026, .200), axis=1) - .024, eye_(p) - .004), 1)
     mus = lambda p: smooth(.535, .555, p[:, 2]) * smooth(.688, .668, p[:, 1]); cheek = lambda p: smooth(.48, .44, p[:, 2]) * smooth(.71, .67, p[:, 1]); brow = lambda p: np.exp(-(np.linalg.norm(mirrored(p) - H_(.034, .036, .064), axis=1) / .018) ** 2)
@@ -94,12 +94,12 @@ def make_jaw(): return furred(jaw_, (-.07, .50, .40), (.07, .67, .63), 'jaw', [(
 def make_ear(): return furred(ear_, (.02, .55, .33), (.20, .79, .47), 'earL', [(c_(.0135), lambda p: .030 + .022 * smooth(.70, .63, p[:, 1]), c_(.0145), .30, .5)], 480, 1.3, step=.003)
 def make_leg(which, s):
     A, B, C, F, d = leg_(which, s); lo, hi_ = np.minimum(np.minimum(A, B), np.minimum(C, F)) - .11, np.maximum(np.maximum(A, B), np.maximum(C, F)) + .11; lo[1] = -.012; back = lambda p: smooth(-.004, -.022, p[:, 2] - np.interp(p[:, 1], [C[1], B[1], A[1]], [C[2], B[2], A[2]])) * smooth(.10, .16, p[:, 1]); toes = lambda p: np.where(p[:, 1] < .016, 9, 1)
-    return furred(d, lo, hi_, which + s, [(lambda p: np.maximum(.0165 - .003 * smooth(.2, .1, p[:, 1]), 0) * toes(p), lambda p: .022 + .018 * smooth(.05, .09, p[:, 1]) + .032 * smooth(.25, .40, p[:, 1]) + .022 * back(p), lambda p: .0105 + .003 * smooth(.25, .40, p[:, 1]), .22, .25), (lambda p: np.where((back(p) > .5) & (p[:, 1] > .12), .021, 9), lambda p: .054 + .030 * smooth(.2, .4, p[:, 1]), c_(.020), .75, .75)], 760 if which == 'arm' else 820, .95, extra=sculpt(lambda p: claws(p, F), F - .07, F + .09, .0028))
+    return furred(d, lo, hi_, which + s, [(lambda p: np.maximum(.0165 - .003 * smooth(.2, .1, p[:, 1]), 0) * toes(p), lambda p: .022 + .018 * smooth(.05, .09, p[:, 1]) + .032 * smooth(.25, .40, p[:, 1]) + .022 * back(p), lambda p: .0105 + .003 * smooth(.25, .40, p[:, 1]), .22, .25), (lambda p: np.where((back(p) > .5) & (p[:, 1] > .12), .021, 9), lambda p: .062 + .034 * smooth(.2, .4, p[:, 1]), c_(.018), 1.0, .75)], 780 if which == 'arm' else 820, .95, extra=sculpt(lambda p: claws(p, F), F - .07, F + .09, .0028))
 def claws(p, c):
     d = np.full(len(p), 9., np.float32)
     for i, x in enumerate((-.022, -.008, .008, .022)): b = c + V(x * 1.35, -.004, .052 - .009 * (i in (0, 3))); d = np.minimum(d, limb(p, b + V(0, .001, .006), b + V(x * .1, -.010, .024), .0052, .0022))
     return d
-def make_tail(): return furred(tail_, (-.12, .24, -.96), (.12, .64, -.30), 'tail', [(c_(.0160), lambda p: .070 + .020 * smooth(-.4, -.6, p[:, 2]), c_(.0130), .25, .4), (lambda p: np.where((p[:, 1] < np.interp(p[:, 2], [-.79, -.68, -.53, -.37], [.435, .47, .505, .53])) & (p[:, 2] < -.42), .020, 9), lambda p: .110 - .04 * smooth(-.68, -.8, p[:, 2]), c_(.023), .5, 1.2)], 640, .9)
+def make_tail(): return furred(tail_, (-.12, .24, -.96), (.12, .64, -.30), 'tail', [(c_(.0160), lambda p: .070 + .020 * smooth(-.4, -.6, p[:, 2]), c_(.0130), .25, .4), (lambda p: np.where((p[:, 1] < np.interp(p[:, 2], [-.79, -.68, -.53, -.37], [.435, .47, .505, .53])) & (p[:, 2] < -.42), .020, 9), lambda p: .120 - .04 * smooth(-.68, -.8, p[:, 2]), c_(.021), .7, 1.3)], 760, .9)
 
 # ------------------------------------------------------------------------------------------------ what he may have on
 TOP = V(0, .815, .362)
@@ -123,7 +123,7 @@ def end_(p):
     for k in range(6): x = (k - 2.5) * .0100; d = smin(d, limb(np.stack([u, p[:, 1], n], 1), (x, .356, 0), (x + .003 * math.sin(k * 2.1), .318 - .006 * (k % 2), .003 * math.cos(k * 1.7)), .0062, .0040), .003)
     return d
 def make_scarf(tag):
-    def f(): v, f_ = biggest(*sculpt(lambda p: smin(scarf_(p), ball(p, V(.044, .516, .326), (.032, .026, .024)), .008), (-.17, .42, .12), (.17, .73, .42), .0034)); return Piece(v, f_, tag, ['scarf'], None, 560, 1.15)
+    def f(): v, f_ = biggest(*sculpt(lambda p: smin(scarf_(p), ball(p, V(.044, .516, .326), (.032, .026, .024)), .008), (-.17, .42, .12), (.17, .73, .42), .0034)); return Piece(v, f_, tag, ['scarf'], None, 440, 1.15)
     return f
 def make_end(tag): return lambda: Piece(*sculpt(end_, (-.0, .29, .29), (.12, .53, .40), .0027), tag, ['scarfT'], None, 190, 1.15)
 def make_collar(): n0, n1 = V(0, .580, .268), norm(V(0, .62, .78)); y = np.cross(n1, SX); pts = [n0 + (SX * math.cos(a) + y * math.sin(a)) * .092 for a in np.linspace(0, 2 * math.pi, 33)]; v, f = sculpt(lambda p: np.min([limb(p, a, b, .0085, .0085) for a, b in zip(pts[:-1], pts[1:])], 0), (-.12, .47, .14), (.12, .69, .38), .004); return Piece(v, f, 'collar', ['neck'], None, 190, .7)
@@ -180,7 +180,7 @@ def paint(M, tags):
     i = is_('collar'); p = P[i]; tw = .5 + .5 * np.sin(np.arctan2(p[:, 0], p[:, 1] - .58) * 60 + p[:, 2] * 300); col[i] = lerp(V(.060, .040, .022), V(.20, .145, .080), tw[:, None]); h[i] = tw * .002
     i = is_('tag'); r = m[i, 0]; col[i] = lerp(V(.26, .095, .040), V(.09, .030, .016), (smooth(.70, .78, r) * smooth(.92, .84, r) + .5 * smooth(.45, .6, fbm(P[i], 90, 3)))[:, None].clip(0, 1)); metal[i] = .85; rough[i] = .30
     i = is_('bowl'); p = P[i] - BOWL; w_ = m[i, 0]; g = m[i, 1]; glaze = tone(0, (.050, .034, .022), .5, (.115, .080, .050), 1, (.21, .160, .105))(.55 + (fbm(p, 24, 4, 3) - .5) * .8 + .3 * cv[i] + .012 * np.sin(p[:, 1] * 900) * 8); band = smooth(.006, .003, np.abs(p[:, 1] - .046)) * smooth(.10, .13, np.hypot(p[:, 0], p[:, 2])) * (g < .5); glaze = lerp(glaze, V(.012, .030, .075), (band * .85)[:, None]); col[i] = lerp(glaze, V(.020, .024, .024), w_[:, None]); rough[i] = lerp(.32, .04, w_)
-    fur = is_('trunk', 'head', 'jaw', 'earL', 'armL', 'armR', 'legL', 'legR', 'tail') & (m[:, 2] < .3); calm = norm(blur(M, M.N, 5)); M.N = np.where(fur[:, None], norm(lerp(calm, M.N, .42)), M.N)          # a coat is soft: its locks lie in colour more than in relief, or every one of them gets an edge of moonlight
+    fur = is_('trunk', 'head', 'jaw', 'earL', 'armL', 'armR', 'legL', 'legR', 'tail') & (m[:, 2] < .3); calm = norm(blur(M, M.N, 5)); M.N = np.where(fur[:, None], norm(lerp(calm, M.N, .5)), M.N)          # a coat is soft: its locks lie in colour more than in relief, or every one of them gets an edge of moonlight
     crease = smooth(-.6, .0, wide) * smooth(-.85, -.1, cv); col *= lerp(np.where(fur, .82, .62), 1, np.maximum(crease, glow))[:, None]; return dict(colour=col, rough=np.clip(rough, .04, 1), metal=metal, glow=np.clip(glow, 0, 1), thin=thin, normal=bump(M, h), ao=np.clip(ao * lerp(.8, 1, smooth(-.6, .1, broad)), 0, 1))
 CLIPS = [('idle', 0, 40), ('idle', .9, 130), ('idle', .5, -50), ('walk', .2, 90), ('run', .1, 90), ('run', .25, 90), ('sit', .9, 40), ('sit', .9, 130), ('kneel', .5, 40), ('snuffout', 1, 40), ('frenzy', .3, 60), ('circle', .6, 60), ('attack', .3, 60), ('speak', .2, 40), ('summon', .5, 60), ('death', 1.4, 60)]
 PART = dict(scarfA=1, endA=1, scarfB=2, endB=2)

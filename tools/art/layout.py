@@ -43,7 +43,7 @@ FIELD_LAYERS = ['straw', 'earth', 'redbrick', 'board', 'tilth', 'litter', 'turf'
 SCHOOL_LAYERS = ['lime', 'tarred', 'sett', 'slate', 'deal', 'sheets', 'desk']
 
 # The Round's four, in the same place on a night there.
-SNOW_LAYERS = ['snow', 'cob', 'trodden', 'ice']
+SNOW_LAYERS = ['snow', 'cob', 'trodden', 'weathered']          # the last was ice, which the Round's own ground has now (ground_snow.py): what stands about there is timber (kit_yard.py)
 
 # The abbey's own ten (abbey_*.ktx2; the last six are painted by masonry.py), in the same place on a night there. Their third channel of `orm` is not metal but height, 0 to 1
 # over HEIGHT_MM of docs/ART.md: what wax, water and dirt go by when they fill the low places first (engine/hallfloor.ts).

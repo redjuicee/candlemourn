@@ -48,7 +48,7 @@ def mound(r, rx, rz, h, sides=9, y=0.0):
 def icicles(p, r, xs, y, z):
     for x in xs:
         l = r.uniform(0.07, 0.26)
-        p.add(lathe([(0.0, -l), (0.010, -l * 0.5), (0.020, 0.0)], 4, 'ice', soot=0, wear=0, tint=1.0, emit=0.05, angle=80).moved(xf((x, y, z))))
+        p.add(lathe([(0.0, -l), (0.010, -l * 0.5), (0.020, 0.0)], 4, 'snow', soot=0, wear=0, tint=1.0, emit=0.05, angle=80).moved(xf((x, y, z))))
 
 
 def field(half, n, height, layer, r, y=0.0, **kw):
@@ -106,14 +106,14 @@ def yard_b():
 
 def ice_a():
     p = Piece('ice_a', ground=False, tile='floor', ao_reach=0.05, ao_power=0.3)
-    return p.add(field(1.0, 1, (0, 0), 'ice', rng_of(4027), y=-0.03, tint=1.0))
+    return p.add(field(1.0, 1, (0, 0), 'trodden', rng_of(4027), y=-0.03, tint=1.0))
 
 
 def brook(name, seed, stones=()):
     """The brook going over its bed, black. It only goes over your boots."""
     r = rng_of(seed)
     p = Piece(name, ground=False, tile='floor', ao_reach=0.05, ao_power=0.3)
-    p.add(field(1.0, 5, (-0.012, 0.010), 'ice', r, y=-0.06, soot=0.42, tint=0.4))
+    p.add(field(1.0, 5, (-0.012, 0.010), 'trodden', r, y=-0.06, soot=0.42, tint=0.4))
     for _ in range(4):
         x, z = r.uniform(-0.8, 0.8, 2)
         if not any(math.hypot(x - a, z - b) < 0.5 for a, b, _ in stones):
@@ -969,3 +969,7 @@ SNOW_LIMIT = dict(snowbed_a=140, snowbed_b=140, lane_a=80, lane_b=260, yard_a=16
                   cot_door_f=400, stile=540, finger_post=340, post_box=240, snow_seat=320, snowman=1680, forge=1080, anvil=260, cart_blocks=960, horseshoes=1380, wash_row_a=740, wash_row_b=760,
                   cabbages=840, privy=480, dog_stone=320, garden_wall=280, garden_gate=580, log_pile=1020, sledge=240, snow_heap=220, snow_lip=60, holly=500, broom=100, snow_lantern=340, eave_lamp=300,
                   snow_tree=1000, far_cottage=920, snowfield=220, last_house=1560, last_lamp=220, cot_hip_l=300, cot_hip_r=300, cot_nook_l=300, cot_nook_r=300)
+
+from kit_yard import YARD_LIMIT, yard as stands  # noqa: E402
+SNOW += stands('snow')
+SNOW_LIMIT.update(YARD_LIMIT)
