@@ -185,7 +185,7 @@ export class Solids {
     // Fresh breaks and molten wax glow, hottest in the seams.
     if (fine) {
       const crust: N = texture(noiseTex, vNormal.xy.mul(0.31).add(vNormal.zx.mul(0.17)).add(vInfo.z.mul(3.7)).add(now.mul(0.35)));
-      const slung: N = vInfo.y.greaterThanEqual(6), heat: N = select(slung, crust.x.mul(0.62).add(crust.z.mul(0.30)).add(0.30), ramp(0.35, 0.95, grain.z).mul(0.35).add(0.42)).mul(vCol.w).mul(vInfo.x);
+      const slung: N = vInfo.y.greaterThanEqual(6), heat: N = select(slung, crust.x.mul(1.5).add(crust.z.mul(0.35)).add(crust.y.mul(0.4)).sub(0.34), ramp(0.35, 0.95, grain.z).mul(0.35).add(0.42)).mul(vCol.w).mul(vInfo.x);
       m.emissiveNode = blaze(vec3(2.4, 0.62, 0.085), heat);
     } else m.emissiveNode = vec3(3.0, 0.8, 0.12).mul(vCol.w).mul(vInfo.x).mul(ramp(0.35, 0.95, grain.z).mul(0.8).add(0.35));
     return m;

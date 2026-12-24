@@ -12,7 +12,7 @@ const site = await serve(opt('dist', 'dist')), browser = await launch(has('webgl
 try {
   const { page, log } = await open(browser, `${site.url}?still&tier=${opt('tier', 'high')}&seed=1207&class=mourner${has('webgl') ? '&webgl' : ''}&${opt('q', '')}`, w, h);
   await page.evaluate(async ([w, h, eye, crowd]) => {
-    const cm = window.__cm, { g, T } = cm, C = window.candlemourn.components, p = g.player, o = new Float32Array(2); g.ps.godMode = true; g.ps.level = 20; cm.rig.eye = eye;
+    const cm = window.__cm, { g, T } = cm, C = window.candlemourn.components, p = g.player, o = new Float32Array(2); g.ps.godMode = true; g.ps.level = 6; if (g.home) g.home.ways = 0; cm.rig.eye = eye;
     cm.rig.camera.setViewOffset(1920, 1080, (1920 - w) / 2, (1080 - h) / 2 - 20, w, h);
     g.nav.nearestFree(44, 84, 0.5, o); const at = [o[0], o[1]];
     window.play = async (name, btn, who, many) => {

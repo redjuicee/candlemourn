@@ -68,7 +68,7 @@ export const slash1Hem: Swing = { ...slash1, gain: 0.8, cover: 0.6, r0: 0.90, h0
 export const slash2Hem: Swing = { ...slash1Hem, from: -1.35, to: 1.35, roll: -0.12 };
 export const slash3Hem: Swing = { ...slash3, gain: 0.95, cover: 0.6, r0: 0.90, h0: 0.12, h1: 0.70, tail: 0.75, linger: 0.26, light: 0, sheds: 0 };
 export const slashDown: Swing = { ...slash1, gain: 1.3, from: 2.5, to: -0.42, r0: 0.36, h0: 1.15, h1: 1.15, roll: 99, sweep: 0.13, linger: 0.28, light: 4, sheds: 300 };
-export const slung: Swing = { kind: A.Slung, color: [2.2, 0.50, 0.07], gain: 0.75, cover: 0.9, from: 1.0, to: -1.0, r0: 0.52, h0: 1.2, r1: 1.0, h1: 0.82, sweep: 0.13, linger: 0.26, tail: 0.9, light: 0.8, sheds: 60 };
+export const slung: Swing = { kind: A.Slung, color: [2.4, 0.62, 0.09], gain: 0.8, cover: 0.62, from: 1.0, to: -1.0, r0: 0.52, h0: 1.2, r1: 1.0, h1: 0.82, sweep: 0.13, linger: 0.26, tail: 0.8, light: 1, sheds: 110 };
 export const slungLadle: Swing = { ...slung, gain: 1.25, from: -1.2, to: 1.1, r0: 0.42, h0: 1.15, h1: 0.66, sweep: 0.15, linger: 0.32, tail: 1, light: 2.4, sheds: 150 };
 
 // Swings. Radii are shares of the skill's reach, heights in metres. -------------------------------

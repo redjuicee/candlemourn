@@ -100,8 +100,8 @@ for f in range(FRAMES):
     # Square, the ball a little below the middle, nothing at the border.
     pad = (H - N) // 2
     sq = np.zeros((H, H, 4), np.float32); sq[:, pad:pad + N] = img
-    a = np.abs(np.linspace(-1, 1, H)); edge = np.clip((1 - a) * 9, 0, 1)
-    sq[..., 1] *= edge[:, None] * edge[None, :]; sq[..., 3] *= edge[:, None] * edge[None, :]
+    a = np.linspace(-1, 1, H); far = np.hypot(a[:, None], a[None, :] * H / N); edge = np.clip((1 - far) / 0.24, 0, 1); edge = edge * edge * (3 - 2 * edge)  # round, and gone before the box ends
+    sq[..., 1] *= edge; sq[..., 3] *= edge
     y, x = (f // 8) * 128, (f % 8) * 128
     sheet[y:y + 128, x:x + 128] = sq
     if f % 8 == 0:

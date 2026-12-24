@@ -100,9 +100,12 @@ def splash(seed, forward):
     w1, w2 = fbm(256, 256, 3, 3, 4, seed + 5), fbm(256, 256, 3, 3, 4, seed + 6)
     f = np.full_like(x, -1.0, dtype=np.float64)
     if forward:
-        yy, xx = (y + 0.78) / 1.6, x + w1 * 0.22 * smooth(-0.8, 0.3, y)
-        wide = 0.10 + 0.34 * np.clip(yy, 0, 1) ** 0.8
-        f = 1 - np.sqrt(np.clip((xx / wide) ** 2 + (np.where(yy < 0.42, (yy - 0.42) / 0.5, (yy - 0.42) / 0.30)) ** 2, 0, None)) + w2 * 0.55
+        # Several runs beside one another, each with its heavy head in front, joined where they left.
+        for i in range(7):
+            a0, long, wide = r.normal(0, 0.26), r.uniform(0.45, 1.25), r.uniform(0.045, 0.095); ux, uy = np.sin(a0), np.cos(a0); px, py = x + w1 * 0.16 - r.normal(0, 0.05), y + 0.74
+            along, across = px * ux + py * uy, px * uy - py * ux; q = np.clip(along / long, 0, 1); far = along - q * long
+            w = wide * (0.22 + 0.78 * q ** 1.6) * (1 + 0.9 * w2) + 0.012
+            f = np.maximum(f, 1 - np.hypot(across, far) / np.maximum(w, 0.006))
     else:
         ang, d = np.arctan2(x, y), np.hypot(x, y); arms = 5 + seed % 4
         reach = np.full_like(d, 0.40)
@@ -207,7 +210,7 @@ def main():
     want = [a for a in sys.argv[1:] if not a.startswith('-')] or ['floor', 'marks', 'strand', 'fire']
     for name in want:
         src = os.path.join(OUT, f'fx_{name}.png')
-        if name != 'fire':
+        if name != "fire" and "--encodeonly" not in sys.argv:
             Image.fromarray((np.clip(globals()[name](), 0, 1) * 255).round().astype(np.uint8), 'RGBA').save(src)
         if '--look' in sys.argv:
             continue

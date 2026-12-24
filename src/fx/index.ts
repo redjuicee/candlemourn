@@ -95,6 +95,9 @@ const STONE: Rgb = [0.13, 0.125, 0.12], EARTH: Rgb = [0.16, 0.1, 0.055], BLACK: 
 /** How the other classes look when they do something, by ClassId. The Mourner's own are in this file. */
 const KITS: readonly (KitFx | null)[] = [mourner, ringer, sexton, teller, bidder, eater];
 
+/** Who draws a shot or a patch on the floor. What the Mourner does as she first learned it is drawn here, in lamp fire; only her other ways burn blue. */
+const kitOf = (skill: number): KitFx | null => (skill <= SkillId.Chrism ? null : KITS[classOfSkill(skill)] ?? null);
+
 /** The ring under whoever a controller means: bone, so that no warning is mistaken for it. */
 const AIMED: Rgb = [0.95, 0.86, 0.66];
 export class Fx implements Presenter {
@@ -365,7 +368,7 @@ export class Fx implements Presenter {
     const s = this.spot; s[0] = x; s[1] = y; s[2] = z; anchorTo(e >= 0 ? e : 0, Bone.Flame, s, 1);
     const ax = at[0]!, ay = at[1]!, az = at[2]!;
     // All six from one place, so it is put down once (`go` in particles.ts).
-    const o = p.o; o[0] = ax; o[1] = ay; o[2] = az; o[3] = o[4] = o[5] = o[7] = 0; o[6] = 0.7 + 0.2 * k; p.go(R.paleFlare);
+    const o = p.o; o[0] = ax; o[1] = ay; o[2] = az; o[3] = o[4] = o[5] = o[7] = 0; o[6] = 0.7 + 0.2 * k; if (!this.fine) p.go(R.paleFlare);
     o[4] = 0.4; o[6] = 1; for (let n = 0; n < 5; n++) { o[3] = spread(0.06); o[5] = spread(0.06); o[7] = 0.08 + n * 0.09; p.go(R.wisp); }
     this.leave(R.soul, ax, ay, az);
     if (!this.fine) this.stamp(D.Puddle, x + dx * 0.4, y, z + dz * 0.4, 0.55 * k, 0, 1, 0, MOLTEN, 0.2, 0.8, 5);
@@ -503,14 +506,20 @@ export class Fx implements Presenter {
     const p = this.parts;
     this.arcs.play(R.dawnWall, x, y, z, rnd() * TAU, r * 0.98);
     this.stamp(D.Shock, x, y, z, r * 1.08, 0, 1, 0.3, DAWN, 0.8, 0.1, 0.6);
-    this.stamp(D.Glow, x, y, z, r * 1.15, 0, 1, 0, DAWN, 0.22, 0, 0.6);
+    if (!this.fine) this.stamp(D.Glow, x, y, z, r * 1.15, 0, 1, 0, DAWN, 0.22, 0, 0.6);
     this.stamp(D.Scorch, x, y, z, r * 0.7, 0, 1, 0, EMBER, 1.5, 0.75, 7);
     p.spawn(R.flash, x, y + 1.2, z, 0, 0, 0, 2.4); p.spawn(R.flare, x, y + 1.3, z, 0, 0, 0, 4.2);
     p.spawn(R.column, x, y, z, 0, 7.5, 0, 2.3); p.spawn(R.column, x, y, z, 0, 5.5, 0, 0.9);
-    p.ring(R.fireBig, 34, x, y + 0.4, z, 0.7, r * 2.3, 1.2, 0.8); p.ring(R.fire, 40, x, y + 0.3, z, r * 0.3, r * 1.9, 1.6, 1.5, 0.05);
+    if (this.fine) {
+      // Three rings, one inside the other: the wall of it, large and slow to die; tongues that run ahead; and what is left burning on the floor.
+      p.ring(R.fireBig, 22, x, y + 0.5, z, 0.9, r * 2.2, 1.6, 1.25); p.ring(R.fireBig, 14, x, y + 0.3, z, 0.5, r * 1.3, 2.2, 1.0, 0.05); p.ring(R.fire, 22, x, y + 0.3, z, r * 0.3, r * 2.5, 0.8, 1.3, 0.03);
+      for (let s = 0; s < 14; s++) { const a = s * 0.4488 + spread(0.2), q = Math.sin(a), c = Math.cos(a); p.spawn(R.burst, x + q * 0.4, y + 0.5, z + c * 0.4, q, 0.12, c, 2.6 + rnd() * 1.6); }
+      for (let s = 0; s < 34 * p.share; s++) { const a = rnd() * TAU, d = r * (0.25 + 0.65 * Math.sqrt(rnd())); p.spawn(R.tatter, x + Math.sin(a) * d, y + 0.12, z + Math.cos(a) * d, spread(0.4), 0.7, spread(0.4), 1.2, 0.14 + rnd() * 0.5); }
+    } else p.ring(R.fireBig, 34, x, y + 0.4, z, 0.7, r * 2.3, 1.2, 0.8);
+    if (!this.fine) p.ring(R.fire, 40, x, y + 0.3, z, r * 0.3, r * 1.9, 1.6, 1.5, 0.05);
     p.ring(R.hotSpark, 60, x, y + 0.9, z, 0.5, r * 2.1, 5); p.burst(R.ember, 60, x, y + 0.7, z, r * 0.45, 2, 1.6, 0, 0, 1.2, 0.12);
     p.ring(R.smoke, 14, x, y + 0.5, z, r * 0.25, r * 0.55, 0.9, 1.7, 0.18);
-    this.lights.flash(x, y + 2.4, z, DAWN, 5, r * 1.7, 0.7, true);
+    this.lights.flash(x, y + 2.4, z, this.fine ? FLAME_HOT : DAWN, this.fine ? 2.6 : 5, r * 1.7, 0.7, true);
     this.gutter = 2.6;
   }
 
@@ -840,8 +849,8 @@ export class Fx implements Presenter {
     p.show(P.Flame, FLAME_HOT, 0.9, lx, h, lz, -c * 0.95, 0.25, s * 0.95, 0.3, 1.1, 0.71, 0.3, 0.2);
     if (this.fine) {
       // Round behind it, and once more hanging from it: a chain of fire with a thickness.
-      this.arcs.show(A.Slash, FLAME, 1.05, 0.75, x, y, z, a - TAU * 0.99, 0, TAU * 1.1, r * 0.62, 1.06, r * 1.10, 0.88, 0, 0.05, 0.9, 0.72, 1, 0.37);
-      this.arcs.show(A.Slash, FLAME, 0.75, 0.5, x, y, z, a - TAU * 0.99, 0, TAU * 1.1, r * 1.0, 0.45, r * 1.10, 0.90, 0, 0.05, 0.9, 0.42, 1, 0.71);
+      this.arcs.show(A.Slash, FLAME, 1.05, 0.75, x, y, z, a - TAU * 0.99, 0, TAU * 1.1, r * 0.62, 1.06, r * 1.10, 0.88, 0, 0.05, 0.9, 0.56, 1, 0.37);
+      this.arcs.show(A.Slash, FLAME, 0.75, 0.5, x, y, z, a - TAU * 0.99, 0, TAU * 1.1, r * 1.0, 0.45, r * 1.10, 0.90, 0, 0.05, 0.9, 0.34, 1, 0.71);
     } else this.arcs.show(A.Fire, FLAME, 1.15, 0.18, x, y, z, a - TAU, 0, TAU, r * 0.72, 0.98, r * 1.14, 0.86, 0, 0.05, 1, 0.8, 1, 0.37);
     this.owed[e] = this.owed[e]! + this.dt * 95 * p.share;
     while (this.owed[e]! >= 1) {
@@ -871,7 +880,7 @@ export class Fx implements Presenter {
       if (Projectile.skill[e] === SkillId.GleanerClod) { this.solids.show(S.Glob, EARTH, 0, 1, x, ty, z, 0.12, 0.1, 0.13, 0.71, 0, 0.71, this.time * 9 + e, (e * 0.137) % 1); if (rnd() < this.dt * 12 * p.share) p.spawn(R.dust, x, ty, z, 0, 0, 0, 0.3); continue; }
       const wax = Projectile.skill[e] === SkillId.WaxLob || Projectile.skill[e] === SkillId.LadleSwipe, y = wax ? ty : Math.max(ty, 1.05), key = e + 1025;
       this.lastX[e] = x; this.lastY[e] = y; this.lastZ[e] = z; this.lastVx[e] = vx; this.lastVz[e] = vz;
-      const own = KITS[classOfSkill(Projectile.skill[e]!)];
+      const own = kitOf(Projectile.skill[e]!);
       if (own?.shot) { this.lastY[e] = ty; own.shot(this, e, x, ty, z, dx, dz, speed); continue; }
       if (wax && this.fine) { this.slung(e, x, y, z, vx, (Transform.y[e]! - Transform.py[e]!) * 60, vz); continue; }
       if (wax) {
@@ -893,7 +902,7 @@ export class Fx implements Presenter {
         this.owed[e] = this.owed[e]! - 1;
         const back = rnd() * speed * this.dt, kind = rnd();
         const o = p.o; o[0] = x - dx * back + spread(0.07); o[1] = y + spread(0.07); o[2] = z - dz * back + spread(0.07); o[3] = dx * 2 + spread(0.8); o[4] = spread(0.6); o[5] = dz * 2 + spread(0.8); o[6] = 0.9; o[7] = 0;
-        p.go(kind < 0.55 ? R.fireSmall : kind < 0.72 ? R.spark : kind < 0.92 ? R.emberFall : R.soot);
+        p.go(this.fine ? (kind < 0.30 ? R.tatter : kind < 0.80 ? R.flung : R.emberFall) : kind < 0.55 ? R.fireSmall : kind < 0.72 ? R.spark : kind < 0.92 ? R.emberFall : R.soot);
       }
       this.lights.hold(key, x, y + 0.25, z, FLAME_HOT, 3.4, 8, LightFlag.Dynamic);
       this.decals.push(D.Glow, x, 0, z, 1.5, 0, 1, 0, FLAME, 0.12, 0, 0);
@@ -904,9 +913,9 @@ export class Fx implements Presenter {
   private slung(e: number, x: number, y: number, z: number, vx: number, vy: number, vz: number) {
     const p = this.parts, speed = Math.max(0.5, Math.sqrt(vx * vx + vy * vy + vz * vz)), dx = vx / speed, dy = vy / speed, dz = vz / speed, flat = Math.sqrt(dx * dx + dy * dy);
     const b = this.solids.q, long = 0.19 + Math.min(0.09, speed * 0.009);
-    b[0] = x; b[1] = y; b[2] = z; b[3] = 0.15; b[4] = 0.135; b[5] = long; b[6] = flat > 1e-3 ? -dy / flat : 0; b[7] = flat > 1e-3 ? dx / flat : 1; b[8] = 0; b[9] = 0.62; b[10] = 0.8; b[11] = Math.acos(Math.max(-1, Math.min(1, dz))); b[12] = (e * 0.137) % 1; this.solids.put(S.Slung, WAX);
-    p.show(P.Flame, MOLTEN, 0.5, x - dx * 0.16, y - dy * 0.16, z - dz * 0.16, -dx, -dy + 0.12, -dz, 0.15, 0.95, (e * 0.31) % 1, 0.3, 0.35);
-    p.show(P.Glow, MOLTEN, 0.16, x, y, z, 0, 1, 0, 0.62, 0.62, 0.2, 0.4);
+    b[0] = x; b[1] = y; b[2] = z; b[3] = 0.15; b[4] = 0.135; b[5] = long; b[6] = flat > 1e-3 ? -dy / flat : 0; b[7] = flat > 1e-3 ? dx / flat : 1; b[8] = 0; b[9] = 0.12; b[10] = 0.86; b[11] = Math.acos(Math.max(-1, Math.min(1, dz))); b[12] = (e * 0.137) % 1; this.solids.put(S.Slung, WAX);
+    p.show(P.Flame, FLAME, 0.42, x - dx * 0.16, y - dy * 0.16, z - dz * 0.16, -dx, -dy + 0.12, -dz, 0.15, 0.95, (e * 0.31) % 1, 0.3, 0.35);
+    p.show(P.Glow, FLAME, 0.09, x, y, z, 0, 1, 0, 0.62, 0.62, 0.2, 0.4);
     this.owed[e] = this.owed[e]! + this.dt * 60 * p.share;
     while (this.owed[e]! >= 1) { this.owed[e] = this.owed[e]! - 1; const back = rnd() * 0.3, o = p.o; o[0] = x - dx * back + spread(0.08); o[1] = y - dy * back + spread(0.08); o[2] = z - dz * back + spread(0.08); o[3] = vx * 0.45 + spread(0.5); o[4] = vy * 0.35 + spread(0.4); o[5] = vz * 0.45 + spread(0.5); o[6] = 0.95; o[7] = 0; const kind = rnd(); p.go(kind < 0.62 ? R.gob : kind < 0.9 ? R.tatter : R.wisp); }
     this.lights.hold(e + 1025, x, y + 0.2, z, MOLTEN, 1.7, 5, LightFlag.NoShadow);
@@ -932,7 +941,7 @@ export class Fx implements Presenter {
     const each = wet > 1 ? 1 / Math.sqrt(wet) : 1;
     for (let i = 0; i < q.count; i++) {
       const e = q.ids[i]!, x = Transform.x[e]!, y = Transform.y[e]!, z = Transform.z[e]!, r = Zone.radius[e]!, max = Math.max(0.01, Zone.max[e]!), left = Zone.life[e]!, t = saturate(1 - left / max), age = max - left, id = (e * 0.137) % 1;
-      const own = KITS[classOfSkill(Zone.skill[e]!)];
+      const own = kitOf(Zone.skill[e]!);
       if (this.school !== null && Zone.skill[e] === SkillId.InkBlot) { this.school.blot(x, y, z, r, age, left, id); continue; }
       if (own?.patch) { const s = this.spot; s[0] = x; s[1] = y; s[2] = z; s[3] = age; s[4] = left; own.patch(this, g, e); continue; }
       if (Zone.skill[e] === SkillId.Vigil) {

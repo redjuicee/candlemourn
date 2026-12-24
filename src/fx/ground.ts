@@ -29,7 +29,7 @@ function skin(c: Ctx, colour: N, height: N, slope: N): N {
   const shine: N = ramp(0.10, 0.62, towards).toVar();
   return colour.mul(c.lit).mul(saturate(towards.mul(1.3).add(0.62)).mul(0.95).add(0.16)).mul(height.mul(0.45).add(0.6)).add(c.lit.mul(shine.mul(shine)).mul(0.34));
 }
-const WAX: N = vec3(0.43, 0.365, 0.265);
+const WAX: N = vec3(0.36, 0.325, 0.275);
 
 /**
  * A warning. Nothing is drawn on the floor; the floor gives way: it is burnt black up to the exact edge of the blow, where it still
@@ -44,35 +44,38 @@ export function warned(c: Ctx, edge: N, flank: N, fill: N) {
   const heat: N = ramp(t.add(0.10), t.sub(0.30), fill.add(grit.mul(0.34)).add(c.n.x.sub(0.5).mul(0.16))).mul(ramp(0, 0.12, t)).toVar(), late: N = t.mul(t).toVar();
 
   // Strips drawn out along the blow: round whoever sweeps, straight for a rush.
-  const bow: N = manner.equal(1), at: N = select(bow, vec2(lx.div(max(dist, 0.2)).mul(0.42).add(shift), dist.mul(0.36)), vec2(lz.mul(0.13).add(shift), lx.mul(0.42).add(shift)));
+  const rush: N = manner.equal(3), bow: N = manner.equal(1), at: N = select(bow, vec2(lx.div(max(dist, 0.2)).mul(0.42).add(shift), dist.mul(0.36)), vec2(lz.mul(0.13).add(shift), lx.mul(0.42).add(shift)));
   const s: N = (texture(c.art.strand, at) as N).level(levelOf(c.foot.mul(100))).toVar();
   const open: N = heat.mul(0.55).add(late.mul(0.45)).toVar();
-  const breaks: N = max(ramp(mix(1.0, 0.80, open), 1, f.x), ramp(mix(1.02, 0.70, open), 1, f.y).mul(0.8)).toVar();
+  const breaks: N = max(ramp(mix(0.995, 0.80, open), 1, f.x), ramp(mix(0.995, 0.70, open), 1, f.y).mul(0.8)).toVar();
   const about: N = f.x.mul(f.x).mul(0.55).add(f.y.mul(f.y).mul(0.3)).toVar();
   const scored: N = ramp(mix(0.80, 0.60, open), 0.92, s.x.add(s.w.mul(0.10))).toVar();
   // Wax: the low places fill first.
   const level: N = heat.mul(0.80).add(late.mul(0.12)).toVar(), deep: N = level.sub(f.z).toVar(), wet: N = ramp(-0.02, 0.05, deep).mul(heat).toVar();
 
   const line: N = select(manner.equal(0), breaks, select(manner.equal(2), max(breaks.mul(0.7), 0), max(scored, breaks.mul(0.55)))).toVar();
-  const glow: N = line.mul(heat.mul(0.40).add(late.mul(0.32)).add(0.10)).add(about.mul(heat).mul(late.mul(0.30).add(0.10))).toVar();
-  glow.assign(select(manner.equal(2), max(glow.mul(wet.oneMinus()), wet.mul(ramp(0, 0.34, deep).mul(0.34).add(0.30).add(late.mul(0.14)).sub(f.z.mul(0.10)))), glow));
+  const glow: N = line.mul(heat.mul(0.40).add(late.mul(0.32)).add(select(rush, 0.34, 0.10))).add(about.mul(heat).mul(late.mul(0.30).add(0.10))).toVar();
+  glow.assign(select(manner.equal(2), max(glow.mul(wet.oneMinus()), wet.mul(ramp(0, 0.40, deep).mul(0.46).add(0.22).add(late.mul(0.12)).sub(f.z.mul(0.42)).add(ramp(0.75, 1, f.y).mul(0.22)).add(c.n.x.sub(0.5).mul(0.35)).max(0.16))), glow));
   // The rim: a seam that eats its way along the burnt edge. Uneven, but nowhere gone.
   // The two sides of a sweep have no seam, only their burnt edge: they all meet at whoever strikes, and four at once would draw a star.
-  const rush: N = manner.equal(3), keeps: N = select(edge.lessThan(flank), float(1), select(rush, ramp(0.05, 0.4, fill), ramp(0.25, 0.9, fill).mul(0.55))).toVar();
+  const keeps: N = select(edge.lessThan(flank), float(1), select(rush, ramp(0.0, 0.5, fill).mul(0.85), ramp(0.25, 0.9, fill).mul(0.55))).toVar();
   // Eaten into from the edge, a hand deep in one place and a finger in the next, like paper: black, and alight where it meets the whole stone.
   const eaten: N = f.w.sub(0.30).mul(0.42).add(c.n.y.sub(0.5).mul(0.16)).add(mix(0.03, 0.07, late)).clamp(0.035, 0.34).toVar(), side: N = select(rush, sdf, edge).toVar();
-  const seamed: N = inside.mul(select(rush, select(edge.lessThan(flank), float(1), float(0.62)), ramp(0, 0.30, flank))).toVar();
+  const seamed: N = inside.mul(select(rush, select(edge.lessThan(flank), float(1), ramp(0.06, 0.5, fill).mul(0.62)), ramp(0, 0.30, flank))).toVar();
   const front: N = ramp(0.045, 0.004, abs(side.sub(eaten))).mul(ramp(0.25, 0.75, c.n.z.mul(0.7).add(f.y.mul(0.5)).add(0.28))).toVar();
-  const lipped: N = ramp(mix(0.050, 0.075, late), 0.012, side).mul(f.y.mul(0.35).add(grit.mul(1.1)).add(0.62).clamp(0.30, 1)).toVar();
+  const lipped: N = ramp(mix(0.030, 0.050, late).add(c.n.x.mul(0.045)), 0.006, side).mul(ramp(0.33, 0.66, c.n.y.mul(0.62).add(f.w.mul(0.42)).add(late.mul(0.10))).mul(0.78).add(0.22)).toVar();
   const seam: N = max(lipped.mul(late.mul(0.24).add(0.58)), front.mul(late.mul(0.25).add(0.50))).mul(seamed).toVar(), bank: N = ramp(eaten.add(0.16), eaten.mul(0.7), sdf).mul(inside).mul(keeps).toVar();
   const rim: N = seam;
   const crumbs: N = ramp(0.70, 0.95, f.y).mul(bank).mul(late.mul(0.3).add(0.36));
   const total: N = max(max(glow.mul(inside), rim), crumbs).toVar();
   rgb.assign(blaze(base, total).add(base.mul(vec3(0.5, 0.22, 0.1)).mul(bank.mul(0.020).add(heat.mul(inside).mul(late.mul(0.030).add(0.004))))).mul(c.share));
   // Burnt: black at the rim, thinner inwards, blackest beside a break, with the stone's own pattern left in it.
-  const burnt: N = max(bank.mul(0.93), inside.mul(mix(0.40, 0.72, heat))).add(about.mul(inside).mul(0.35)).add(grit.mul(0.40).mul(inside)).toVar();
+  const burnt: N = max(bank.mul(0.93), inside.mul(mix(select(rush, ramp(0, 0.6, fill).mul(0.26), 0.40), 0.72, heat))).add(about.mul(inside).mul(0.35)).add(grit.mul(0.40).mul(inside)).toVar();
   const spill: N = ramp(-0.10, 0, sdf).mul(inside.oneMinus()).mul(keeps).mul(0.40);
-  a.assign(saturate(max(burnt, spill)).mul(cover));
+  // A rush begins under whoever makes it: there the burn has no edge, it only comes up out of the stone.
+  const begun: N = select(rush, ramp(0, 0.20, fill.add(grit.mul(0.16))), float(1)).toVar();
+  rgb.mulAssign(begun);
+  a.assign(saturate(max(burnt, spill)).mul(cover).mul(begun));
 }
 
 /** Burnt floor: soot thrown outwards, ash in it, seams that go on glowing. */
@@ -83,7 +86,7 @@ export function scorched(c: Ctx) {
   const live: N = saturate(c.t.mul(2.4).oneMinus()).toVar(), grain: N = f.w.sub(0.5).mul(0.5).add(1);
   c.a.assign(saturate(m.x.mul(grain).mul(c.cover).mul(1.15)).mul(ramp(1, 0.6, c.t)));
   c.rgb.assign(c.lit.mul(vec3(0.030, 0.027, 0.026)).mul(ramp(0.5, 0.9, m.y)).mul(c.a));
-  const heat: N = max(m.z.mul(0.9), ramp(0.72, 1, f.y).mul(m.x).mul(0.75)).mul(live.mul(0.75)).mul(c.n.x.mul(0.8).add(0.5));
+  const heat: N = max(m.z.mul(ramp(0.25, 0.9, f.x.mul(0.6).add(f.y.mul(0.7)).add(f.w.mul(0.25)))).mul(1.05), ramp(0.72, 1, f.y).mul(m.x).mul(0.75)).mul(live.mul(0.78)).mul(c.n.x.mul(0.8).add(0.5));
   c.rgb.addAssign(blaze(c.base.mul(0.66), heat));
 }
 
@@ -169,8 +172,8 @@ export function lifeLeft(c: Ctx) {
   const f: N = c.inFloor(c.hit.xz).toVar(), lit: N = ramp(c.t.add(0.004), c.t.sub(0.004), share).toVar(), was: N = ramp(c.share.add(0.004), c.share.sub(0.004), share).mul(lit.oneMinus()).toVar();
   const thin: N = low.mul(0.020).add(0.013).toVar(), line: N = ramp(thin.mul(2), thin.mul(0.5), away).toVar();
   // Worn away in places and gone over a joint; whole when there is little left of it.
-  const worn: N = max(ramp(0.30, 0.62, c.n.y.mul(0.6).add(f.w.mul(0.45))), low.mul(0.75)).mul(ramp(1, 0.86, f.x).mul(0.6).add(0.4)).toVar(), end: N = ramp(c.t.sub(0.035), c.t, share).mul(lit).mul(step(c.t, 0.995));
-  c.rgb.assign(c.base.mul(line.mul(worn).mul(lit.mul(end.mul(0.55).add(0.30).add(low.mul(0.35))).add(was.mul(0.14)).add(0.025)).add(ramp(0.10, 0, away).mul(lit).mul(0.018))));
+  const worn: N = max(ramp(0.38, 0.62, c.n.y.mul(0.6).add(f.w.mul(0.45))).mul(0.85).add(0.15), low.mul(0.75)).mul(ramp(1, 0.86, f.x).mul(0.6).add(0.4)).toVar(), end: N = ramp(c.t.sub(0.035), c.t, share).mul(lit).mul(step(c.t, 0.995));
+  c.rgb.assign(c.base.mul(line.mul(worn).mul(lit.mul(end.mul(0.42).add(0.17).add(low.mul(0.38))).add(was.mul(0.14)).add(0.025)).add(ramp(0.10, 0, away).mul(lit).mul(0.018))));
   c.a.assign(ramp(0.09, 0.02, away).mul(0.42).mul(worn.mul(0.5).add(0.5)).mul(c.cover));
 }
 
@@ -183,7 +186,7 @@ export function splattered(c: Ctx) {
   const slope: N = vec2(mx.mul(dir.y).add(my.mul(dir.x)), my.mul(dir.y).sub(mx.mul(dir.x))).negate().mul(1.6);
   const cool: N = ramp(0, 0.16, c.t).toVar(), e: N = m.x.mul(ramp(1, 0.86, c.t)).toVar(), hot: N = saturate(c.t.mul(6.5).oneMinus()).toVar();
   c.a.assign(e.mul(c.cover));
-  c.rgb.assign(skin(c, mix(vec3(0.24, 0.16, 0.085), WAX, cool), m.y, slope).mul(c.a));
+  c.rgb.assign(skin(c, mix(vec3(0.17, 0.125, 0.085), WAX, cool.mul(0.8)), m.y, slope).mul(c.a));
   c.rgb.addAssign(blaze(c.base, hot.mul(m.z.mul(0.50).add(0.34)).mul(c.n.x.mul(0.6).add(0.66))).mul(e));
 }
 
@@ -194,6 +197,6 @@ export function raked(c: Ctx) {
   const band: N = saturate(across.mul(across).oneMinus()).mul(ahead).toVar(), cut: N = ramp(0.60, 0.92, s.x.add(band.mul(0.22)).sub(0.10)).mul(ramp(0.05, 0.5, band)).toVar();
   const live: N = saturate(c.t.mul(3.2).oneMinus()).toVar(), stay: N = ramp(1, 0.45, c.t);
   c.a.assign(max(cut.mul(0.85), ramp(0.1, 0.9, band.mul(s.y.mul(0.8).add(0.45))).mul(0.55)).mul(f.w.mul(0.6).add(0.6)).mul(c.cover).mul(stay));
-  const heat: N = max(cut.mul(s.w.mul(0.35).add(0.55)), ramp(0.75, 1, f.y).mul(band).mul(0.6)).mul(live).mul(c.n.x.mul(0.7).add(0.6));
+  const heat: N = max(cut.mul(s.w.mul(0.35).add(0.45)).mul(ramp(0.35, 0.62, c.n.y.mul(0.6).add(f.w.mul(0.45)))), ramp(0.75, 1, f.y).mul(band).mul(0.7)).mul(live).mul(c.n.x.mul(0.7).add(0.6));
   c.rgb.assign(blaze(c.base, heat.mul(0.9)));
 }

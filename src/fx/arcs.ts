@@ -173,7 +173,9 @@ export class Arcs {
     m.vertexNode = Fn(() => {
       const c0: N = attribute('c0', 'vec4'), c1: N = attribute('c1', 'vec4'), c2: N = attribute('c2', 'vec4'), c3: N = attribute('c3', 'vec4'), c4: N = attribute('c4', 'vec4'), uv: N = attribute('position', 'vec3');
       const rel: N = c2.x.add(c2.y.mul(uv.x)).toVar(), ang: N = c0.w.add(rel).toVar();
-      const r: N = mix(c1.x, c1.z, uv.y), h: N = mix(c1.y, c1.w, uv.y);
+      // A burning edge is never a compass line: it bellies and draws in, more the longer ago the blade went by.
+      const loose: N = select(c4.w.greaterThanEqual(A.Slash).and(c2.w.lessThan(50)), saturate(c4.x.sub(uv.x).mul(2.2)).mul(0.020).add(0.004), float(0));
+      const r: N = mix(c1.x, c1.z, uv.y).mul(sin(ang.mul(3).add(now.mul(2.1)).add(c4.w.mul(40))).mul(0.5).add(sin(ang.mul(7).sub(now.mul(3.4)))).mul(loose).add(1)), h: N = mix(c1.y, c1.w, uv.y);
       const tilt: N = r.mul(cos(rel).mul(c2.z).add(sin(rel).mul(c2.w)));
       // roll 99: the arc stands upright, leaning a little so it is never seen edge-on.
       const upright: N = c2.w.greaterThan(50), reach: N = cos(rel).mul(r), fs: N = sin(c0.w), fc: N = cos(c0.w), aside: N = fc.sub(fs).mul(0.707);
@@ -221,18 +223,18 @@ export class Arcs {
         const L: N = vUv.z, s1: N = (texture(art.strand, vec2(u.mul(L).mul(0.13).add(seed), v.mul(0.34).add(seed))) as N).level(0).toVar(), old: N = saturate(back.div(tail)).toVar(), f: N = saturate(vInfo.z).toVar();
         // Thick at the front, threads behind it, and holes that open as it goes.
         const wide: N = ramp(-0.01, 0.10, back).mul(old.oneMinus().mul(0.85).add(0.15)).mul(ramp(1, 0.9, u)).toVar(), q: N = v.oneMinus().sub(0.22).div(max(wide.mul(0.78), 0.02)).toVar();
-        const holes: N = s1.y.mul(0.65).add(s1.x.mul(0.55)).sub(old.mul(0.42)).sub(f.oneMinus().mul(0.62)).add(0.10).toVar();
+        const holes: N = s1.y.mul(0.65).add(s1.x.mul(0.55)).sub(old.mul(0.42)).sub(f.oneMinus().mul(0.70)).sub(0.02).toVar();
         const e: N = ramp(0.34, 0.44, holes).mul(ramp(1.05, 0.85, abs(q.sub(0.35)).mul(1.5).add(s1.x.sub(0.5).mul(0.7)))).mul(step(-0.003, back)).toVar();
         const thick: N = ramp(0.36, 0.80, holes).mul(ramp(1, 0.2, abs(q.sub(0.35)).mul(1.5))).toVar();
         const heat: N = thick.mul(0.42).add(ramp(0.10, 0, back).mul(0.30)).add(s1.w.mul(0.15)).mul(f.mul(0.65).add(0.35));
-        rgb.assign(vec3(0.36, 0.27, 0.16).mul(vLit).mul(s1.z.mul(0.5).add(ramp(0.40, 0.62, holes).mul(0.5)).add(0.15)).mul(e).add(vLit.mul(ramp(0.62, 0.9, s1.x)).mul(0.16).mul(e)).add(blaze(base, heat).mul(e)).div(max(f, 0.05)));
+        rgb.assign(vec3(0.23, 0.18, 0.12).mul(vLit).mul(s1.z.mul(0.5).add(ramp(0.40, 0.62, holes).mul(0.5)).add(0.15)).mul(e).add(vLit.mul(ramp(0.70, 0.95, s1.x)).mul(0.12).mul(e)).add(blaze(base, heat).mul(e)).div(max(f, 0.05)));
         a.assign(e.mul(vCol.w).div(max(f, 0.05)));
       }).ElseIf(kind.greaterThanEqual(5), () => { // Slash
         const L: N = vUv.z, old: N = saturate(back.div(tail)).toVar(), f: N = saturate(vInfo.z).toVar();
         const s1: N = (texture(art.strand, vec2(u.mul(L).mul(0.085).add(seed), v.mul(0.40).add(seed.mul(0.7)))) as N).level(0).toVar(), s2: N = (texture(art.strand, vec2(u.mul(L).mul(0.21).add(seed).sub(now.mul(0.9)), v.mul(0.85).add(old.mul(0.10)))) as N).level(0).toVar();
         // A crescent: a point in front, broad right behind it, thinning to threads. The inner side is torn.
         const wide: N = ramp(-0.005, 0.13, back).mul(old.oneMinus().mul(old.oneMinus()).mul(0.62).add(0.36)).mul(ramp(1.0, 0.90, u)).mul(ramp(-0.02, 0.12, u)).add(0.02).toVar(), q: N = v.oneMinus().div(wide).toVar();
-        const lip: N = ramp(1.0, 0.972, v.add(s2.y.sub(0.5).mul(0.035).mul(old.add(0.25)))).mul(step(0, back)).toVar();
+        const lip: N = ramp(1.0, 0.972, v.add(s2.y.sub(0.5).mul(0.10).mul(old.mul(1.6).add(0.2)))).mul(step(0, back)).toVar();
         const die: N = f.oneMinus().mul(0.95).add(old.mul(0.34)).toVar(), fibre: N = s1.x.mul(0.55).add(s2.y.mul(0.50)).toVar();
         const body: N = ramp(1.05, 0.30, q.add(fibre.sub(0.5).mul(-1.1))).mul(ramp(die.sub(0.08), die.add(0.30), fibre.add(0.12))).mul(lip).toVar();
         const edge: N = ramp(0.13, 0.0, q.mul(wide)).mul(lip).mul(ramp(1, 0.25, old.add(f.oneMinus()))).toVar();
