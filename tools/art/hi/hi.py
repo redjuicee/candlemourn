@@ -108,10 +108,10 @@ def take(o, evaluated=True):
     b = bl(); m = o.evaluated_get(b.context.evaluated_depsgraph_get()).to_mesh() if evaluated else o.data; m.calc_loop_triangles(); v = np.empty(len(m.vertices) * 3, np.float32); m.vertices.foreach_get('co', v); f = np.empty(len(m.loop_triangles) * 3, np.int32); m.loop_triangles.foreach_get('vertices', f); return v.reshape(-1, 3).astype(np.float64), f.reshape(-1, 3).astype(np.int64)
 def only(o): b = bl(); [x.select_set(False) for x in b.context.view_layer.objects]; o.select_set(True); b.context.view_layer.objects.active = o
 
-def drape(v, quads, pinned, colliders, frames=45, stiffness=3.0, bend=.08, mass=.35, gravity=(0, -9.8, 0), pin_strength=1.0, self_collide=False, wind=None, gap=.006, damping=6, shrink=0.0):
+def drape(v, quads, pinned, colliders, frames=45, stiffness=3.0, bend=.08, mass=.35, gravity=(0, -9.8, 0), pin_strength=1.0, self_collide=False, wind=None, gap=.006, damping=6, shrink=0.0, friction=8):
     """Lets a sheet (v, quads) hang: `pinned` per vertex 0..1, `colliders` a list of (v, f). Coarse bodies are quickest. Gives the vertices when it has come to rest."""
     b = fresh(); sc = b.context.scene; sc.gravity = gravity
-    for cv, cf in colliders: o = obj(cv, cf, 'body'); o.modifiers.new('c', 'COLLISION'); o.collision.thickness_outer = gap; o.collision.cloth_friction = 8
+    for cv, cf in colliders: o = obj(cv, cf, 'body'); o.modifiers.new('c', 'COLLISION'); o.collision.thickness_outer = gap; o.collision.cloth_friction = friction
     o = obj(v, quads, 'cloth'); g = o.vertex_groups.new(name='pin')
     for w in np.unique(np.round(pinned, 2)):
         if w > 0: g.add(np.where(np.round(pinned, 2) == w)[0].tolist(), float(w), 'REPLACE')
