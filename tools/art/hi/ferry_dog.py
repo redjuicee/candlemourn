@@ -123,9 +123,9 @@ def end_(p):
     for k in range(6): x = (k - 2.5) * .0100; d = smin(d, limb(np.stack([u, p[:, 1], n], 1), (x, .356, 0), (x + .003 * math.sin(k * 2.1), .318 - .006 * (k % 2), .003 * math.cos(k * 1.7)), .0062, .0040), .003)
     return d
 def make_scarf(tag):
-    def f(): v, f_ = biggest(*sculpt(lambda p: smin(scarf_(p), ball(p, V(.044, .516, .326), (.032, .026, .024)), .008), (-.17, .42, .12), (.17, .73, .42), .0034)); return Piece(v, f_, tag, ['scarf'], None, 440, 1.15)
+    def f(): v, f_ = biggest(*sculpt(lambda p: smin(scarf_(p), ball(p, V(.044, .516, .326), (.032, .026, .024)), .008), (-.17, .42, .12), (.17, .73, .42), .0034)); return Piece(v, f_, tag, ['scarf'], None, 440 - 16 * (tag[-1] == 'B'), 1.15 - .07 * (tag[-1] == 'B'))          # charts of one size would be laid over each other
     return f
-def make_end(tag): return lambda: Piece(*sculpt(end_, (-.0, .29, .29), (.12, .53, .40), .0027), tag, ['scarfT'], None, 190, 1.15)
+def make_end(tag): return lambda: Piece(*sculpt(end_, (-.0, .29, .29), (.12, .53, .40), .0027), tag, ['scarfT'], None, 190 - 10 * (tag[-1] == 'B'), 1.15 - .07 * (tag[-1] == 'B'))
 def make_collar(): n0, n1 = V(0, .580, .268), norm(V(0, .62, .78)); y = np.cross(n1, SX); pts = [n0 + (SX * math.cos(a) + y * math.sin(a)) * .092 for a in np.linspace(0, 2 * math.pi, 33)]; v, f = sculpt(lambda p: np.min([limb(p, a, b, .0085, .0085) for a, b in zip(pts[:-1], pts[1:])], 0), (-.12, .47, .14), (.12, .69, .38), .004); return Piece(v, f, 'collar', ['neck'], None, 190, .7)
 def make_tag(): c = J['tag'] + V(0, -.030, .020); f_ = lambda p: np.maximum(np.linalg.norm((p - c)[:, :2], axis=1) - .027, np.abs((p - c) @ norm(V(0, .15, 1))) - .0035); v, f = sculpt(f_, c - .04, c + .04, .0022); return Piece(v, f, 'tag', ['tag'], np.stack([np.linalg.norm((v - c)[:, :2], axis=1) / .027, 0 * v[:, 0], 0 * v[:, 0], 0 * v[:, 0]], 1), 70, 1.3)
 def make_bowl():

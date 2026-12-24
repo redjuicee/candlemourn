@@ -501,9 +501,6 @@ def blackboard():
                     pts.append((x0 + 0.128 * u + tall * hy * lean - 0.012 * math.sin(a), y - 0.186 + tall * hy + 0.004 * math.sin(word * 3 + k), z))
                 for i in range(10):
                     p.add(strip(pts[i], pts[i + 1], 0.0095 + 0.004 * (i % 5 in (2, 3)), soot=0.10 + 0.10 * r.random()), m=m)
-    for _ in range(7):                                            # and what a sleeve has left of yesterday's
-        x, y = r.uniform(-0.6, 0.6), r.uniform(-0.4, 0.4)
-        p.add(strip((x, y, z - 0.004), (x + r.uniform(0.2, 0.5), y + r.uniform(-0.05, 0.05), z - 0.004), r.uniform(0.05, 0.12), soot=0.86), m=m)
     p.add(strip((-w + 0.16, -h + 0.05, z + 0.001), (-w + 0.16, h - 0.05, z + 0.001), 0.012, dye=MADDER, emit=0.03), m=m)
     p.add(brown(1.2, 0.03, 0.08, r, bevel=0.0), m=m @ xf((0, -h - 0.04, 0.045)))
     p.add(cloth((0.12, 0.05, 0.06), r, bevel=0.01, tint=0.5, dye=CHARCOAL), m=m @ xf((0.35, -h, 0.05)))
