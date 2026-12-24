@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DynamicResolution } from '../../src/engine/drs.ts';
-import { GPU_TARGET_MS, lostCard, remembered, tooMuch } from '../../src/engine/quality.ts';
+import { EASY, EASY_FOR, GPU_TARGET_MS, hasRoom, lostCard, moreProbing, remembered, tierFromProbe, tooMuch } from '../../src/engine/quality.ts';
 
 interface Setup { hz: number; timer: boolean; /** GPU ms at full scale at a time in seconds */ load(t: number): number; seconds: number; noise?: number; cpu?(t: number): number; min?: number; fixed?: number; onFrame?(t: number, d: DynamicResolution): void; /** The screen's refresh rate changes, as with a battery saver. */ rate?(t: number): number; /** Share of frames that come a refresh late for a reason that is not the card. */ stray?: number }
 const FIXED = 3;
@@ -206,4 +206,22 @@ test('a card that is lost twice within ten minutes is given a simpler picture, o
   assert.equal(lostCard('lost', 'high', at + 11 * 60e3), false); assert.equal(remembered('lost', 'high', at + 11 * 60e3), 'high');
   assert.equal(lostCard('lost', 'high', at + 12 * 60e3), true); assert.equal(remembered('lost', 'high', at + 12 * 60e3), 'medium');
   assert.equal(lostCard('lost', 'low', at + 13 * 60e3), false, 'there is nothing under low'); assert.equal(lostCard('lost', null, at + 14 * 60e3), false, 'whoever chose a tier keeps it');
+});
+
+/** What the probe reads on a card that needs `real` ms awake, starts at a fifth of its speed, and wakes over `wakes` ms of work. */
+function probed(real: number, wakes: number) {
+  let best = Infinity, spent = 0;
+  for (let i = 0, same = 0; ; i++) { const awake = Math.min(1, spent / wakes), ms = real / (0.2 + 0.8 * awake); spent += ms * 2; same = ms < best * 0.95 ? 0 : same + 1; best = Math.min(best, ms); if (!moreProbing(i + 1, same, best, spent)) return { best, spent }; }
+}
+test('a laptop whose card is asleep is measured awake', () => {
+  assert.equal(tierFromProbe(probed(0.8, 150).best), 'high', "the contract's card");
+  assert.equal(tierFromProbe(probed(2.2, 150).best), 'medium'); assert.equal(tierFromProbe(probed(3.1, 100).best), 'low');
+  assert.ok(probed(0.3, 1).spent < 8, 'a fast desktop card is through at once'); for (const ms of [2.2, 14, 60]) assert.ok(probed(ms, 150).spent < 2400, `${ms} ms`);
+});
+test('a card that finds its tier easy gets the next one, until that is too much', () => {
+  const kept = new Map<string, string>(); (globalThis as { localStorage?: unknown }).localStorage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => kept.set(k, v) };
+  const r = (busy: boolean, load: number) => play({ hz: 60, timer: true, seconds: EASY_FOR + 20, load: () => load, onFrame: (_t, d) => { d.easyMs = EASY.medium; d.busy = busy; } }).d.easy;
+  assert.ok(r(true, 5) > EASY_FOR); assert.equal(r(true, 7), 0); assert.equal(r(false, 5), 0);
+  const now = 1e12; hasRoom('laptop', 'low'); assert.equal(remembered('laptop', 'low', now), 'medium'); hasRoom('laptop', 'medium'); assert.equal(remembered('laptop', 'low', now), 'high'); assert.equal(remembered('laptop', 'high', now), 'high'); assert.equal(remembered('another', 'low', now), 'low');
+  tooMuch('laptop', 'high', now); assert.equal(remembered('laptop', 'medium', now + 1000), 'medium');
 });

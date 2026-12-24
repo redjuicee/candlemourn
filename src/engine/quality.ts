@@ -80,9 +80,18 @@ export const GPU_TARGET_MS = 12.5;
  * fails even then is remembered as too much (see `tooMuch`).
  */
 export function tierFromProbe(ms: number): Tier {
-  if (ms <= 1.5) return 'high';
+  if (ms <= FAST) return 'high';
   if (ms <= 2.7) return 'medium';
   return 'low';
+}
+
+const FAST = 1.5;
+/** Whether the probe should go on: `asked` times so far, the last `same` of them no better than `best`, for `spent` milliseconds in all. */
+export function moreProbing(asked: number, same: number, best: number, spent: number): boolean {
+  if (spent > 1500) return false;
+  if (asked < 6) return true;
+  // Well inside the highest tier: how far no longer matters. Else until the card has had time to wake, and for as long as it still gets faster.
+  return best > FAST * 0.7 && (spent < 350 || same < 6);
 }
 
 const KEY = 'candlemourn.toomuch.2', ORDER: readonly Tier[] = ['low', 'medium', 'high'], DAY = 864e5;
@@ -96,7 +105,7 @@ function note(card: string): Note | null {
 export function remembered(card: string, tier: Tier, now = Date.now()): Tier {
   const n = note(card);
   // A date further off than any wait means that the clock was wrong when it was written.
-  if (!n || now >= n.until || n.until - now > AWAY[AWAY.length - 1]! * DAY) return tier;
+  if (!n || now >= n.until || n.until - now > AWAY[AWAY.length - 1]! * DAY) return ORDER[Math.max(ORDER.indexOf(tier), ORDER.indexOf(roomFor(card) ?? 'low'))]!;
   return ORDER[Math.min(ORDER.indexOf(tier), Math.max(0, ORDER.indexOf(n.tier) - 1))]!;
 }
 /** Notes that this card could not hold a tier even at its lowest render scale. Counts from the next start, for a day at first. */
@@ -104,6 +113,21 @@ export function tooMuch(card: string, tier: Tier, now = Date.now()) {
   const was = note(card), times = Math.min(AWAY.length, was?.tier === tier ? was.times + 1 : 1);
   // alloc-ok: once at most, when a tier has failed for ten seconds
   try { localStorage.setItem(KEY, JSON.stringify({ card, tier, times, until: now + AWAY[times - 1]! * DAY })); } catch { /* blocked storage */ }
+}
+
+/**
+ * And the other way round: a card that was asleep when it was measured, or whose probe says too little of it, gets a picture simpler than it could have. When it has drawn three
+ * minutes with a handful of the dead in the picture, at full size, and never once in between needed more than this many milliseconds, the next start gives it one tier more. Medium to high is less than twice the work
+ * at the same size, low to medium up to seven times. If that was too much, `tooMuch` says so and has the last word.
+ */
+export const EASY: Record<Tier, number> = { low: 1.7, medium: 6, high: 0 };
+export const EASY_FOR = 180, EASY_CROWD = 5;
+const ROOM = 'candlemourn.room.1';
+function roomFor(card: string): Tier | null { try { const n = JSON.parse(localStorage.getItem(ROOM) ?? 'null') as { card: string; tier: Tier } | null; return n && n.card === card && ORDER.includes(n.tier) ? n.tier : null; } catch { return null; } }
+/** Notes that `tier` was easy for this card. */
+export function hasRoom(card: string, tier: Tier) {
+  // alloc-ok: once at most, after three minutes without a slow frame
+  try { localStorage.setItem(ROOM, JSON.stringify({ card, tier: ORDER[Math.min(ORDER.length - 1, ORDER.indexOf(tier) + 1)] })); } catch { /* blocked storage */ }
 }
 
 const LOST = 'candlemourn.lost', SOON = 10 * 60e3;

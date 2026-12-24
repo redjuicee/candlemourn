@@ -4,7 +4,7 @@ import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
 import { Fn, Loop, cos, float, positionWorld, sin, uv, vec3, vec4 } from './tsl.ts';
 import { GridLighting, type LightGrid } from './lights.ts';
 import { lean } from './lean.ts';
-import type { Quality } from './quality.ts';
+import { moreProbing, type Quality } from './quality.ts';
 import type { Sky } from './sky.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -78,7 +78,13 @@ export async function gpuIdle(renderer: WebGPURenderer) {
   else await b.device.queue.onSubmittedWorkDone();
 }
 
-/** Times a fixed fill-heavy shader at 1280x720 and returns milliseconds per pass, best of several. */
+/**
+ * Times a fixed fill-heavy shader at 1280x720 and returns milliseconds per pass, best of several.
+ *
+ * A laptop's card lies idle at a fifth of its speed and takes a tenth of a second or two of steady work to wake. Asked six times and no more, the card the contract names would be
+ * taken for one that needs the simplest picture. So a slow answer is not believed until it has stopped getting better: a fast card is through in a few milliseconds, a slow one is
+ * asked for a third of a second, and nobody for more than a second and a half.
+ */
 export async function gpuProbe(renderer: WebGPURenderer): Promise<number> {
   const rt = new RenderTarget(1280, 720, { type: HalfFloatType, format: RGBAFormat, depthBuffer: false }), m = new NodeMaterial();
   m.depthTest = false; m.depthWrite = false;
@@ -92,11 +98,13 @@ export async function gpuProbe(renderer: WebGPURenderer): Promise<number> {
   quad.render(renderer); await gpuIdle(renderer);
   let best = Infinity;
   const began = performance.now();
-  for (let i = 0; i < 6 && performance.now() - began < 1500; i++) {
+  for (let i = 0, same = 0; i < 400; i++) {
     const t = performance.now();
     quad.render(renderer); quad.render(renderer);
     await gpuIdle(renderer);
-    best = Math.min(best, (performance.now() - t) / 2);
+    const now = performance.now(), ms = (now - t) / 2;
+    same = ms < best * 0.95 ? 0 : same + 1; best = Math.min(best, ms);
+    if (!moreProbing(i + 1, same, best, now - began)) break;
   }
   renderer.setRenderTarget(null);
   rt.dispose(); m.dispose();

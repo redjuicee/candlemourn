@@ -28,7 +28,7 @@ import { LightFlag, LightGrid } from './engine/lights.ts';
 import { Overlay, type FrameStats } from './engine/overlay.ts';
 import { Motes } from './engine/motes.ts';
 import { Pipeline } from './engine/pipeline.ts';
-import { QUALITY, remembered, tierFromProbe, tooMuch, lostCard, type Tier } from './engine/quality.ts';
+import { EASY, EASY_CROWD, EASY_FOR, hasRoom, QUALITY, remembered, tierFromProbe, tooMuch, lostCard, type Tier } from './engine/quality.ts';
 import { GpuClock } from './engine/gpuclock.ts';
 import { createRenderer, gpuIdle, gpuProbe, keyLight } from './engine/renderer.ts';
 import { Sky } from './engine/sky.ts';
@@ -224,7 +224,7 @@ async function boot() {
   // ---- sizes ----------------------------------------------------------------------------------
   let inW = 0, inH = 0, spread = 1;
   const drs = new DynamicResolution(quality.minScale);
-  drs.enabled = settings.dynamicRes;
+  drs.enabled = settings.dynamicRes; drs.easyMs = EASY[tier];
   if (plan) drs.enabled = true;
   if (url.has('scale')) { drs.enabled = false; drs.scale = clamp(Number(url.get('scale')), 0.25, 1); }
   const resize = () => {
@@ -377,6 +377,8 @@ async function boot() {
     drs.update(ms, s.cpu);
     // Ten seconds of a load the lowest scale can't hold: this tier is too much for this card.
     if (!chosen && !written && tier !== 'low' && drs.drowned > 10) { written = true; tooMuch(info.name, tier); }
+    // And three minutes of fights that cost it next to nothing: it can have a better one the next time.
+    drs.busy = crowd.visible > EASY_CROWD; if (!chosen && drs.easy > EASY_FOR) { drs.easyMs = drs.easy = 0; hasRoom(info.name, tier); }
     if (bench.running) { bench.record(s, drs.scale, clock.answers > answers ? clock.last : -1, sim.countBodies(), inPicture(), g); answers = clock.answers; }
     overlay.frame(s, drs, quality, info, inW, inH);
   };

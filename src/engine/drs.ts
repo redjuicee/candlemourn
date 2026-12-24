@@ -86,6 +86,8 @@ export class DynamicResolution {
   pace = FRAME_MS;
   /** The screen's own interval with nothing being drawn, 0 when nobody measured it. */
   idle = 0;
+  /** Seconds at full size with the card done within `easyMs`, counted while the picture is `busy`; one longer frame and it begins anew. Needs the card's own times: intervals can't tell. */
+  easy = 0; easyMs = 0; busy = false;
   /** Seconds the lowest scale has not been enough, for a load that does follow the scale. */
   drowned = 0;
   private looking = 0; private looked = 0; private lookSum = 0; private lowest = 0; private longest = 0; private lookLate = 0; private nextLook = 0; private lookWait = 8;
@@ -158,6 +160,7 @@ export class DynamicResolution {
     else if (this.failedAt < 2 && this.scale >= this.failedAt - 0.01 && this.sinceFail > this.wait * 3) this.failedAt = 2;
     this.shortest = Math.min(this.shortest, frameMs);
     if (++this.window >= 120) { this.refresh = clamp(this.shortest * 1.03, 3, this.pace); this.shortest = 1e9; this.window = 0; }
+    if (!(this.timed && this.scale >= 0.999 && this.gpuMs >= 0 && this.gpuMs < this.easyMs)) this.easy = 0; else if (this.busy) this.easy += frameMs / 1000;
     if (this.timed) { this.drown(this.drowning, frameMs); this.looking = 0; this.trying = false; this.usual = 0; return; }
     if (!this.enabled) return;
     this.gpuMs = -1; this.above = this.drowning = false;
