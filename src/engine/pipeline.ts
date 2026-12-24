@@ -3,7 +3,7 @@ import {
   type PerspectiveCamera, type Scene, type Texture, type WebGPURenderer,
 } from 'three/webgpu';
 import {
-  Fn, If, Loop, abs, acesFilmicToneMapping, cos, cross, dot, exp, float, floor, int, interleavedGradientNoise, ivec2, length, max, min, mix, positionView, pow, saturate, screenCoordinate, select, sin, smoothstep, texture, textureLoad, uniform, uv, vec2, vec3, vec4,
+  Break, Fn, If, Loop, abs, acesFilmicToneMapping, cos, cross, dot, exp, float, floor, int, interleavedGradientNoise, ivec2, length, max, min, mix, positionView, pow, saturate, screenCoordinate, select, sin, smoothstep, texture, textureLoad, uniform, uv, vec2, vec3, vec4,
 } from './tsl.ts';
 import type { Quality } from './quality.ts';
 import type { LightGrid } from './lights.ts';
@@ -93,6 +93,8 @@ export class Pipeline {
   private readonly aside = uniform(new Vector4()) as N;
   readonly viewInv = uniform(new Matrix4()) as N;
   readonly camPos = uniform(new Vector3()) as N;
+  /** Which way is up, as the camera sees it. */
+  private readonly up_ = uniform(new Vector3(0, 1, 0)) as N;
   private readonly projScale = uniform(1) as N;
   private readonly outSize = uniform(new Vector2(1, 1)) as N;
 
@@ -121,6 +123,10 @@ export class Pipeline {
   /** How far what stands about cuts lanes into the light of a low sun out of doors, 0..1. 0: none, and the picture is as it was before there were any. */
   readonly beamLanes = uniform(0) as N;
   readonly aoStrength = uniform(1.15) as N;
+  /** How far its readings draw together about the point itself, 0..1: more of them where a foot or a leg of a table meets the floor. */
+  readonly aoNear = uniform(0) as N;
+  /** How much of what stands behind a puddle is seen in it. */
+  readonly mirrored = uniform(0) as N;
   /** Darks darker and lights lighter about the middle, 0 for none. */
   readonly contrast = uniform(0) as N;
   /** 0 normal, 1 pulls colour out and closes the edges: low health, death. */
@@ -184,6 +190,7 @@ export class Pipeline {
     b.set(e[0]! * 2, e[5]! * -2, e[12]! - e[0]!, e[13]! + e[5]!);
     this.viewInv.value.copy(camera.matrixWorld);
     this.camPos.value.setFromMatrixPosition(camera.matrixWorld);
+    { const m = camera.matrixWorld.elements; this.up_.value.set(m[1]!, m[5]!, m[9]!); }
     this.projScale.value = camera.projectionMatrix.elements[5]! * 0.5;
     r.setRenderTarget(this.sceneBuf.rt);
     // Everything here is one draw for many copies all over the picture, so there is no order by distance to find.
@@ -224,8 +231,8 @@ export class Pipeline {
    */
   /** For effects: metres along the camera's axis to the opaque surface behind the current fragment. */
   sceneDistance(): N { return Fn(() => this.behind())(); }
-  /** For effects: 0 where the picture shows the Mourner, 1 everywhere else. Characters write it into the scene's unused alpha. */
-  notHero(): N { return Fn(() => this.sceneBuf.at((screenCoordinate as N).xy.div(this.fxBuf.px)).a)(); }
+  /** For effects: 0 where the picture shows the Mourner, 1 everywhere else. Characters write it into the scene's unused alpha; the floor writes above 1 how much water stands on it. */
+  notHero(): N { return Fn(() => this.sceneBuf.at((screenCoordinate as N).xy.div(this.fxBuf.px)).a.min(1))(); }
   softDepth(distance: number | N, viewZ: N = positionView.z): N {
     return Fn(() => {
       return saturate(viewZ.add(this.behind()).div(distance)); // shader-ok: whoever asks gives a fixed length
@@ -256,8 +263,8 @@ export class Pipeline {
         const spin: N = interleavedGradientNoise((screenCoordinate as N).xy).mul(Math.PI * 2).toVar();
         const sum: N = float(0).toVar();
         Loop(TAPS, ({ i }: N) => {
-          const k: N = float(i).add(0.5).div(TAPS);
-          const a: N = k.mul(Math.PI * 2 * 3).add(spin);
+          const even: N = float(i).add(0.5).div(TAPS).toVar(), k: N = mix(even, even.mul(even), this.aoNear).toVar();
+          const a: N = even.mul(Math.PI * 2 * 3).add(spin);
           const q: N = p.add(vec2(cos(a).mul(aspect), sin(a)).mul(k.mul(rad)));
           const v: N = this.viewPos(q).sub(P).toVar();
           const vv: N = dot(v, v), vn: N = dot(v, n);
@@ -354,7 +361,7 @@ export class Pipeline {
         from.assign(t0.add(first.mul(each))); to.assign(min(t1, t0.add(last.add(1).mul(each))));
       }
       If(to.greaterThan(from), () => {
-        const stepLen: N = to.sub(from).div(STEPS).toVar(), jitter: N = interleavedGradientNoise((screenCoordinate as N).xy).toVar();
+        const stepLen: N = to.sub(from).div(STEPS).toVar(), jitter: N = interleavedGradientNoise((screenCoordinate as N).xy).toVar(); // shader-ok: a count
         // Forward scattering: beams are brightest when we look towards their source.
         const phase: N = pow(max(dot(dir, sky.direction).mul(0.5).add(0.5), 0.001), 3).mul(1.4).add(0.35).toVar();
         const lanes = beamShadows && sky.key ? this.shadowAlong(sky, dir) : null, through: N = float(1).toVar();
@@ -427,10 +434,30 @@ export class Pipeline {
     return sum.div(max(all, 1e-6));
   }
 
+  /** What stands in a puddle: the ray goes off the water and is followed through the finished picture for a few steps, further apart the further it gets. Asked of wet pixels only. */
+  private mirrorNode(p: N, c: N, wet: N) {
+    const STEPS = 11;
+    If(wet.mul(this.mirrored).greaterThan(0.01), () => {
+      const P: N = this.viewPos(p).toVar(), V: N = P.div(max(length(P), 0.001)).toVar(), way: N = V.sub(this.up_.mul(dot(V, this.up_).mul(2))).toVar();
+      const jitter: N = interleavedGradientNoise((screenCoordinate as N).xy).toVar();
+      Loop({ start: int(0), end: int(STEPS), type: 'int', condition: '<', name: 'glass' }, ({ glass }: N) => {
+        const s: N = float(glass).add(jitter).div(STEPS).toVar(), Q: N = P.add(way.mul(s.mul(s).mul(3.4).add(0.05))).toVar(), z: N = max(Q.z.negate(), 0.1).toVar();
+        const at: N = Q.xy.div(z).sub(this.aside.zw).div(this.aside.xy).toVar(); // shader-ok: the width of the lens
+        If(at.x.lessThan(0).or(at.y.lessThan(0)).or(at.x.greaterThan(1)).or(at.y.greaterThan(1)), () => { Break(); });
+        const under: N = z.sub(this.metres(this.depthAt(at))).toVar();
+        If(under.greaterThan(0.03).and(under.lessThan(s.mul(0.55).add(0.18))), () => {
+          c.assign(mix(c, min(this.sceneBuf.at(at).rgb.add(this.fxBuf.at(at).rgb), 6), wet.mul(this.mirrored).mul(smoothstep(0.75, 1, s).oneMinus())));
+          Break();
+        });
+      });
+    });
+  }
+
   private combineNode(): N {
     return Fn(() => {
-      const p: N = uv();
-      const c: N = this.sceneBuf.at(p).rgb.toVar();
+      const p: N = uv(), seen: N = this.sceneBuf.at(p).toVar();
+      const c: N = seen.rgb.toVar();
+      if (this.quality.ao) this.mirrorNode(p, c, saturate(seen.a.sub(1)));
       let air: N;
       if (this.quality.ao) {
         // Both are half the size. The occlusion carries its own distances, so one set of weights does for the two of them.
@@ -442,7 +469,7 @@ export class Pipeline {
           const k: N = (x ? f.x : f.x.oneMinus()).mul(y ? f.y : f.y.oneMinus()).add(0.01).div(abs(o.g.add(near)).mul(6).add(0.06)).toVar(); // shader-ok: at least 0.06
           ao.addAssign(o.r.mul(k)); air.addAssign((textureLoad(this.air.rt.texture, q) as N).mul(k)); all.addAssign(k);
         }
-        all.assign(max(all, 1e-6)); ao.divAssign(all); air.divAssign(all);
+        all.assign(max(all, 1e-6)); ao.divAssign(all); air.divAssign(all); // shader-ok: just held above zero
         // Bright surfaces are lit directly, so they keep most of their light.
         const lum: N = dot(c, vec3(0.2126, 0.7152, 0.0722));
         c.mulAssign(mix(ao, 1, saturate(lum.mul(0.7))));

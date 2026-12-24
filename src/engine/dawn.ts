@@ -64,7 +64,7 @@ export function morningWindows(d: DungeonData): SkyHole[] {
     let k = 0, row = 0;
     for (let x = r.x + 5.2; x < r.x + r.w - 1.5; x += BAY.x, row++) for (let z = r.z + 2.0 + (row % 2) * BAY.z * 0.5; z < r.z + r.d - 1.2; z += BAY.z, k += 9) {
       const px = x + (rnd(k) - 0.5) * 1.6, pz = z + (rnd(k + 1) - 0.5) * 1.0, long = 5.0 + rnd(k + 2) * 1.8;
-      if (rnd(k + 3) < 0.16 || !free(px, pz, long)) continue;
+      if (rnd(k + 3) < 0.22 || !free(px, pz, long)) continue;
       const strong = 0.82 + rnd(k + 4) * 0.38;
       if (rnd(k + 5) < 0.66) {
         const lights = rnd(k + 6) < 0.6 ? 3 : 2, wide = 0.58 + rnd(k + 7) * 0.2, gap = 0.62 + rnd(k + 8) * 0.25;

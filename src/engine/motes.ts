@@ -34,8 +34,8 @@ export class Motes {
       const open: N = saturate(sky.falls(vec2(x, z).sub(sky.slide.mul(y)), 0).mul(1.4).sub(0.25)).toVar();
       const glint: N = sin(t.mul(own.mul(1.3).add(0.5)).add(turn.mul(3))).mul(0.5).add(0.5).toVar(); glint.assign(glint.mul(glint).mul(glint).mul(glint));
       const k: N = open.mul(glint).mul(smoothstep(0, 0.6, y)).mul(smoothstep(0, 1.5, float(HIGH).sub(y))).toVar();
-      const view: N = cameraViewMatrix.mul(vec4(x, y, z, 1)).toVar(), size: N = fract(s.w.mul(7.7)).toVar(); size.assign(size.mul(size).mul(0.019).add(0.0105));
-      where.assign(vec3(c.xy, view.z.negate())); lit.assign(sky.color.mul(k.mul(0.55)));
+      const view: N = cameraViewMatrix.mul(vec4(x, y, z, 1)).toVar(), size: N = fract(s.w.mul(7.7)).toVar(); size.assign(size.mul(size).mul(size).mul(0.017).add(0.0065));
+      where.assign(vec3(c.xy, view.z.negate())); lit.assign(sky.color.mul(k.mul(0.8)));
       return cameraProjectionMatrix.mul(select(k.lessThan(0.02), vec4(0, 0, 1, 1), vec4(view.xy.add(c.xy.mul(size)), view.z, 1)));
     })();
     m.fragmentNode = Fn(() => {
