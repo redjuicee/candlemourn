@@ -102,11 +102,11 @@ export function layHouse(b: Builder): Omit<HomeSpec, 'doors'> {
 /** Pieces with their origin at the foot of the wall behind them. */
 const BACKED: ReadonlySet<Piece> = new Set<Piece>(['hearth', 'coat_pegs']);
 
-/** Moonlight through the windows, for the light cookie: a cold pane lying on the boards under each. */
-export function windows(home: Pick<HomeSpec, 'mat'>): { x: number; z: number; w: number; d: number; rot: number; shape: 0; strength: number }[] {
+/** Moonlight through the windows, for the light cookie: cold panes lying on the boards under each, longer than they should be. */
+export function windows(home: Pick<HomeSpec, 'mat'>): { x: number; z: number; w: number; d: number; rot: number; shape: 6; strength: number }[] {
   const ox = home.mat.x - DOOR.x, oz = home.mat.z - 1.35, out = [];
-  for (const x of WINDOWS_N) out.push({ x: ox + x, z: oz + 1.5, w: 0.9, d: 1.5, rot: 0, shape: 0 as const, strength: 0.5 });
-  for (const z of WINDOWS_W) out.push({ x: ox + 1.7, z: oz + z, w: 1.6, d: 0.9, rot: 0, shape: 0 as const, strength: 0.5 });
+  for (const x of WINDOWS_N) out.push({ x: ox + x + 0.25, z: oz + 1.35, w: 1.05, d: 1.7, rot: 0, shape: 6 as const, strength: 0.55 });
+  for (const z of WINDOWS_W) out.push({ x: ox + 1.75, z: oz + z + 0.2, w: 1.05, d: 2.2, rot: Math.PI / 2, shape: 6 as const, strength: 1 });
   return out;
 }
 

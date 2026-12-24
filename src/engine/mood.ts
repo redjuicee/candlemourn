@@ -91,7 +91,7 @@ const BRIGHTENS = 1.5, LEAVES = 1.1;
 const LANTERN_BY_DAY = 0.55, LANTERN_IN_FOG = 0.75;
 /** By AreaId. */
 const OUTSIDE: readonly Look[] = [ABBEY, WEIR, FIELD, SCHOOL, ROUND];
-const HOUSE: Look = { fog: new Color(0.075, 0.05, 0.034), density: 0.013, haze: 0.2, tint: new Color(2.5, 1.12, 0.5), night: 0.72, saturation: 1.1, vignette: 0.36, exposure: 1.15, near: 1.08, moon: new Color(0.55, 0.72, 1).multiplyScalar(5.5), shafts: 1.5 };
+const HOUSE: Look = { fog: new Color(0.060, 0.044, 0.036), density: 0.016, haze: 0.26, tint: new Color(1.75, 0.98, 0.62), night: 0.40, saturation: 1.06, vignette: 0.40, exposure: 1.22, near: 1.08, moon: new Color(0.50, 0.70, 1).multiplyScalar(6.5), shafts: 1.6, dust: 0.022, ao: 1.7, contrast: 0.36, mirror: 0.10 };
 /** How the lantern burns at home: the hearth is the light there. */
 export const LANTERN_AT_HOME = 0.3;
 /** How far the camera leans from her towards the middle of the house, 0..1. */
@@ -228,7 +228,7 @@ export class Mood {
     // Out of doors there is one number for the lanes in the light of the low sun, and it does nothing anywhere else.
     const lanes = this.outside === FIELD || this.outside === this.dusk ? this.lanes : 0;
     pipeline.beamLanes.value = Math.min(1, lanes);
-    { const b = own ? (d > TURNS_AT ? own.beams.gold : own.beams.white) : d > TURNS_AT ? (sky.river ? AIR : BEAMS).sun : (sky.river ? AIR : BEAMS).moon; pipeline.beamAir.value = this.home ? 0 : b.air * (d > TURNS_AT ? lerp(0.78, 1, this.poured) : lerp(1.6, 1, this.poured)); pipeline.beamLow.value = this.home ? 1 : b.low; pipeline.beamTop.value = b.top; if (sky.rays) { pipeline.beamAir.value = this.home ? 0 : this.outside.dust ?? 0; pipeline.beamLow.value = 0.22; } }
+    { const b = own ? (d > TURNS_AT ? own.beams.gold : own.beams.white) : d > TURNS_AT ? (sky.river ? AIR : BEAMS).sun : (sky.river ? AIR : BEAMS).moon; pipeline.beamAir.value = this.home ? HOUSE.dust! : b.air * (d > TURNS_AT ? lerp(0.78, 1, this.poured) : lerp(1.6, 1, this.poured)); pipeline.beamLow.value = this.home ? 0.45 : b.low; pipeline.beamTop.value = this.home ? 3.6 : b.top; if (sky.rays) { pipeline.beamAir.value = this.home ? 0 : this.outside.dust ?? 0; pipeline.beamLow.value = 0.22; } }
     if (d <= 0) return;
     const sun = sunUp(d), blue = smooth(0, TURNS_AT, d) * (1 - sun), through = this.weather.moon * (tonight.id === 1 ? BEAMS.inRain : 1);
     if (d > TURNS_AT) sky.color.value.lerpColors(REDDER, SUNNY, sun).multiplyScalar(sun * through); else sky.color.value.multiplyScalar(moonLeft(d));
