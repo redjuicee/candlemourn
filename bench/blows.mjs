@@ -24,8 +24,8 @@ try {
       const kinds = [1, 1, 2, 1, 2, 1, 4, 1, 2, 1, 1, 2];
       if (many) for (let i = 0; i < crowd; i++) { const k = i * 2.4 + 0.6, r = 1.9 + Math.sqrt(i) * 0.62; put(kinds[i % 12], at[0] + Math.sin(k) * r, at[1] + Math.cos(k) * r, name === 'kill' ? 1 : 1e4); }
       if (who) {
-        const k = who === 40 ? 4 : who === 2 ? 1 : who, d = who === 4 ? 5.5 : who === 5 ? 3 : who === 2 ? 2.8 : 1.5; let seen = 0; const r = g.events.reader(); put(k, at[0] + d * 0.8, at[1] - d * 0.6, 1e4);
-        for (let i = 0; i < 700 && !seen; i++) { T.x[p] = T.px[p] = at[0]; T.z[p] = T.pz[p] = at[1]; await cm.tick(false, false); while (r.next()) if (g.events.type[r.i] === window.telegraph) seen = 1; if (i % 20 === 0) await new Promise((f) => setTimeout(f, 0)); }
+        const k = who === 40 ? 4 : who === 2 ? 1 : who, d = who === 4 ? 5.5 : who === 5 ? 3 : who === 2 ? 2.8 : who === 40 ? 1.1 : 1.5; let seen = 0; const r = g.events.reader(); put(k, at[0] + d * 0.8, at[1] - d * 0.6, 1e4);
+        for (let i = 0; i < 700 && !seen; i++) { T.x[p] = T.px[p] = at[0]; T.z[p] = T.pz[p] = at[1]; await cm.tick(false, false); while (r.next()) if (g.events.type[r.i] === window.telegraph && (who !== 40 || g.events.c[r.i] === 1)) seen = 1; if (i % 20 === 0) await new Promise((f) => setTimeout(f, 0)); }
         if (!seen) return 'no blow';
       } else for (let i = 0; i < 20; i++) await cm.tick(false, false);
       g.ps.flame = g.ps.flameMax; g.ps.unlocked.fill(1); g.ps.cooldown.fill(0); window.btn = btn; g.input.held = g.input.pressed = btn; window.n = 0; return '';

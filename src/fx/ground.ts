@@ -188,7 +188,7 @@ export function splattered(c: Ctx) {
   const cool: N = ramp(0, 0.16, c.t).toVar(), e: N = m.x.mul(ramp(1, 0.86, c.t)).toVar(), hot: N = saturate(c.t.mul(6.5).oneMinus()).toVar();
   c.a.assign(e.mul(c.cover));
   c.rgb.assign(skin(c, mix(vec3(0.17, 0.125, 0.085), WAX, cool.mul(0.8)), m.y, slope).mul(c.a));
-  c.rgb.addAssign(blaze(c.base, hot.mul(m.z.mul(0.40).add(0.52)).mul(hot.mul(0.3).add(0.7)).mul(c.n.x.mul(0.6).add(0.66))).mul(e));
+  c.rgb.addAssign(blaze(c.base, hot.mul(m.z.mul(0.34).add(m.y.mul(0.42)).add(0.16)).mul(hot.mul(0.3).add(0.7)).mul(c.n.x.mul(0.6).add(0.66))).mul(e));
 }
 
 /** The path of a heavy blade, burnt into the stone: scratches side by side, soot, and embers in them for a second. */
