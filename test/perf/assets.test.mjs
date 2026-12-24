@@ -25,7 +25,7 @@ const TRIS = { mourner: 14000, tallowed_a: 4500, tallowed_b: 4500, wickhound: 40
  * the nearest camera sees them (tools/art/hi/slim.py), and no finer.
  */
 const PAINT = { hero: [26000, 900, [1024, 512, 512]], common: [13500, 480, [512, 512, 256]], big: [14000, 480, [512, 512, 256]] };
-const PAINT_OF = { mourner: 'hero', ringer: 'hero', sexton: 'hero', teller: 'hero', tallowed_a: 'common', tallowed_b: 'common', chandler: 'big', tollman: 'big' };
+const PAINT_OF = { mourner: 'hero', tallowed_a: 'common', tallowed_b: 'common', chandler: 'big', tollman: 'big' };
 const EVERYONE = ['idle', 'walk', 'run', 'hit', 'death', 'alert'];
 const TALLOWED = ['attack', 'attack2', 'rise', 'sit'];
 const CLIPS = {
@@ -107,7 +107,10 @@ const COMPANY = {
   guest: [1500, 100, ['root', 'head', 'handL', 'handR'], [...ALIKE, 'attack', 'attack2', 'alert']], horse: [2500, 100, ['root', 'head'], ['idle', 'run']],
   headstone: [600, 40, ['root'], ['idle']], skep: [600, 40, ['root'], ['idle']], bell_frame: [600, 40, ['root', 'bell'], ['idle']], grave: [1400, 60, ['root'], ['idle']],
 };
-for (const [id, [most, kB, bones, wanted]] of Object.entries(COMPANY)) test(`character ${id}: triangles, size, bones and clips`, (t) => {
+for (const [id, [most_, kB_, bones, wanted]] of Object.entries(COMPANY)) test(`character ${id}: triangles, size, bones and clips`, (t) => {
+  // A painted hero has the Mourner's limits, and her pictures beside her.
+  const painted = PAINTED.has(id), [most, kB] = painted ? [PAINT.hero[0], 620] : [most_, kB_];
+  if (painted) { const pics = ['color', 'normal', 'surface'].map((k) => path.join(ASSETS, 'char', `${id}_${k}.ktx2`)), all = pics.reduce((n, p) => n + fs.statSync(p).size / 1000, 0); t.diagnostic(`pictures: ${all.toFixed(0)} KB`); assert.ok(all <= PAINT.hero[1], `pictures of ${all.toFixed(0)} KB, the ceiling is ${PAINT.hero[1]}`); pics.forEach((p, i) => assert.ok(ktx2(p).width <= PAINT.hero[2][i], `${path.basename(p)}: run tools/art/hi/slim.py`)); }
   const f = path.join(ASSETS, 'char', `${id}.glb`), j = glb(f), infos = j.meshes.map((m) => meshInfo(j, m)), tris = infos.reduce((s, m) => s + m.triangles, 0), size = fs.statSync(f).size / 1024;
   const names = j.skins[0].joints.map((n) => j.nodes[n].name), clips = j.animations.map((a) => a.name);
   t.diagnostic(`${tris} triangles, ${names.length} bones, ${clips.length} clips, ${size.toFixed(0)} KB`);

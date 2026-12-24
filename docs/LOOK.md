@@ -34,6 +34,20 @@ The Tallowed (`tallowed_a.py`, `tallowed_b.py`; steps `sculpt bake paint poses`,
 | --- | --- | --- | --- | --- |
 | `tallowed_a` | 9 143 (was 4 209) | 8 648 | 3 x 1024, about 4 MB (was none) | 3.2 MB |
 | `tallowed_b` | 9 823 (was 4 318) | about 9 000 | 3 x 1024, about 4 MB (was none) | 3.1 MB |
+## The Ringer, the Sexton, the Teller (`tools/art/hi/{ringer,sexton,teller}.py`)
+
+Steps as for the Mourner (`make [piece ...]`, `clay`, `bake`, `paint`, `file`; then `slim.py <id>`), 1 to 2 minutes each but for the cloth. `tailor.py` puts the Mourner's tailoring on another skeleton, `trades.py` adds what the three share: laid rope (`rope`), straps, sheepskin, beards, hats out of one sheet (`hat`), skirts for any set of panels (`skirts`; `cut` takes away what lies under an apron and would come through it), bodies turned on a lathe (`turned`: the bell, the skep), and their colours (`Trade`: rope, fleece, bell metal, coiled straw). `python3 tools/art/hi/trades.py <id>` draws sixteen moments of the clips in 40 s without the game: look there for tears first.
+
+| | triangles | corners | file and pictures | their one colour |
+| --- | --- | --- | --- | --- |
+| `ringer` | 23 745 (was 8 992) | 20 200 | 0.55 and 0.87 MB | verdigris, painted at 0.0026 0.033 0.0305 |
+| `sexton` | 21 323 (was 9 078) | 17 400 | 0.47 and 0.83 MB | moss, 0.012 0.0245 0.0034: any greener and he is a toy |
+| `teller` | 21 495 (was 10 008) | 17 000 | 0.48 and 0.84 MB | straw, 0.215 0.115 0.022 at its palest, over ink |
+
+What each wears is dyed as on the Mourner. Where the shader finds a hero's own wool is `OWN_WOOL` in `src/engine/dresses.ts`, how bright each part is `PAINTED` beside it (`paint` prints the numbers); a new painted hero needs a row in both. A corner may hand on sixteen numbers to its pixels and no more, and a painted hero uses all of them: another `varying` in `material()` and the body is not drawn at all, on WebGPU, with one line in the console.
+
+What was learnt: a low skin that strays from the fine one (a hollow roll with too few triangles) bakes black spots, so make rolls solid; linen paler than 0.17 turns into a cow's hide beside wax; a pattern that runs round a crown by its angle makes a pumpkin; a hat hides the face from this camera whatever its brim does, so the hat has to be the face.
+
 ## Larger bodies: what chandler.py and tollman.py added
 
 | file | content |
