@@ -20,9 +20,9 @@ let marks: Marks | null = null, atlas: Atlas | null = null;
 let loading: Promise<void> | null = null, rest: Promise<void> | null = null;
 
 const json = <T>(f: string) => fetch(FOLDER + f).then((r) => r.json() as Promise<T>);
-let parcel: Promise<[Marks, Atlas, Blob]> | null = null;
+let parcel: Promise<[Marks, Atlas, HTMLImageElement]> | null = null;
 /** Sends for the small sheet and the two lists, once. The page does so on its first line, long before anything needs them. */
-export const fetchPictures = () => (parcel ??= Promise.all([json<Marks>('marks.json'), json<Atlas>('atlas.json'), fetch(`${FOLDER}marks.webp`).then((r) => r.blob())]));
+export const fetchPictures = () => (parcel ??= Promise.all([json<Marks>('marks.json'), json<Atlas>('atlas.json'), sheetOf('marks')]));
 /** Unpacks a sheet and gives it to the styles. Used from memory under one address: the browser may otherwise load and unpack it a second time for the styles. */
 function hang(name: string, sheet: HTMLImageElement, a: Sheet) {
   const { style } = document.documentElement;
@@ -43,14 +43,12 @@ export function wayPicture(cls: number, at: number) { const el = h('i', 'wpic');
 export function loadPictures(): Promise<void> {
   return (loading ??= (async () => {
     try {
-      const [m, a, blob] = await fetchPictures();
-      const small = new Image(); small.src = URL.createObjectURL(blob);
-      await Promise.all([small.decode(), forgeLook()]); hang('marks', small, m);
+      const [[m, a, small]] = await Promise.all([fetchPictures(), forgeLook()]); hang('marks', small, m);
       marks = m; atlas = a;
     } catch (e) { console.warn('The interface pictures did not load', e); }
   })());
 }
-/** A sheet that comes behind the open door: the small one of the two (tools/art/icons/smaller.py), or for a browser that can't read that, the other. */
+/** A sheet of pictures: the small one of the two (tools/art/icons/smaller.py), or for a browser that can't read that, the other. */
 export async function sheetOf(name: string): Promise<HTMLImageElement> {
   for (const kind of ['avif', 'webp']) {
     const r = await fetch(`${FOLDER}${name}.${kind}`); if (!r.ok) continue;
