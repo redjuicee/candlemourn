@@ -15,7 +15,7 @@ import { isBig } from '../game/foes.ts';
 import { clipLength } from '../game/anim.ts';
 import { anchor, anchorTo, at, Bone } from './anchors.ts';
 import { A, Arcs, type Swing } from './arcs.ts';
-import { fetchArt, loadArt } from './art.ts';
+import { fetchArt, finishArt, loadArt, type Art } from './art.ts';
 import { D, Decals, Manner, APART, TOGETHER } from './decals.ts';
 import { setNotHero } from './depth.ts';
 import { forAllbright, type AllbrightFx } from './allbright.ts';
@@ -166,10 +166,13 @@ export class Fx implements Presenter {
   /** Where bones are, for what somebody wears on them. */ crowd!: View['crowd'];
   /** The new pictures of fire, wax and stone (art.ts): everywhere but in the Long Field, which has a look of its own. */ fine = true;
   /** Warnings come up through the floor itself: in the abbey, whose floors are of stone. */ private forged = true;
+  private art: Art | null = null;
+  /** The finest level of the pictures of effects, behind the door (art.ts). */
+  finish(v: View, when: () => Promise<void>): Promise<void> { return this.art ? finishArt(v.renderer, this.art, when) : Promise.resolve(); }
   async init(v: View, g: Game) {
     this.crowd = v.crowd; 
     if (this.forged) this.warn = WARN_DEEP;
-    const art = await loadArt(v.renderer), { fine, forged } = this;
+    const art = (this.art = await loadArt(v.renderer)), { fine, forged } = this;
     const noise = makeNoise(), puffs = makePuffs();
     if (v.pipeline) setNotHero(() => v.pipeline.notHero()); // the test room has no pipeline
     this.parts = new Particles(v.lights, noise, puffs, art, fine);
@@ -1197,7 +1200,7 @@ export class Fx implements Presenter {
 const fx = new Fx();
 if (typeof document !== 'undefined') void Promise.allSettled(fetchArt()); // asked for at once, so that they come with the rest
 /** The effects presenter. Add it to the engine's list after the characters. */
-export const fxPresenter: Presenter = fx;
+export const fxPresenter: Presenter & Pick<typeof fx, 'finish'> = fx;
 /** Lights the effects ask for, as data; `frame` has already put them into `View.lights`. */
 export const fxLights = fx.lights;
 /** Numbers for the overlay. */

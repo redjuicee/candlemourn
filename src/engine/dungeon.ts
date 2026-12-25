@@ -199,6 +199,9 @@ export class Dungeon implements Presenter {
     this.usesStandIns = surfaces.generated; this.winter = area === AreaId.Snow ? new Winter(v) : null; this.weather = new WeatherAir(v, sky);
     this.material = this.makeMaterial(v.quality, false, v.time); this.feet = area === AreaId.Field ? null : v.crowd.feet; this.ground = this.makeMaterial(v.quality, true, v.time); this.reeds = blowing() ? this.makeMaterial(v.quality, false, v.time) : null; if (this.reeds) this.reeds.positionNode = blownAbout(v.time); this.leafy = area === AreaId.Field ? this.makeMaterial(v.quality, false, v.time, true) : null;
   }
+  /** What the door did not wait for: the stone's normals and roughness as a picture shows them, and later the finest of its colours (surfaces.ts). */
+  settle(): Promise<void> { return this.surfaces.settle(); }
+  tint(when: () => Promise<void>): Promise<void> { return this.surfaces.tint(when); }
   /** Brings the finest level of the stone; with `ifSeen` only when this picture could show it, which is asked again whenever somebody comes nearer. */
   sharpen(ifSeen = false): Promise<void> {
     if (!ifSeen || this.shows) return this.surfaces.sharpen();

@@ -90,6 +90,7 @@ export class Who {
     this.five.forEach(({ el }, i) => { el.setAttribute('aria-checked', String(i === c)); el.classList.toggle('at', i === c); el.tabIndex = i === c ? 0 : -1; });
     this.name.textContent = w.name; this.trade.textContent = w.under; [this.plays.textContent, this.sallow.textContent] = w.about;
     this.tally.replaceChildren(...(o ? [h('span', '', withNumber(WHO.night, o.night)), ...(o.best ? [h('span', `lk-r${o.best.rarity}`, o.best.name)] : [])] : []));
+    if (this.atDoor) shell.eyes?.(c);
     this.cloth();
     this.skills.replaceChildren(...w.skills.map((s, at) => {
       const pic = skillPicture(SKILL_PICTURES[c]![at]!), b = h('span', 'deed', h('span', 'lk-cell r0', pic.hidden ? h('b', '', s.name[0]!) : pic), h('span', 'under', s.name));

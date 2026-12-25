@@ -1,6 +1,7 @@
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat, UnsignedByteType, type Texture, type WebGPURenderer } from 'three/webgpu';
-import { float, floor, log2, max, texture, vec2 } from 'three/tsl';
+import { float, floor, log2, max, texture, uniform, vec2 } from 'three/tsl';
 import { arrive } from '../engine/arrive.ts';
+import { finerOf } from '../engine/finer.ts';
 import { unpack } from '../engine/ktx.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -35,6 +36,15 @@ export async function loadArt(renderer: WebGPURenderer): Promise<Art> {
   }
   return out as unknown as Art;
 }
+/** 1 while the pictures are here without their finest level: then what is asked for is one level further down in them. */
+const without: N = uniform(import.meta.env?.DEV ? 0 : 1);
+/** Brings the finest level of all four, behind the door, and puts them there together. */
+export async function finishArt(renderer: WebGPURenderer, a: Art, when: () => Promise<void>): Promise<void> {
+  if (without.value === 0) return;
+  const put = await Promise.all(NAMES.map((n) => finerOf(renderer, a[n], `fx/${n}`)));
+  if (!put.every((p) => p)) return;
+  await when(); for (const p of put) p!(); without.value = 0;
+}
 /** For a developer who has not made them yet. */
 function grey(): Texture {
   const t = new DataTexture(new Uint8Array([128, 128, 128, 128]), 1, 1, RGBAFormat, UnsignedByteType);
@@ -42,7 +52,7 @@ function grey(): Texture {
 }
 
 /** Which level to read, from how many texels lie under a pixel. Never the finest by accident: no derivative is asked for inside a branch. */
-export const levelOf = (texels: N): N => log2(max(texels, 1e-3)).clamp(0, 6);
+export const levelOf = (texels: N): N => log2(max(texels, 1e-3)).sub(without).clamp(0, 6);
 /** Reads one picture of `marks`; q from -1 to 1, up is forward. `which`: a number or a node. Stays half a texel of a coarse level off its neighbours. */
 export function mark(t: Texture, q: N, which: N, level: N): N {
   const w: N = typeof which === 'number' ? float(which) : which, col: N = w.mod(4), row: N = floor(w.div(4));

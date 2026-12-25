@@ -1,23 +1,27 @@
 import { CompressedArrayTexture, DataArrayTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat, SRGBColorSpace, NoColorSpace, UnsignedByteType, type Texture, type WebGPURenderer } from 'three/webgpu';
 import { ForPlayer, arrive } from './arrive.ts';
 import { ownTextures } from './files.ts';
+import { finerOf } from './finer.ts';
 import { unpack } from './ktx.ts';
 import { uniform } from './tsl.ts';
 import { Rng, clamp, smooth } from '../core/math.ts';
 
 /**
- * The dungeon's texture arrays: layer order as in docs/ART.md. The normals and the roughness begin without their finest level, two
+ * The dungeon's texture arrays: layer order as in docs/ART.md. The door opens on normals and roughness 128 across; what a picture shows of them, 256, comes
+ * behind the title and is there before anybody goes in (`settle`). Even that is without their finest level, two
  * thirds of all their bytes (4 MB in the abbey). At 1920x1080, from where the camera stands by itself, no pixel is small enough to read it. So it
  * is fetched only when a picture could show it: more pixels, or somebody who comes nearer (`seenFrom`). Until then `soft` keeps every reading on the
  * levels that are there: nothing at all as long as they are enough.
  */
 export interface Surfaces {
   albedo: Texture; normal: Texture; orm: Texture; generated: boolean; soft: { value: number };
+  /** Brings the level that every picture can show, and that the door does not wait for: before anybody goes in (files.ts, APART). */ settle: () => Promise<void>;
+  /** And the colours' finest, which at 1080 lines is a trace: when it is quiet. */ tint: (when: () => Promise<void>) => Promise<void>;
   /** Brings the finest level, once. */ sharpen: () => Promise<void>;
   /** Told how many pixels of the picture lie on a metre of the nearest stone; answers whether the finest level would show. */ seenFrom: (pixels: number) => boolean;
 }
 /** Texels to a metre of the finest level: 512 on two metres (tools/art/layout.py), for every piece there is. */
-const FINEST = 256;
+const SIDE = 512, FINEST = 256;
 /** So much further than worked out, for whatever is put up a little larger than it was made. */
 const SPARE = 0.1;
 
@@ -26,46 +30,64 @@ export async function loadSurfaces(renderer: WebGPURenderer, anisotropy: number,
   const soft = uniform(0) as unknown as { value: number };
   const read = async (n: string) => unpack(renderer, await arrive(`./assets/tex/${n}.ktx2`), n);
   const own = ownTextures(area); // layers of the place's own, behind the eight that all of them share
-  const both = async (n: string) => {
-    if (!own) return read(n);
-    const [all, more] = await Promise.all([read(n), read(own + n)]);
+  const both = async (n: string, end = '') => {
+    if (!own) return read(n + end);
+    const [all, more] = await Promise.all([read(n + end), read(own + n + end)]);
     return behind(all!, more!);
   };
   try {
-    const [albedo, normal, orm] = await Promise.all(['albedo', 'normal', 'orm'].map(both));
-    const [n, o] = [room(normal!, albedo!), room(orm!, albedo!)];
+    // The colours may be here at half their size, and the other two at a half or a quarter of what they can become: all of them have FINEST texels to a metre in the end.
+    const [albedo, normal, orm] = await Promise.all(['albedo', 'normal', 'orm'].map((n) => both(n)));
+    const has = (t: Texture) => (t as CompressedArrayTexture).image.width, n = room(normal!), o = room(orm!);
     for (const t of [albedo!, n, o]) { t.wrapS = t.wrapT = RepeatWrapping; t.anisotropy = anisotropy; t.needsUpdate = true; }
     albedo!.colorSpace = SRGBColorSpace; n.colorSpace = o.colorSpace = NoColorSpace;
-    soft.value = SPARE; let has = false, coming: Promise<void> | null = null;
-    const seenFrom = (pixels: number) => { if (has) return false; const lacks = 1 - Math.log2(FINEST / Math.max(1, pixels)); soft.value = clamp(lacks + SPARE, 0, 3); return lacks > 0.15; };
-    const bring = async () => {
-      try {
-        const fine = await Promise.all([both('normal_fine'), both('orm_fine')]);
-        // Only the level that was empty is sent, nothing on the card is made anew, and two layers a frame: half a megabyte, where a whole level at once is five.
-        for (const [i, t] of ([n, o] as CompressedArrayTexture[]).entries()) {
-          t.mipmaps = [fine[i]!.mipmaps![0]!] as never;
-          for (let l = 0, deep = (t.image as { depth: number }).depth; l < deep; l += 2) { t.addLayerUpdate(l); if (l + 1 < deep) t.addLayerUpdate(l + 1); t.needsUpdate = true; await turn(); }
-        }
-        has = true; const from = soft.value; for (let k = 1; k >= 0; k -= 0.1) { soft.value = from * k * k; await turn(); }
-        soft.value = 0;
-      } catch (e) { console.warn('the finest stone did not arrive, and the night goes on without it', e); }
+    /** Texels to a metre of the finest level that is here; how many pixels were asked for last; and what is still left of the softness that a new level takes away. */
+    let best = FINEST * Math.min(has(normal!), has(orm!)) / SIDE, asked = 0, lag = 0;
+    const lacks = () => Math.log2(Math.max(1, asked) / best), aim = () => (best === FINEST ? 0 : clamp(lacks() + SPARE, 0, 3)), put = () => { soft.value = aim() + lag; };
+    put();
+    const seenFrom = (pixels: number) => { asked = pixels; put(); return best < FINEST && Math.log2(Math.max(1, pixels) * 2 / FINEST) > 0.15; };
+    /** Sends a level that came by itself, and whatever stands in for a finer one, to the card. Nothing there is made anew, and it is two layers a frame: at most half a megabyte, where a whole level at once is five. Then it sharpens over ten frames. */
+    const send = async (end: string, level: number) => {
+      const came = await Promise.all([both('normal', end), both('orm', end)]);
+      for (const [i, t] of ([n, o] as CompressedArrayTexture[]).entries()) {
+        const one = (came[i] as CompressedArrayTexture).mipmaps![0]! as Level, deep = (t.image as { depth: number }).depth;
+        t.mipmaps = (level ? [larger(one, deep), one] : [one]) as never;
+        for (let l = 0; l < deep; l += 2) { t.addLayerUpdate(l); if (l + 1 < deep) t.addLayerUpdate(l + 1); t.needsUpdate = true; await turn(); }
+        came[i]!.dispose();
+      }
+      const from = soft.value; best = FINEST / 2 ** level; const drop = from - aim(); for (let k = 1; k >= 0; k -= 0.1) { lag = drop * k * k; put(); await turn(); }
+      lag = 0; put();
     };
-    return { albedo: albedo!, normal: n, orm: o, generated: false, soft, sharpen: () => (coming ??= bring()), seenFrom };
+    const said = (e: unknown) => { console.warn('finer stone did not arrive, and the night goes on without it', e); };
+    let settling: Promise<void> | null = null, coming: Promise<void> | null = null;
+    const settle = () => (settling ??= best * 2 >= FINEST ? Promise.resolve() : send('_mid', 1).catch(said));
+    const tint = async (when: () => Promise<void>) => {
+      if (has(albedo!) === SIDE) return;
+      // Two files in one array: joined first, then put there like any other (finer.ts).
+      try { const put = await finerOf(renderer, albedo!, 'tex/albedo', own ? async () => both('albedo', '_fine') : undefined); if (put) { await when(); put(); } } catch (e) { said(e); }
+    };
+    return { albedo: albedo!, normal: n, orm: o, generated: false, soft, settle, tint, sharpen: () => (coming ??= settle().then(() => (best < FINEST ? send('_fine', 0) : undefined)).catch(said)), seenFrom };
   } catch (e) {
     if (e instanceof ForPlayer) throw e;
-    return { ...generate(anisotropy), generated: true, soft, sharpen: async () => {}, seenFrom: () => false };
+    return { ...generate(anisotropy), generated: true, soft, settle: async () => {}, tint: async () => {}, sharpen: async () => {}, seenFrom: () => false };
   }
 }
 const turn = () => new Promise<void>((ok) => { const t = setTimeout(ok, 200); requestAnimationFrame(() => { clearTimeout(t); ok(); }); });
 
-/** The same texture with room for a level above its finest, as large as `like` is. Until that comes there is a stand-in: every block of the next level four times, so that a stray reading finds stone and no hole. */
-function room(t: Texture, like: Texture): Texture {
-  const T = t as CompressedArrayTexture, w = (like as CompressedArrayTexture).image.width, h = (like as CompressedArrayTexture).image.height, first = T.mipmaps![0]!;
-  if (T.image.width === w) return t;
-  if (T.image.width * 2 !== w) throw new Error('textures that do not belong together');
-  const from = new Uint8Array(first.data.buffer, first.data.byteOffset, first.data.byteLength), data = new Uint8Array(from.length * 4), deep = (T.image as { depth: number }).depth, across = T.image.width / 4, down = T.image.height / 4, one = from.length / (across * down * deep);
+type Level = { data: Uint8Array; width: number; height: number };
+/** A stand-in for the level above this one: every block of it four times, so that a stray reading finds stone and no hole. */
+function larger(m: Level, deep: number): Level {
+  const from = new Uint8Array(m.data.buffer, m.data.byteOffset, m.data.byteLength), data = new Uint8Array(from.length * 4), across = m.width / 4, down = m.height / 4, one = from.length / (across * down * deep);
   for (let l = 0, o = 0; l < deep; l++) for (let y = 0; y < down * 2; y++) for (let x = 0; x < across; x++) { const i = ((l * down + (y >> 1)) * across + x) * one; data.set(from.subarray(i, i + one), o); data.set(from.subarray(i, i + one), o + one); o += one * 2; }
-  const out = new CompressedArrayTexture([{ data, width: w, height: h }, ...T.mipmaps!] as never, w, h, (T.image as { depth: number }).depth, T.format as never, T.type);
+  return { data, width: m.width * 2, height: m.height * 2 };
+}
+/** The same texture with room for the levels above its finest, up to SIDE across. Until those come there are stand-ins. */
+function room(t: Texture): Texture {
+  const T = t as CompressedArrayTexture, deep = (T.image as { depth: number }).depth, mips = [...T.mipmaps!] as unknown as Level[];
+  if (T.image.width === SIDE) return t;
+  while (mips[0]!.width < SIDE) mips.unshift(larger(mips[0]!, deep));
+  if (mips[0]!.width !== SIDE) throw new Error('textures that do not belong together');
+  const out = new CompressedArrayTexture(mips as never, SIDE, SIDE, deep, T.format as never, T.type);
   out.minFilter = LinearMipmapLinearFilter; out.magFilter = T.magFilter; out.generateMipmaps = false;
   t.dispose();
   return out;

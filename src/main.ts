@@ -48,7 +48,7 @@ import { spawnHester } from './game/enemies/hester.ts';
 import { boss } from './game/enemies/keepers.ts';
 import { STEP } from './game/game.ts';
 import { Simulation } from './game/run.ts';
-import { modelsBehind, PLACE_KEYS, AreaId, CLASS_KEYS, SkillId } from './game/ids.ts';
+import { modelsWith, PLACE_KEYS, type ModelId, AreaId, CLASS_KEYS, SkillId } from './game/ids.ts';
 import { WHO } from './game/text.ts';
 import { isDone, newSave, readSave, withClass, type Save } from './game/save.ts';
 import { readyOpening, tellOpening, told } from './ui/story/story.ts';
@@ -188,8 +188,8 @@ async function boot() {
     const all = expected() / 1e6, here = arrived() / 1e6;
     if (all > 1 && performance.now() - waited > 1500) title.progress(0.25 + 0.1 * (here / all), here < all ? `Carrying it all down the stairs, ${here.toFixed(0)} of ${all.toFixed(0)} MB` : 'Waking the wax');
   }, 400);
-  // The largest of the dead are met further in: they come behind the title, unless there is none.
-  crowd.behind = !quick && !fromAll(g.run.job, g.run.area) && modelsBehind(g.run.area).length > 0;
+  // Whoever is not on the first stair comes behind the title, unless there is none.
+  crowd.behind = !quick && !fromAll(g.run.job, g.run.area);
   const [halls] = await Promise.all([Dungeon.load(view, sky, flames, area, wantsMended(dungeon)), crowd.init(view, g)]).finally(() => clearInterval(count));
   sim.init();
   halls.init(view, g);
@@ -220,7 +220,7 @@ async function boot() {
   for (const p of extras) await p.init(view, g);
   walker.listen();
   // For a picture or a count everything is there from the start. A player goes in first, and the rest comes behind.
-  if (quick) await Promise.all([halls.sharpen(), extras.includes(uiPresenter) && paintRest(g)]);
+  if (quick) { const now = async () => {}; await Promise.all([halls.sharpen(), halls.tint(now), crowd.finish(view, now), fxPresenter.finish(view, now), extras.includes(uiPresenter) && paintRest(g)]); }
   rig.snap(Transform.x[g.player] ?? dungeon.start.x, Transform.z[g.player] ?? dungeon.start.z);
 
   // ---- sizes ----------------------------------------------------------------------------------
@@ -275,7 +275,8 @@ async function boot() {
   const T_LAST = 0, T_BANK = 1, T_SECONDS = 2, clockwork = new Float64Array(3);
 
   const simulate = (dt: number) => {
-    if (shell.paused) return;
+    // Whoever stands there and is still on the way (engine/characters.ts): nothing moves until they are here.
+    if (shell.paused || crowd.lacks(g)) return;
     // The speed test keeps its pace, or its seconds would not be those of the last one.
     let bank = clockwork[T_BANK]! + (benching ? Math.min(dt, 0.1) : moments.clock(Math.min(dt, 0.1))), steps = 0;
     while (bank >= STEP && steps < 5) { if (benching) bench.drive(g); sim.step(STEP); bank -= STEP; steps++; }
@@ -433,8 +434,16 @@ async function boot() {
   (window as unknown as { __cm: typeof api }).__cm = api;
   (window as unknown as { candlemourn: object }).candlemourn = { g, view, components, stats, drs };
   if (benching) window.dispatchEvent(new Event('pointerdown'));
-  /** The other five come only while somebody is being picked. Each is drawn once, out of sight, so that nothing is made later: the frame after it is the one that is seen. */
-  const bring = async (cls: number) => { if (crowd.has(cls)) return; await crowd.hero(view, cls); present(0); crowd.showOf(cls); pipeline.render(scene, fxScene, camera); present(0); draw(); await gpuIdle(renderer); };
+  /** Set once she has gone in: until then nothing is in anybody's way. */
+  let out = false;
+  /** A moment in which a frame may be long: behind the title, at home, with a page up, or while none of the dead is in the picture. Or when everything waits for it. */
+  const calm = async () => { while (out && !(g.home.inside || shell.paused || shell.page || inPicture() === 0 || crowd.lacks(g))) await new Promise<void>((r) => setTimeout(r, 200)); };
+  /** Draws whoever has just come once, out of sight, so that nothing is made later: the frame after it is the one that is seen. */
+  const once = async (who: readonly ModelId[]) => { await calm(); present(0); crowd.showThese(who); pipeline.render(scene, fxScene, camera); present(0); draw(); await gpuIdle(renderer); };
+  /** One of the six who was not played: only when somebody is picked, or looked at for a while. */
+  const bring = async (cls: number) => { if (crowd.has(cls)) return; await crowd.hero(view, cls); await once(modelsWith(cls)); void behind.then(() => crowd.finish(view, calm)); };
+  /** All that comes behind the open door. Never rejects. */
+  let behind: Promise<void> = Promise.resolve();
   // Somebody at the long table says yes: their body comes while the page is up, and is drawn once behind it.
   shell.fetches = async (cls) => { crowd.along = cls; await bring(cls); };
   // And before that, while she stands about at home and somebody might be asked: one body after another, each in a moment in which nothing goes on.
@@ -449,18 +458,26 @@ async function boot() {
   // The door stands open behind the title: one ordinary frame of the first stair.
   if (quick) title.close(); else {
     present(0); draw();
-    // Behind the title: the stone's finest level, then the pictures of the pages.
-    void halls.sharpen(true).then(() => paintRest(g));
-    // Whoever is met further in: fetched now, drawn once out of sight, and here before anybody goes in.
-    const rest = crowd.behind ? crowd.rest(view, g.run.area).then(async () => { present(0); showAll(); pipeline.render(scene, fxScene, camera); present(0); draw(); await gpuIdle(renderer); }) : Promise.resolve(); rest.catch(() => {});
-    const bringAll = async () => { await rest.catch(() => {}); paintRest(g, true); for (let c = 0; c < CLASS_KEYS.length && crowd.only < 0; c++) await bring(c); };
-    if (first) bringAll().catch(() => {}); // whoever is picked is asked for once more
+    // Behind the title, one thing after the other, what is needed soonest first (engine/files.ts): the stone as a picture shows it, which is there before anybody goes in; the
+    // dead of the next rooms; then the finer half of whoever and whatever stands here already; then the house, the guests and who keeps the candle; then the pictures of the pages.
+    const stone = halls.settle();
+    const come = async (who: ModelId[]) => {
+      for (let go = 0; who.length; go++) try { return await crowd.rest(view, who, () => once(who)); } catch (e) { if (go === 3) { trouble(e instanceof ForPlayer ? e.message : 'Part of the game did not arrive. Check your connection, then try again.'); throw e; } await new Promise<void>((r) => setTimeout(r, 3000)); }
+    };
+    behind = (async () => {
+      await stone; if (first) void paintRest(g, true);
+      const [soon, later] = crowd.behind ? crowd.later(g) : [[], []];
+      await come(soon!); await crowd.finish(view, calm); await fxPresenter.finish(view, calm); await halls.tint(calm); await come(later!);
+      await halls.sharpen(true); await paintRest(g);
+    })().catch((e: unknown) => console.warn('not everything came behind the door', e));
+    // Whoever is looked at on the page of the six for a moment is sent for; whoever is picked is waited for.
+    let eyed = 0; shell.eyes = (cls) => { clearTimeout(eyed); if (!out) eyed = setTimeout(() => { bring(cls).catch(() => { /* asked for once more when they are picked */ }); }, 500) as unknown as number; };
     // The very first time, how it began: five pages (ui/story), the first of which is drawn while the title is up.
     const tells = first && !told(); if (tells) readyOpening();
     const ask = skipsTitle() ? title.close() : (await title.ready(keeps && !first ? WHO.other : '', had && !first ? leftOff(g) : '')) || first;
     // From here on this tab is the one that keeps the night, so whoever is picked now can be written down.
-    if ((keeper?.enter() ?? true) && ask) { if (!first) bringAll().catch(() => {}); if (tells) await tellOpening(); await askWho(g); }
-    await rest; crowd.only = g.ps.cls; await bring(g.ps.cls);
+    if ((keeper?.enter() ?? true) && ask) { if (!first) void paintRest(g, true); if (tells) await tellOpening(); await askWho(g); }
+    crowd.only = g.ps.cls; await stone; await bring(g.ps.cls); clearTimeout(eyed); shell.eyes = null; out = true;
   }
   if (still) { await api.advance(0.1); api.ready = true; return; }
   if (plan) {

@@ -8,7 +8,7 @@ import { Anim, Corpse, Fighter, Folk, Model, Motion, Transform } from '../game/c
 import { clipLength } from '../game/anim.ts';
 import { wearsSecond } from '../game/coats.ts';
 import { kitFor } from '../game/player/kits/index.ts';
-import { AreaId, BODY_OF, CLASS_COUNT, ClassId, MODEL_FILES, ModelId, Side, modelsBehind, modelsOfAll, modelsOfPlace, modelsWith } from '../game/ids.ts';
+import { AreaId, BODY_OF, CLASS_COUNT, ClassId, MODEL_FILES, ModelId, Side, modelsBehind, modelsFirst, modelsLater, modelsOfAll, modelsOfPlace, modelsWith } from '../game/ids.ts';
 import { fromAll, JobId } from '../game/data/jobs.ts';
 import { STEP, type Game } from '../game/game.ts';
 import { ForPlayer, arrive } from './arrive.ts';
@@ -17,7 +17,7 @@ import { dyeing, redress } from './dresses.ts';
 import { PARTS, lightOf, lookOf } from './worn.ts';
 import { letsThrough, sunThrough } from './thin.ts';
 import { clothOf, hemOf, ownCloth, ownPlum } from './owncloth.ts';
-import { loadPaint, type Paint } from './paint.ts';
+import { finish, loadPaint, type Paint } from './paint.ts';
 import { Feet } from './feet.ts';
 import { uniformArray as uniforms } from 'three/tsl';
 import type { Presenter, View } from './view.ts';
@@ -192,16 +192,37 @@ export class Characters implements Presenter {
 
   /** In the Ferry School every body has more of the crowd's two lights. */
   private lifted = false;
-  /** Set before `init`: whoever is met further in (ids.ts, BEHIND) is left for `rest`. */
+  /** Set before `init`: whoever is met further in or on some nights only (ids.ts, BEHIND and LATER) is left for `rest`. */
   behind = false;
-  rest(v: View, area: number): Promise<void> { return this.fetch(v, modelsBehind(area)); }
+  /** The night begins in the Late House, and its four are there from the first picture on. */
+  private home = false;
+  /** Who was left for later, in the order they are fetched in: first those of the dead who may be near soon, and what she herself brings out; then the others. */
+  later(g: Game): ModelId[][] {
+    const dead = modelsBehind(g.run.area, this.hers), late = modelsLater(g.run.area, this.home), own = (id: ModelId) => (id === ModelId.BellFrame && g.ps.cls === ClassId.Ringer) || (id === ModelId.Headstone && g.ps.cls === ClassId.Sexton) || (id === ModelId.Guest && g.ps.cls === ClassId.Bidder);
+    return [[...dead, ...late.filter(own)], late.filter((id) => !own(id))];
+  }
+  /** By ModelId: 1 while somebody who may be met tonight is still on the way. */
+  private readonly awaited = new Uint8Array(MODEL_FILES.length); private still = 0;
+  /** `drawn`: draws them once out of sight, before anybody can stand before her. */
+  async rest(v: View, who: readonly ModelId[], drawn: () => Promise<void>): Promise<void> { await this.fetch(v, who); await drawn(); for (const id of who) if (this.awaited[id]) { this.awaited[id] = 0; this.still--; } }
+  /** Whether somebody stands in the level, or in the house she is in, whose body is not here yet: then nothing moves until it is (main.ts). Only on a line so slow that she was there first. */
+  lacks(g: Game): boolean {
+    if (this.still === 0) return false;
+    const q = this.query, inside = g.home.inside || g.home.passing > 0;
+    for (let i = 0; i < q.count; i++) { const e = q.ids[i]!; if (this.awaited[Model.id[e]!] && !Model.hidden[e] && (inside || !g.world.has(e, Folk))) return true; }
+    return false;
+  }
+  /** The finest level of the pictures of those who came without it, hers first (files.ts, APART). */
+  async finish(v: View, when: () => Promise<void>): Promise<void> { this.rough.sort((a, b) => Number(a.hero) - Number(b.hero)); for (let p = this.rough.pop(); p; p = this.rough.pop()) await finish(v.renderer, p.file, p.paint, when); }
+  private readonly rough: { file: string; paint: Paint; hero: boolean }[] = [];
   async init(v: View, g: Game) {
     this.query = g.world.query(Transform, Model, Anim);
     this.clock = v.time; this.wax = this.material(solid(v.quality)); this.line = this.outline(v);
-    this.hers = isHers(g.home.candles);
+    this.hers = isHers(g.home.candles); this.home = g.home.night > 1 || g.run.leaf !== null;
+    if (this.behind) for (const list of this.later(g)) for (const id of list) { this.awaited[id] = 1; this.still++; }
     // Dark wool on dark boards under a grey window: the School's stand in more of the two lights that only bodies have (looks_school.ts).
     if ((this.lifted = g.run.area === AreaId.School)) { this.crowdKey.value.multiplyScalar(SCHOOL_LIFT.key); this.crowdRim.value.copy(SCHOOL_LIFT.rim); }
-    await Promise.all([this.fetch(v, fromAll(g.run.job, g.run.area) ? modelsOfAll(this.hers) : modelsOfPlace(g.run.area, this.hers).filter((id) => !this.behind || !modelsBehind(g.run.area).includes(id))), this.hero(v, g.ps.cls), g.run.with >= 0 ? this.hero(v, (this.along = g.run.with)) : null,
+    await Promise.all([this.fetch(v, fromAll(g.run.job, g.run.area) ? modelsOfAll(this.hers) : this.behind ? modelsFirst(g.run.area, this.hers, this.home) : modelsOfPlace(g.run.area, this.hers)), this.hero(v, g.ps.cls), g.run.with >= 0 ? this.hero(v, (this.along = g.run.with)) : null,
       // The Night of the Notice: all six are in the abbey, whoever is played, and none of them brings their things.
       g.run.job === JobId.Notice ? this.fetch(v, BODY_OF.filter((_, c) => c !== g.ps.cls)) : null]);
     this.ghost = new Mesh(this.rigs[kitFor(g.ps.cls).model]!.geometry, this.silhouette(v));
@@ -240,7 +261,8 @@ export class Characters implements Presenter {
       if (!rig.geometry.getAttribute('more')) rig.geometry.setAttribute('more', new BufferAttribute(new Uint8Array(rig.geometry.getAttribute('position').count * 4), 4, true));
       if (rig.painted) {
         if (HEROES.has(id)) { const values = Array.from({ length: PARTS.length + 4 }, () => new Vector4(0, 0, 0, 0)); this.dyes[id] = { cls: [...HEROES].indexOf(id), now: uniforms(values, 'vec4'), values, metres: rig.metres ?? [1, 0, 0, 0] }; }
-        this.painted[id] = this.material(solid(v.quality), await loadPaint(v.renderer, file!, v.quality.anisotropy), this.dyes[id], this.lifted ? SCHOOL_LIFT.own[file!] ?? 1 : 0);
+        const paint = await loadPaint(v.renderer, file!, v.quality.anisotropy);
+        this.painted[id] = this.material(solid(v.quality), paint, this.dyes[id], this.lifted ? SCHOOL_LIFT.own[file!] ?? 1 : 0); this.rough.push({ file: file!, paint, hero: HEROES.has(id) });
       }
       dye(rig.geometry, id); this.bodies.lies[id] = liesOf(rig);
       if (id === ModelId.FerryDog && rig.socket.has('bowl')) this.dog = new DogParts(rig);
@@ -496,9 +518,10 @@ export class Characters implements Presenter {
   /** For the loading screen: one of everybody, in the shadows too, or what a kind of body needs there is made when the first of them steps into the light. */
   showAll() { for (const m of this.meshes) if (m) { m.count = m.casters = Math.max(1, m.count); m.castShadow = true; } }
 
-  /** The same for one of the six alone, who has just come: what has been drawn before need not be drawn again for it. */
-  showOf(cls: number) {
-    for (const id of modelsWith(cls)) for (const m of [this.meshes[id], this.lying[id], this.outlines[id]]) { if (!m) continue; m.visible = true; if (m instanceof Crowd) { m.count = Math.max(1, m.count); if (m !== this.lying[id]) { m.casters = m.count; m.castShadow = true; } } }
+  /** The same for one of the six alone, or for whoever else has just come: what has been drawn before need not be drawn again for it. */
+  showOf(cls: number) { this.showThese(modelsWith(cls)); }
+  showThese(who: readonly number[]) {
+    for (const id of who) for (const m of [this.meshes[id], this.lying[id], this.outlines[id]]) { if (!m) continue; m.visible = true; if (m instanceof Crowd) { m.count = Math.max(1, m.count); if (m !== this.lying[id]) { m.casters = m.count; m.castShadow = true; } } }
   }
 
   /** The two overlays: whoever the pointer is on, and the hero behind others. */

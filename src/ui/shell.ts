@@ -30,6 +30,8 @@ export const shell = {
   /** Set by whoever keeps the save: somebody else goes in (ClassId). False when it could not be done, and then nothing has changed. */
   becomes: null as ((cls: number) => boolean) | null,
   /** Set by whoever draws: brings the body of somebody who comes along tonight (ClassId), and settles when it can be drawn. */
+  /** Somebody on the page of the six is being looked at, before anybody has gone in: their body may as well be sent for. */
+  eyes: null as ((cls: number) => void) | null,
   fetches: null as ((cls: number) => Promise<void>) | null,
   /** Set by the audio: Osmer says a line in a scene of ours. The music makes way. */
   murmur: null as (() => void) | null,

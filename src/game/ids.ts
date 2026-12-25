@@ -142,9 +142,19 @@ const ONLY_WITH: readonly (readonly ModelId[])[] = [
 ];
 /** The ModelIds a night in `area` needs whoever goes in, and those `cls` adds. */
 export const modelsOfPlace = (area: number, dog = false): ModelId[] => modelsFor(area, dog).filter((id) => !ONLY_WITH.some((who) => who.includes(id)));
-/** Whoever of a place is not met on its first stair and is large: fetched behind the title, once the door stands open, and there before anybody goes in (main.ts). */
-const BEHIND: readonly (readonly ModelId[])[] = [[ModelId.Chandler, ModelId.Tollman, ModelId.Osmer], [ModelId.Lockman, ModelId.Hester], [ModelId.Mower, ModelId.Harvey], [ModelId.Monitor, ModelId.Allbright], [ModelId.Perrin]];
-export const modelsBehind = (area: number): readonly ModelId[] => BEHIND[area] ?? [];
+/**
+ * Whoever of the dead of a place never stands within twenty metres of its first stair: fetched behind the title, once the door stands open (main.ts). Over 120 plans of each
+ * place the nearest of any of them was 24 m off; a pack comes in when she is within 31. Should somebody go in and be there before them, the night holds still until they are (Characters.lacks).
+ */
+const BEHIND: readonly (readonly ModelId[])[] = [[ModelId.Chandler, ModelId.Tollman, ModelId.Wickhound], [ModelId.Eelwife, ModelId.Lockman, ModelId.Wickhound], [ModelId.Crowman, ModelId.Mower, ModelId.Wickhound], [ModelId.FerryDog, ModelId.Monitor, ModelId.Wickhound], [ModelId.Neighbour, ModelId.Lamplighter, ModelId.Coalman]];
+export const modelsBehind = (area: number, dog = false): ModelId[] => (BEHIND[area] ?? []).filter((id) => id !== ModelId.FerryDog || !dog);
+/** Whoever is met minutes later, or only on some nights: who keeps the candle, the four of the Late House, a guest, a stone, a bell. They come after everything else. */
+const LATER: readonly ModelId[] = [ModelId.Guest, ModelId.Headstone, ModelId.BellFrame, ModelId.Ida, ModelId.Bess, ModelId.Tobit, ModelId.Maud, ModelId.Osmer, ModelId.Hester, ModelId.Harvey, ModelId.Allbright, ModelId.Perrin];
+const AT_HOME: ReadonlySet<ModelId> = new Set([ModelId.Ida, ModelId.Bess, ModelId.Tobit, ModelId.Maud]);
+/** `home`: the night begins in the Late House, and its four are there from the first picture on. */
+export const modelsLater = (area: number, home = false): ModelId[] => { const here = modelsOfPlace(area); return LATER.filter((id) => here.includes(id) && !(home && AT_HOME.has(id))); };
+/** Who has to be there before the door opens, whoever goes in. */
+export const modelsFirst = (area: number, dog = false, home = false): ModelId[] => { const not = new Set<ModelId>([...modelsBehind(area, dog), ...modelsLater(area, home)]); return modelsOfPlace(area, dog).filter((id) => !not.has(id)); };
 /** Who may come to the Wake (jobs/wake.ts): the dead of the first four places and none of those who keep a light. Nobody comes from the Round: they are seeing each other home, and it is five bodies less to fetch. */
 export const modelsOfAll = (dog = false): ModelId[] => MODEL_FILES.map((_, id) => id as ModelId).filter((id) => (id !== ModelId.FerryDog || dog) && !ONLY_IN[AreaId.Snow]!.includes(id) && id !== ModelId.Osmer && id !== ModelId.Hester && id !== ModelId.Harvey && id !== ModelId.Allbright && !ONLY_WITH.some((who) => who.includes(id)));
 /** Whose body each of the six has, by ClassId. */
