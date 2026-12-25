@@ -4,9 +4,8 @@
 
 His right hand has a stick, his left is free for the bag. A letter, five letters in a fan and a pencil lie beside him as he is modelled: the clips fetch them."""
 from snowkin import *
-B = Kin('perrin'); J = B.J; Z = -.015; HEAD = (0, 1.797, .062); BIG = 1.34; TOP = V(0, 2.040, -.005); RF = J['weapon']; D0 = norm(V(-.06, -1, .16)); CANE = .98; TURN = dict(pitch=5, roll=-2)
-M_ = wax.turn(np.eye(3, dtype=np.float32), (0, 0, 0), **TURN)          # rows: where the axes go
-def at(x, y, z): return V(*HEAD) + (V(x, y, z) * BIG) @ M_.T
+import elders
+B = Kin('perrin'); J = B.J; Z = -.015; TOP = V(0, 2.040, -.005); RF = J['weapon']; D0 = norm(V(-.06, -1, .16)); CANE = .98; FACE = elders.of('perrin', (0, 1.803, .052), .160, 23, -2); at = FACE.at
 
 # ------------------------------------------------------------------------------------------------ cloth
 CO = [(1.600, 0, .005, .108, .100), (1.535, 0, -.010, .215, .135), (1.40, 0, -.004, .222, .170), (1.28, 0, -.008, .208, .168), (1.16, 0, -.012, .192, .163), (1.04, 0, -.014, .206, .182), (.90, 0, -.018, .236, .218), (.70, 0, -.024, .272, .266), (.48, 0, -.032, .300, .306), (.27, 0, -.04, .322, .338)]
@@ -48,42 +47,34 @@ def scarf():
     return out
 
 # ------------------------------------------------------------------------------------------------ head
-def face(p):
-    q = wax.turn(p, HEAD, **TURN) / BIG; s = mirrored(q); d, _ = wax.skull(q, mouth=.002, gaunt=.35); lid = ball(s, (.0305, -.004, .083), (.0215, .0165, .0215)); d = smin(d, lid, .005); d = smin(d, limb(s, (.016, -.023, .090), (.046, -.021, .076), .0055, .0060), .010)     # lids, and what hangs under them
-    d = smin(d, limb(q, (0, .014, .096), (0, -.024, .124), .0105, .0170), .012); d = smin(d, ball(s, (.0125, -.031, .112), (.0095, .0080, .0110)), .006); d = smin(d, ball(s, (.043, -.036, .064), (.028, .024, .027)), .016); d = smin(d, ball(s, (.045, -.072, .030), (.028, .034, .040)), .024)
-    d = smin(d, ball(q, (0, -.100, .078), (.029, .022, .024)), .014); d = smin(d, limb(s, (0, -.072, .100), (.016, -.071, .094), .0070, .0050), .006); d = smin(d, ball(s, (.0845, -.012, -.008), (.0085, .030, .019)), .008); d = smax(d, -ball(s, (.093, -.010, -.004), (.006, .018, .010)), .004)
-    for k in range(3): d = smax(d, -limb(s, (.054, -.002 - k * .006, .078), (.068, .008 - k * .016, .058), .0016, .0010), .0025)         # what smiling at dogs has done
-    d = smax(d, -limb(s, (.020, -.034, .102), (.036, -.062, .080), .0030, .0022), .006); d = smax(d, -limb(s, (.012, .044, .094), (.044, .042, .076), .0018, .0012), .004); return d * BIG, q, s
 def stub(p): return smin(limb(p, (0, 1.93, .0), TOP, .058, .037), limb(p, (0, 1.96, 0), (0, 1.985, 0), .075, .058), .02)
 @B.piece
 def head():
     a = np.array([.3, .8, 1.9, 2.5, 3.9, 4.3, 5.6]); st = np.stack([np.sin(a) * .036, np.full(7, 2.032), -.005 + np.cos(a) * .036], 1).astype(np.float32); q = wax.run_down(stub, st, length=.085, r0=.0105, r1=.0055, seed=9, step=.005, hang=.012, lift=.25); W_ = wax.Beads(q[0], q[1], .008)
-    def f(p): d, _, _ = face(p); d = smin(d, limb(p, (0, 1.55, 0), (0, 1.70, .030), .066, .062), .03); w = smin(stub(p), W_(p), .012); w = smax(w, -ball(p, TOP + V(0, .004, 0), (.025, .018, .025)), .005); w = smax(w, p[:, 1] - TOP[1] - .005 * np.sin(p[:, 0] * 90), .005); return smin(d, w, .008)
-    v, m = biggest(*sculpt(f, (-.18, 1.52, -.16), (.18, 2.08, .27), .0030)); p = v.astype(np.float32); d, q, s = face(p); eye = np.exp(-((s[:, 1] + .0085 - 3.0 * (s[:, 0] - .031) ** 2 * 3) / .0014) ** 2) * smooth(.024, .019, np.abs(s[:, 0] - .0305)) * (s[:, 2] > .07); lip = np.exp(-((q[:, 1] + .0655) / .0018) ** 2) * smooth(.028, .020, s[:, 0]) * (s[:, 2] > .07)
-    red = smooth(.030, .008, np.linalg.norm(s - V(.045, -.032, .084), axis=1)) + smooth(.024, .008, np.linalg.norm(q - V(0, -.027, .132), axis=1)) + .7 * smooth(.02, .0, np.abs(s[:, 0] - .088)) * smooth(.05, .02, np.abs(s[:, 1]))
-    return Piece(v, m, 'head', None, np.stack([smooth(.004, -.002, stub(p)), sat(eye + lip), sat(red), 0 * eye], 1), 2700, 2.0)
+    def f(p): d = smin(FACE.field(p), limb(p, (0, 1.55, 0), (0, 1.74, .025), .066, .064), .03); w = smin(stub(p), W_(p), .012); w = smax(w, -ball(p, TOP + V(0, .004, 0), (.025, .018, .025)), .005); w = smax(w, p[:, 1] - TOP[1] - .005 * np.sin(p[:, 0] * 90), .005); return smin(d, w, .008)
+    v, m = biggest(*sculpt(f, (-.18, 1.52, -.16), (.18, 2.08, .27), .0027)); p = v.astype(np.float32); return elders.halves(Piece(v, m, 'head', None, np.stack([smooth(.004, -.002, stub(p))] + [0 * p[:, 0]] * 3, 1), 2700, 2.0), FACE, 4.6, .9)
 @B.piece
 def hair():
     """Moustache, brows, and what comes out from under the cap."""
     rs = np.random.default_rng(3); L = []
     for s in (-1, 1):
-        for i in range(10): u = i / 9; a = (s * (.003 + .010 * u), -.043 - .010 * u, .1185 - .004 * u); b = (s * (.024 + .012 * u), -.050 - .016 * (1 - u), .108 - .010 * u); c = (s * (.040 + .012 * u + rs.normal(0, .002)), -.066 - .022 * (1 - u) + rs.normal(0, .003), .088 - .010 * u); L.append([(*at(*a), .0070), (*at(*b), .0085), (*at(*c), .0040)])
-        for i in range(8): u = i / 7; a = (s * (.010 + .036 * u), .020 + .004 * np.sin(u * 3), .104 - .024 * u); L.append([(*at(*a), .0068), (*at(a[0] + s * .012, a[1] + .007 + rs.normal(0, .002), a[2] + .004), .0036)])
-        for i in range(9): u = i / 8; z = .040 - .070 * u; L.append([(*at(s * .078, .035, z), .010), (*at(s * .083, .008, z - .002), .009), (*at(s * (.080 + rs.normal(0, .002)), -.012 - .034 * (u < .35), z + .004), .0045)])
-    for a in np.linspace(1.75, 2 * np.pi - 1.75, 24): x, z = np.sin(a), np.cos(a); L.append([(*at(x * .078, .035, z * .098 - .012), .012), (*at(x * .080, .004, z * .101 - .011), .011), (*at(x * .073, -.030 + rs.normal(0, .007), z * .094 - .006), .0045)])
+        for i in range(11): u = i / 10; a = (s * (.03 + .10 * u), -.345 - .04 * u, .905 - .02 * u); b = (s * (.20 + .10 * u), -.445 - .05 * (1 - u) + rs.normal(0, .008), .845 - .05 * u); c = (s * (.33 + .09 * u + rs.normal(0, .015)), -.455 - .16 * (1 - u) + rs.normal(0, .02), .715 - .05 * u); L.append([(*at(*a), .0062), (*at(*b), .0074), (*at(*c), .0030)])
+        for i in range(10): u = i / 9; a = (s * (.095 + .40 * u), .205 + .055 * np.sin(u * 3.0) - .05 * u, .850 - .24 * u ** 1.6); L.append([(*at(*a), .0052), (*at(a[0] + s * .09, a[1] + .050 + rs.normal(0, .015), a[2] + .03), .0026)])
+        for i in range(9): u = i / 8; z = .30 - .55 * u; L.append([(*at(s * .70, .33, z), .010), (*at(s * .745, .10, z - .02), .009), (*at(s * (.715 + rs.normal(0, .015)), -.08 - .28 * (u < .35), z + .03), .0045)])
+    for a in np.linspace(1.75, 2 * np.pi - 1.75, 24): x, z = np.sin(a), np.cos(a); L.append([(*at(x * .69, .30, z * .85 - .12), .012), (*at(x * .71, .05, z * .87 - .11), .011), (*at(x * .64, -.25 + rs.normal(0, .06), z * .80 - .06), .0045)])
     b = wax.Beads(*strands(L, .004), .0032); v, m = sculpt(b, b.p.min(0) - .02, b.p.max(0) + .02, .0032); return Piece(v, m, 'hair', ['head'], None, 1350, 1.1)
 @B.piece
 def wick(): v, f = sculpt(lambda p: limb(p, TOP - V(0, .02, 0), TOP + V(.005, .040, -.004), .0085, .0055), TOP - .05, TOP + .07, .003); return Piece(v, f, 'wick', ['head'], None, 40, 1)
 @B.piece
 def cap():
     """Flat, a peak, a band with the red gone out of it, a badge, and an hour of snow."""
-    c = J['cap']; R = dict(pitch=5, roll=3)
+    c = J['cap'] + V(0, .012, -.050); R = dict(pitch=-35, roll=4)          # pushed back, or the peak has the whole of his face
     def f(p):
         q = wax.turn(p, c, **R); r = np.hypot(q[:, 0] / .98, q[:, 2] / 1.04); a = np.arctan2(q[:, 0], q[:, 2]); band = smax(np.abs(r - .136) - .0095, np.abs(q[:, 1] + .014) - .034, .006); crown = ball(q, (0, .036, -.006), (.182, .034, .186)) - .0018 * np.sin(a * 9 + r * 40) * smooth(.06, .14, r); crown = smax(crown, -(ball(q, (0, .012, 0), (.128, .036, .134))), .004); d = smin(band, crown, .012)
-        d = smin(d, np.hypot(r - .139, q[:, 1] - .016) - .0058, .003); z = q[:, 2]; y = -.036 - .20 * np.maximum(z - .11, 0) - 2.6 * q[:, 0] ** 2 * smooth(.08, .2, z); peak = smax(np.abs(q[:, 1] - y) - .0055, ball(q * [1, 0, 1], (0, 0, .075), (.132, 1, .148)), .005); peak = smax(peak, .128 - r, .004); d = smin(d, peak, .004)
+        d = smin(d, np.hypot(r - .139, q[:, 1] - .016) - .0058, .003); z = q[:, 2]; y = -.036 - .06 * np.maximum(z - .11, 0) - 2.6 * q[:, 0] ** 2 * smooth(.08, .2, z); peak = smax(np.abs(q[:, 1] - y) - .0055, ball(q * [1, 0, 1], (0, 0, .070), (.132, 1, .136)), .005); peak = smax(peak, .128 - r, .004); d = smin(d, peak, .004)
         d = np.minimum(d, ball(q, (0, -.006, .152), (.021, .024, .007))); d = np.minimum(d, np.hypot(np.hypot(r - .147, q[:, 1] + .036 + .1 * (z - .11)), np.maximum(.06 - z, 0)) - .0050); sn = snow_on(q); d = np.minimum(d, sn); return smax(d, -(stub(p) - .003), .004) * .8
     def snow_on(q): g = fbm(q, 14, 5, 3) - .5; return np.minimum(ball(q, (-.012, .060, -.022), (.150, .025, .146)), ball(q, (.085, .062, .055), (.058, .017, .050))) - .018 * g
-    v, m = biggest(*sculpt(f, c - V(.22, .12, .22), c + V(.22, .11, .26), .0036), 1, 1500); q = wax.turn(v.astype(np.float32), c, **R); r = np.hypot(q[:, 0] / .98, q[:, 2] / 1.04)
+    v, m = biggest(*sculpt(f, c - V(.22, .20, .27), c + V(.22, .20, .26), .0036), 1, 1500); q = wax.turn(v.astype(np.float32), c, **R); r = np.hypot(q[:, 0] / .98, q[:, 2] / 1.04)
     return Piece(v, m, 'cap', ['cap'], np.stack([smooth(.003, -.001, snow_on(q)), smooth(.016, .010, q[:, 1]) * smooth(-.034, -.030, q[:, 1]) * (r > .138), ((q[:, 2] > .1) & ((q[:, 1] < -.030) | (r > .152)) & (q[:, 1] < .0)).astype(float), smooth(.003, 0, ball(q, (0, -.006, .152), (.022, .025, .008)))], 1), 1450, 1.4)
 
 # ------------------------------------------------------------------------------------------------ arms and legs
@@ -161,9 +152,9 @@ def stick():
     def f(p): t = (p - RF) @ D0; d = body.path(p, pts, [.017, .021, .021, .0195, .0175, .0150], .02) - .0022 * ridge(p, (30, 7, 30), 4, 2); d = d - .005 * smooth(.02, .0, np.abs(t - .27)) - .004 * smooth(.02, 0, np.abs(t - .58)); return np.minimum(d, limb(p, RF + D0 * (CANE - .075), RF + D0 * CANE, .0185, .0170)) * .9
     q = np.array(pts); v, m = biggest(*sculpt(f, q.min(0) - .05, q.max(0) + V(.05, .05, .09), .0040)); return Piece(v, m, 'stick', ['weapon'], None, 420, .8)
 
-def head_w(v): t = smooth(1.60, 1.68, v[:, 1]); j = smooth(1.722, 1.700, v[:, 1]) * smooth(.085, .115, v[:, 2]) * t; return B.two({'neck': 1 - t, 'head': t - j, 'jaw': j})
+def head_w(v): t = smooth(1.60, 1.70, v[:, 1] + .5 * np.maximum(v[:, 2] - .04, 0)); j = elders.jaw(FACE, v) * t; return B.two({'neck': 1 - t, 'head': t - j, 'jaw': j})
 def hand_w(n): f = B.arm(n); return f
-B.W.update(coat=coat_w, cape=cape_w, collar=lambda v: B.two({'neck': smooth(1.59, 1.66, v[:, 1]) * .6, 'chest': 1 - smooth(1.59, 1.66, v[:, 1]) * .6}), head=head_w, strap=lambda v: B.two({'chest': smooth(1.20, 1.40, v[:, 1]), 'hips': 1 - smooth(1.20, 1.40, v[:, 1])}), belt=lambda v: B.two({'hips': 1 + 0 * v[:, 0]}), button=coat_w, scarf=lambda v: B.two({'scarf': 1 + 0 * v[:, 0]}))
+B.W.update(coat=coat_w, cape=cape_w, collar=lambda v: B.two({'neck': smooth(1.59, 1.66, v[:, 1]) * .6, 'chest': 1 - smooth(1.59, 1.66, v[:, 1]) * .6}), head=head_w, skull=head_w, strap=lambda v: B.two({'chest': smooth(1.20, 1.40, v[:, 1]), 'hips': 1 - smooth(1.20, 1.40, v[:, 1])}), belt=lambda v: B.two({'hips': 1 + 0 * v[:, 0]}), button=coat_w, scarf=lambda v: B.two({'scarf': 1 + 0 * v[:, 0]}))
 for n in 'LR': B.W.update({'sleeve' + n: B.arm(n), 'hand' + n: B.arm(n), 'trouser' + n: B.leg(n), 'boot' + n: B.leg(n)})
 
 # ------------------------------------------------------------------------------------------------ paint
@@ -180,7 +171,7 @@ def paint(M, tags):
     wl = tone(0, (.030, .024, .018), .4, (.110, .090, .066), .7, (.225, .190, .145), 1, (.40, .36, .29)); s.wool(on('muffler'), wl, z0=.02, weave=.9); s.wool(on('scarf'), wl, z0=.0, weave=.8); s.wool(on('tassel'), wl, weave=.4); i = on('scarf'); k = s.K[i, 0]; band = smooth(.008, .004, np.abs(k - .10)) + smooth(.030, .024, np.abs(k - .19)); s.col[i] = lerp(s.col[i], V(.022, .058, .046), (sat(band) * .85)[:, None])
     i = on('muffler'); p = s.P[i]; b = smooth(.55, .8, np.sin(turn_to(p, .02) * 9 + p[:, 1] * 40)); s.col[i] = lerp(s.col[i], V(.022, .058, .046), (b * .75)[:, None])
     s.wool(on('trouserL', 'trouserR'), tone(0, (.005, .005, .006), .5, (.032, .030, .034), 1, (.12, .115, .12)), weave=.8); s.leather(on('bootL', 'bootR'), tone(0, (.004, .0032, .0028), .5, (.028, .019, .013), 1, (.13, .095, .065)), .45); s.rime(on('bootL', 'bootR'), .06, .24, much=.9); s.rime(on('trouserL', 'trouserR'), .22, .40, much=.7)
-    i = on('head'); p = s.P[i]; w, dark, red = s.K[i, 0], s.K[i, 1], s.K[i, 2]; s.waxen(i, pale=.06); s.col[i] = lerp(s.col[i], s.col[i] * V(1.10, .56, .46), (red * .72 * (1 - w))[:, None]); s.col[i] = lerp(s.col[i], V(.030, .016, .013), (dark * .9)[:, None]); s.h[i] -= dark * .002; s.col[i] *= (1 - .6 * smooth(1.66, 1.60, p[:, 1]))[:, None]; s.burnt(i, TOP, .010, .044); s.sheen(i, TOP + V(0, .004, 0), .036)
+    i = on('head', 'skull'); p = s.P[i]; w = s.K[i, 0]; s.waxen(i, pale=.06); c, r_, h_, th, f = FACE.skin(p, s.N[i], s.ao[i]); s.col[i] = lerp(c, s.col[i], w[:, None]); s.rough[i] = lerp(r_, s.rough[i], w); s.h[i] = lerp(h_, s.h[i], w); s.thin[i] = lerp(th, s.thin[i], w); s.col[i] *= (1 - .6 * smooth(1.66, 1.60, p[:, 1]))[:, None]; s.burnt(i, TOP, .010, .044); s.sheen(i, TOP + V(0, .004, 0), .036)
     for n in 'LR': i = on('hand' + n); s.waxen(i, pale=.05); d = np.linalg.norm(s.P[i] - J['hand' + n], axis=1); s.col[i] = lerp(s.col[i], s.col[i] * V(1.05, .66, .56), (smooth(.10, .20, d) * .6)[:, None])
     i = on('hair'); p = s.P[i]; x = .5 + (fbm(p, (60, 14, 60), 3, 3) - .5) * .8 + s.form(i, .5, .1, .5); s.col[i] = tone(0, (.05, .048, .046), .45, (.19, .185, .175), .75, (.36, .35, .33), 1, (.58, .57, .55))(x); s.rough[i] = .7; s.h[i] = (fbm(p, (90, 20, 90), 5, 2) - .5) * .004
     i = on('wick'); s.col[i] = V(.012, .009, .008); s.glow[i] = smooth(2.06, 2.075, s.P[i][:, 1])
