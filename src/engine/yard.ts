@@ -98,13 +98,13 @@ export class YardView {
       // Standing water has the sky in it, more of it the flatter one looks.
       const face: N = dot(n, V).clamp(0, 1).oneMinus().toVar(), sky: N = face.mul(face).mul(face).mul(0.9).add(0.055); out.addAssign(vec3(0.10, 0.155, 0.26).mul(sky).mul(pool).mul(smoothstep(-0.3, 0.6, sin(from.x.mul(1.3).add(from.y.mul(0.7)).add(n.x.mul(9))).mul(0.5).add(0.3)).mul(0.7).add(0.5)));
       if (!white) out.addAssign(vec3(0.16, 0.22, 0.33).mul(stands.x.add(stands.z).abs().mul(1.6).min(0.6)).mul(pool).mul(moon.mul(0.7).add(0.3)));
-      out.addAssign(own.mul(burns).mul(this.fire).mul(7)); out.mulAssign(this.away(from));
+      out.addAssign(own.mul(burns).mul(this.fire).mul(7)); out.mulAssign(this.away(from, white ? 0.78 : 1)); // the snow must not outshine the room
       return vec4(out.max(0), q.ao ? pool.mul(0.9).add(1) : float(1));
     })();
     return m;
   }
   /** Out towards the hedge the night has it. */
-  private away(from: N): N { const d: N = max(max(from.x.negate(), from.x.sub(12)), max(from.y.negate(), from.y.sub(10))); return smoothstep(6.0, 10.6, d).mul(0.84).oneMinus(); }
+  private away(from: N, much = 1): N { const d: N = max(max(from.x.negate(), from.x.sub(12)), max(from.y.negate(), from.y.sub(10))); return smoothstep(6.0, 10.6, d).mul(0.84).oneMinus().mul(much); }
 
   /** Whatever is a leaf: cards, lit as the bush is there, that move a little. */
   private green(cut: DataTexture, white: boolean): MeshBasicNodeMaterial {
@@ -119,7 +119,7 @@ export class YardView {
       const up: N = n.y.mul(0.5).add(0.5), thin: N = s.r.sub(0.3).max(0).mul(0.5);
       const V: N = cameraPosition.sub(p).toVar(); V.divAssign(max(length(V), 0.1)); const h: N = L.add(V).toVar(), wet: N = pow(saturate(dot(n, h.div(max(length(h), 0.05)))).max(1e-3), 14).mul(white ? 0.02 : 0.10).mul(s.r);
       const out: N = c.mul(vec3(...MOON).mul(lit.x.mul(saturate(dot(n, L)).mul(0.8).add(0.2).add(thin)).mul(1.7)).add(vec3(...WINDOW).mul(this.fire).mul(lit.y.mul(255 / 128).mul(saturate(dot(n, house).mul(0.5).add(0.5)).add(thin)).mul(1.5))).add(vec3(...NIGHT).mul(up.mul(1.7).add(0.2)))).mul(lit.z).toVar();
-      out.addAssign(vec3(...MOON).mul(wet.mul(lit.x).mul(lit.z))); return vec4(out.mul(this.away(from)).max(0), 1);
+      out.addAssign(vec3(...MOON).mul(wet.mul(lit.x).mul(lit.z))); return vec4(out.mul(this.away(from, white ? 0.78 : 1)).max(0), 1);
     })();
     m.maskNode = (texture(cut, varying(attribute('uv', 'vec2').mul(TURNS), 'vLeafUv')) as N).a.greaterThan(0.47);
     return m;
