@@ -60,7 +60,7 @@ const FALLING = 0.55;
 const SHADOW_CELL = 0.1, FALLEN_CELL = 0.045, FALLEN_SHARE = 0.45;
 
 /** Red wool by place: how much of the light from beside the camera and of the one from behind it gives back. */
-const RED: Partial<Record<AreaId, readonly [number, number]>> = { [AreaId.Abbey]: [0.72, 0.62], [AreaId.Weir]: [0.66, 0.55], [AreaId.Field]: [0.92, 0.75], [AreaId.School]: [0.80, 0.62], [AreaId.Snow]: [0.58, 0.48] };
+const RED: Partial<Record<AreaId, readonly [number, number]>> = { [AreaId.Abbey]: [0.84, 0.74], [AreaId.Weir]: [0.66, 0.55], [AreaId.Field]: [0.92, 0.75], [AreaId.School]: [0.80, 0.62], [AreaId.Snow]: [0.58, 0.48] };
 /**
  * What each kind is made of, so that they are told apart by colour before shape: bone, tallow, soot, and iron gone green.
  * Multiplied into the wax and into the rest (cloth, wood, iron) once, at load. Nobody but the Mourner is red.
