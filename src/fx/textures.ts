@@ -46,7 +46,10 @@ class Fbm {
 
 const byte = (v: number) => Math.max(0, Math.min(255, Math.round(v * 255)));
 
-export function makeNoise(): DataTexture {
+let noise: DataTexture | null = null;
+/** The one small picture of noise: everybody who asks has the same. */
+export function makeNoise(): DataTexture { return noise ??= drawNoise(); }
+function drawNoise(): DataTexture {
   const data = new Uint8Array(N * N * 4);
   const soft = new Fbm(11, 4, 5), fine = new Fbm(23, 12, 4), ridge = new Fbm(37, 5, 4);
   const cells = 7, px = new Float32Array(cells * cells), py = new Float32Array(cells * cells);

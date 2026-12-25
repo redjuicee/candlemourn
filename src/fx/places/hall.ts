@@ -18,7 +18,7 @@ import type { Rgb } from '../palette.ts';
 import { rnd, spread } from '../particles.ts';
 import { smoke, wisp } from '../recipes.ts';
 import { makeNoise } from '../textures.ts';
-import { bannerGeometry, bellGeometry, capGeometry, copingGeometry, crownGeometry, frameGeometry, HANGS, morningGeometry, nicheGeometry, NAME_COLUMNS, NAME_ROWS, namesTexture, runnerGeometry, shelfGeometry, windowGeometry } from './hallart.ts';
+import { bannerGeometry, bellGeometry, capGeometry, copingGeometry, crownGeometry, frameGeometry, HANGS, morningGeometry, nicheGeometry, NAME_COLUMNS, NAME_ROWS, namesTexture, runnerGeometry, shelfGeometry, tuftGeometry, tufts, windowGeometry } from './hallart.ts';
 import { beyondGeometry, houseGeometry } from './roadart.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -74,7 +74,7 @@ function plain(g: BufferGeometry, name: string, n: number): InstancedMesh {
 }
 export class HallFx implements JobFx {
   private readonly fx: Fx; private readonly spec: NoticeSpec | null;
-  private readonly props: Props[] = []; private readonly shelf: Props; private readonly niche: Props; private readonly frame_: Props; private readonly banner: Props; private readonly coping: Props; private readonly cap: Props; private readonly window: Props; private readonly crown: Props; private readonly runner: Props; private readonly morning: Props; private readonly house: Props; private readonly beyond: Props;
+  private readonly props: Props[] = []; private readonly shelf: Props; private readonly niche: Props; private readonly frame_: Props; private readonly banner: Props; private readonly coping: Props; private readonly cap: Props; private readonly window: Props; private readonly crown: Props; private readonly runner: Props; private readonly morning: Props; private readonly house: Props; private readonly beyond: Props; /** The grass by the last road: laid once, and never again asked for. */ private readonly sward: Props;
   private wax: Wax | null = null; private names: Names | null = null; private bells: InstancedMesh | null = null;
   /** Where stone is laid along the low walls: x, z, turn, and 1 for a corner. */
   private stones = new Float32Array(0); private readonly name = new Float32Array(80).fill(1);
@@ -87,6 +87,7 @@ export class HallFx implements JobFx {
     this.fx = fx; const n = makeNoise(), S = (this.spec = g.dungeon.notice ?? null), make = (name: string, geometry: BufferGeometry, cap: number, shadow: boolean) => { const p = new Props(`fx hall ${name}`, geometry, cap, n, shadow); p.add(v.scene); this.props.push(p); return p; };
     this.shelf = make('shelf', shelfGeometry(), 8, false); this.niche = make('niche', nicheGeometry(), 80, false); this.frame_ = make('frame', frameGeometry(), 3, false); this.banner = make('banner', bannerGeometry(), 24, true); this.coping = make('coping', copingGeometry(), 90, false); this.cap = make('cap', capGeometry(), 40, false);
     this.crown = make('crown', crownGeometry(), 12, false); this.window = make('window', windowGeometry(), 6, false); this.runner = make('runner', runnerGeometry(), 40, false); this.morning = make('morning', morningGeometry(), 1, false); this.house = make('house', houseGeometry(), 1, false); this.beyond = make('heath', beyondGeometry(), 16, false);
+    this.sward = new Props('fx hall sward', tuftGeometry(), TUFTS, n, false); this.sward.add(v.scene); if (S) this.sow(S);
     if (!S) return;
     this.wax = new Wax(S.candles); this.names = new Names(S); this.bells = plain(bellGeometry(), 'fx hall bells', Math.max(1, S.bells.length)); v.scene.add(this.wax.mesh, this.names.mesh, this.bells);
     const d = g.dungeon, P = d.pieces, low = d.pieceNames.indexOf('wall_low'), stub = d.pieceNames.indexOf('corner_low'), list: number[] = [];
@@ -135,6 +136,11 @@ export class HallFx implements JobFx {
     }
     if (any) { N.inst.upload(0, N.n); N.inst.flush(); }
   }
+  private sow(S: NoticeSpec) {
+    const o = S.out, dx = o.foot.x - o.top.x, dz = o.foot.z - o.top.z, l = Math.max(1, Math.hypot(dx, dz)), ex = dx / l, ez = dz / l, turn = Math.atan2(ex, ez), s = Math.sin(turn), c = Math.cos(turn), q = this.sward.q; this.sward.begin();
+    for (const [x, y, z, size, own, r, g, b] of tufts(TUFTS)) { q[0] = o.top.x + ex + x * c + z * s; q[1] = y; q[2] = o.top.z + ez + z * c - x * s; q[3] = size; q[4] = own; q[5] = 0; this.sward.put([r, g, b]); }
+    this.sward.end(true);
+  }
   private bell(S: NoticeSpec, _g: Game, dt: number, warm: boolean) {
     this.ringing = hall.bells > this.ringing ? hall.bells : damp(this.ringing, hall.bells, RESTS, dt); this.swing += dt;
     const { m, turn } = this, B = this.bells!; let seen = warm;
@@ -153,7 +159,9 @@ export class HallFx implements JobFx {
       const rot = Math.atan2(-ax, -az); for (let i = 0; i < WINDOWS.length; i++) { const s = WINDOWS[i]!; this.put(this.window, P.x + ax * (long / 2 - 0.005) + bx * s, 0, P.z + az * (long / 2 - 0.005) + bz * s, rot, WHITE, hall.now[HallRoom.Pouring]!); }
     }
     const o = S.out, dx = o.foot.x - o.top.x, dz = o.foot.z - o.top.z, l = Math.max(1, Math.hypot(dx, dz)), ex = dx / l, ez = dz / l;
-    if (this.near(o.top.x + ex * 20, o.top.z + ez * 20, 34, warm)) {
+    const road = this.near(o.top.x + ex * 20, o.top.z + ez * 20, 34, warm), ux = fx.px - o.top.x, uz = fx.pz - o.top.z, on = ux * ex + uz * ez, off = Math.abs(ux * ez - uz * ex);
+    this.sward.mesh.visible = road && (warm || (on > 9 - FAR && on < 47 + FAR && off < 12 + FAR)); // a quarter of a million triangles: only from where they are in sight
+    if (road) {
       this.put(this.morning, o.top.x + ex, 0, o.top.z + ez, Math.atan2(ex, ez), WHITE);
       const h = o.house, y = -8 * DOWN; this.put(this.house, h.x, y, h.z, h.rot, SLATE, 0.62 + 0.05 * Math.sin(fx.time * 4.1));
       if (rnd() < fx.dt * 3.2) fx.parts.spawn(smoke, h.x + Math.cos(h.rot) * 1.25 - Math.sin(h.rot) * 1.7 + spread(0.05), y + 5.2, h.z - Math.sin(h.rot) * 1.25 - Math.cos(h.rot) * 1.7 + spread(0.05), 0.18, 0.7, 0.05, 1.5);
@@ -171,4 +179,4 @@ export class HallFx implements JobFx {
     if (any || warm) { W.inst.upload(0, W.n); W.inst.flush(); } void t;
   }
 }
-const WINDOWS = [-8.4, -5.4, 5.4, 8.4] as const;
+const TUFTS = 5600, WINDOWS = [-8.4, -5.4, 5.4, 8.4] as const;

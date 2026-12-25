@@ -44,11 +44,11 @@ export class FieldFloor {
   private readonly at = uniform(new Vector3(0, 0, 1)) as N;
   /** Where the sheet lies on the plan: its corner, and one over its size. */
   private readonly frame = uniform(new Vector4()) as N; private readonly texel = uniform(new Vector2()) as N;
-  /** Grass that was never corn: an orchard's, a village green's. */ private readonly lush: boolean;
+  /** Grass that was never corn: an orchard's, a village green's. */ private readonly lush: boolean; /** A job's roads by night: water stands in their ruts. The Field's own evening is dry. */ private readonly pools: boolean;
   private lastX = 1e9; private lastZ = 1e9; private sum = -1; private lastReach = 0;
 
   constructor(v: View, d: DungeonData, surfaces: Surfaces, sky: Sky) {
-    this.hill = hillOf(d); this.lush = d.job?.id === JobId.Orchard || d.job?.id === JobId.Wake;
+    this.hill = hillOf(d); this.pools = !!d.job; this.lush = d.job?.id === JobId.Orchard || d.job?.id === JobId.Wake;
     const t = till(d, soil(d)), W = Math.round(Math.sqrt(t.data.length / 4 * t.w / t.h)), H = t.data.length / 4 / W;
     this.sheet = new DataTexture(t.data, W, H, RGBAFormat, UnsignedByteType); this.sheet.minFilter = this.sheet.magFilter = LinearFilter; this.sheet.generateMipmaps = false; this.sheet.needsUpdate = true;
     (this.frame.value as Vector4).set(t.x, t.z, 1 / t.w, 1 / t.h); (this.texel.value as Vector2).set(t.w / W, t.h / H);
@@ -78,7 +78,7 @@ export class FieldFloor {
       const a: N = c.x.mul(this.at.z).toVar(), b: N = c.z.mul(this.at.z).toVar(), p: N = vec2(this.at.x.add(a.sub(b).mul(S)), this.at.y.sub(a.add(b).mul(S))).toVar();
       return vec3(p.x, this.height(p), p.y);
     })();
-    const kUp: N = property('vec3', 'fieldUp'), kRough: N = property('float', 'fieldRough'), kOpen: N = property('float', 'fieldOpen'), kSun: N = property('float', 'fieldSun');
+    const kUp: N = property('vec3', 'fieldUp'), kRough: N = property('float', 'fieldRough'), kOpen: N = property('float', 'fieldOpen'), kSun: N = property('float', 'fieldSun'), kPool: N = property('float', 'fieldPool');
     m.colorNode = Fn(() => {
       const p: N = positionWorld.xz.toVar(), s: N = this.read(p).toVar(), been: N = sky.ground(positionWorld).toVar();
       // Never quite the same place in the picture two metres on, and never turned.
@@ -106,11 +106,15 @@ export class FieldFloor {
       // The lie of the land, out of the sheet: what is steep there leans with it.
       const e: N = this.texel, dx: N = this.height(p.add(vec2(e.x, 0))).sub(this.height(p.sub(vec2(e.x, 0)))).div(e.x.mul(2)), dz: N = this.height(p.add(vec2(0, e.y))).sub(this.height(p.sub(vec2(0, e.y)))).div(e.y.mul(2)); // shader-ok: a texel has a size
       const up: N = vec3(n.x.sub(dx.mul(1.25)), max(n.z, 0.2), n.y.negate().sub(dz.mul(1.25))).toVar(); kUp.assign(up.div(max(length(up), 0.1)));
-      const low: N = smoothstep(0.15, 0.62, s.r);
-      kSun.assign(mix(o0.g, o1.g, k)); kOpen.assign(mix(o0.r, o1.r, k).mul(low.mul(0.42).add(0.58))); kRough.assign(mix(mix(mix(float(0.93), float(0.42), wet), float(0.62), oak), select(isTurf, float(0.80), float(0.66)), k));
+      const low: N = smoothstep(0.15, 0.62, s.r).toVar();
+      // It finds the lowest crumbs first, so its edge is theirs; round it the mud is black, and on it lies what little light the sky has.
+      const pool: N = this.pools ? smoothstep(0.84, 0.92, mud.add(float(0.46).sub(o0.b).mul(0.50)).add(mid.mul(0.06))).mul(oak.oneMinus()).toVar() : float(0);
+      if (this.pools) { c0.assign(mix(c0.mul(smoothstep(0.32, 0.58, mud).mul(0.45).oneMinus()), vec3(0.010, 0.0105, 0.010), pool)); k.mulAssign(pool.mul(0.92).oneMinus()); const still: N = vec3(sin(p.x.mul(9).add(p.y.mul(4))).mul(0.012), 1, sin(p.y.mul(11).sub(p.x.mul(3))).mul(0.012)); kUp.assign(mix(kUp, still, pool)); }
+      kPool.assign(pool.mul(big.mul(0.5).add(mid.mul(0.22)).add(0.5)));
+      kSun.assign(mix(o0.g, o1.g, k)); kOpen.assign(mix(o0.r, o1.r, k).mul(low.mul(0.42).add(0.58))); kRough.assign(mix(mix(mix(float(0.93), float(0.42), wet), float(0.62), oak), select(isTurf, float(0.80), float(0.66)), k)); if (this.pools) kRough.assign(mix(kRough, float(0.09), pool));
       return mix(c0, c1, k).mul(mix(low.mul(0.25).add(0.75), float(1), k)).mul(mid.mul(0.06).add(1));
     })();
-    m.roughnessNode = kRough; m.metalnessNode = float(0); m.aoNode = kOpen;
+    m.roughnessNode = kRough; m.metalnessNode = float(0); m.aoNode = kOpen; if (this.pools) m.emissiveNode = vec3(0.010, 0.015, 0.023).mul(kPool);
     (m as N).receivedShadowNode = Fn(([shadow]: N) => shadow.mul(kSun));
     m.normalNode = Fn(() => { const n: N = cameraViewMatrix.mul(vec4(kUp, 0)).xyz.toVar(); return n.div(max(length(n), 0.1)); })();
     return m;

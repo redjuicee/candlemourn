@@ -141,7 +141,7 @@ function treeGeometry(): BufferGeometry {
     }
   }
   const petals = new BufferGeometry();
-  petals.setAttribute('position', new BufferAttribute(new Float32Array(at_), 3)); petals.setAttribute('normal', new BufferAttribute(new Float32Array(nor), 3)); petals.setAttribute('dye', new BufferAttribute(new Float32Array(dye), 3)); petals.setAttribute('stuff', new BufferAttribute(new Float32Array(what), 4));
+  petals.setAttribute('position', new BufferAttribute(new Float32Array(at_), 3)); petals.setAttribute('normal', new BufferAttribute(new Float32Array(nor), 3)); petals.setAttribute('dye', new BufferAttribute(new Float32Array(dye), 3)); petals.setAttribute('stuff', new BufferAttribute(new Float32Array(what), 4)); petals.setAttribute('way', new BufferAttribute(new Float32Array(what.length), 4));
   const all = mergeGeometries([...list.map((g) => (g.index ? g.toNonIndexed() : g)), petals])!, n = all.getAttribute('position').count, own = new Float32Array(n * 2).fill(9); own.set(face, n * 2 - face.length);
   // Where on its own petals a corner is, -1 to 1 either way; 9 on whatever is no blossom, and 3 to the right on a leaf.
   all.setAttribute('face', new BufferAttribute(own, 2)); return all;

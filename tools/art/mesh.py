@@ -103,6 +103,10 @@ class Piece:
                 continue
             cn = p.n[f] if p.n is not None else corner_normals(p.v, f, fn, fa, p.angle)
             uv = uv_in if uv_in is not None else box_uv(p.v[f], fn, p)
+            if p.layer == 'snow':
+                uv = np.round(uv * 128) / 128                    # nobody sees where on its sheet a cushion of snow lies, and it packs to less
+            if p.layer not in ('spray', 'bristle') and np.ptp(uv.reshape(-1, 2), 0).max() < 2.9:
+                uv = uv - np.floor(uv.reshape(-1, 2).min(0)) + 4  # sheets repeat, so whole ones cost nothing; between 4 and 8 all numbers have one exponent, and two of their four bytes are always 0
             wear = np.clip(edge_wear(p.v, f, fn, fa) * p.wear + getattr(p, 'pale', 0), 0, 1)     # pale: worn all over
             P.append(p.v[f]), NN.append(cn), UV.append(uv), W.append(wear)
             k = len(f)
@@ -115,7 +119,7 @@ class Piece:
         rows = np.concatenate([
             np.round(P.reshape(-1, 3), 4), np.round(NN.reshape(-1, 3), 2), np.round(UV.reshape(-1, 2) * 1024) / 1024,   # in 2 mm, as numbers that end early: they pack to half
             L.reshape(-1, 1), np.round(E.reshape(-1, 1) * 64) / 64,
-            np.round(np.stack([ao, W, np.clip(S, 0, 1), T], -1).reshape(-1, 4) * 255) / 255], 1).astype(np.float32)
+            np.round(np.stack([ao, W, np.clip(S, 0, 1), T], -1).reshape(-1, 4) * 51) / 51], 1).astype(np.float32)
         uniq, inv = np.unique(rows, axis=0, return_inverse=True)
         idx = inv.reshape(-1, 3)
         idx = idx[(idx[:, 0] != idx[:, 1]) & (idx[:, 1] != idx[:, 2]) & (idx[:, 2] != idx[:, 0])]
@@ -136,6 +140,8 @@ def layer_index(name):
     from layout import ABBEY_LAYERS, FIELD_LAYERS, LAYERS, SCHOOL_LAYERS, SNOW_LAYERS, WEIR_LAYERS
     if name == 'spray':                                       # no sheet at all: src/engine/spray.ts
         return 16
+    if name == 'bristle':                                     # straws side by side on one card, cut by the shader as well: src/engine/knit.ts
+        return 17
     for own in (ABBEY_LAYERS, FIELD_LAYERS, SCHOOL_LAYERS, SNOW_LAYERS):
         if name in own:
             return len(LAYERS) + own.index(name)
