@@ -18,7 +18,7 @@ import { PARTS, lightOf, lookOf } from './worn.ts';
 import { letsThrough, sunThrough } from './thin.ts';
 import { clothOf, hemOf, ownCloth, ownPlum } from './owncloth.ts';
 import { loadPaint, type Paint } from './paint.ts';
-import { matt, stuffOn, stuffSheet, tilesAcross } from './stuff.ts';
+import { matt, stuffMade, stuffOn, stuffSheet, tilesAcross } from './stuff.ts';
 import { Feet } from './feet.ts';
 import { uniformArray as uniforms } from 'three/tsl';
 import type { Presenter, View } from './view.ts';
@@ -204,7 +204,7 @@ export class Characters implements Presenter {
     this.hers = isHers(g.home.candles);
     // Dark wool on dark boards under a grey window: the School's stand in more of the two lights that only bodies have (looks_school.ts).
     if ((this.lifted = g.run.area === AreaId.School)) { this.crowdKey.value.multiplyScalar(SCHOOL_LIFT.key); this.crowdRim.value.copy(SCHOOL_LIFT.rim); }
-    await Promise.all([this.fetch(v, fromAll(g.run.job, g.run.area) ? modelsOfAll(this.hers) : modelsOfPlace(g.run.area, this.hers).filter((id) => !this.behind || !modelsBehind(g.run.area).includes(id))), this.hero(v, g.ps.cls), g.run.with >= 0 ? this.hero(v, (this.along = g.run.with)) : null,
+    await Promise.all([stuffMade(), this.fetch(v, fromAll(g.run.job, g.run.area) ? modelsOfAll(this.hers) : modelsOfPlace(g.run.area, this.hers).filter((id) => !this.behind || !modelsBehind(g.run.area).includes(id))), this.hero(v, g.ps.cls), g.run.with >= 0 ? this.hero(v, (this.along = g.run.with)) : null,
       // The Night of the Notice: all six are in the abbey, whoever is played, and none of them brings their things.
       g.run.job === JobId.Notice ? this.fetch(v, BODY_OF.filter((_, c) => c !== g.ps.cls)) : null]);
     this.ghost = new Mesh(this.rigs[kitFor(g.ps.cls).model]!.geometry, this.silhouette(v));

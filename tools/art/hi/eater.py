@@ -2,6 +2,7 @@
 
     python3 tools/art/hi/eater.py make [part ...] | clay [part ...] | bake | paint | file | look        (tailor.py; as mourner.py)
 """
+from faces import PALE, WEATHERED, alive, living
 from tailor import *
 PN = dict(hemFL=48, hemSL=100, hemBL=153, hemBR=207, hemSR=260, hemFR=312)
 H = Hero('eater', 1.02, dx=.052, hx=.012, panels=PN, y2=.50); J = H.J; HR, HY = .205, .118
@@ -80,9 +81,10 @@ def limbs():
     v, m = biggest(*sculpt(foot, (.04, -.01, -.12), (.24, .48, .20), .0036)); K = np.zeros((len(v), 4), np.float32); K[:, 0] = smooth(.140, .150, v[:, 2] + .008) * (v[:, 1] > .014) * 0; q = Piece(v, m, 'foot', None, K, 460, 1.0); q.weights = ('leg', 'L'); out += H.both(q); return out
 
 # ------------------------------------------------------------------------------------------------ head
+FACE, OWN = living((0, 1.665, .050), .113, 900, nose=1.15, wide=1.06, jaw=1.12, old=.9, smile=-.25, lids=.18, cheeks=.95)
 @H.part
 def head():
-    out = [H.face(nose=1.1, gaunt=1.2, wide=1.08, tris=560, c=(0, 1.664, .052))]
+    out = [FACE()]
     def hair(p):
         a = M.sym(p); th = np.arctan2(p[:, 0], -p[:, 2]); d = smin(ball(p, (0, 1.672, -.004), (.108, .108, .112)), limb(p, (0, 1.64, -.070), (0, 1.545, -.105), .078, .048), .04); d = smin(d, limb(a, (.092, 1.668, .030), (.100, 1.575, .046), .032, .022), .02); d = smax(d, p[:, 2] - .050 + .55 * np.maximum(p[:, 1] - 1.665, 0) - .9 * np.maximum(1.65 - p[:, 1], 0) * (np.abs(p[:, 0]) > .06), .012); lock = np.sin(th * 13 + p[:, 1] * 26 + 1.5 * np.sin(p[:, 1] * 40)); return (d + .009 * lock * smooth(1.70, 1.58, p[:, 1]) + .004 * np.sin(th * 41 + p[:, 1] * 30)) * .7
     v, m = biggest(*sculpt(hair, (-.16, 1.45, -.18), (.16, 1.80, .12), .0036)); out.append(Piece(v, m, 'hair', ['head'], None, 560, .85)); return out
@@ -163,7 +165,7 @@ def paint(B, tags):
     s.wool(('scarf',), (.018, .019, .023), (.048, .051, .062), (.085, .090, .108), (.16, .165, .185), dust=0, stain=.3); b = s.on('scarf'); p = s.P[b]; a = polar(p, -.008); stripe = smooth(-.15, .15, np.sin(a * 9 + p[:, 1] * 22)); c = np.broadcast_to(V(.062, .0045, .040), p.shape) * lerp(.15, 1.2, smooth(-.8, .3, s.mid[b]))[:, None]; s.col[b] = mix(s.col[b], c, stripe); s.h[b] += np.sin((p[:, 1] + .12 * a) * 900) * .0006
     b = s.on('cap'); p = s.P[b]; seam, alt, peak, knob = s.K[b].T; c, w = tweed(cap_frame(p), V(.018, .018, .0175), V(.076, .071, .060)); c = c * lerp(.82, 1.12, alt)[:, None] * lerp(.12, 1.0, smooth(-.75, .2, s.mid[b]))[:, None]; c = mix(c, V(.17, .16, .135), smooth(.25, .85, s.fine[b]) * .5); c = mix(c, c * .42, seam); c = c * lerp(1, .55, peak)[:, None]; c = mix(c, V(.030, .026, .024), smooth(.50, .75, fbm(p, 10, 33)) * .6); c = c * lerp(.75, 1.35, smooth(-.2, .8, s.N[b, 1]))[:, None]; s.col[b] = c; s.rough[b] = .92; s.h[b] = w * .0007 - seam * .002 + (fbm(p, 80, 3, 2) - .5) * .0018
     s.leather(('belt', 'grip'), (.036, .019, .011), (.090, .048, .025), (.21, .125, .066), .45); b = s.on('belt'); q = b.copy(); q[b] = (s.P[b, 2] > .190) & (np.abs(s.P[b, 0]) < .048); s.col[q] = V(.13, .135, .145); s.metal[q] = 1; s.rough[q] = .38
-    s.skin('face', (.215, .110, .070)); s.hair('hair', (.055, .055, .058), (.25, .25, .255)); s.skin('hand', (.200, .100, .062)); s.skin('arm', (.200, .100, .062)); s.skin('foot', (.190, .095, .058)); b = s.on('foot'); p = s.P[b]; d = smooth(.16, .0, p[:, 1] + (fbm(p, 20, 6) - .5) * .16); s.col[b] = mix(s.col[b], V(.034, .024, .017), d * .8); s.rough[b] = lerp(s.rough[b], .8, d)
+    alive(s, s.on('face'), OWN, WEATHERED, iris=(.050, .032, .016), brow=(.045, .042, .042), thick=1.6, stubble=1.0, tired=.9, red=.8); s.hair('hair', (.055, .055, .058), (.25, .25, .255)); s.skin('hand', (.200, .100, .062)); s.skin('arm', (.200, .100, .062)); s.skin('foot', (.190, .095, .058)); b = s.on('foot'); p = s.P[b]; d = smooth(.16, .0, p[:, 1] + (fbm(p, 20, 6) - .5) * .16); s.col[b] = mix(s.col[b], V(.034, .024, .017), d * .8); s.rough[b] = lerp(s.rough[b], .8, d)
     # maple, turned and waxed
     b = s.on('bowl'); o = J['bowl']; q = s.P[b] - o; iron, ins, rim, _ = s.K[b].T; r = np.hypot(q[:, 0], q[:, 2]); a = polar(q); g = fbm(np.stack([q[:, 0] * 14 + .02 * np.sin(a * 5), q[:, 1] * 90, q[:, 2] * 120], 1), 1.0, 3, 4); curl = .5 + .5 * np.sin(a * 34 + 3 * np.sin(q[:, 1] * 60)); c = mix(np.broadcast_to(V(.085, .032, .0095), q.shape).copy(), V(.235, .105, .034), smooth(.25, .75, g)); c = c * lerp(.86, 1.12, curl)[:, None] * lerp(.25, 1.1, smooth(-.7, .3, s.mid[b]))[:, None]; c = mix(c, V(.42, .235, .100), rim * .75 + smooth(.25, .9, s.fine[b]) * .4); stain = ins * smooth(.02, .16, .20 - r + .1 * fbm(q, 20, 5)); c = mix(c, V(.030, .008, .016), sat(ins * .85)); c = mix(c, V(.040, .040, .044), iron); s.col[b] = c; s.rough[b] = lerp(lerp(.36, .55, g), .45, iron); s.metal[b] = iron * .9; s.h[b] = (g - .5) * .0010
     b = s.on('broth'); p = s.P[b]; r = np.linalg.norm((p - o)[:, [0, 2]], axis=1); c = mix(np.broadcast_to(V(.0050, .0016, .0042), p.shape).copy(), V(.045, .0040, .030), smooth(.45, .75, fbm(p, (22, 5, 22), 4, 4))); c = mix(c, V(.075, .012, .050), smooth(.160, .182, r)); s.col[b] = c; s.rough[b] = .13; s.h[b] = (fbm(p, 24, 4, 3) - .5) * .004

@@ -1,5 +1,5 @@
-// The six tiles of src/engine/stuff.ts as they are, for whoever draws a body without the game (portraits_hi.py), or as a picture to look at.
-//   node tools/art/stuff.mjs OUT.bin        node tools/art/stuff.mjs OUT.png   (above lit from the left, below how light; right to left as in Stuff)
+// The tiles of src/engine/stuff.ts as they are, for whoever draws a body without the game (portraits_hi.py), or as a picture to look at.
+//   node tools/art/stuff.mjs OUT.bin        node tools/art/stuff.mjs OUT.png   (above lit from the left, below how light; left to right as in Stuff)
 import fs from 'node:fs'; import { execFileSync } from 'node:child_process'; import { make, SIDE, TILES, STEEP } from '../../src/engine/stuff.ts';
 const t0 = performance.now(), d = make(), out = process.argv[2]; console.log(`${(performance.now() - t0).toFixed(0)} ms`);
 if (!out.endsWith('.png')) fs.writeFileSync(out, d);

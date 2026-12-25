@@ -3,6 +3,7 @@ grey hair cropped with the wick shears, and the skimmer in her hand.
 
     python3 tools/art/hi/maud.py sculpt [piece,...] | grey | bake | paint | film | file | all        (homefolk.py)"""
 from homefolk import *
+from faces import alive
 B = Kin('maud'); J = B.J; C = V(0, 1.540, .044); R = rx(13); r = .125
 at, F, own = face(C, R, r, nose=1.10, wide=1.05, jaw=1.10, smile=.65, old=.55, lids=.22, cheeks=1.10, look=(0, -.28))
 SK = [(1.040, 0, -.022, .186, .162), (.98, 0, -.022, .212, .190), (.86, 0, -.018, .242, .222), (.66, 0, -.012, .270, .252), (.42, 0, -.008, .296, .280), (.20, 0, -.004, .318, .304), (.026, 0, 0, .336, .324)]
@@ -82,7 +83,7 @@ def paint(M, tags):
     s.leather(on('apron', 'bib', 'strap'), TAN, .46)
     for t, y in (('apron', .72), ('bib', 1.10)):          # wax: runs down the front, thick where she leans on the rim
         i = on(t); p = s.P[i]; g = fbm(p, (16, 2.6, 16), 5, 3) + (fbm(p, 7, 9, 2) - .5) * .5 + .10 * smooth(.16, .05, np.abs(p[:, 1] - y)); w = smooth(.65, .70, g); s.waxen(i, w * .90, pale=-.14); s.h[i] += w * .005 * smooth(.60, .72, g); e = np.exp(-((np.abs(p[:, 0]) - .012) / .4) ** 2) * 0
-    s.skin(on('head', 'handL', 'handR'), red=.75, pale=-.02, iris=(.045, .060, .060)); s.hair(on('hair'), GREYHAIR, lambda p: np.arctan2(own(p)[:, 0], own(p)[:, 2] + .12) * .55, light=.02); s.hair(on('brow'), GREYHAIR, lambda p: p[:, 0] * 6, light=-.15)
+    s.skin(on('head', 'handL', 'handR'), red=.75, pale=-.02, iris=(.045, .060, .060)); alive(s, on('head'), own, SKIN, look=(0, -.28), iris=(.075, .095, .100), brow=(.100, .090, .080), thick=.9, stubble=0, red=.85, lips=(.175, .055, .044), tired=.4, pale=-.02); s.hair(on('hair'), GREYHAIR, lambda p: np.arctan2(own(p)[:, 0], own(p)[:, 2] + .12) * .55, light=.02); s.hair(on('brow'), GREYHAIR, lambda p: p[:, 0] * 6, light=-.15)
     for n in 'LR': i = on('hand' + n); E, H = J['fore' + n], J['hand' + n]; d = norm(H - E); l = float(np.linalg.norm(H - E)); p = s.P[i]; u = ((p - E) @ d) / l; w = smooth(.46, .56, u + (fbm(p, 16, 7, 2) - .5) * .55) * smooth(1.10, .94, u + (fbm(p, 20, 9, 2) - .5) * .3); s.waxen(i, w * .9, pale=.02)
     i = on('cord', 'tail'); s.cloth(i, LINEN, weave=.3, light=-.02); s.metalled(on('shears', 'skim'), STEEL, .34); i = on('skim'); s.waxen(i, s.K[i, 0], pale=.05); s.metal[i] *= 1 - s.K[i, 0]
     s.leather(on('shoe'), tone(0, (.004, .0032, .0028), .5, (.030, .018, .011), 1, (.13, .085, .055)), .5); return s.finish()

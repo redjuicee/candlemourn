@@ -2,6 +2,7 @@
 
     python3 tools/art/hi/sexton.py make [piece ...] | clay | bake | paint | file        (steps as in mourner.py, docs/LOOK.md)
 """
+from faces import PALE, WEATHERED, alive, living
 from trades import *
 PN = dict(hemF=0, hemSL=80, hemBL=148, hemBR=212, hemSR=280)
 H = Hero('sexton', 1.0, dx=.018, hx=.01, panels=PN, y2=.62); J = H.J
@@ -33,9 +34,10 @@ def muffler():
             c = np.stack([np.sin(a) * r, y + .020 * np.sin(a * 1.0 + k * 2) - .055 * np.maximum(np.cos(a), 0) ** 3, np.cos(a) * r * .92 - .006], 1); o = np.stack([np.sin(a), 0 * a, np.cos(a)], 1); q = p - c; x, z = (q * o).sum(1), q[:, 1]; phi = np.arctan2(z, x); d = smin(d, (np.sqrt((x / w) ** 2 + (z / h) ** 2) - 1) * h - .006 * np.sin(phi * 3 + a * 2 + k) - .004 * np.sin(a * 7 + phi * 2), .004)
         return d * .7
     v, g = biggest(*sculpt(f, (-.24, 1.40, -.24), (.24, 1.64, .24), .0038)); a = Piece(v, g, 'muffler', None, None, 620, .9); a.weights = ('cowl',); a.mask[:, 0] = (polar(v, -.004) / (2 * np.pi)) % 1; P = [(-.075, 1.505, .155), (-.090, 1.46, .200), (-.098, 1.36, .222), (-.092, 1.25, .222), (-.085, 1.16, .205)]; b = strap('muftail', P, .050, .011, (0, 0, 1), weights=('mantle',), density=1.0, seg=10); return [a, b]
+FACE, OWN = living((0, 1.663, .048), .112, 900, nose=1.35, wide=.98, jaw=.95, old=1.0, smile=-.2, lids=.25, cheeks=.85)
 @H.part
 def head():
-    out = [H.face('face', nose=1.35, gaunt=1.3, wide=.98, tris=480, c=(0, 1.660, .052))]
+    out = [FACE()]
     def mass(q): s = MO.sym(q); d = smin(limb(s, (.004, -.036, .092), (.044, -.050, .076), .020, .015), limb(s, (.044, -.050, .076), (.058, -.115, .060), .015, .006), .01); d = smin(d, ball(q, (0, -.088, .034), (.058, .040, .046)), .012); return smin(d, ball(q, (0, .0, -.066), (.094, .092, .062)), .02)
     out.append(beard((0, 1.660, .052), mass, (-.13, -.16, -.16), (.13, .12, .16), tris=430, density=.9, deep=.011)); return out
 def droop(th, r): return smooth(.13, .38, r) * (.018 - .058 * np.cos(2 * th) * np.where(np.cos(th) > 0, .55, 1.15) - .026 * np.sin(3 * th + .8) - .016 * np.cos(5 * th) - .012 * np.sin(8 * th + 2))
@@ -136,7 +138,7 @@ def paint(M, tags):
     # knitted: moss and undyed in bars
     for t in ('muffler', 'muftail'):
         b = K.on(t); p = K.P[b]; a = K.K[b, 0] if t == 'muffler' else K.K[b, 1]; n = 11 if t == 'muffler' else 5; s = smooth(.44, .50, np.abs((a * n) % 1 - .5) * 2); knit = np.abs(np.sin(p[:, 1] * 420 + np.abs(np.sin((polar(p) if t == 'muffler' else p[:, 0] * 7) * 42)) * 2.2)); c = mix(np.broadcast_to(V(.170, .145, .098), p.shape).copy(), V(.020, .054, .0065), s); c *= lerp(.18, 1.1, smooth(-.7, .3, K.mid[b]))[:, None] * lerp(.55, 1.1, knit)[:, None]; c = mix(c, V(.03, .022, .014), smooth(.55, .75, fbm(p, 14, 6)) * .5); K.col[b] = c; K.rough[b] = .95; K.h[b] = knit * .0022
-    K.skin('face', (.215, .110, .070), (.30, .082, .05)); K.hair('beard', (.045, .042, .038), (.27, .26, .235))
+    alive(K, K.on('face'), OWN, WEATHERED, iris=(.060, .075, .035), brow=(.115, .105, .092), thick=1.5, stubble=.9, tired=.85, red=.9); K.hair('beard', (.045, .042, .038), (.27, .26, .235))
     for t in ('arm', 'hand'): b = K.on(t); p = K.P[b]; c = np.broadcast_to(V(.225, .115, .070), p.shape).copy() * lerp(.75, 1.2, fbm(p, 18, 3, 3))[:, None]; c = mix(c, V(.28, .080, .050), smooth(.45, .75, fbm(p, 14, 17)) * .4); c *= lerp(.22, 1.1, smooth(-.7, .25, K.mid[b]))[:, None]; f_ = norm(MO.WR - MO.EL); s = np.stack([np.abs(p[:, 0]), p[:, 1], p[:, 2]], 1); d = smooth(.12, .34, (s - MO.EL) @ f_ + (fbm(p, 30, 5, 3) - .5) * .16); c = mix(c, V(.040, .027, .017), d * .72); c = mix(c, CLAY * .8, smooth(.60, .72, fbm(p, 34, 8, 3)) * d * .6); K.col[b] = c; K.rough[b] = lerp(.50, .80, d); K.h[b] = (fbm(p, 150, 6, 2) - .5) * .0010 - .0012 * smooth(.88, .97, ridge(p, 60, 4, 2)); K.thin[b] = .05
     K.leather(['strap', 'belt'], (.022, .0115, .006), (.066, .033, .016), (.18, .105, .055), .46); b = K.leather(['boot'], (.016, .0100, .0065), (.042, .026, .015), (.10, .066, .040), .62, mud=.52); p = K.P[b]; d = smooth(.40, .10, p[:, 1] + (fbm(p, 14, 6) - .5) * .4); K.col[b] = mix(K.col[b], CLAY * .5, d * .55 * fbm(p, 24, 9))
     hemp = ((.055, .032, .013), (.255, .162, .072)); K.rope(['coil'], *hemp); K.rope(['grip'], (.04, .030, .020), (.15, .122, .082))

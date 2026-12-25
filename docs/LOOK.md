@@ -211,3 +211,14 @@ Benches, tables, crates, barrels and chests are built by the abbey's carpenters 
 ## The School, so that its dead are seen
 
 `SCHOOL_LIFT` and `STEP` in `looks_school.ts`: more of the two lights that only bodies have, a paler edge, and cloth 1.65 times as light. The floor keeps its mood. Between its white sun and its gold one (`dawn_school.ts`: `goes`, `there`, `between`) the light changes faster than in the abbey, and the grey day itself fills the gap.
+
+## Stuff: what a body is made of, from close by (`src/engine/stuff.ts`, `tools/art/hi/faces.py`)
+
+- **Seven tiles** of 256 by 256, 26 cm each, that every painted body shares: wool, linen, leather, skin, bone, iron, wax. A texel is a slope along either side, how light, how rough. They are numbers made while the first body loads, a tile a step, so nothing is fetched and there is no file; 2.3 MB on the card with their smaller levels. `node tools/art/stuff.mjs OUT.png` draws them.
+- **Which one** lies on a spot is read off the body's own surface picture: metal over 0.5 is iron; rough over 0.72 is cloth (linen if it is pale, wool if not); thin over 0.2 is wax and over 0.06 skin; pale is bone, the rest leather. So a painter picks the stuff with the roughness he gives: hair at 0.62 got the cracks of leather, at 0.80 it is wool and right.
+- **How it lies**: along the body's own picture, so threads run with the cloth as it was cut. The two directions come from how place and picture run over the screen (`dFdx`, `dFdy`); no corner and no varying has to bring them. `tilesAcross` measures once how large a body's picture is in metres.
+- **One reading a pixel**, and none for anything whose pixel is larger than 14 mm (it fades from 7.5 mm). The low tier has none (`Quality.detail`).
+- **Cloth does not shine** (`matt`): three.js gives every stuff 4% of white light back, which on wool painted at 0.02 is twice its colour. That was the plastic. Cloth has a quarter of it.
+- **Faces** get 3.3 times the room in the picture that their size asks for (`ROOM`): at the cloth's 4 mm a texel an eye is seven dots wide. `living` is the head of the Late House with other numbers for those of the six whose face one sees; `alive` paints it: three bands of colour, stubble, brows, a dark ring round the iris and one spark that both eyes have on the same side. The spark is what makes somebody look back.
+- `node bench/close.mjs OUT.png --who mourner,osmer:0.8:1.6,ida [--zoom 1,3]` puts anybody at the nearest the camera goes, on one page. The class page wears the same tiles (`portraits_hi.py`; `--near` draws only a head).
+- What was learnt: a weave that is to be seen has to be three times as coarse as a real one, and its light and dark weaker than looks right in the tile, or pale cloth turns into a chessboard.
