@@ -164,7 +164,11 @@ def paint(M, tags):
     b = X.at('key'); q = P[b] - KM; tt = q @ KA; grip = smooth(.17, .13, np.minimum(np.abs(tt + .56), np.abs(tt + .08))); X.col[b] = mixc(X.col[b], V(.16, .165, .16), grip * .6); X.rough[b] = lerp(X.rough[b], .26, grip); sil = smooth(.55, .95, tt) * smooth(.45, .62, fbm(P[b], 7, 61, 3)); X.col[b] = mixc(X.col[b], V(.040, .046, .024), sil * .7); X.metal[b] *= 1 - sil
     b = X.at('boy'); c, r, h = X.linen(b, 55, (.11, .165, .230), (.018, .028, .042), (.05, .05, .035), (1.19, 1.08), .5); X.put(b, c, r, h, .06)
     X.put(b := X.at('keyweed'), *X.weed(b), .3)
-    b = X.at('wick'); X.col[b] = V(.012, .010, .009); X.rough[b] = .95; X.glow[b] = smooth(J['flame'][1] - .03, J['flame'][1] + .010, P[b][:, 1]); return X.out()
+    b = X.at('wick'); X.col[b] = V(.012, .010, .009); X.rough[b] = .95; X.glow[b] = smooth(J['flame'][1] - .03, J['flame'][1] + .010, P[b][:, 1])
+    # sewn (needle.py), as large as she is
+    import needle; W = needle.Needle(P, X.N, np.array(tags + [''])[M.piece], X.col, X.rough, X.h, texel(M), X.cv); big = dict(pitch=.040, long=.023, wide=.0092); W.hem(('apron',), (.40, .37, .30), .040, dark=.86, **big); W.hem(('skirt',), (.105, .115, .095), .046, dark=.8, where=lambda p: p[:, 1] < .40, **big)
+    for k, s_ in (('L', 1), ('R', -1)): d = needle.round_arm(J['arm' + k], J['fore' + k], J['hand' + k], out=(.3 * s_, .2, -1)); W.seam(('sleeves',), lambda p: np.where(p[:, 0] * s_ > 0, d(p), 9.), (.105, .095, .075), **big)
+    W.seam(('bodice',), lambda p: np.where((p[:, 1] < 1.84) & (p[:, 2] > 0), (np.abs(ang(p)) - .70 - .10 * smooth(1.5, 1.85, p[:, 1])) * .27, 9.), (.30, .28, .23), deep=.35, **big); return X.out()
 def w_head(v): n = smooth(2.10, 2.22, v[:, 1]); j = elders.jaw(FACE, v) * n; return two_({'neck': 1 - n, 'head': n - j, 'jaw': j})
 WEIGHTS = dict(head=w_head, skull=w_head, skirt=w_skirt, apron=w_apron, legs=w_leg)
 CLAY = dict(head=(.45, .47, .44), arms=(.45, .47, .44), hair=(.22, .22, .2), bodice=(.09, .12, .13), sleeves=(.35, .35, .32), cap=(.5, .48, .42), skirt=(.08, .11, .12), apron=(.45, .43, .36), key=(.12, .11, .1), legs=(.05, .05, .05), wick=(.01, .01, .01))

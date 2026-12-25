@@ -436,7 +436,9 @@ export class Characters implements Presenter {
     const key: N = mix(crowdKey, this.heroKey.mul(this.apart).mul(paint ? smoothstep(0.35, 1.25, on.y).oneMinus().mul(1.0).add(1.55) : 1), hero).mul(front.mul(front)).mul(color.a);
     const behind: N = saturate(dot(nw, vec3(-0.62, 0.50, -0.60)).mul(0.6).add(0.4));
     // A painted hero has edges of her own in every fold: the light behind her takes the colour of what it falls on, or red wool goes tan.
-    const edgeLight: N = mix(crowdRim, this.heroRim.mul(this.apart), hero).mul(rim.mul(rim).mul(behind)).mul(color.a.mul(0.6).add(0.4)).mul(paint ? mix(vec3(1), skinColor.mul(9).add(0.13).min(1), hero) : 1);
+    // That light is blue, and what little of it any wool gives back made madder pink, under every sky. Red gives back red and no blue: as much light, and no colour but its own.
+    const red: N = paint ? saturate(float(1.25).sub(max(skinColor.g, skinColor.b).mul(2.2).div(max(skinColor.r, 0.0005)))).mul(hero).toVar() : null, blue: N = this.heroRim.mul(this.apart);
+    const edgeLight: N = mix(crowdRim, paint ? mix(blue, dot(blue, vec3(0.3, 0.55, 0.15)).mul(vec3(0.92, 0.72, 0.70)), red) : blue, hero).mul(rim.mul(rim).mul(behind)).mul(color.a.mul(0.6).add(0.4)).mul(paint ? mix(vec3(1), skinColor.mul(9).add(mix(vec3(0.13), vec3(0.10, 0.012, 0.010), red)).min(1), hero) : 1);
     m.emissiveNode = this.glowColor.mul(mix(vec3(1), this.lamp, hero)).mul(surface.z.add(loved.mul(0.085)).mul(heat.mul(0.85).add(0.15)).add(inner))
       // White gloves and gaiters give back less of it than their colour says, or they burn out beside red wool.
       .add(key.mul(paint ? mix(skinColor, skinColor.div(max(skinColor.mul(2.2).add(1), 1)), hero) : skinColor)).add(edgeLight.mul(back))

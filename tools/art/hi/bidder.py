@@ -172,6 +172,8 @@ def paint(B, tags):
     alive(s, s.on('face'), OWN, PALE, eye=0.8, iris=(.075, .080, .090), brow=(.020, .018, .018), thick=1.2, stubble=.75, tired=1.0, red=.5); s.hair('hair', (.050, .050, .052), (.21, .21, .215))
     b = s.on('leaf'); p = s.P[b]; vein, num = s.K[b, 0], s.K[b, 1]; c = mix(np.broadcast_to(V(.0050, .0190, .0085), p.shape).copy(), V(.0150, .0520, .0170), num); c = mix(c, V(.060, .050, .014), smooth(.80, .95, num) * .8); c *= lerp(.18, 1.15, smooth(-.7, .3, s.mid[b]))[:, None]; c = mix(c, V(.045, .090, .040), vein * .5 + smooth(.3, .9, s.fine[b]) * .35); s.col[b] = c; s.rough[b] = .42; s.h[b] = -vein * .0012
     b = s.on('paper'); p = s.P[b]; rib, end = s.K[b, 0], s.K[b, 1]; c = mix(np.broadcast_to(V(.13, .105, .070), p.shape).copy(), V(.27, .235, .17), fbm(p, 22, 3, 3)); c = mix(c, V(.060, .015, .125), rib); r = np.sin(np.linalg.norm(p - V(.05, .955, -.18), axis=1) * 1600); c = mix(c, V(.05, .035, .02), end * (r > .2) * .8); s.col[b] = c * lerp(.4, 1.1, smooth(-.7, .3, s.mid[b]))[:, None]; s.rough[b] = .8
+    # sewn (needle.py)
+    import needle; s.sewing(('coat', 'cape', 'cape2'), (.050, .052, .062), .0370, dark=.96); W = s.needle(); W.seam(('sleeve', 'fore'), needle.arms(M), (.060, .062, .072)); W.seam(('vest',), needle.plane((1, 0, 0), side=(0, 0, -1)), (.060, .062, .072)); W.seam(('trousers',), needle.legs(M), (.050, .052, .062))
     return s.done()
 
 # The parts of src/engine/worn.ts: 1 the band and what falls from it, 2 the skirts, 3 gloves, 4 boots, 5 the lantern's frame; 7 is black cloth that takes the second coat and nothing else.
