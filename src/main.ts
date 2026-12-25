@@ -282,13 +282,13 @@ async function boot() {
     while (bank >= STEP && steps < 5) { if (benching) bench.drive(g); sim.step(STEP); bank -= STEP; steps++; }
     clockwork[T_BANK] = steps === 5 ? 0 : bank;
   };
-  /** How many of the living dead stand inside the picture, by the camera of this frame. */
-  const eye = new Matrix4(), inPicture = () => {
+  /** How many of the living dead stand inside the picture, by the camera of this frame. `foes`: without whoever walks with her. */
+  const eye = new Matrix4(), inPicture = (foes = false) => {
     const m = eye.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements;
     let n = 0;
     for (let i = 0; i < everyone.count; i++) {
       const e = everyone.ids[i]!, x = Transform.x[e]!, z = Transform.z[e]!;
-      if (e === g.player || Model.hidden[e] || Health.hp[e]! <= 0) continue;
+      if (e === g.player || Model.hidden[e] || Health.hp[e]! <= 0 || (foes && Fighter.side[e] === Fighter.side[g.player])) continue;
       const w = m[3]! * x + m[7]! + m[11]! * z + m[15]!;
       if (Math.abs(m[0]! * x + m[4]! + m[8]! * z + m[12]!) < w && Math.abs(m[1]! * x + m[5]! + m[9]! * z + m[13]!) < w) n++;
     }
@@ -436,8 +436,8 @@ async function boot() {
   if (benching) window.dispatchEvent(new Event('pointerdown'));
   /** Set once she has gone in: until then nothing is in anybody's way. */
   let out = false;
-  /** A moment in which a frame may be long: behind the title, at home, with a page up, or while none of the dead is in the picture. Or when everything waits for it. */
-  const calm = async () => { while (out && !(g.home.inside || shell.paused || shell.page || inPicture() === 0 || crowd.lacks(g))) await new Promise<void>((r) => setTimeout(r, 200)); };
+  /** A moment in which a frame may be long: behind the title, at home, with a page up, or while none of the dead is in the picture. Or when everything waits for it. After half a minute without one it is done all the same: each is one small piece, and somebody who always has one of them about would never get the rest. */
+  const calm = async () => { for (const from = performance.now(); out && performance.now() - from < 30000 && !(g.home.inside || shell.paused || shell.page || inPicture(true) === 0 || crowd.lacks(g));) await new Promise<void>((r) => setTimeout(r, 200)); };
   /** Draws whoever has just come once, out of sight, so that nothing is made later: the frame after it is the one that is seen. */
   const once = async (who: readonly ModelId[]) => { await calm(); present(0); crowd.showThese(who); pipeline.render(scene, fxScene, camera); present(0); draw(); await gpuIdle(renderer); };
   /** One of the six who was not played: only when somebody is picked, or looked at for a while. */
