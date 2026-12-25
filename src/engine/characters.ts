@@ -208,12 +208,18 @@ export class Characters implements Presenter {
   private readonly awaited = new Uint8Array(MODEL_FILES.length); private still = 0;
   /** `drawn`: draws them once out of sight, before anybody can stand before her. */
   async rest(v: View, who: readonly ModelId[], drawn: () => Promise<void>): Promise<void> { await this.fetch(v, who); await drawn(); for (const id of who) if (this.awaited[id]) { this.awaited[id] = 0; this.still--; } }
-  /** Whether somebody stands in the level, or in the house she is in, whose body is not here yet: then nothing moves until it is (main.ts). Only on a line so slow that she was there first. */
+  /** Whether somebody stands in the picture or a few steps outside it, or in the house she is in, whose body is not here yet: then nothing moves until it is (main.ts). Only on a line so slow that she was there first. */
   lacks(g: Game): boolean {
     if (this.still === 0) return false;
     const q = this.query, inside = g.home.inside || g.home.passing > 0;
-    for (let i = 0; i < q.count; i++) { const e = q.ids[i]!; if (this.awaited[Model.id[e]!] && !Model.hidden[e] && (inside || !g.world.has(e, Folk))) return true; }
+    for (let i = 0; i < q.count; i++) { const e = q.ids[i]!; if (this.awaited[Model.id[e]!] && !Model.hidden[e] && (inside || !g.world.has(e, Folk)) && this.soonSeen(e)) return true; }
     return false;
+  }
+  /** By the camera of the last frame, 5 m wide of the body: its shadow, and what somebody runs while the next frame comes. */
+  private soonSeen(e: number): boolean {
+    const m = this.eye, x = Transform.x[e]!, y = Transform.y[e]! + 1, z = Transform.z[e]!;
+    const a = m[0]! * x + m[1]! * y + m[2]! * z + m[3]!, b = m[4]! * x + m[5]! * y + m[6]! * z + m[7]!, far = -(m[8]! * x + m[9]! * y + m[10]! * z + m[11]!);
+    return (Math.abs(a) * m[12]! - far) * m[14]! < 5 && (Math.abs(b) * m[13]! - far) * m[15]! < 5;
   }
   /** The finest level of the pictures of those who came without it, hers first (files.ts, APART). */
   async finish(v: View, when: () => Promise<void>): Promise<void> { this.rough.sort((a, b) => Number(a.hero) - Number(b.hero)); for (let p = this.rough.pop(); p; p = this.rough.pop()) await finish(v.renderer, p.file, p.paint, when); }

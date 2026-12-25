@@ -13,7 +13,7 @@ const shot = async (n) => { if (!opt('out')) return; await page.evaluate(() => w
 await page.goto(`${site.url}?tier=${opt('tier', 'low')}&mute&seed=${opt('seed', 3)}${opt('area') ? `&area=${opt('area')}` : ''}${opt('class') ? `&class=${opt('class')}` : ''}${a.includes('--webgl') ? '&webgl' : ''}`);
 await page.waitForFunction(() => document.getElementById('loading')?.classList.contains('ready') || window.__cmError, null, { timeout: 400000, polling: 100 });
 console.log(`door open after ${at()} s, ${mb()} MB in ${came.length} pictures and models`); await shot('1-door'); const doorAt = came.length;
-await page.evaluate(() => { const see = () => { const { g, view } = window.candlemourn; if (view.crowd.lacks(g)) window.__held++; }; setInterval(see, 100); });
+await page.evaluate(() => { const see = () => { const { g, view } = window.candlemourn; if (view.crowd.lacks(g)) { if (g.tick > 0) window.__held++; else window.__before = (window.__before ?? 0) + 1; } }; setInterval(see, 100); });
 if (!a.includes('--at-once')) await page.waitForTimeout(3000);
 await page.evaluate(() => { for (const b of document.querySelectorAll('#loading button')) { b.click(); break; } });
 await page.waitForFunction(() => window.candlemourn?.g.tick > 0 || document.querySelector('.goes.on'), null, { timeout: 240000, polling: 50 });
@@ -25,7 +25,7 @@ const whole = () => page.evaluate(() => { const { view } = window.candlemourn, b
 // As long as something still comes: a busy computer that draws by itself needs minutes for what a card does in seconds. Two minutes with nothing new, and it is over.
 for (let last = '', since = Date.now(); Date.now() - since < 120000;) { await page.waitForTimeout(1000); const w = await whole(), now = JSON.stringify([w, came.length]); if (!w.still && !w.coarse && w.atlas && !w.missing.length) break; if (now !== last) { last = now; since = Date.now(); if (a.includes('--list')) console.log(`${at()} s, ${mb()} MB, ${now}`); } }
 console.log(`all of it after ${at()} s, ${mb()} MB`, JSON.stringify(await whole()));
-const s = await page.evaluate(() => ({ held: (window.__held / 10).toFixed(1), ticks: window.candlemourn.g.tick, lamps: window.candlemourn.g.level.lampsLit })); console.log(`stood still for somebody on the way: ${s.held} s; ${s.ticks} steps, ${s.lamps} lamps`); await shot('3-all');
+const s = await page.evaluate(() => ({ held: (window.__held / 10).toFixed(1), before: ((window.__before ?? 0) / 10).toFixed(1), ticks: window.candlemourn.g.tick, lamps: window.candlemourn.g.level.lampsLit })); console.log(`stood still for somebody on the way: ${s.held} s (and ${s.before} s of the title and the first step went to somebody); ${s.ticks} steps, ${s.lamps} lamps`); await shot('3-all');
 if (a.includes('--list')) console.log(came.map((c, i) => (i === doorAt ? `-- door --\n${c}` : c)).join('\n'));
 if ((await whole()).missing.length) { console.log('FAILED: somebody never came'); process.exitCode = 1; }
 if (log.length) console.log([...new Set(log)].slice(0, 8).join('\n'));
