@@ -46,8 +46,8 @@ await page.addInitScript((KEEP) => {
 }, KEEPERS);
 const look = () => page.evaluate(() => window.J.state()), wait = (ms) => page.waitForTimeout(ms), shot = async (n) => { await page.evaluate(() => new Promise((r) => { if (window.J) window.J.show = true; requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 3000); })); await page.screenshot({ path: `${shots}/${n}.png`, timeout: 240000 }); };
 /** Waits until something holds; says what it was waiting for when it never does. */
-/** Patience runs in seconds of the game, because a busy computer can be far slower than the clock on the wall. That has its say only after six times as long. */
-const patience = (seconds) => { const wall = Date.now() + (seconds * 6 + 20) * 1000; let from = -1; return (s) => { if (from < 0 || s.t < from) from = s.t; return s.t - from > seconds || Date.now() > wall; }; };
+/** Patience runs in seconds of the game, because a busy computer can be far slower than the clock on the wall. That has its say only once the game's own clock has stood still for so long. */
+const patience = (seconds) => { let from = -1, was = -1, moved = Date.now(); return (s) => { if (from < 0 || s.t < from) from = s.t; if (Math.abs(s.t - was) > 0.02) { was = s.t; moved = Date.now(); } return s.t - from > seconds || Date.now() - moved > seconds * 2000 + 40000; }; };
 const until = async (what, test, seconds = 20) => { const over = patience(seconds); for (;;) { const s = await look(); if (await test(s)) return s; if (over(s)) { const { saved, ...rest } = s; throw new Error(`waited ${seconds} s for: ${what}. ${JSON.stringify(rest)}`); } await wait(60); } };
 const need = (ok, what) => { if (!ok) throw new Error(what); };
 const point = async (x, y, z) => { const [X, Y] = await page.evaluate((p) => window.J.screen(...p), [x, y, z]); await page.mouse.move(Math.max(4, Math.min(W - 4, X)), Math.max(4, Math.min(H - 4, Y))); return [X, Y]; };
@@ -71,11 +71,13 @@ const walk = async (x, z, near, seconds, stop = () => false) => {
 };
 /** Puts an end to everybody near, with the snuffer. */
 const clear = async (r, seconds = 40) => {
-  const over = patience(seconds); let quiet = 0, down = false;
+  const over = patience(seconds), from = (await look()).t, wall = Date.now(); let quiet = 0, down = false, who = -1, since = 0;
   while (quiet < 6) {
     const f = await page.evaluate((r) => { window.J.thin(r); window.J.weaken(r); return window.J.foes(r)[0]; }, r);
     if (!f) { quiet++; if (down) { await page.mouse.up(); down = false; } await wait(150); continue; }
-    quiet = 0; const s = await look(); if (over(s)) { if (down) await page.mouse.up(); throw new Error(`somebody is still up after ${seconds} s: ${JSON.stringify(f)}`); }
+    quiet = 0; const s = await look(); if (over(s)) { if (down) await page.mouse.up(); throw new Error(`somebody is still up after ${(s.t - from).toFixed(0)} s of the game and ${((Date.now() - wall) / 1000).toFixed(0)} on the wall: ${JSON.stringify(f)}, she at ${s.x.toFixed(1)}, ${s.z.toFixed(1)}`); }
+    // Whoever keeps out of reach gets the lance, as from anybody.
+    if (f.e !== who) { who = f.e; since = s.t; } else if (s.t - since > 6) { since = s.t - 3; if (down) { await page.mouse.up(); down = false; } await point(f.x, 0.8, f.z); await wait(60); await page.mouse.down({ button: 'right' }); await wait(90); await page.mouse.up({ button: 'right' }); continue; }
     const to = f.d > 4 ? await page.evaluate(([x, z]) => window.J.way(x, z), [f.x, f.z]) : null;
     if (to) { const d = Math.hypot(to[0] - s.x, to[1] - s.z) || 1, k = Math.min(1, 5 / d); await point(s.x + (to[0] - s.x) * k, 0, s.z + (to[1] - s.z) * k); } else await point(f.x, 0.8, f.z);
     if (!down || f.d < 2.5) { if (down) await page.mouse.up(); await page.mouse.down(); down = true; } await wait(60);

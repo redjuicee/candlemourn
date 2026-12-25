@@ -330,6 +330,8 @@ export class Bot {
     if (stand) { this.held = Button.Move | Button.Stand; this.mode = 'none'; return; }
     // Round a corner: walk there rather than into the wall.
     if (d > reach && !g.nav.lineClear(x, z, Transform.x[e]!, Transform.z[e]!, BODY * 0.8)) {
+      // The way to him may lead off first, and out of sight of him: whoever has set out for him again and again and turned back each time lets him be.
+      if (!this.meant('enemy' + ref, this.goal?.key === 'enemy' + ref)) { this.ignore.set(ref, g.time + 40); this.tries.delete('enemy' + ref); this.target = 0; this.goal = null; return; }
       this.goal = { key: 'enemy' + ref, x: Transform.x[e]!, z: Transform.z[e]!, near: 1.5, stay: 0 };
       this.walk(x, z); this.targetHp = Health.hp[e]!;
       return;
@@ -400,6 +402,9 @@ export class Bot {
   private readonly tries = new Map<string, number>();
   private setGoal(q: Goal) { if (this.goal?.key !== q.key) { if (/^(loot|words|chest|gift|aside)/.test(q.key)) { const n = (this.tries.get(q.key) ?? 0) + 1; this.tries.set(q.key, n); if (n > (q.key.startsWith('aside') ? 16 : 4)) this.done.add(q.key); } this.goal = q; this.toGoal = Infinity; this.walkAt = this.g.time; } else { this.goal.x = q.x; this.goal.z = q.z; } }
 
+  /** Whether she still means it. Two wishes can undo each other for ever: the way to a lamp to rest at leads her so far off that she gives it up, and then she is near it again. Nobody plays like that; after the fifth time of setting out she drops this one. */
+  private meant(key: string, going: boolean): boolean { if (going) return true; const n = (this.tries.get(key) ?? 0) + 1; this.tries.set(key, n); return n <= 5; }
+
   /** Where to go when nobody is about. A thing on the floor first, then what is in this room, then the next lamp, then the stair. */
   private chooseGoal(x: number, z: number) {
     if (this.job) { const q = this.job(x, z); this.doing = 'job'; if (q) this.setGoal(q); else this.goal = null; return; }
@@ -413,7 +418,7 @@ export class Bot {
     }
     if (this.rests > 0 && roleOf(lv.place) !== 'keep') {
       const share = Health.hp[g.player]! / Health.max[g.player]!, going = this.goal?.key.startsWith('rest') === true;
-      if (share < (going ? 0.99 : this.rests)) {
+      if (share < (going ? 0.99 : this.rests) && this.meant(`rest${lv.lampsLit}`, going)) {
         // Nobody walks back across the whole house for it, but everybody would before the last stair.
         let l = -1, ld = lv.lampsLit === lv.lamps.length ? Infinity : going ? 50 : 30;
         for (let i = 0; i < lv.lamps.length; i++) { const r = Math.hypot(lv.lamps[i]!.x - x, lv.lamps[i]!.z - z); if (lv.lamps[i]!.lit && r < ld) { ld = r; l = i; } }
