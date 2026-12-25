@@ -38,6 +38,7 @@ import { clutter } from '../world/clutter.ts';
 import { weirClutter } from '../world/clutter_weir.ts';
 import { jobClutter } from '../world/clutter_jobs.ts';
 import { Winter, drift, glint, trodden } from './snow.ts';
+import { finer } from './finer.ts';
 import { Snowground, loadSnowGround } from './snowground.ts';
 import { shades } from './shades.ts';
 import { UNDER, isWhite, takeWhite, whiteCame } from '../world/paving_snow.ts';
@@ -183,6 +184,7 @@ export class Dungeon implements Presenter {
   /** The dark that bodies stand in. Not in the Field: the sun does that there. */
   private readonly feet: Feet | null;
   private readonly surfaces: Surfaces;
+  private readonly renderer: View['renderer'];
   private readonly kit: (name: string) => KitPiece;
   private readonly sky: Sky;
   private readonly area: number;
@@ -195,12 +197,13 @@ export class Dungeon implements Presenter {
     const d = new Dungeon(v, sky, flames, surfaces, kit, area); d.white = white; return d;
   }
   private constructor(v: View, sky: Sky, flames: Flames, surfaces: Surfaces, kit: (n: string) => KitPiece, area: number) {
-    this.area = area; this.sky = sky; this.flames = flames; this.surfaces = surfaces; this.kit = kit;
+    this.area = area; this.sky = sky; this.flames = flames; this.surfaces = surfaces; this.kit = kit; this.renderer = v.renderer;
     this.usesStandIns = surfaces.generated; this.winter = area === AreaId.Snow ? new Winter(v) : null; this.weather = new WeatherAir(v, sky);
     this.material = this.makeMaterial(v.quality, false, v.time); this.feet = area === AreaId.Field ? null : v.crowd.feet; this.ground = this.makeMaterial(v.quality, true, v.time); this.reeds = blowing() ? this.makeMaterial(v.quality, false, v.time) : null; if (this.reeds) this.reeds.positionNode = blownAbout(v.time); this.leafy = area === AreaId.Field ? this.makeMaterial(v.quality, false, v.time, true) : null;
   }
-  /** What the door did not wait for: the stone's normals and roughness as a picture shows them, and later the finest of its colours (surfaces.ts). */
-  settle(): Promise<void> { return this.surfaces.settle(); }
+  /** What the door did not wait for: the stone's normals and roughness as a picture shows them, and the Round's snow; and later the finest of the stone's colours (surfaces.ts). */
+  settle(): Promise<void> { return (this.settling ??= Promise.all([this.surfaces.settle(), this.white ? finer(this.renderer, this.white, 'tex/snow_ground') : null]).then(() => {})); }
+  private settling: Promise<void> | null = null;
   tint(when: () => Promise<void>): Promise<void> { return this.surfaces.tint(when); }
   /** Brings the finest level of the stone; with `ifSeen` only when this picture could show it, which is asked again whenever somebody comes nearer. */
   sharpen(ifSeen = false): Promise<void> {

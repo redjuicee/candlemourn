@@ -25,7 +25,7 @@ const APART_PARTS = ['color', 'normal'] as const;
  * Pictures that the build takes apart (vite.config.ts, tools/splitktx.mjs), without the ending: their finest level, two thirds to three quarters of the bytes,
  * goes into a file of its own, <name>_fine or, for the stone's normals and roughness, whose very finest has always been apart, <name>_mid. The files in public/assets stay whole.
  */
-export const APART = { fine: [...FX, ...[...APART_BODIES].flatMap((n) => APART_PARTS.map((p) => `char/${n}_${p}`)), 'tex/albedo', ...AREA_KEYS.map((_, a) => `tex/${ownTextures(a)!}albedo`)],
+export const APART = { fine: [...FX, ...[...APART_BODIES].flatMap((n) => APART_PARTS.map((p) => `char/${n}_${p}`)), 'tex/albedo', 'tex/snow_ground', ...AREA_KEYS.map((_, a) => `tex/${ownTextures(a)!}albedo`)],
   mid: ['', ...AREA_KEYS.map((_, a) => ownTextures(a)!)].flatMap((p) => [`tex/${p}normal`, `tex/${p}orm`]) } as const;
 /** What `cls` brings (ClassId): her body, and whatever only she has beside her. */
 export const filesWith = (cls: number): string[] => modelsWith(cls).flatMap(body);

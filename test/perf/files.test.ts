@@ -3,8 +3,17 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import test from 'node:test';
 import zlib from 'node:zlib';
-import { filesAfter, filesBehind, filesFor, filesWith, PAINTED } from '../../src/engine/files.ts';
-import { AREA_KEYS, CLASS_KEYS } from '../../src/game/ids.ts';
+import { NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { MeshoptDecoder } from 'meshoptimizer';
+import { APART, APART_BODIES, filesAfter, filesBehind, filesFiner, filesFor, filesWith, PAINTED } from '../../src/engine/files.ts';
+import { squeeze } from '../../src/engine/squeeze.ts';
+import { AREA_KEYS, CLASS_KEYS, MODEL_FILES, modelsBehind, modelsFirst, modelsLater, modelsOfPlace } from '../../src/game/ids.ts';
+import { generate } from '../../src/world/gen.ts';
+// @ts-expect-error a tool of the build, in plain JavaScript
+import { roundingOf } from '../../tools/squeezed.mjs';
+// @ts-expect-error as above
+import { inTwo } from '../../tools/splitktx.mjs';
 
 test('what a night in each place asks for is there, once, and nothing of another place', () => {
   const all = AREA_KEYS.map((_, a) => filesFor(a));
@@ -28,11 +37,42 @@ test('whoever is met further in comes behind the title: there, and not asked for
   assert.ok(filesBehind(4).includes('char/perrin.glb'));
 });
 
-test('a night in the abbey begins with less than 11.75 MB of art, packed as the page packs it, and what the new look brought is under 5', () => {
-  const size = (f: string) => { const b = fs.readFileSync(`public/assets/${f}`); return f.endsWith('.glb') ? zlib.gzipSync(b).length : b.length; };
-  const list = [...filesFor(0), ...filesWith(0), 'icons/marks.webp', 'icons/title.webp'], sum = (of: string[]) => of.reduce((n, f) => n + size(f), 0) / 1e6, all = sum(list), bodies = sum(list.filter((f) => /^char\/.*ktx2$/.test(f))), fx = sum(list.filter((f) => f.startsWith('fx/')));
-  // Until the bodies were painted it was 5. Whoever does not stand on the first stair and is large comes behind the title (filesBehind): 1.7 MB less before it. The four of the Late House are there from the second night's first picture on, so they are in it: 1 MB.
-  assert.ok(all < 11.75, `${all.toFixed(2)} MB`); assert.ok(bodies < 3.85 && fx < 1.35, `bodies' pictures ${bodies.toFixed(2)} MB, effects ${fx.toFixed(2)}`);
+/** Bytes of a file as the built page sends it: pictures taken apart (vite.config.ts, engine/files.ts, APART), models squeezed (engine/squeeze.ts). `finer`: of the half that comes behind the door. */
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder }), said = new Map<string, number>();
+async function sent(f: string): Promise<number> {
+  const whole = f.replace(/_(mid|fine)\.ktx2$/, ''), key = whole.replace('.ktx2', ''), had = said.get(f); if (had !== undefined) return had;
+  const apart = f !== key && [...APART.mid, ...APART.fine].includes(key) && !fs.existsSync(`public/assets/${f}`) ? 'finer' : [...APART.mid, ...APART.fine].includes(key) ? 'rest' : '';
+  const b = fs.readFileSync(`public/assets/${apart === 'finer' ? `${key}.ktx2` : f}`); let n = b.length;
+  if (apart) n = (inTwo(b) as [Buffer, Buffer])[apart === 'finer' ? 1 : 0].length;
+  else if (f.endsWith('.glb')) { await MeshoptDecoder.ready; const doc = await io.readBinary(b); for (const e of doc.getRoot().listExtensionsUsed()) if (e.extensionName === 'EXT_meshopt_compression') e.dispose(); const plain = await io.writeBinary(doc); n = zlib.gzipSync(squeeze(plain, roundingOf(plain).rounding)).length; }
+  said.set(f, n); return n;
+}
+const MB = async (of: string[]) => { let n = 0; for (const f of of) n += await sent(f); return n / 1e6; };
+
+test('the door opens on less than 4.1 MB of art in every place, and she goes in with less than 5.7', async (t) => {
+  for (const [a, k] of AREA_KEYS.entries()) {
+    const door = await MB([...filesFor(a), ...filesWith(0), 'icons/marks.avif', 'icons/title.webp']), stone = await MB(filesFiner(a).filter((f) => /_mid|snow_ground_fine/.test(f))), more = await MB(filesFiner(a, 0).filter((f) => !/_mid|snow_ground_fine/.test(f))), behind = await MB(filesBehind(a));
+    t.diagnostic(`${k}: ${door.toFixed(2)} MB, with the stone before she goes in ${(door + stone).toFixed(2)}; behind it ${more.toFixed(2)} of finer levels and ${behind.toFixed(2)} of bodies`);
+    // With the code (1.7 MB) that is 5.6 in the abbey on a first night, where it was 13.3 before (bench/load.mjs). The four of the Late House are there from the second night's first picture on: 1 MB more, kept by the browser by then.
+    assert.ok(door < 4.1 && door + stone < 5.7, `${k}: ${door.toFixed(2)} and ${(door + stone).toFixed(2)} MB`);
+  }
+});
+
+test('whatever is taken apart is there whole, and belongs to somebody who stands on the first stair', () => {
+  for (const n of [...APART.mid, ...APART.fine]) assert.ok(fs.existsSync(`public/assets/${n}.ktx2`), n);
+  for (const n of APART_BODIES) assert.ok(PAINTED.has(n), n);
+  // Everybody of a place comes once: before the door, behind it, or later.
+  for (let a = 0; a < AREA_KEYS.length; a++) for (const dog of [false, true]) for (const home of [false, true]) {
+    const all = [...modelsFirst(a, dog, home), ...modelsBehind(a, dog), ...modelsLater(a, home)];
+    assert.equal(new Set(all).size, all.length, AREA_KEYS[a]); for (const id of modelsOfPlace(a, dog)) assert.ok(all.includes(id), `${AREA_KEYS[a]}: ${MODEL_FILES[id]} never comes`);
+  }
+});
+
+test('nobody of the first twenty metres is left for later', () => {
+  for (let a = 0; a < AREA_KEYS.length; a++) for (let seed = 1; seed <= 25; seed++) {
+    const d = generate(seed, a), first = new Set<number>(modelsFirst(a));
+    for (const p of d.packs ?? []) for (let i = p.first; i < p.first + p.count; i++) { const s = d.spawns[i]!; if (p.minLamps <= 0 && !(p.wave >= 0) && Math.hypot(s.x - d.start.x, s.z - d.start.z) < 20) assert.ok(first.has(s.model), `${AREA_KEYS[a]}, seed ${seed}: ${MODEL_FILES[s.model]} stands ${Math.hypot(s.x - d.start.x, s.z - d.start.z).toFixed(0)} m from the stair`); }
+  }
 });
 
 test('whose bodies are painted is known before anything is fetched', () => {

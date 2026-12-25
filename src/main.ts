@@ -220,7 +220,7 @@ async function boot() {
   for (const p of extras) await p.init(view, g);
   walker.listen();
   // For a picture or a count everything is there from the start. A player goes in first, and the rest comes behind.
-  if (quick) { const now = async () => {}; await Promise.all([halls.sharpen(), halls.tint(now), crowd.finish(view, now), fxPresenter.finish(view, now), extras.includes(uiPresenter) && paintRest(g)]); }
+  if (quick) { const now = async () => {}; await Promise.all([halls.settle(), halls.sharpen(), halls.tint(now), crowd.finish(view, now), fxPresenter.finish(view, now), extras.includes(uiPresenter) && paintRest(g)]); }
   rig.snap(Transform.x[g.player] ?? dungeon.start.x, Transform.z[g.player] ?? dungeon.start.z);
 
   // ---- sizes ----------------------------------------------------------------------------------
