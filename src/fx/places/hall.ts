@@ -159,7 +159,8 @@ export class HallFx implements JobFx {
       const rot = Math.atan2(-ax, -az); for (let i = 0; i < WINDOWS.length; i++) { const s = WINDOWS[i]!; this.put(this.window, P.x + ax * (long / 2 - 0.005) + bx * s, 0, P.z + az * (long / 2 - 0.005) + bz * s, rot, WHITE, hall.now[HallRoom.Pouring]!); }
     }
     const o = S.out, dx = o.foot.x - o.top.x, dz = o.foot.z - o.top.z, l = Math.max(1, Math.hypot(dx, dz)), ex = dx / l, ez = dz / l;
-    const road = this.near(o.top.x + ex * 20, o.top.z + ez * 20, 34, warm); this.sward.mesh.visible = road;
+    const road = this.near(o.top.x + ex * 20, o.top.z + ez * 20, 34, warm), ux = fx.px - o.top.x, uz = fx.pz - o.top.z, on = ux * ex + uz * ez, off = Math.abs(ux * ez - uz * ex);
+    this.sward.mesh.visible = road && (warm || (on > 9 - FAR && on < 47 + FAR && off < 12 + FAR)); // a quarter of a million triangles: only from where they are in sight
     if (road) {
       this.put(this.morning, o.top.x + ex, 0, o.top.z + ez, Math.atan2(ex, ez), WHITE);
       const h = o.house, y = -8 * DOWN; this.put(this.house, h.x, y, h.z, h.rot, SLATE, 0.62 + 0.05 * Math.sin(fx.time * 4.1));
