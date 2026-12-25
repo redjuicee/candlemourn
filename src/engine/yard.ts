@@ -85,7 +85,7 @@ export class YardView {
       const pool: N = max(smoothstep(0.30, 0.62, water.add(rough.r.oneMinus().mul(0.35)).sub(n.y.oneMinus().mul(0.5))).mul(water.greaterThan(0.02).select(float(1), float(0))), is(4)).toVar(), stands: N = vec3(0, 1, 0).toVar();
       if (white) { // Snow lies on whatever looks up, thin where people go and thick on the grass; the puddles are ice.
         const deep: N = smoothstep(0.35, 0.72, n.y.add(grain.sub(1).mul(0.18)).add(ground.mul(green.mul(0.9).add(sin(p.x.mul(1.7).add(sin(p.z.mul(1.3)).mul(2))).mul(sin(p.z.mul(1.9))).mul(0.28)).sub(0.42)))).mul(pool.mul(0.8).oneMinus()).mul(burns.oneMinus()).toVar();
-        c.assign(mix(c, vec3(0.098, 0.121, 0.164).mul(grain.mul(0.14).add(0.86)), deep)); open.assign(mix(open, lit.z, deep)); gloss.mulAssign(deep.mul(0.7).oneMinus());
+        c.assign(mix(c, vec3(0.098, 0.121, 0.164).mul(grain.mul(0.14).add(0.86)), deep)); open.assign(mix(open, lit.z, deep)); gloss.mulAssign(deep.mul(0.7).oneMinus()); green.mulAssign(deep.oneMinus());
       } else { // Rain on the water: rings, two to every hand's breadth and a half.
         for (const [size, late] of [[0.42, 0], [0.31, 0.5]] as const) {
           const cell: N = from.div(size).toVar(), id: N = floor(cell).toVar(), by: N = fract(sin(dot(id, vec2(12.9898, 78.233)).add(late * 9)).mul(43758.547)).toVar(), t: N = fract(this.clock.mul(0.9).add(by).add(late)).toVar(), mid: N = fract(cell).sub(vec2(by.mul(0.4).add(0.3), fract(by.mul(7.1)).mul(0.4).add(0.3))).mul(size).toVar(), r: N = max(length(mid), 0.002).toVar(), wave: N = sin(r.sub(t.mul(size * 0.42)).mul(210)).mul(exp(r.sub(t.mul(size * 0.42)).abs().mul(-70))).mul(t.oneMinus()).toVar(); // shader-ok: two fixed sizes, and r is never zero
