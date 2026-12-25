@@ -898,6 +898,18 @@ def cart():
 
 
 @thing('field')
+def cart_wheel():
+    """The one that came off, where it rolled to, with grass through it."""
+    from kit_field import grass
+    r = rng_of(6259)
+    p = Piece('cart_wheel', ground=False, ao_reach=0.4)
+    p.add(cartwheel(r, xf((0, 0.10, 0), rx=-84, ry=20), 0.62))
+    for x, z, n in ((0.1, 0.1, 7), (-0.32, 0.22, 5), (0.30, -0.30, 5), (0.62, 0.30, 5)):
+        p.add(grass(r, x, z, n, 0.32, 0.12))
+    return p
+
+
+@thing('field')
 def crow_post():
     """Two sticks and a sack coat, stuffed. Somebody has been wearing the rest of it."""
     from kit_field import grass
