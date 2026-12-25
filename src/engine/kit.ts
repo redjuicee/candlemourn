@@ -5,6 +5,7 @@ import { lighten } from './cheap.ts';
 import { kitFiles, MENDED_KIT } from './files.ts';
 import { MENDED_PIECES } from '../world/kit.ts';
 import { FLAG } from '../world/paving.ts';
+import { snug } from './snug.ts';
 import { AreaId } from '../game/ids.ts';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
@@ -24,7 +25,7 @@ export async function loadKit(light: boolean, area: number, mended = false): Pro
   // A place's own file may have a better one of something that every place has: it comes after, whichever was read first.
   const sets = await Promise.all([...kitFiles(area), ...(mended ? [MENDED_KIT] : [])].map(async (f) => { const m = new Map<string, KitPiece>(); if (f === MENDED_KIT) await read(m, f, light).catch((e: unknown) => { console.warn('What was bought for the house did not arrive', e); }); else await read(m, f, light); return m; }));
   if (area === AreaId.Abbey) for (const [name, p] of sets[0]!) if (!INDOORS.test(name)) restone(p.geometry);
-  for (const m of sets) for (const [name, p] of m) pieces.set(name, p);
+  for (const m of sets) for (const [name, p] of m) { snug(p.geometry); pieces.set(name, p); }
   return (name) => { let p = pieces.get(name); if (!p) { p = bought.has(name) ? { geometry: nothing(), flames: [], triangles: 12 } : fallback(name); pieces.set(name, p); } return p; };
 }
 /** What is of the Late House and keeps its own stone. */
