@@ -1093,7 +1093,7 @@ def garden_wall():
         h = r.uniform(0.13, 0.19)
         p.add(stone((w, h, r.uniform(0.34, 0.42)), r, bevel=0, chips=0, jitter=0.05, drop=('-y',), layer='slab', soot=0.05, tint=r.random(), uvoff=(r.random(), r.random())), m=xf((x + w / 2, 0.47 + h / 2, r.uniform(-0.015, 0.015)), rz=r.uniform(-11, -3), ry=r.uniform(-5, 5)))
         x += w + 0.012
-    for a, b, h, y in ((-1.0, -0.16, 0.15, 0.625), (-0.06, 1.0, 0.17, 0.62)):
+    for a, b, h, y in ((-1.0, 1.0, 0.16, 0.625),):
         p.add(cap(r, b - a, 0.33, h, 5, 5, hang=0.05, rough=0.35), m=xf(((a + b) / 2, y, 0)))
     for q in p.parts:                                         # frost on it: it is the palest stone there is
         if q.layer in ('rough', 'slab'):

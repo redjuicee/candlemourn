@@ -136,6 +136,11 @@ export class Props {
   }
 }
 
+/** A surface with a relief on it: how much higher the next pixel is, to the right and up (Mikkelsen's way, without a tangent). `high` in metres. */
+export function relief(flat: N, high: N): N {
+  const q0: N = dFdx(positionView).toVar(), q1: N = dFdy(positionView).toVar(), r0: N = cross(q1, flat).toVar(), r1: N = cross(flat, q0).toVar(), det: N = q0.dot(r0).toVar(), lean: N = r0.mul(dFdx(high)).add(r1.mul(dFdy(high))).mul(det.sign()), bent: N = flat.mul(max(det.abs(), 1e-9)).sub(lean).toVar();
+  return bent.div(max(bent.length(), 1e-9));
+}
 function material(noise: DataTexture) {
   const m = new MeshStandardNodeMaterial(); m.name = 'fx props';
   const n0: N = attribute('n0', 'vec4'), n1: N = attribute('n1', 'vec4'), p: N = attribute('position', 'vec3'), nr: N = (attribute('normal', 'vec4') as N).xyz, stuff: N = varying((attribute('stuff', 'vec4') as N).mul(2), 'fnStuff'), dye: N = varying((attribute('dye', 'vec4') as N).xyz.mul(2), 'fnDye'), own: N = varying(n1.xyz, 'fnOwn');
@@ -150,9 +155,7 @@ function material(noise: DataTexture) {
   const vein: N = grain.w.mul(0.6).add(grain.y.mul(0.4)).toVar(), high: N = oak.mul(vein.mul(0.006)).add(rock.mul(grain.y.mul(0.010).add(grain.x.mul(0.016)).sub(grain.z.mul(0.014)))).add(iron.mul(grain.y.mul(0.0025))).add(soil.mul(grain.y.mul(0.022).add(grain.w.mul(0.012)))).toVar();
   const rust: N = iron.mul(grain.x.sub(0.46).mul(4).clamp(0, 1)).mul(stuff.y.mul(-1.6).add(1.5).clamp(0, 1)).toVar(), base: N = mix(dye.mul(mix(vec3(1), own, stuff.z)), vec3(0.115, 0.050, 0.022), rust.mul(0.6))
     .mul(mix(mix(mix(grain.x.mul(0.45).add(0.75), vein.mul(1.35).add(0.36), oak), grain.x.mul(0.75).add(grain.y.mul(0.35)).add(0.42).mul(grain.z.mul(-0.55).add(1)), rock), mix(grain.y.mul(0.7).add(0.65), grain.y.mul(0.95).add(grain.w.mul(0.55)).add(0.22), soil), max(iron, soil))).toVar();
-  // The same as a relief: how much higher the next pixel is, to the right and up (Mikkelsen's way, without a tangent).
-  const flat: N = m.normalNode as N, q0: N = dFdx(positionView).toVar(), q1: N = dFdy(positionView).toVar(), r0: N = cross(q1, flat).toVar(), r1: N = cross(flat, q0).toVar(), det: N = q0.dot(r0).toVar(), lean: N = r0.mul(dFdx(high)).add(r1.mul(dFdy(high))).mul(det.sign()), bent: N = flat.mul(max(det.abs(), 1e-9)).sub(lean).toVar();
-  m.normalNode = bent.div(max(bent.length(), 1e-9));
+  m.normalNode = relief(m.normalNode as N, high);
   m.colorNode = base; m.roughnessNode = stuff.x.add(grain.y.sub(0.5).mul(0.2)).add(oak.mul(float(0.5).sub(vein)).mul(0.55)).add(rust.mul(0.3)).clamp(0.2, 1); m.metalnessNode = stuff.y.mul(rust.mul(0.7).oneMinus());
   // Wax is lit from inside by its own flame. And a little of the camera's own light, as everybody in the crowd gets, so that it reads in the dark.
   m.emissiveNode = vec3(1.1, 0.5, 0.16).mul(stuff.w.mul(stuff.w)).mul(glow).add(base.mul(vec3(0.2, 0.22, 0.27)).mul(nw.y.mul(0.35).add(0.65).max(float(0))));

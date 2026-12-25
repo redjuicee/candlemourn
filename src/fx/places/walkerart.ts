@@ -3,10 +3,10 @@
  * is, and the shader folds away what does not belong to the one an instance stands for. They walk, duck and sit down in the shader too. They look along +z.
  */
 import { BoxGeometry, BufferAttribute, ConeGeometry, CylinderGeometry, IcosahedronGeometry, LatheGeometry, Mesh, MeshStandardNodeMaterial, SphereGeometry, TorusGeometry, Vector2, type BufferGeometry, type DataTexture, type Scene } from 'three/webgpu';
-import { abs, attribute, cos, float, max, sin, step, texture, transformNormalToView, varying, vec2, vec3 } from 'three/tsl';
+import { abs, attribute, cos, float, max, mix, sin, step, texture, transformNormalToView, varying, vec2, vec3 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Instances } from '../buffer.ts';
-import { part, type Stuff } from '../nights/props.ts';
+import { part, relief, type Stuff } from '../nights/props.ts';
 import type { Rgb } from '../palette.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -131,8 +131,10 @@ function walkerMaterial(noise: DataTexture) {
   const bob: N = abs(cos(n1.z)).mul(wide).mul(0.045), high: N = n0.w.mul(-0.34).add(1), local: N = vec3(hem.x.add(sin(n1.z).mul(wide).mul(hem.y).mul(0.022)), hem.y.sub(sit.mul(0.62)).max(0.012).add(bob).mul(high), hem.z.add(n0.w.mul(hem.y).mul(0.2)).add(wide.mul(hem.y).mul(0.05)));
   const sn: N = sin(n1.y), cn: N = cos(n1.y), round = (v: N): N => vec3(v.x.mul(cn).add(v.z.mul(sn)), v.y, v.z.mul(cn).sub(v.x.mul(sn)));
   m.positionNode = round(local).mul(mine).add(n0.xyz);
-  const nw: N = varying(round(bend(nr)), 'fwNormal'), at: N = varying(local, 'fwLocal'), rest: N = varying(p, 'fwRest'), unit: N = nw.div(max(nw.length(), 1e-4)); m.normalNode = transformNormalToView(unit);
-  const grain: N = texture(noise, vec2(rest.x.add(rest.z), rest.y).mul(1.7)), base: N = dye.mul(grain.x.mul(0.4).add(0.8)); m.colorNode = base; m.roughnessNode = stuff.x.clamp(0.2, 1); m.metalnessNode = stuff.y;
+  const nw: N = varying(round(bend(nr)), 'fwNormal'), at: N = varying(local, 'fwLocal'), rest: N = varying(p, 'fwRest'), whose_: N = varying(whose, 'fwWhose'), unit: N = nw.div(max(nw.length(), 1e-4)); m.normalNode = transformNormalToView(unit);
+  // Wool: folds that run down it, a weave that only shows close by, and mud from the hem up.
+  const fall: N = texture(noise, vec2(rest.x.add(rest.z.mul(0.8)).mul(2.3).add(whose_.mul(0.37)), rest.y.mul(0.34))).toVar(), grain: N = texture(noise, vec2(rest.x.add(rest.z), rest.y).mul(3.1)).toVar(), mud: N = grain.x.mul(0.35).add(0.12).sub(rest.y).mul(3.2).clamp(0, 1).mul(stuff.w.oneMinus());
+  const base: N = mix(dye.mul(fall.w.mul(0.75).add(0.55)).mul(grain.y.mul(0.5).add(0.72)), vec3(0.050, 0.038, 0.026), mud.mul(0.6)).toVar(); m.normalNode = relief(m.normalNode as N, fall.w.mul(0.020).add(grain.y.mul(0.006))); m.colorNode = base; m.roughnessNode = stuff.x.add(mud.mul(0.2)).clamp(0.2, 1); m.metalnessNode = stuff.y;
   // Their own lantern on them, worked out here: it is near, and costs nothing. And a little of the night, so that the shape reads.
   const to: N = vec3(LANTERN[0], LANTERN[1], LANTERN[2] + 0.06).sub(at), d2: N = to.dot(to), face: N = round(to).div(max(to.length(), 1e-3)).dot(unit).mul(0.5).add(0.5).max(0), near: N = face.mul(face).div(d2.mul(3.2).add(0.12)).min(3);
   m.emissiveNode = light.mul(stuff.w).mul(1.7).add(base.mul(light).mul(near).mul(0.62).mul(stuff.w.oneMinus())).add(base.mul(vec3(0.24, 0.27, 0.34)).mul(unit.y.mul(0.35).add(0.65).max(0)));

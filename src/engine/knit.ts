@@ -27,6 +27,6 @@ export function bristleOf(layer: N, st: N, tint: N): Cut {
   const v: N = saturate(st.y).toVar(), i0: N = floor(st.x), seed: N = fract(sin(i0.mul(12.9898).add(tint.mul(78.233))).mul(4375.85)).toVar(), u: N = fract(st.x).sub(0.5).sub(sin(v.mul(3).add(seed.mul(6.28))).mul(v).mul(0.14)).toVar();
   const tall: N = seed.mul(0.42).add(0.58).toVar(), ear: N = smoothstep(0.24, 0.34, tall.sub(v)).oneMinus().mul(smoothstep(0, 0.05, tall.sub(v))).mul(st.x.lessThan(64).select(float(1), float(0))).toVar();
   const beard: N = sin(v.mul(95).add(abs(u).mul(-14))).mul(0.5).add(0.5), wide: N = max(mix(float(0.13), beard.mul(0.10).add(0.24), ear), fwidth(st.x).mul(0.5)).toVar(), d: N = abs(u);
-  const light: N = mix(float(0.72), float(1.18), seed).mul(d.div(wide).mul(-0.45).add(1)).mul(mix(float(0.78), float(1.12), v)).mul(ear.mul(beard).mul(0.35).add(0.92));
+  const light: N = mix(float(0.72), float(1.18), seed).mul(d.div(wide.max(1e-3)).mul(-0.45).add(1)).mul(mix(float(0.78), float(1.12), v)).mul(ear.mul(beard).mul(0.35).add(0.92));
   return { is, colour: mix(vec3(0.47, 0.31, 0.105), vec3(0.60, 0.40, 0.13), fract(seed.mul(7.3))).mul(light), there: d.lessThan(wide).and(v.lessThan(tall)).or(is.lessThan(0.5)) };
 }
