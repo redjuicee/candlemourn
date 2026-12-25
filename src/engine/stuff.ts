@@ -175,7 +175,7 @@ const NEAR = 0.00083, FAR = 0.0029;
 export function stuffOn(tiles: DataArrayTexture, uv: N, across: N, on: N, unit: N, is: { rough: N; metal: N; thin: N; bright: N }): { turn: N; light: N; rough: N; cloth: N } {
   const at: N = uv.mul(across).toVar(), dx: N = dFdx(at).toVar(), dy: N = dFdy(at).toVar(), px: N = dFdx(on).toVar(), py: N = dFdy(on).toVar();
   const metal: N = is.metal.greaterThan(0.5), cloth: N = smoothstep(0.68, 0.76, is.rough).mul(metal.select(float(0), float(1))).toVar();
-  const kind: N = metal.select(float(Stuff.Iron), cloth.greaterThan(0.5).select(is.bright.greaterThan(0.075).select(float(Stuff.Linen), float(Stuff.Wool)), is.thin.greaterThan(0.2).select(float(Stuff.Wax), is.thin.greaterThan(0.06).select(float(Stuff.Skin), is.bright.greaterThan(0.24).select(float(Stuff.Bone), float(Stuff.Leather))))));
+  const kind: N = metal.select(float(Stuff.Iron), cloth.greaterThan(0.5).select(is.thin.greaterThan(0.24).select(float(Stuff.Skin), is.bright.greaterThan(0.075).select(float(Stuff.Linen), float(Stuff.Wool))), is.thin.greaterThan(0.2).select(float(Stuff.Wax), is.thin.greaterThan(0.06).select(float(Stuff.Skin), is.bright.greaterThan(0.24).select(float(Stuff.Bone), float(Stuff.Leather))))));
   const size: N = max(dot(dx, dx), dot(dy, dy)).toVar(), near: N = smoothstep(NEAR, FAR, size).oneMinus().toVar();
   const seen: N = Fn(() => {
     const s: N = vec4(0, 0, 0, 0).toVar();
