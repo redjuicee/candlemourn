@@ -46,9 +46,9 @@ export class YardRain {
       const view: N = select(ring, splash, streak).toVar(); where.assign(vec4(c.xy, view.z.negate(), select(ring, life, float(-1))));
       // Does the way from the eye through this drop go through the room?
       const a: N = cameraPosition.sub(vec3(this.home.x, 0, this.home.y)).toVar(), d: N = low.sub(cameraPosition).toVar(); d.assign(select(d.abs().lessThan(1e-3), vec3(1e-3), d));
-      const t0: N = vec3(-0.45, -0.1, -0.45).sub(a).div(d).toVar(), t1: N = vec3(ROOM.x, ROOM.high, ROOM.z).sub(a).div(d).toVar(), lo: N = min(t0, t1).toVar(), hi: N = max(t0, t1).toVar();
+      const t0: N = vec3(-0.45, -0.1, -0.45).sub(a).div(d).toVar(), t1: N = vec3(ROOM.x, ROOM.high, ROOM.z).sub(a).div(d).toVar(), lo: N = min(t0, t1).toVar(), hi: N = max(t0, t1).toVar(); // shader-ok: no part of d is nearer to nought than a millimetre, see the line above
       const inside: N = max(lo.x, max(lo.y, lo.z)).lessThan(min(hi.x, min(hi.y, hi.z))), q: N = vec2(fx, fz).sub(this.home).toVar(), under: N = q.x.greaterThan(-0.6).and(q.x.lessThan(ROOM.x + 0.2)).and(q.y.greaterThan(-0.6)).and(q.y.lessThan(ROOM.z + 0.2));
-      const uv: N = q.sub(vec2(YARD.x0, YARD.z0)).div(vec2(YARD.x1 - YARD.x0, YARD.z1 - YARD.z0)).toVar(), sh: N = (texture(sheet, uv.clamp(0, 1)) as N).level(0).toVar(), edge: N = smoothstep(0.02, 0.16, min(min(uv.x, uv.y), min(uv.x.oneMinus(), uv.y.oneMinus())));
+      const uv: N = q.sub(vec2(YARD.x0, YARD.z0)).div(vec2(YARD.x1 - YARD.x0, YARD.z1 - YARD.z0)).toVar(), sh: N = (texture(sheet, uv.clamp(0, 1)) as N).level(0).toVar(), edge: N = smoothstep(0.02, 0.16, min(min(uv.x, uv.y), min(uv.x.oneMinus(), uv.y.oneMinus()))); // shader-ok: a fixed size
       const stone: N = select(ring, smoothstep(0.35, 0.65, sh.a).oneMinus().mul(sh.b.oneMinus()), float(1)); // no splash is seen in grass, and standing water has rings of its own
       const there: N = select(inside.or(under), float(0), float(1)).mul(edge).mul(stone).mul(select(ring, life.oneMinus(), smoothstep(0, 0.35, y).mul(smoothstep(0, 1.4, float(HIGH).sub(y))))).toVar();
       const warm: N = sh.g.mul(2).mul(exp(y.max(0).mul(-0.55))).toVar();
