@@ -4,6 +4,7 @@ import { furnish } from '../world/furnish.ts';
 import { createWorldClient, type WorldClient } from '../world/client.ts';
 import { arenaDungeon } from './arena.ts';
 import { gridNav } from './gridnav.ts';
+import { beginYard } from './yard.ts';
 
 let client: Promise<WorldClient> | null = null;
 
@@ -12,5 +13,6 @@ export async function loadLevel(scene: string | null, seed: number, area = 0, jo
   if (scene === 'arena') { const dungeon = arenaDungeon(); return { dungeon, nav: gridNav(dungeon) }; }
   const world = await (client ??= createWorldClient());
   const laid = await world.generate(seed, area, job), dungeon = room ? furnish(laid, room) : laid;
+  if (room) beginYard(dungeon, area);
   return { dungeon, nav: world.nav(dungeon) };
 }
