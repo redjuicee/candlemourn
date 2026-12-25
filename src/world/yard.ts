@@ -123,7 +123,7 @@ class Maker {
   stone(o: V3, a: V3, b: V3, n: V3, out: number, rng: Rng, corners = 6, edge = 0.24, uvAt = 0.5) {
     const outer: number[] = [], inner: number[] = [], u0 = rng.next() * 3, v0 = rng.next() * 3, la = Math.hypot(...a), lb = Math.hypot(...b), skew = rng.range(-0.3, 0.3), ga = rng.range(-1, 1) * out * 0.22, gb = rng.range(-1, 1) * out * 0.22;
     for (let k = 0; k < corners; k++) {
-      const w = (k + 0.5) / corners * Math.PI * 2 + skew * (corners === 8 ? 0.12 : 0.3), c = Math.cos(w), s = Math.sin(w), q = Math.min(1.24, 1 / Math.max(Math.abs(c), Math.abs(s))) * rng.range(0.90, 1.0), r = q, x = c * r, y = s * r, i = 1 - edge * rng.range(0.8, 1.2);
+      const w = corners === 8 ? (Math.floor((k + 1) / 2) * 0.5 + (k & 1 ? 0.155 : -0.155)) * Math.PI + Math.PI / 2 * 0 + skew * 0.10 : (k + 0.5) / corners * Math.PI * 2 + skew * 0.3, c = Math.cos(w), s = Math.sin(w), q = Math.min(1.24, 1 / Math.max(Math.abs(c), Math.abs(s))) * rng.range(0.90, 1.0), r = q, x = c * r, y = s * r, i = 1 - edge * rng.range(0.8, 1.2);
       const put = (x_: number, y_: number, h: number, N: V3, open: number) => this.corner(o[0] + a[0] * x_ + b[0] * y_ + n[0] * h, o[1] + a[1] * x_ + b[1] * y_ + n[1] * h, o[2] + a[2] * x_ + b[2] * y_ + n[2] * h, N, u0 + x_ * la * uvAt, v0 + y_ * lb * uvAt, this.open * open);
       const N = norm(a[0] / la * x * 0.85 + b[0] / lb * y * 0.85 + n[0], a[1] / la * x * 0.85 + b[1] / lb * y * 0.85 + n[1], a[2] / la * x * 0.85 + b[2] / lb * y * 0.85 + n[2]), I = norm(a[0] / la * x * 0.13 + b[0] / lb * y * 0.13 + n[0] + ga / la * 0.7 * -a[0] / la, a[1] / la * x * 0.13 + b[1] / lb * y * 0.13 + n[1], a[2] / la * x * 0.13 + b[2] / lb * y * 0.13 + n[2] + gb / lb * 0.7 * -b[2] / lb);
       outer.push(put(x, y, 0, N, 0.22)); inner.push(put(x * i, y * i, out + ga * x + gb * y, I, 1));
@@ -178,7 +178,8 @@ export function makeYard({ white, garden }: YardState): Yard {
   const nearHouse = (x: number, z: number) => smooth(9.4, 3.2, off(x, z)) * 0.86 + 0.14;
   /** What of the windows gets to a place that looks towards `n`; on the ground the panes lie there with their bars. */
   const warmAt = (x: number, y: number, z: number, n: V3 | null): number => {
-    let sum = 0;
+    // What comes over the low walls, and back from the wet stones: most of it close by.
+    const far = off(x, z); let sum = 0.20 * Math.exp(-Math.max(0, far - WALL) / 1.9) * (n ? 0.55 + 0.45 * Math.abs(n[1]) + 0.2 * Math.max(0, n[0] + n[2]) : 1);
     for (const w of WINDOWS) {
       const out = (x - w.x) * w.nx + (z - w.z) * w.nz, side = (x - w.x) * w.nz - (z - w.z) * w.nx; if (out < 0.02 || out > 12) continue;
       // The window as a square that shines by itself.
@@ -187,7 +188,7 @@ export function makeYard({ white, garden }: YardState): Yard {
       // The lamp in the room behind it: 2.4 m in, a little to the side, high up.
       const back = 2.3, high = 3.5, aside = w.much > 1 ? 0.5 : -0.4, t = back / (back + out), sy = high + (y - high) * t, sx = aside + (side - aside) * t;
       if (sy > SILL - 0.1 && sy < HEAD + 0.1 && Math.abs(sx) < HALF + 0.1) {
-        const blur = 0.012 + out * 0.010, edge = (d: number) => smooth(-blur, blur, d), bar = (p: number, step: number, wide: number) => edge(Math.abs(((p / step + 0.5) % 1 + 1) % 1 - 0.5) * step - wide), pane = edge(sy - SILL) * edge(HEAD - sy) * edge(HALF - Math.abs(sx)) * bar(sx + step3 / 2, step3, 0.014) * bar(sy - SILL, (HEAD - SILL) / 4, 0.011) * edge(Math.abs(sx) - 0.026);
+        const blur = 0.004 + out * 0.0032, edge = (d: number) => smooth(-blur, blur, d), bar = (p: number, step: number, wide: number) => edge(Math.abs(((p / step + 0.5) % 1 + 1) % 1 - 0.5) * step - wide), pane = edge(sy - SILL) * edge(HEAD - sy) * edge(HALF - Math.abs(sx)) * bar(sx + step3 / 2, step3, 0.017) * bar(sy - SILL, (HEAD - SILL) / 4, 0.014) * edge(Math.abs(sx) - 0.030);
         const lx = w.x - w.nx * back + w.nz * aside, lz = w.z - w.nz * back - w.nx * aside; if (pane > 0.01) here += pane * 3.0 / (1 + out * out * 0.055) * smooth(9, 5, out) * (n ? Math.max(0.15, n[1] * 0.5 + (n[0] * (lx - x) + n[2] * (lz - z)) / Math.hypot(lx - x, lz - z, 2) * 0.6) : 1) * through(x, y + 0.02, z, lerp(lx, x, 1 - (back + 0.1) / (back + out)), sy, lerp(lz, z, 1 - (back + 0.1) / (back + out)));
       }
       sum += here * w.much;
@@ -198,8 +199,8 @@ export function makeYard({ white, garden }: YardState): Yard {
   const solid = new Maker((x, y, z, n) => [moonAt(x + n[0] * 0.04, y + n[1] * 0.04, z + n[2] * 0.04) * nearHouse(x, z), warmAt(x + n[0] * 0.03, y + n[1] * 0.03, z + n[2] * 0.03, n)]), grown = new Maker((x, y, z) => [moonAt(x, y + 0.05, z) * nearHouse(x, z), warmAt(x, y + 0.05, z, null) * 0.85]), flat = new Maker(() => [1, 0]);
 
   // ---- the ground itself, a net, sunk where stones lie in it
-  { const N = 0.42, nx = Math.round((YARD.x1 - YARD.x0) / N), nz = Math.round((YARD.z1 - YARD.z0) / N), id = new Int32Array((nx + 1) * (nz + 1)).fill(-1), up: V3 = [0, 1, 0]; flat.of(ROUGH, [0.075, 0.060, 0.042], KIND.ground);
-    const h = (x: number, z: number) => groundAt(x, z) - (paved(x, z) > 0.25 ? 0.034 : 0);
+  { const N = 0.42, nx = Math.round((YARD.x1 - YARD.x0) / N), nz = Math.round((YARD.z1 - YARD.z0) / N), id = new Int32Array((nx + 1) * (nz + 1)).fill(-1), up: V3 = [0, 1, 0]; flat.of(ROUGH, [0.044, 0.035, 0.025], KIND.ground);
+    const h = (x: number, z: number) => (inHouse(x, z, 0.3) ? -0.4 : groundAt(x, z) - (paved(x, z) > 0.25 ? 0.026 : 0));
     for (let b = 0; b < nz; b++) for (let a = 0; a < nx; a++) {
       const x = YARD.x0 + a * N, z = YARD.z0 + b * N; if (x > 0.3 && z > 0.3 && x + N < 11.7 && z + N < 9.7) continue; const c: number[] = [];
       for (const [i, j] of [[0, 0], [1, 0], [1, 1], [0, 1]] as const) { const k = (b + j) * (nx + 1) + a + i; if (id[k]! < 0) { const X = x + i * N, Z = z + j * N, e = 0.12, n = norm((h(X - e, Z) - h(X + e, Z)) / (2 * e), 1, (h(X, Z - e) - h(X, Z + e)) / (2 * e)); id[k] = flat.corner(X, h(X, Z), Z, n[1] > 0.6 ? n : up, X * 0.5, Z * 0.5); } c.push(id[k]!); }
@@ -208,12 +209,12 @@ export function makeYard({ white, garden }: YardState): Yard {
   // ---- setts in rows across the way, out of three quarries; some gone, and then grass
   const sett = (x: number, z: number, w: number, d: number, yaw: number, big = false) => {
     const p = paved(x, z); if (inBeds(x, z, 0.16) || inHouse(x, z, WALL + 0.02) || Math.hypot(x - WELL.x, z - WELL.z) < 0.86 || rng.next() > smooth(0.20, 0.62, p) * 1.01 - (big ? 0 : 0.02)) return;
-    const c = Math.cos(yaw), s = Math.sin(yaw), age = clouds(x * 0.8 + 2, z * 0.8 + 6), pick = rng.next(), tone: RGB = pick < 0.60 ? [0.118, 0.114, 0.108] : pick < 0.86 ? [0.094, 0.098, 0.106] : [0.138, 0.112, 0.086];
-    flat.of(big ? SLAB : TRIM, vary(tone, rng, 0.26 + age * 0.1), KIND.ground, 1); const y = groundAt(x, z) - 0.030 - rng.range(0, 0.008), t = groundAt(x + 0.1, z) - groundAt(x - 0.1, z), q = groundAt(x, z + 0.1) - groundAt(x, z - 0.1);
-    flat.stone([x, y, z], [c * w / 2, t * 2, -s * w / 2], [s * d / 2, q * 2, c * d / 2], [0, 1, 0], big ? 0.034 : rng.range(0.026, 0.044), rng, big ? 7 : 6, big ? 0.09 : 0.17);
+    const c = Math.cos(yaw), s = Math.sin(yaw), age = clouds(x * 0.8 + 2, z * 0.8 + 6), pick = rng.next(), tone: RGB = pick < 0.56 ? [0.116, 0.112, 0.105] : pick < 0.80 ? [0.084, 0.088, 0.096] : [0.142, 0.112, 0.082];
+    flat.of(big ? SLAB : TRIM, vary(tone, rng, 0.34 + age * 0.12), KIND.ground, 1); const y = groundAt(x, z) - 0.030 - rng.range(0, 0.008), t = groundAt(x + 0.1, z) - groundAt(x - 0.1, z), q = groundAt(x, z + 0.1) - groundAt(x, z - 0.1);
+    flat.stone([x, y, z], [c * w / 2, t * 2, -s * w / 2], [s * d / 2, q * 2, c * d / 2], [0, 1, 0], big ? 0.034 : rng.range(0.026, 0.044), rng, x < 18.6 ? 8 : 6, big ? 0.09 : 0.17);
   };
-  for (let z = -4.2; z < 14.2;) { const d = rng.range(0.185, 0.25); for (let x = 12.45; x < 19.4;) { const w = rng.range(0.20, 0.38); if (!(z > -0.75 + 0 && z < 1.55 && x > 13.4) && z > -2.6) sett(x + w / 2, z + d / 2, w - 0.012, d - 0.010, rng.range(-0.05, 0.05)); x += w; } z += d; }
-  for (let x = -0.6; x < 12.44;) { const d = rng.range(0.185, 0.25); for (let z = 10.5; z < 13.9;) { const w = rng.range(0.20, 0.38); sett(x + d / 2, z + w / 2, d - 0.010, w - 0.012, rng.range(-0.05, 0.05)); z += w; } x += d; }
+  for (let z = -4.2; z < 14.2;) { const d = rng.range(0.185, 0.25); for (let x = 12.45; x < 19.4;) { const w = rng.range(0.20, 0.38); if (!(z > -0.75 + 0 && z < 1.55 && x > 13.4) && z > -2.6) sett(x + w / 2, z + d / 2, w - 0.002, d - 0.002, rng.range(-0.05, 0.05)); x += w; } z += d; }
+  for (let x = -0.6; x < 12.44;) { const d = rng.range(0.185, 0.25); for (let z = 10.5; z < 13.9;) { const w = rng.range(0.20, 0.38); sett(x + d / 2, z + w / 2, d - 0.002, w - 0.002, rng.range(-0.05, 0.05)); z += w; } x += d; }
   // The way: flags, worn hollow, from the door to the gate.
   for (const [z0, z1, x0, x1] of [[-2.55, -0.62, 8.6, 13.4], [-0.72, 1.52, 13.4, 21.6]] as const) for (let z = z0; z < z1 - 0.1;) { const d = Math.min(rng.range(0.42, 0.62), z1 - z); for (let x = x0; x < x1;) { const w = rng.range(0.5, 0.95); sett(x + w / 2, z + d / 2, w - 0.022, d - 0.022, rng.range(-0.02, 0.02), true); x += w; } z += d; }
 
@@ -223,6 +224,9 @@ export function makeYard({ white, garden }: YardState): Yard {
     solid.of(WOOD, [0.02, 0.016, 0.012], KIND.thing, 0.3); const a = from, b: V3 = [from[0] + along[0] * long, 0, from[2] + along[2] * long]; solid.face([[a[0], -0.2, a[2]], [b[0], -0.2, b[2]], [b[0], 0.84, b[2]], [a[0], 0.84, a[2]]], n, [[0, 0], [1, 0], [1, 1], [0, 1]]);
   };
   skin([12 + WALL - 0.012, 0, -0.5], [0, 0, 1], [1, 0, 0], 11.0); skin([-0.5, 0, 10 + WALL - 0.012], [1, 0, 0], [0, 0, 1], 13.0);
+
+  // The corner that both walls lean on.
+  solid.of(WOOD, [0.050, 0.036, 0.025]); solid.box(12.27, 0.36, 10.27, 0.60, 1.10, 0.60, { bevel: 0.03, seed: 2, low: 0.4 }); solid.of(TRIM, [0.13, 0.12, 0.105]); solid.box(12.27, 0.0, 10.27, 0.74, 0.34, 0.74, { bevel: 0.05, seed: 3, low: 0.5 });
 
   // ---- a dry stone wall round it all, capped on edge
   const wall = (ax: number, az: number, bx: number, bz: number, high: number) => {
@@ -273,7 +277,7 @@ export function makeYard({ white, garden }: YardState): Yard {
       for (let j = 0; j < W; j++) for (let i = 0; i < U; i++) { const k = j * (U + 1) + i; solid.quad(id[k]!, id[k + U + 1]!, id[k + U + 2]!, id[k + 1]!); }
       for (let i = 0; i <= pegs; i++) { const p = onLine(lerp(a, b, i / pegs)); solid.of(WOOD, [0.24, 0.18, 0.11]); solid.box(p[0], p[1] - 0.01, p[2], 0.018, 0.085, 0.022, { bevel: 0.004 }); } });
     // The basket it came out in.
-    solid.of(CLOTH, [0.20, 0.13, 0.065]); const bx = 11.2, bz = 14.3, g = groundAt(bx, bz); solid.lathe(bx, bz, [[0.24, g], [0.31, g + 0.10], [0.325, g + 0.20], [0.345, g + 0.23], [0.30, g + 0.235], [0.28, g + 0.12], [0, g + 0.11]], 14, 0, 0.02); solid.of(CLOTH, LINEN, KIND.cloth); solid.lathe(bx, bz, [[0.29, g + 0.15], [0.20, g + 0.24], [0.08, g + 0.25], [0, g + 0.22]], 9, 1, 0.12); }
+    solid.of(CLOTH, [0.20, 0.13, 0.065]); const bx = 11.2, bz = 14.3, g = groundAt(bx, bz); solid.lathe(bx, bz, [[0.24, g], [0.31, g + 0.10], [0.325, g + 0.20], [0.345, g + 0.23], [0.30, g + 0.235], [0.28, g + 0.12], [0, g + 0.11]], 14, 0, 0.02); solid.of(CLOTH, [0.30, 0.28, 0.24], KIND.cloth); solid.lathe(bx, bz, [[0.29, g + 0.15], [0.20, g + 0.24], [0.08, g + 0.25], [0, g + 0.22]], 9, 1, 0.12); }
 
   // ---- the beds: boards, dug earth in ridges, and what grows; or, before anybody has paid, what was a bed once
   const { x0: gx0, x1: gx1, z0: gz0, z1: gz1 } = GARDEN, mid = (gz0 + gz1) / 2, leaf = (o: V3, size: number, n: V3, cell: number, rgb: RGB, sway = 1, open = 1) => { grown.of(0, rgb, KIND.thing, open); const w = Math.PI / 4 + rng.range(-0.7, 0.7), lean = rng.range(0.25, 0.8), c = Math.cos(w), s = Math.sin(w); grown.card(o, [c * size, rng.range(-0.25, 0.25) * size, -s * size], [-s * Math.sin(lean) * size, Math.cos(lean) * size, -c * Math.sin(lean) * size], n, cell, sway, open); };
@@ -322,8 +326,8 @@ export function makeYard({ white, garden }: YardState): Yard {
     if (!white) for (let i = 0; i < 16; i++) { const w = i * 2.4, r = 0.6 + rng.next() * 1.5, a = x + Math.cos(w) * r, b = z + Math.sin(w) * r, y = groundAt(a, b); solid.of(CLOTH, i % 3 ? [0.34, 0.085, 0.040] : [0.34, 0.25, 0.06]); solid.lathe(a, b, [[0.012, y], [0.038, y + 0.018], [0.040, y + 0.045], [0.014, y + 0.066], [0, y + 0.058]], 7, i); } }
 
   // ---- grass, where nobody goes
-  for (let i = 0; i < 7600; i++) { const x = lerp(YARD.x0 + 3.4, 19.0, (i * 0.7548776662) % 1), z = lerp(YARD.z0 + 3.4, 17.2, (i * 0.5698402910) % 1), p = paved(x, z), o = off(x, z); if (o < WALL + 0.06 || inBeds(x, z, 0.03) || Math.hypot(x - WELL.x, z - WELL.z) < 0.8) continue; const edge = smooth(WALL + 0.55, WALL + 0.12, o), want = Math.max((1 - smooth(0.10, 0.55, p)) * (0.35 + 0.65 * smooth(0.38, 0.60, clouds(x * 0.6, z * 0.6))) * (0.25 + 0.75 * nearHouse(x, z)), edge * 0.8, 0.05 * p); if (rng.next() > want * (white ? 0.4 : 1) || puddle(x, z) > 0.3) continue;
-    const small = p > 0.4 && edge < 0.5, h = small ? rng.range(0.06, 0.11) : rng.range(0.15, 0.30), w = Math.PI / 4 + rng.range(-0.6, 0.6), t = rng.range(0.15, 0.55), wide = h * rng.range(1.3, 2.0), dry = clouds(x * 0.4 + 60, z * 0.4); grown.of(0, vary(dry > 0.56 ? [0.150, 0.138, 0.062] : [0.082, 0.112, 0.042], rng, 0.25), KIND.thing, 1); grown.card([x, groundAt(x, z) - 0.02, z], [Math.cos(w) * wide, 0, -Math.sin(w) * wide], [-Math.sin(w) * Math.sin(t) * h, Math.cos(t) * h, -Math.cos(w) * Math.sin(t) * h], [0, 1, 0], LEAF.grass, 1); if (!small && i % 23 === 0) leaf([x, groundAt(x, z), z], rng.range(0.16, 0.24), [0, 1, 0], i % 2 ? LEAF.broad : LEAF.bloom, i % 2 ? GREEN : [0.42, 0.40, 0.34], 0.7); }
+  for (let i = 0; i < 9000; i++) { const x = lerp(YARD.x0 + 3.4, 19.0, (i * 0.7548776662) % 1), z = lerp(YARD.z0 + 3.4, 17.2, (i * 0.5698402910) % 1), p = paved(x, z), o = off(x, z); if (o < WALL + 0.06 || inBeds(x, z, 0.03) || Math.hypot(x - WELL.x, z - WELL.z) < 0.8) continue; const edge = smooth(WALL + 0.55, WALL + 0.12, o), want = Math.max((1 - smooth(0.10, 0.55, p)) * (0.35 + 0.65 * smooth(0.38, 0.60, clouds(x * 0.6, z * 0.6))) * (0.25 + 0.75 * nearHouse(x, z)), edge * 0.8, 0.05 * p); if (rng.next() > want * (white ? 0.4 : 1) || puddle(x, z) > 0.3) continue;
+    const small = p > 0.4 && edge < 0.5, h = small ? rng.range(0.06, 0.11) : rng.range(0.18, 0.38), w = Math.PI / 4 + rng.range(-0.6, 0.6), t = rng.range(0.15, 0.55), wide = h * rng.range(1.3, 2.0), dry = clouds(x * 0.4 + 60, z * 0.4); grown.of(0, vary(dry > 0.56 ? [0.205, 0.195, 0.085] : [0.130, 0.185, 0.066], rng, 0.25), KIND.thing, 1); grown.card([x, groundAt(x, z) - 0.02, z], [Math.cos(w) * wide, 0, -Math.sin(w) * wide], [-Math.sin(w) * Math.sin(t) * h, Math.cos(t) * h, -Math.cos(w) * Math.sin(t) * h], [0, 1, 0], LEAF.grass, 1); if (!small && i % 23 === 0) leaf([x, groundAt(x, z), z], rng.range(0.16, 0.24), [0, 1, 0], i % 2 ? LEAF.broad : LEAF.bloom, i % 2 ? GREEN : [0.26, 0.25, 0.21], 0.7); }
 
   // ---- the sheet: moon, windows, water, green
   const { x0, z0, x1, z1, per } = YARD, w = Math.round((x1 - x0) * per), h = Math.round((z1 - z0) * per), sheet = new Uint8Array(w * h * 4), raw = new Float32Array(w * h * 2);
