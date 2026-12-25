@@ -247,9 +247,12 @@ def put(p):
 def get(k): p = pickle.load(open(f'{T}/{k}.pkl', 'rb')); p.weights = W.get(k); return p
 ORDER = ['robe', 'mantle', 'sleeveL', 'sleeveL_in', 'dropsL', 'sleeveR', 'sleeveR_in', 'dropsR', 'handL', 'handR', 'face', 'mask', 'crown', 'wicks', 'chain', 'blanket', 'stubs']
 CHARTS = dict(robe=22, sleeveL=5, sleeveR=5, sleeveL_in=2, sleeveR_in=2, stubs=50, chain=60, dropsL=14, dropsR=14)          # more than there are closed shells, or they cannot be opened
+NEAR = dict(mask=(2.7, 2100), face=(2.4, 1700))          # his face: more room in the picture than its size asks for
 def pieces():
     out = [get(k) for k in ORDER]
-    for p in out: p.charts = CHARTS.get(p.tag)
+    for p in out:
+        p.charts = CHARTS.get(p.tag)
+        if p.tag in NEAR: p.density, p.tris = NEAR[p.tag]
     return out
 
 # ------------------------------------------------------------------------------------------------ paint
@@ -285,6 +288,7 @@ def paint(M, tags):
     i = is_('wicks'); col[i] = V(.008, .007, .006)
     # --- what the wax has made of his face
     i = is_('mask'); p = P[i]; m = M.mask[i]; q = local(p); wc, wr, wh = waxen(p, i, pale=.15); wc = lerp(wc, wc * V(.50, .30, .20), (smooth(.030, .012, np.abs(np.abs(q[:, 0]) - .034)) * smooth(.030, .0, q[:, 1]) * smooth(-.13, -.02, q[:, 1]) * .45)[:, None]); wc = lerp(wc, V(.0045, .0028, .0022), (m[:, 0] ** .7)[:, None]); mix(i, 0 * wr + 1, (wc, lerp(wr * .85, .9, m[:, 0]), wh), (wc, lerp(wr * .85, .9, m[:, 0]), wh)); thin[i] *= 1 - m[:, 0]
+    s = mirrored(q); e = smooth(.0052, .0030, np.linalg.norm((s - V(.0285, -.0035, 0))[:, :2], axis=1)) * smooth(.4, .8, m[:, 0]); col[i] = lerp(col[i], V(.42, .36, .27), e[:, None]); rough[i] = lerp(rough[i], .08, e); glow[i] = np.maximum(glow[i], .055 * e)          # far in, somebody still looks out
     # --- and the man: raw where it came away, eyes that have not been shut for eleven years
     i = is_('face'); p = P[i]; m = M.mask[i]; q = local(p); s = mirrored(q); x = .56 + (fbm(p, 12, 3, 4) - .5) * .5 + wide[i] * .40 + cv[i] * .28 + broad[i] * .25 - smooth(.7, .25, ao[i]) * .35; c = SKIN(x); raw = smooth(.46, .62, fbm(p, 9, 90, 3)); c = lerp(c, c * V(1.05, .48, .40), (raw * .75)[:, None]); red = np.exp(-((np.linalg.norm((s - V(.031, -.003, .088)) * V(1, 1.2, .6), axis=1) - .017) / .008) ** 2); c = lerp(c, V(.20, .035, .025), (red * .72)[:, None]); hollow = np.exp(-(((s[:, 0] - .050) / .014) ** 2 + ((s[:, 1] + .050) / .022) ** 2)); c = lerp(c, c * .55, (hollow * .7)[:, None])
     stub = smooth(-.050, -.075, q[:, 1]) * smooth(-.01, .03, q[:, 2]); c = lerp(c, lerp(c, V(.42, .40, .37), smooth(.58, .75, noise(p, 230, 3))[:, None]), (stub * .8)[:, None]); lips = np.exp(-(((np.abs(q[:, 1] + .067) - .007) / .004) ** 2)) * smooth(.024, .016, s[:, 0]) * smooth(.07, .085, q[:, 2]); c = lerp(c, V(.20, .070, .058), (lips * .6)[:, None]); tears = smooth(.0045, .001, np.abs(s[:, 0] - .036 - .05 * np.maximum(-q[:, 1] - .02, 0))) * smooth(-.010, -.02, q[:, 1]) * smooth(-.085, -.06, q[:, 1]); wet = np.maximum(tears, red * .5); c = lerp(c, c * 1.25, (tears * .5)[:, None])

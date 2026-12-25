@@ -82,8 +82,8 @@ function lay(stuff: number, rng: Rng, h: Field, light: Field, rough: Field, net:
     noise(rng, 6, 6, soft, 0.6); noise(rng, 14, 14, soft, 0.4); noise(rng, 96, 96, fine, 1); const cuts = new Float32Array(S * S); scratch(rng, 34, cuts, 1);
     for (let o = 0; o < S * S; o++) {
       const g = smooth(0, 0.34, grain[o]!), l = smooth(0, 0.16, large[o]! + soft[o]! * 0.12), worn = smooth(0.05, 0.7, soft[o]!);
-      h[o] = g * 0.42 + l * 0.75 + soft[o]! * 1.7 + fine[o]! * 0.05 + cuts[o]! * 0.4;
-      light[o] = (0.7 + g * 0.2 + l * 0.16) * (1 + worn * 0.34 + (own[o]! - 0.5) * 0.1) - cuts[o]! * 0.22;
+      h[o] = g * 0.2 + l * 0.4 + soft[o]! * 1.7 + fine[o]! * 0.05 + cuts[o]! * 0.4;
+      light[o] = (0.76 + g * 0.14 + l * 0.12) * (1 + worn * 0.34 + (own[o]! - 0.5) * 0.1) - cuts[o]! * 0.22;
       rough[o] = 0.1 - g * 0.1 - worn * 0.12 + (1 - l) * 0.1 - cuts[o]! * 0.12;
     }
   } else if (stuff === Stuff.Skin) {

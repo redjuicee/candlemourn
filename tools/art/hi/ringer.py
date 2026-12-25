@@ -42,7 +42,7 @@ def collar():
         a = polar(p, -.010); y = 1.545 + .018 * np.sin(a * 2 + 3) - .055 * np.maximum(np.cos(a), 0) ** 2 + .012 * np.maximum(-np.cos(a), 0); r = .170; c = np.stack([np.sin(a) * r, y, np.cos(a) * r * .90 - .010], 1); q = p - c; o = (q * np.stack([np.sin(a), 0 * a, np.cos(a)], 1)).sum(1); return (np.sqrt((o / .054) ** 2 + (q[:, 1] / .050) ** 2) - 1) * .050
     return [fleece('ruff', f, (-.30, 1.42, -.28), (.30, 1.68, .28), weights=('cowl',), tris=900, density=.85, deep=.026, k=26)]
 C0 = V(0, 1.690, .012)
-FACE, OWN = living((0, 1.640, .060), .112, 900, nose=1.25, wide=1.04, jaw=1.1, old=1.0, smile=-.1, lids=.12, cheeks=.85)
+FACE, OWN = living((0, 1.640, .060), .112, 900, nose=1.25, wide=1.04, jaw=1.1, old=1.0, smile=-.05, lids=.26, cheeks=.70, eye=.86)
 @H.part
 def head():
     out = [FACE()]
@@ -158,7 +158,7 @@ def paint(M, tags):
             x, y = p[:, 0] / .125, (1.305 - p[:, 1]) / .125; r = np.hypot(x, y); d = np.minimum(np.abs(r - 1) - .065, np.abs(r - .83) - .022); d = np.minimum(d, bell2d(x / 1.02, y / 1.02)); d = np.maximum(d, -(np.maximum(np.abs(y - .22) - .022, np.abs(x) - .30))); g = smooth(.012, -.012, d) * (p[:, 2] < -.05) * worn; K.col[b] = mix(K.col[b], V(.27, .185, .075) * shade[:, None], g * .95); K.h[b] += .0022 * g; K.rough[b] = lerp(K.rough[b], .6, g)
     K.wool(['coat', 'sleeve'], (.0012, .008, .0085), (.0020, .020, .0185), (.0035, .034, .029), (.011, .062, .052), dust=.2, stain=.4); K.wool(['under', 'trousers'], (.007, .005, .004), (.016, .0115, .0085), (.028, .020, .014), (.050, .037, .027), dust=.2, mud=.45, stain=.4)
     K.flat(['cape_in', 'skirt_in'], (.030, .015, .0065), .95); b = K.on('cape_in', 'skirt_in'); K.col[b] *= lerp(.5, 1.2, fbm(K.P[b], 12, 4))[:, None]
-    K.fleece(['fleece'], (.030, .024, .018), (.20, .175, .135)); K.fleece(['ruff'], (.0075, .0055, .0042), (.062, .044, .030), .2); K.flat(['coif'], (.010, .006, .004)); alive(K, K.on('face'), OWN, WEATHERED, iris=(.050, .085, .095), brow=(.30, .26, .20), thick=1.7, stubble=.2, red=1.0); K.hair('beard', (.060, .052, .044), (.33, .30, .255))
+    K.fleece(['fleece'], (.030, .024, .018), (.20, .175, .135)); K.fleece(['ruff'], (.0075, .0055, .0042), (.062, .044, .030), .2); K.flat(['coif'], (.010, .006, .004)); alive(K, K.on('face'), OWN, WEATHERED, eye=0.86, iris=(.050, .085, .095), brow=(.30, .26, .20), thick=1.7, stubble=.2, red=1.0); K.hair('beard', (.060, .052, .044), (.33, .30, .255))
     b = K.leather(['cap'], (.017, .0072, .0040), (.050, .0205, .0095), (.17, .085, .040), .44); q = K.P[b] - C0; K.leather(['brace', 'belt'], (.020, .0105, .006), (.058, .029, .014), (.17, .095, .045), .44); K.leather(['glove'], (.028, .0145, .008), (.072, .037, .018), (.18, .105, .055), .52); K.leather(['boot'], (.013, .0080, .0055), (.036, .021, .0125), (.10, .060, .034), .58, mud=.30)
     b = K.on('glove', 'boot', 'belt', 'brace'); K.col[b] *= .85
     hemp = ((.045, .027, .012), (.215, .140, .066)); K.rope(['coil'], *hemp, stripe=lambda u, m, p: [(smooth(.10, .13, u) * smooth(.36, .33, u) * (p[:, 0] > 9), VERDI['crest'])]); b = K.on('coil'); K.rope(['ties'], *hemp)

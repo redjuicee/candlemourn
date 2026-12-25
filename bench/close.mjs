@@ -12,6 +12,7 @@ try {
     await page.evaluate(async ([id, face, zoom, up, H, clip, t]) => {
       const cm = window.__cm, { g, T } = cm, C = window.candlemourn.components, p = g.player, [x, z] = window.at, ch = cm.presenters.find((q) => q.fetch && q.meshes), hero = [0, 12, 13, 14, 15, 16].includes(id) || window.heroes?.includes(id);
       const q = g.world.query(C.Fighter, C.Health); for (let i = q.count - 1; i >= 0; i--) { const e = q.ids[i]; if (e !== p && C.Fighter.side[e] === 1) g.world.kill(e); }
+      for (let i = 0; i < 70; i++) await cm.tick(false, false);   // what a death throws up has burnt out
       window.mine ??= C.Model.id[p]; if (!ch.meshes[id]) await ch.fetch(cm.view, [id]);
       let e = p; C.Model.id[p] = window.mine; T.x[p] = T.px[p] = x; T.z[p] = T.pz[p] = z;
       if (ch.dyes[id]) C.Model.id[p] = id; else { e = cm.spawnEnemy(g, 1, x, z, 0, -1, 'idle', 3); T.x[p] = T.px[p] = x + 5; T.z[p] = T.pz[p] = z + 5; C.Model.id[e] = id; C.Model.scale[e] = 1; }
