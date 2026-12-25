@@ -13,6 +13,7 @@ import { fromAll, JobId } from '../game/data/jobs.ts';
 import { STEP, type Game } from '../game/game.ts';
 import { ForPlayer, arrive } from './arrive.ts';
 import { fewer, solid } from './cheap.ts';
+import { APART_BODIES } from './files.ts';
 import { dyeing, redress } from './dresses.ts';
 import { PARTS, lightOf, lookOf } from './worn.ts';
 import { letsThrough, sunThrough } from './thin.ts';
@@ -127,6 +128,8 @@ const COLD: ReadonlySet<number> = new Set([ModelId.Guest, ModelId.Horse]);
 const HIS_LIGHT = 0.42;
 /** So does whoever comes along, a little more of it: a face she knows, and not one of the dead. */
 const THEIR_LIGHT = 0.6;
+/** The six, and what each of them brings and nobody else has. */
+const OF_THE_SIX: ReadonlySet<number> = new Set(BODY_OF.flatMap((_, c) => modelsWith(c)));
 const HEROES: ReadonlySet<number> = new Set([ModelId.Mourner, ModelId.Ringer, ModelId.Sexton, ModelId.Teller, ModelId.Bidder, ModelId.Eater]);
 
 /** Somebody of the dead, who may move as he likes. Her company and their hounds keep to their clips. */
@@ -230,7 +233,7 @@ export class Characters implements Presenter {
   }
   /** One of the six and what comes with her: loaded for whoever goes in tonight. The others only while somebody is being picked, before anything moves. What is new has to be drawn once before it is needed (main.ts). */
   hero(v: View, cls: number): Promise<void> { return (this.here[cls] ??= this.fetch(v, modelsWith(cls).filter((id) => !this.meshes[id])).then(() => { this.stands[cls] = this.rigs[kitFor(cls).model] ? 1 : 0; /* Left outside once she had gone in, and sent for after all: from the start. */ if (!this.stands[cls]) this.here[cls] = undefined; }).catch((e: unknown) => { this.here[cls] = undefined; throw e; })); }
-  /** Set once she has gone in: whoever of the others is still on the way is left outside. */
+  /** Set once she has gone in: whoever of the other five is still on the way is left outside. */
   only = -1;
   /** Whoever comes along (systems/company.ts) is let in as well. */
   along = -1;
@@ -249,7 +252,7 @@ export class Characters implements Presenter {
       let rig: Rig | null = null;
       try {
         const buf = await arrive(`./assets/char/${file}.glb`);
-        if (this.only >= 0 && !this.guests && !modelsWith(this.only).includes(id as ModelId) && (this.along < 0 || !modelsWith(this.along).includes(id as ModelId))) return;
+        if (this.only >= 0 && !this.guests && OF_THE_SIX.has(id) && !modelsWith(this.only).includes(id as ModelId) && (this.along < 0 || !modelsWith(this.along).includes(id as ModelId))) return;
         // A dev server answers missing files with its index page, so check for the glTF magic.
         if (buf && buf.byteLength > 20 && new DataView(buf).getUint32(0, true) === 0x46546c67) { const gltf = await loader.parseAsync(buf, ''); rig = rigFromGltf(gltf.scene, gltf.animations, file); }
       } catch (e) { if (e instanceof ForPlayer) throw e; console.warn(`character ${file} could not be read`, e); }
@@ -262,7 +265,7 @@ export class Characters implements Presenter {
       if (rig.painted) {
         if (HEROES.has(id)) { const values = Array.from({ length: PARTS.length + 4 }, () => new Vector4(0, 0, 0, 0)); this.dyes[id] = { cls: [...HEROES].indexOf(id), now: uniforms(values, 'vec4'), values, metres: rig.metres ?? [1, 0, 0, 0] }; }
         const paint = await loadPaint(v.renderer, file!, v.quality.anisotropy);
-        this.painted[id] = this.material(solid(v.quality), paint, this.dyes[id], this.lifted ? SCHOOL_LIFT.own[file!] ?? 1 : 0); this.rough.push({ file: file!, paint, hero: HEROES.has(id) });
+        this.painted[id] = this.material(solid(v.quality), paint, this.dyes[id], this.lifted ? SCHOOL_LIFT.own[file!] ?? 1 : 0); if (APART_BODIES.has(file!)) this.rough.push({ file: file!, paint, hero: HEROES.has(id) });
       }
       dye(rig.geometry, id); this.bodies.lies[id] = liesOf(rig);
       if (id === ModelId.FerryDog && rig.socket.has('bowl')) this.dog = new DogParts(rig);

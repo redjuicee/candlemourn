@@ -1,9 +1,10 @@
 // One staged fight, always the same, from the game's own camera: for judging the look.   npx vite build first
-//   node bench/stage.mjs OUT [--dist dist] [--at 44,84] [--eye 1] [--only wide,near,quiet] [--w 1920 --h 1080] [--tier high] [--q ""] [--js "code with cm, before the fight"]
+//   node bench/stage.mjs OUT [--dist dist] [--at 44,84] [--eye 1] [--only wide,near,quiet] [--w 1920 --h 1080] [--tier high] [--q ""] [--js "code with cm, before the fight"] [--door: as it is when the door has just opened, without the finest levels that come behind it (engine/files.ts, APART)]
 import fs from 'node:fs'; import { launch, open, serve } from './browser.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, out = a[0], at = opt('at', '44,84').split(',').map(Number), only = opt('only', 'quiet,wide,near').split(',');
 fs.mkdirSync(out, { recursive: true });
 const site = await serve(opt('dist', 'dist')), browser = await launch(a.includes('--webgl')), t0 = Date.now();
+if (a.includes('--door')) { const fresh = browser.newPage.bind(browser); browser.newPage = async (o) => { const p = await fresh(o); await p.route(/_fine\.ktx2/, (r) => r.abort()); return p; }; }
 try {
   const { page, log } = await open(browser, `${site.url}?still&ui&tier=${opt('tier', 'high')}&seed=1207&class=${opt('class', 'mourner')}${a.includes('--webgl') ? '&webgl' : ''}${opt('q', '') && '&' + opt('q', '')}`, +opt('w', 1920), +opt('h', 1080));
   await page.evaluate(async ([x, z, crowd, js]) => {
