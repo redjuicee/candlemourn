@@ -42,6 +42,8 @@ CHROME="C:/Program Files/Google/Chrome/Application/chrome.exe" node bench/run.mj
 node bench/warm.mjs                  # a whole run; fails if a pipeline, texture or target is made after loading
 node bench/sweep.mjs --seeds 1,2     # 60 enemies in every room; fails if one breaks a budget
 node bench/load.mjs --mbps 50        # download size, first paint, time until the game can start
+node bench/behind.mjs --mbps 5       # goes in at once with a real mouse on a slow line: what comes behind her, whether she is held, whether somebody never comes
+node bench/stage.mjs OUT --door      # the staged fight as it looks before the finest levels are there
 node bench/spikes.mjs --dist /tmp/dbg --area weir --rare   # which functions make the longest frames of a night (or of the heavy fight, --mean for averages); needs --minify false
 node bench/strict.mjs                # undefined shader maths, must be 0
 node bench/passes.mjs --tier low     # what each pass of a picture costs, against the others

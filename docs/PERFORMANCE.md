@@ -68,18 +68,42 @@ The probe that picks the tier asks a slow card for a third of a second: a laptop
 
 ## Loading
 
-At 50 Mbit/s and 30 ms, low level, on this machine, a first visit until the door opens (`bench/load.mjs`). Before and now were measured in turn, with little else running; most of what is left of the wait is drawing in software.
+A first visit until the door opens, low level, code and interface included, on this machine (`bench/load.mjs`; the workers' own scripts, 195 KB in all, before as now, are not in its count).
+
+| 25 Dec | Abbey | Weir | Field | School | Snow |
+| --- | --- | --- | --- | --- | --- |
+| Before the door opens: before | 13.5 MB, 90 files | 12.7 MB | 12.8 MB | 12.2 MB | 13.9 MB |
+| now | **5.6 MB, 58 files** | 5.0 MB | 5.1 MB | 4.7 MB | 5.4 MB |
+
+Until she stands on the first stair of a first night it is 7.7 MB (`bench/behind.mjs --mbps 5`): the coarse levels of the stone's normals and roughness come while the title is up and are waited for. With everything behind it the night fetches about 16 MB, where it was 24.6: the other five heroes are fetched when somebody looks at them.
+
+**What comes when** (`src/engine/files.ts`, `BEHIND` and `LATER` in `src/game/ids.ts`, the order in `src/main.ts`):
+
+1. *The door*: code, the kit, the stone's colours and every picture of a body up to half its size, her, the common dead of the first stair, the small sheet of marks.
+2. *Before "Go in" is answered*: the stone's normals and roughness at 256.
+3. *Behind the title, or while she walks the first stair*: whoever stands near and is still missing, then the finest levels of her and the dead, of the effects, of the stone's colours; then the guest, the bell, the people of the house, the keeper; the stone's finest level only for a picture that can show it; the sheets of keepsakes last.
+
+Nobody is seen to arrive. `Characters.lacks(g)` holds the night still as long as somebody who is not there yet stands in the hall: 0.0 s on a line of 5 Mbit/s. Shapes and pictures go to the card in small pieces, and every new body is drawn once out of sight (`Characters.rest`). `?still` and `?bench` fetch everything first, so pictures and counts are of the whole thing. `node bench/behind.mjs --mbps 5` plays it with a real mouse and fails if she is held, or if somebody never comes.
+
+- **Pictures are taken apart when the game is built** (`apart` in `vite.config.ts`, `tools/splitktx.mjs`): the finest level, two thirds of a file, is a file of its own. `public/assets` keeps them whole. Without those levels a picture of the staged fight at 1920x1080 differs by 0.8 of 255 on average, 2.0 from close by (`bench/stage.mjs --door`). **A new body on the first stair goes into `APART_BODIES`** in `src/engine/files.ts`.
+- **Models are packed by a way of our own** (`tools/squeezed.mjs`, `src/engine/squeeze.ts`, unpacked in a worker): places from the last triangles, normals from the faces, texture places from two neighbours, and only what the guess missed is kept. Nothing is lost: the build unpacks each file and takes the old packing if one byte differs. The abbey's kit 1352 to 888 KB, the common kit 366 to 246, the Mourner 377 to 271.
+- **The marks** come as AVIF, 202 KB for 353 (`tools/art/icons/smaller.py`, to be run after `build_marks.py`).
+- Tried and left: XUASTC, XUBC7, AVIF and stronger rate control for the normals. None was much smaller at the same error (287 KB as it is, 277 at 1.2 degrees; 129 as AVIF at 4.4 degrees, 120 as ETC1S at 16).
+
+### On 24 Dec
+
+At 50 Mbit/s and 30 ms, low level, on this machine, a first visit until the door opens. Before and now were measured in turn, with little else running; most of what is left of the wait is drawing in software.
 
 | | Abbey | Weir | Field | School |
 | --- | --- | --- | --- | --- |
 | Download before the door opens: before | 13.7 MB | 16.3 MB | 16.8 MB | 15.5 MB |
-| now | 5.8 MB | 6.8 MB | 7.1 MB | 6.4 MB |
-| Ready to go in, before and now | 6.9 s, 5.2 s | | | |
+| then | 5.8 MB | 6.8 MB | 7.1 MB | 6.4 MB |
+| Ready to go in, before and then | 6.9 s, 5.2 s | | | |
 | the same at 10 Mbit/s | 15.3 s, 8.8 s | | | |
 
 All that a first night fetches in the end was 11.2 MB on 23 Dec, the other five heroes included; with the new look it is 15.4, and 11.9 before the door opens (`docs/BENCHMARKS.md`, "what the new look costs"). A later night fetches only hers.
 
-- **Models are packed once more** when the game is built (`tighter` in `vite.config.ts`, unpacked in `engine/arrive.ts`): their own packing leaves names and lists as they are. A third less. The kits' texture coordinates are rounded to half a millimetre first, or their last digits are noise.
+- **Models were packed once more** when the game is built (`tighter` in `vite.config.ts`, unpacked in `engine/arrive.ts`), a third less; since 25 Dec that is only the way back if our own packing fails a file. The kits' texture coordinates are rounded to half a millimetre first, or their last digits are noise.
 - **The finest level of the stone** (normals and roughness), two thirds of the textures, is a file of its own (`tools/splitktx.mjs`) and comes behind the open door, since 24 Dec only for a picture that can show it (over 1080 lines, or nearer than the camera stands by itself). Until then every reading is held on the levels that are there, by no more than it has to be; then it sharpens over ten frames. The texture on the card has its full size from the start, so nothing is made late. If it never comes the night goes on without it.
 - It goes to the card two layers a frame, half a megabyte; all at once it was 5 MB in one.
 - **The keepsakes' sheet** and the kindnesses' come as AVIF, half as large; the WebP beside it is the source and for browsers that can't (`tools/art/icons/smaller.py`).
