@@ -1,4 +1,4 @@
-/** Leaves of the Long Field: thorn, hedge and poppies, as sprays cut out of one small picture that is drawn here while a night loads. The cards themselves are in the kit (tools/art/sprays.py), marked by a layer that no sheet has. */
+/** Leaves of the Long Field and the Round: thorn, hedge, holly and poppies, as sprays cut out of one small picture that is drawn here while a night loads. The cards themselves are in the kit (tools/art/sprays.py), marked by a layer that no sheet has. */
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RGBAFormat, UnsignedByteType } from 'three/webgpu';
 import { float, max, mix, saturate, smoothstep, texture, vec3 } from 'three/tsl';
 
@@ -6,7 +6,7 @@ type N = any; // three's node types cannot be followed by hand; checked by eye a
 /** The layer a card carries in uv1.x. */
 export const SPRAY = 16;
 /** What has such cards. */
-export const LEAFY = /^(hawthorn|thorn_bush|hedge_|bank_low|poppies)/;
+export const LEAFY = /^(hawthorn|thorn_bush|hedge_|bank_low|poppies|holly)/;
 const CELL = 256, SIDE = CELL * 2, SOFT = 7;
 
 /** r how light, g from a deep green to a yellow one, b how red, a how far inside its outline (128 is the edge). Three sprays of thorn and, last, a poppy from above. */
@@ -57,7 +57,7 @@ export function sprays(): DataTexture {
 export interface Leaf { /** 1 on a card */ is: N; colour: N; /** false where there is no leaf */ there: N }
 /** For whoever draws the kit. `layer` is uv1.x, `tint` a card's own chance number, `st` its place in the picture. */
 export function leafOf(layer: N, st: N, tint: N): Leaf {
-  const is: N = layer.greaterThan(SPRAY - 0.5).select(float(1), float(0)), s: N = texture(sprays(), st).toVar();
+  const is: N = layer.sub(SPRAY).abs().lessThan(0.5).select(float(1), float(0)), s: N = texture(sprays(), st).toVar();
   const hue: N = saturate(s.g.mul(0.75).add(tint.mul(0.45)).sub(0.10)), green: N = mix(vec3(0.030, 0.062, 0.014), vec3(0.175, 0.165, 0.032), hue), lit: N = max(s.r, 0.02);
   return { is, colour: mix(green, vec3(0.42, 0.020, 0.010), s.b).mul(lit.mul(2.5)).mul(mix(float(0.75), float(1.2), smoothstep(0.2, 0.9, tint))), there: s.a.greaterThan(0.47).or(is.lessThan(0.5)) };
 }

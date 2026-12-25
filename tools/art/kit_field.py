@@ -1033,3 +1033,5 @@ FIELD_LIMIT = dict(stubble_a=330, stubble_b=330, stubble_c=280, track_a=160, tra
 from kit_yard import YARD_LIMIT, yard as stands  # noqa: E402
 FIELD += stands('field')
 FIELD_LIMIT.update(YARD_LIMIT)
+from kit_things import renewed  # noqa: E402
+FIELD = renewed('field', FIELD, FIELD_LIMIT)

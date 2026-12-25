@@ -19,30 +19,32 @@ WHITE = dict(wear=0, soot=0.0, angle=80)
 
 
 def cap(r, w, d, h, nx=5, nz=4, ends=True, hang=0.035, rough=0.18, tilt=0.0):
-    """Snow on something w long and d deep, its top at y 0: round at the edges, and a little over them. tilt: how much the back is higher."""
+    """Snow on something w long and d deep, its top at y 0: a cushion, round over its edges and tucked in under them, here thick and there thin. tilt: how much the back is higher."""
+    nx, th = max(nx, int(round(w / 0.19))), np.linspace(-PI / 2, PI / 2, (max(nz, 5) if d > 0.2 else 3) + 1)
+    f1, f2, a1, a2, a3 = r.uniform(3.0, 5.0), r.uniform(7.0, 10.0), *r.uniform(0, 2 * PI, 3)
+    soft = lambda c, k: math.copysign(abs(c) ** k, c)
+    half, drop = d / 2 + 0.030, max(hang, 0.004)
     v = []
     for i in range(nx + 1):
         u = i / nx
         x = (u - 0.5) * (w + (0.05 if ends else 0))
-        e = min(1.0, (min(u, 1 - u) * nx) * 1.0 + 0.0) if ends else 1.0
-        edge = i in (0, nx)
-        for j in range(nz + 1):
-            t = j / nz
-            z = (t - 0.5) * (d + 2 * 0.03)
-            y = h * (1 - abs(2 * t - 1) ** 3) * (1 + (r.uniform(-rough, rough) if not edge else 0)) * e
-            if j in (0, nz):
-                y = -hang * (1 + (r.uniform(-0.6, 0.8) if not edge else 0))
-            elif edge and ends:
-                y = -hang
-            v.append((x, y + (1 - t) * tilt, z))
-    n = nz + 1
-    f = [t for i in range(nx) for j in range(nz) for a in [i * n + j] for t in ((a, a + 1, a + n + 1), (a, a + n + 1, a + n))]
-    return orient(Part(v, f, 'snow', tint=0.8, **WHITE), (0, 1, 0))
+        m = min(1.0, min(u, 1 - u) * w / 0.22)                                  # 0 at both ends: what lies there meets the next one
+        e = max(0.0, 1 - abs(2 * u - 1) ** 7) ** 0.5 if ends else 1.0
+        k = 1 + 1.6 * rough * m * (0.65 * math.sin(f1 * x + a1) + 0.35 * math.sin(f2 * x + a2))
+        out = 0.022 * m * math.sin(f2 * 0.8 * x + a3) + 0.012 * m * math.sin(19 * x + a1)
+        low = drop * (1 + 0.55 * m * math.sin(f1 * 2.1 * x + a2))
+        row = [(-half + 0.05, -low * 0.7)] + [(soft(math.sin(q), 0.62) * half, -low + (h * k * e + low) * abs(math.cos(q)) ** 0.62 if 0 < j < len(th) - 1 else -low) for j, q in enumerate(th)] + [(half - 0.05, -low * 0.7)]
+        for z, y in row:
+            s = z / half
+            v.append((x, y + (0.5 - s * 0.5) * tilt, z * (0.86 + 0.14 * e if ends else 1) + out * s))
+    n = len(th) + 2
+    f = [t for i in range(nx) for j in range(n - 1) for a in [i * n + j] for t in ((a, a + 1, a + n + 1), (a, a + n + 1, a + n))]
+    return orient(Part(v, f, 'snow', tint=0.8, **WHITE), (0, 1, 0.02))
 
 
 def mound(r, rx, rz, h, sides=9, y=0.0):
     k = r.uniform(0, 6)
-    return lathe([(1.0, y), (0.93, h * 0.30), (0.70, h * 0.68), (0.36, h * 0.95), (0.0, h)], sides, 'snow', tint=0.8, wobble=lambda a, yy: 1 + 0.10 * np.sin(2 * a + k) + 0.06 * np.sin(3 * a - k), **WHITE).moved(np.diag([rx, 1, rz, 1.0]))
+    return lathe([(0.94, y - 0.02), (1.0, h * 0.10), (0.95, h * 0.42), (0.74, h * 0.76), (0.38, h * 0.96), (0.0, h)], max(sides, 12), 'snow', tint=0.8, wobble=lambda a, yy: 1 + 0.10 * np.sin(2 * a + k) + 0.06 * np.sin(3 * a - k) + 0.025 * np.sin(5 * a + 2 * k), **WHITE).moved(np.diag([rx, 1, rz, 1.0]))
 
 
 def icicles(p, r, xs, y, z):
@@ -989,3 +991,6 @@ SNOW_LIMIT = dict(snowbed_a=140, snowbed_b=140, lane_a=80, lane_b=260, yard_a=16
 from kit_yard import YARD_LIMIT, yard as stands  # noqa: E402
 SNOW += stands('snow')
 SNOW_LIMIT.update(YARD_LIMIT)
+from kit_things import renewed  # noqa: E402
+SNOW_LIMIT = {k: int(v * 1.5) for k, v in SNOW_LIMIT.items()}  # snow that is round over its edges (cap) has half as many more of them
+SNOW = renewed('snow', SNOW, SNOW_LIMIT)

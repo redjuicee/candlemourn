@@ -3,7 +3,7 @@
  * with somebody's coat over its back. Each is one instanced draw in the main scene, there only while one of them is.
  */
 import { BoxGeometry, BufferAttribute, LatheGeometry, Mesh, MeshStandardNodeMaterial, TorusGeometry, Vector2, type BufferGeometry, type DataTexture, type Scene } from 'three/webgpu';
-import { attribute, cos, float, max, mix, positionWorld, sin, texture, transformNormalToView, varying, vec3 } from 'three/tsl';
+import { attribute, cos, cross, dFdx, dFdy, float, max, mix, positionView, positionWorld, sin, texture, transformNormalToView, varying, vec3 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Instances } from '../buffer.ts';
 import type { Rgb } from '../palette.ts';
@@ -16,8 +16,26 @@ export interface Stuff { c: Rgb; rough: number; metal: number; own?: number; glo
 export function part(g: BufferGeometry, s: Stuff | ((x: number, y: number, z: number) => Stuff)): BufferGeometry {
   const p = g.getAttribute('position'), n = p.count, dye = new Float32Array(n * 3), what = new Float32Array(n * 4);
   for (let i = 0; i < n; i++) { const m = typeof s === 'function' ? s(p.getX(i), p.getY(i), p.getZ(i)) : s; dye.set(m.c, i * 3); what.set([m.rough, m.metal, m.own ?? 0, m.glow ?? 0], i * 4); }
-  g.deleteAttribute('uv'); g.setAttribute('dye', new BufferAttribute(dye, 3)); g.setAttribute('stuff', new BufferAttribute(what, 4));
+  g.deleteAttribute('uv'); g.setAttribute('dye', new BufferAttribute(dye, 3)); g.setAttribute('stuff', new BufferAttribute(what, 4)); g.setAttribute('way', new BufferAttribute(grainOf(g, dye, what), 4));
   return g;
+}
+/** How many parts there have been: each is cut from another place of the log. */
+let cut = 0;
+/** Which way the grain of a part runs and what it is, so that a pixel can draw it: metres along the part's longest way, metres across it (both of the others, so that no side is without), what it is (0 plain, 1 timber, 2 stone, 3 metal). */
+function grainOf(g: BufferGeometry, dye: Float32Array, what: Float32Array): Float32Array {
+  const p = g.getAttribute('position').array as Float32Array, n = p.length / 3, out = new Float32Array(n * 4), m = [0, 0, 0], q = [0, 0, 0, 0, 0, 0]; cut++;
+  for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) m[k]! += p[i * 3 + k]! / n;
+  for (let i = 0; i < n; i++) { const x = p[i * 3]! - m[0]!, y = p[i * 3 + 1]! - m[1]!, z = p[i * 3 + 2]! - m[2]!; q[0]! += x * x; q[1]! += y * y; q[2]! += z * z; q[3]! += x * y; q[4]! += y * z; q[5]! += x * z; }
+  // The longest way through it, by asking the same thing of a guess some dozen times.
+  let a = q[0]! >= q[1]! && q[0]! >= q[2]! ? 1 : 0.1, b = q[1]! > q[0]! && q[1]! >= q[2]! ? 1 : 0.12, c = q[2]! > q[0]! && q[2]! > q[1]! ? 1 : 0.14;
+  for (let k = 0; k < 14; k++) { const x = q[0]! * a + q[3]! * b + q[5]! * c, y = q[3]! * a + q[1]! * b + q[4]! * c, z = q[5]! * a + q[4]! * b + q[2]! * c, l = Math.hypot(x, y, z) || 1; a = x / l; b = y / l; c = z / l; }
+  const ex = Math.abs(b) < 0.8 ? -c : 0, ey = Math.abs(b) < 0.8 ? 0 : c, ez = Math.abs(b) < 0.8 ? a : -b, el = Math.hypot(ex, ey, ez) || 1, fx = (b * ez - c * ey) / el, fy = (c * ex - a * ez) / el, fz = (a * ey - b * ex) / el;
+  for (let i = 0; i < n; i++) {
+    const x = p[i * 3]! - m[0]!, y = p[i * 3 + 1]! - m[1]!, z = p[i * 3 + 2]! - m[2]!, r = dye[i * 3]!, gr = dye[i * 3 + 1]!, bl = Math.max(1e-4, dye[i * 3 + 2]!), metal = what[i * 4 + 1]!, bare = what[i * 4 + 2]! === 0 && what[i * 4 + 3]! < 0.3;
+    out[i * 4] = x * a + y * b + z * c + cut * 0.37; out[i * 4 + 1] = (x * ex + y * ey + z * ez) / el + (x * fx + y * fy + z * fz) * 0.83 + cut * 0.61;
+    out[i * 4 + 2] = !bare ? 0 : metal > 0.3 ? 3 : r > bl * 1.6 && r < gr * 1.95 && gr > bl * 1.15 && r < 0.42 ? 1 : Math.abs(r - bl) < r * 0.36 && r > 0.03 && r < 0.36 && what[i * 4]! > 0.38 ? 2 : 0;
+  }
+  return out;
 }
 
 /** Height of the wick over the floor, for a dish of size 1. */
@@ -104,8 +122,16 @@ function material(noise: DataTexture) {
   m.positionNode = round(p).mul(n0.w).add(n0.xyz);
   const nw: N = varying(round(nr), 'fnNormal');
   m.normalNode = transformNormalToView(nw.div(max(nw.length(), 1e-4)));
-  const grain: N = texture(noise, positionWorld.xz.add(positionWorld.yy.mul(vec3(0.8, 1.3, 0).xy)).mul(1.1)), base: N = dye.mul(mix(vec3(1), own, stuff.z)).mul(grain.x.mul(0.45).add(0.75));
-  m.colorNode = base; m.roughnessNode = stuff.x.add(grain.y.sub(0.5).mul(0.2)).clamp(0.2, 1); m.metalnessNode = stuff.y;
+  // Timber has its grain along it, stone its cracks and stains, iron its rust: read from the one small picture of noise, drawn out along the part.
+  const way: N = varying(attribute('way', 'vec4'), 'fnWay'), is = (k: number): N => way.z.sub(k).abs().lessThan(0.5).select(float(1), float(0)), oak: N = is(1), rock: N = is(2), iron: N = is(3);
+  const at: N = mix(positionWorld.xz.add(positionWorld.yy.mul(vec3(0.8, 1.3, 0).xy)).mul(1.1), way.xy.mul(mix(vec3(0.9, 0.9, 0), vec3(0.34, 4.6, 0), oak).xy), max(max(oak, rock), iron)), grain: N = texture(noise, at).toVar();
+  const vein: N = grain.w.mul(0.6).add(grain.y.mul(0.4)).toVar(), high: N = oak.mul(vein.mul(0.006)).add(rock.mul(grain.y.mul(0.010).add(grain.x.mul(0.016)).sub(grain.z.mul(0.014)))).add(iron.mul(grain.y.mul(0.0025))).toVar();
+  const rust: N = iron.mul(grain.x.sub(0.46).mul(4).clamp(0, 1)).mul(stuff.y.mul(-1.6).add(1.5).clamp(0, 1)).toVar(), base: N = mix(dye.mul(mix(vec3(1), own, stuff.z)), vec3(0.115, 0.050, 0.022), rust.mul(0.6))
+    .mul(mix(mix(mix(grain.x.mul(0.45).add(0.75), vein.mul(1.35).add(0.36), oak), grain.x.mul(0.75).add(grain.y.mul(0.35)).add(0.42).mul(grain.z.mul(-0.55).add(1)), rock), grain.y.mul(0.7).add(0.65), iron)).toVar();
+  // The same as a relief: how much higher the next pixel is, to the right and up (Mikkelsen's way, without a tangent).
+  const flat: N = m.normalNode as N, q0: N = dFdx(positionView).toVar(), q1: N = dFdy(positionView).toVar(), r0: N = cross(q1, flat).toVar(), r1: N = cross(flat, q0).toVar(), det: N = q0.dot(r0).toVar(), lean: N = r0.mul(dFdx(high)).add(r1.mul(dFdy(high))).mul(det.sign()), bent: N = flat.mul(max(det.abs(), 1e-9)).sub(lean).toVar();
+  m.normalNode = bent.div(max(bent.length(), 1e-9));
+  m.colorNode = base; m.roughnessNode = stuff.x.add(grain.y.sub(0.5).mul(0.2)).add(oak.mul(float(0.5).sub(vein)).mul(0.55)).add(rust.mul(0.3)).clamp(0.2, 1); m.metalnessNode = stuff.y.mul(rust.mul(0.7).oneMinus());
   // Wax is lit from inside by its own flame. And a little of the camera's own light, as everybody in the crowd gets, so that it reads in the dark.
   m.emissiveNode = vec3(1.1, 0.5, 0.16).mul(stuff.w.mul(stuff.w)).mul(glow).add(base.mul(vec3(0.2, 0.22, 0.27)).mul(nw.y.mul(0.35).add(0.65).max(float(0))));
   return m;

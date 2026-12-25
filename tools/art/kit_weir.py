@@ -1067,3 +1067,5 @@ WEIR_LIMIT = dict(deck_a=120, deck_b=130, cobble_a=140, cobble_b=180, shingle_a=
 from kit_yard import YARD_LIMIT, yard as stands  # noqa: E402
 WEIR += stands('weir')
 WEIR_LIMIT.update(YARD_LIMIT)
+from kit_things import renewed  # noqa: E402
+WEIR = renewed('weir', WEIR, WEIR_LIMIT)
