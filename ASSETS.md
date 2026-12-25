@@ -7,6 +7,7 @@ Everything you see and hear in Candlemourn was made for this project. The art co
 | File | Made by |
 | --- | --- |
 | `public/assets/kit.glb` | `tools/art/kit.py` with `kit_stone.py`, `kit_props.py` and `kit_house.py` (Blender as a Python module) |
+| the newer furniture of the Late House in `kit.glb` and `kit_mended.glb` | `tools/art/kit_home.py`, put there by `tools/home_kit.mjs` |
 | `public/assets/tex/albedo.ktx2`, `normal.ktx2`, `orm.ktx2` | `tools/art/textures.py` (numpy), encoded with Basis Universal |
 | `public/assets/fx/floor.ktx2`, `marks.ktx2`, `strand.ktx2`, `fire.ktx2` | `tools/art/fx.py` and `tools/art/fx_fire.py` (numpy, scipy: the fire is a fluid worked out by the script), encoded with Basis Universal |
 | `public/assets/kit_abbey.glb` | `tools/art/kit.py --abbey` with `kit_abbey.py` |

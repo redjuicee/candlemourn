@@ -33,6 +33,7 @@ import { SchoolFloor } from './schoolfloor.ts';
 import { HouseFloor, lightHouse, panes, standingAtHome } from './housefloor.ts';
 import { isPaved, paveAll } from '../world/paving.ts';
 import { lightened } from './lighter.ts';
+import { TILLED_HERE, YardView, yardCame } from './yard.ts';
 import { paveHouse } from '../world/paving_house.ts';
 import { pavingCame, pavingThrough, takePaving } from '../world/paved.ts';
 import { clutter } from '../world/clutter.ts';
@@ -134,6 +135,7 @@ export class Dungeon implements Presenter {
   private floor: HallFloor | SchoolFloor | null = null;
   /** The Late House's (housefloor.ts), on every night that has one. */
   private boards: HouseFloor | null = null;
+  /** What lies round it (yard.ts). */ private yard: YardView | null = null;
   /** The pictures of the Round's ground (snowground.ts). */ private white: Texture | null = null; /** Its houses, for their shadows. */ private houses: Mesh | null = null;
   private wicks: Wick[] = [];
   /** Per wick what `Flames.put` reads: x, y, z, size, seed, brightness. */
@@ -194,7 +196,7 @@ export class Dungeon implements Presenter {
   readonly usesStandIns: boolean;
 
   static async load(v: View, sky: Sky, flames: Flames, area = 0, mended = false) {
-    const [surfaces, kit, , white] = await Promise.all([loadSurfaces(v.renderer, v.quality.anisotropy, area), loadKit(v.quality.lightModels, area, mended), (v.quality.lightModels && area === AreaId.Abbey ? pavingThrough(lightened) : pavingCame()).then(whiteCame), area === AreaId.Snow ? loadSnowGround(v.renderer, v.quality.anisotropy) : null]);
+    const [surfaces, kit, , white] = await Promise.all([loadSurfaces(v.renderer, v.quality.anisotropy, area), loadKit(v.quality.lightModels, area, mended), (v.quality.lightModels && area === AreaId.Abbey ? pavingThrough(lightened) : pavingCame()).then(whiteCame), area === AreaId.Snow ? loadSnowGround(v.renderer, v.quality.anisotropy) : null, yardCame()]);
     const d = new Dungeon(v, sky, flames, surfaces, kit, area); d.white = white; return d;
   }
   private constructor(v: View, sky: Sky, flames: Flames, surfaces: Surfaces, kit: (n: string) => KitPiece, area: number) {
@@ -216,7 +218,7 @@ export class Dungeon implements Presenter {
   private shows = false;
   /** Floor at the lower edge of the picture lies this much nearer than what the camera looks at. */
   private static readonly NEARER = 0.82;
-  get textures() { return [...(this.leafy && this.area !== AreaId.Weir ? [sprays()] : []), this.surfaces.albedo, this.surfaces.normal, this.surfaces.orm, ...(this.floor ? [this.floor.sheet, this.floor.near] : []), ...(this.boards ? [this.boards.sheet] : []), ...(this.water ? this.water.textures : []), ...(this.crop ? this.crop.textures : []), ...(this.land ? [this.land.sheet] : []), ...(this.winter ? [this.winter.tex, ...(this.winter.ground?.textures ?? [])] : []), ...(this.weather.wet ? [this.weather.cover] : []), ...(this.feet ? [this.feet.tex] : [])]; }
+  get textures() { return [...(this.leafy && this.area !== AreaId.Weir ? [sprays()] : []), this.surfaces.albedo, this.surfaces.normal, this.surfaces.orm, ...(this.floor ? [this.floor.sheet, this.floor.near] : []), ...(this.boards ? [this.boards.sheet] : []), ...(this.yard ? this.yard.textures : []), ...(this.water ? this.water.textures : []), ...(this.crop ? this.crop.textures : []), ...(this.land ? [this.land.sheet] : []), ...(this.winter ? [this.winter.tex, ...(this.winter.ground?.textures ?? [])] : []), ...(this.weather.wet ? [this.weather.cover] : []), ...(this.feet ? [this.feet.tex] : [])]; }
 
   private makeMaterial(quality: Quality, floor: boolean, time: N, leafy = false): MeshStandardNodeMaterial {
     const m = solid(quality), { detail } = quality;
@@ -370,6 +372,7 @@ export class Dungeon implements Presenter {
     const tilled = isTilled(d, this.area) && !this.surfaces.generated, paved = isPaved(d, this.area) && !this.surfaces.generated ? takePaving(d) ?? paveAll(d) : null, more = paved || (tilled || isWhite(d)) && d.job ? (d.job || d.notice ? jobClutter(d) : this.area === AreaId.Weir ? weirClutter(d) : this.area === AreaId.Abbey ? clutter(d) : null) : null;
     if (this.boards) { v.scene.remove(this.boards.mesh); this.boards.dispose(); this.boards = null; }
     const oak = this.surfaces.generated ? null : paveHouse(d); if (oak) this.boards = new HouseFloor(oak, v.quality, this.surfaces, this.feet);
+    if (this.yard) { v.scene.remove(this.yard.group); this.yard.dispose(); } this.yard = YardView.of(d, v.quality, this.surfaces, this.area);
     if (paved) this.floor = new (this.area === AreaId.School ? SchoolFloor : HallFloor)(paved, v.quality, this.surfaces, this.sky, this.feet, this.weather);
     // The Round's is one net over all of it, and what the plan laid there is not drawn.
     const W = this.winter; if (W?.ground) { v.scene.remove(W.ground.mesh); W.ground.dispose(); W.ground = null; } if (this.houses) { v.scene.remove(this.houses); this.houses.geometry.dispose(); this.houses = null; }
@@ -396,7 +399,7 @@ export class Dungeon implements Presenter {
     for (let i = 0; i < P.count; i++) {
       const b = batchOf[P.piece[i]!]!, k = slotOf[i]!, x = P.x[i]!, y = P.y[i]!, z = P.z[i]!, rot = P.rot[i]!, sc = P.scale[i] || 1;
       m.compose(pos.set(x, y, z), q.setFromAxisAngle(up, rot), s.set(sc, sc, sc)).toArray(b.matrices, k * 16);
-      b.x[k] = x; b.y[k] = y; b.z[k] = z; if (paved && i < d.pieces.count && paved.some((q) => q.instead[i])) b.shown[k] = 0; if (tilled && TILLED.test(b.name)) b.shown[k] = 0; if (white && UNDER.test(b.name) && !onTheHill(d, y)) b.shown[k] = 0; if (oak && b.name === 'house_floor') b.shown[k] = 0;
+      b.x[k] = x; b.y[k] = y; b.z[k] = z; if (paved && i < d.pieces.count && paved.some((q) => q.instead[i])) b.shown[k] = 0; if (tilled && TILLED.test(b.name)) b.shown[k] = 0; if (white && UNDER.test(b.name) && !onTheHill(d, y)) b.shown[k] = 0; if (oak && b.name === 'house_floor' || this.yard && TILLED_HERE.test(b.name)) b.shown[k] = 0;
       for (let f = 0; f + 2 < b.piece.flames.length; f += 3) {
         pos.fromArray(b.piece.flames, f).applyMatrix4(m);
         const lamp = b.name === 'vigil_lamp' || b.name === 'brazier' ? nearest(lamps, x, z, 1.2) : -1;
@@ -419,6 +422,7 @@ export class Dungeon implements Presenter {
     for (const b of this.batches) v.scene.add(b.mesh);
     if (this.floor) v.scene.add(this.floor.group);
     if (this.boards) v.scene.add(this.boards.mesh);
+    if (this.yard) v.scene.add(this.yard.group);
     if (white) { v.scene.add(W.ground!.mesh); this.houses = shades(d); if (this.houses) v.scene.add(this.houses); }
     // And under the abbey what it stands on, behind all of it.
     if (this.deep) { v.scene.remove(this.deep); this.deep.geometry.dispose(); this.deep = null; }
@@ -478,7 +482,7 @@ export class Dungeon implements Presenter {
       const p = d.home!.doors[q.lamp]!, id = (q.light = v.lights.add(p.x + Math.sin(p.rot) * 0.55, 1.25, p.z + Math.cos(p.rot) * 0.55, ...DOOR_LIGHT, 6.5, LightFlag.CharacterShadows));
       if (id >= 0) { v.lights.level[id] = 0; v.lights.soft[id] = 1; this.ownLights.push(id); }
     }
-    this.sky.paint(panes(more ? [...d.skyHoles, ...more.holes] : d.skyHoles, d), d);
+    this.sky.paint(panes((more ? [...d.skyHoles, ...more.holes] : d.skyHoles).filter((h) => !this.yard || h.w !== 3.6 || h.d !== 4.6 || h.strength !== 0.3), d), d); // the yard has a moon of its own
     // The moon only reaches the floor through a few holes, so only what stands around those pools has a shadow to throw. In the abbey the morning's sun has others.
     const was = this.sky.bySun.value > 0.5;
     for (const sun of this.sky.vault ? [true, false] : [was]) { this.sky.turn(sun); for (const b of this.batches) { const to = sun ? b.bySun : b.byMoon; if (b.mesh.castShadow) for (let k = 0; k < b.count; k++) to[k] = this.sky.reaches(b.x[k]!, b.z[k]!, 1.4, 5) ? 1 : 0; } }
@@ -502,7 +506,7 @@ export class Dungeon implements Presenter {
     const { level } = g, lampCount = level.lamps.length;
     const who = g.player;
     if (who >= 0) this.eye.value.set(lerp(Transform.px[who]!, Transform.x[who]!, alpha), 1, lerp(Transform.pz[who]!, Transform.z[who]!, alpha)); else this.eye.value.set(v.focusX, 1, v.focusZ);
-    this.sky.focus.value.set(v.focusX, v.focusZ); this.home.value = g.home.inside ? 1 : 0; if (this.boards && !this.showing) this.boards.mesh.visible = g.home.inside; if (this.deep) this.deep.visible = !g.home.inside;
+    this.sky.focus.value.set(v.focusX, v.focusZ); this.home.value = g.home.inside ? 1 : 0; if (this.boards && !this.showing) this.boards.mesh.visible = g.home.inside; if (this.yard) { if (!this.showing) this.yard.group.visible = g.home.inside; if (g.home.inside) this.yard.frame(v.time.value); } if (this.deep) this.deep.visible = !g.home.inside;
     for (let i = 0; i < this.lampLevel.length; i++) {
       const s = i < lampCount ? level.lamps[i]! : level.arenaLamps[i - lampCount]!;
       this.lampLevel[i] = damp(this.lampLevel[i]!, s.lit ? 1 : s.progress * 0.3, s.lit ? 4 : 7, dt);
@@ -668,5 +672,5 @@ export class Dungeon implements Presenter {
   }
   /** Shows at least one of everything, so the loading screen can compile and upload it all. */
   private showing = false;
-  showAll() { this.showing = true; if (this.boards) { this.boards.mesh.visible = true; this.boards.mesh.frustumCulled = false; } for (const b of this.batches) { (b.mesh.instanceMatrix.array as Float32Array).set(b.matrices.subarray(0, 16)); b.mesh.count = b.casters = 1; b.mesh.castShadow = !STILL.test(b.name) && !(this.area === AreaId.School && SCHOOL_WALL.test(b.name)); b.mesh.visible = true; b.mesh.instanceMatrix.needsUpdate = true; } this.crop?.showAll(); this.land?.showAll(); this.floor?.show(true); this.dirty = true; }
+  showAll() { this.showing = true; if (this.yard) this.yard.group.visible = true; if (this.boards) { this.boards.mesh.visible = true; this.boards.mesh.frustumCulled = false; } for (const b of this.batches) { (b.mesh.instanceMatrix.array as Float32Array).set(b.matrices.subarray(0, 16)); b.mesh.count = b.casters = 1; b.mesh.castShadow = !STILL.test(b.name) && !(this.area === AreaId.School && SCHOOL_WALL.test(b.name)); b.mesh.visible = true; b.mesh.instanceMatrix.needsUpdate = true; } this.crop?.showAll(); this.land?.showAll(); this.floor?.show(true); this.dirty = true; }
 }
