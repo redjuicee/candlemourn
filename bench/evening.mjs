@@ -38,7 +38,7 @@ const kindness = async (had) => {
 };
 const dies = async () => {
   const g0 = await run();
-  await page.evaluate(() => { const { g, components: C } = window.candlemourn, s = window.J.state(), o = new Float32Array(2); g.ps.godMode = false; C.Health.invuln[g.player] = 0; g.nav.nearestFree(s.x + 1.6, s.z + 1.2, 0.5, o); const e = window.__cm.spawnEnemy(g, [1, 21, 25, 30, 35][g.run.area], o[0], o[1], 0, -1, 'idle', 6); window.__cm.wake(g, e, 0); C.Health.hp[g.player] = 1; });
+  await page.evaluate(() => { const { g, components: C } = window.candlemourn, s = window.J.state(), o = new Float32Array(2); g.ps.godMode = false; C.Health.invuln[g.player] = 0; g.nav.nearestFree(s.x + 1.6, s.z + 1.2, 0.5, o); const e = window.__cm.spawnEnemy(g, [1, 21, 25, 30, 35][g.run.area], o[0], o[1], 0, -1, 'idle', 6); window.__cm.wake(g, e, 0); C.Health.hp[g.player] = 1; C.Transform.rot[g.player] = Math.atan2(s.x - o[0], s.z - o[1]); }); // Her back to him: a Slate stands still while he is looked at
   await until('dying', (s) => s.dead, 40); return g0;
 };
 const getsUp = async () => { await wait(1500); const b = page.locator('.death button').first(); await b.waitFor({ state: 'visible' }); for (let i = 0; i < 25 && (await look()).dead; i++) { try { await press('.death button'); } catch (e) { if ((await look()).dead) throw e; } await wait(400); } await until('getting up', (s) => !s.dead); };
