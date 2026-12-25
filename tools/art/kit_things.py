@@ -16,22 +16,19 @@ from kit_stone import orient, quad
 from kit_yard import made
 from mesh import A, PI, Part, Piece, lathe, rng_of, stone, tube, xf
 
-LIMIT = {}
 THINGS = {}
 
 
-def thing(place, limit):
+def thing(place):
     def keep(f):
-        LIMIT.setdefault(place, {})[f.__name__] = limit
         THINGS.setdefault(place, []).append(made(place, f))
         return f
     return keep
 
 
-def renewed(place, makes, limits):
+def renewed(place, makes):
     """The place's own list with what is built here in it."""
     mine = {m.__name__: m for m in THINGS.get(place, [])}
-    limits.update(LIMIT.get(place, {}))
     return [mine.pop(m.__name__, m) for m in makes] + list(mine.values())
 
 
@@ -173,7 +170,7 @@ def folds(r, w, deep=0.05, pegs=(0.04, 0.5, 0.96), wind=0.10):
 
 
 def rope(path, rad=0.013, sides=4, layer='cloth_bone', **kw):
-    kw = {'soot': 0.35, 'tint': 0.5, 'wear': 0, **kw}
+    kw = {'soot': 0.35, 'tint': 0.5, 'wear': 0, 'angle': 95, **kw}
     return tube(path, rad, sides, layer, caps=False, **kw)
 
 
@@ -260,7 +257,7 @@ def eel(r, x, y, z, l, s=1.0):
     return tube([(x + 0.018 * math.sin(3.2 * k + ph) * k, y - l * k, z + 0.012 * math.cos(4 * k + ph)) for k in np.linspace(0, 1, 6)], [0.012 * s, 0.024 * s, 0.026 * s, 0.022 * s, 0.015 * s, 0.004], 5, 'tar', caps=False, wear=0, soot=0.0, tint=0.9, angle=80)
 
 
-@thing('weir', 1000)
+@thing('weir')
 def cottage_a():
     """A blind wall. Eels are smoked by hanging them where the smoke comes out."""
     r = rng_of(6011)
@@ -277,7 +274,7 @@ def cottage_a():
     return p.add(weeds(r, [(0.2, 0.24, 0.10, 0.16, 0.2), (-0.6, 0.24, 0.10, 0.12, 0.18)]))
 
 
-@thing('weir', 1100)
+@thing('weir')
 def cottage_b():
     """A window with its sill and its shutters back, somebody's curtain, and a jug that the water did not reach."""
     r = rng_of(6029)
@@ -324,7 +321,7 @@ def cottage_b():
     return p
 
 
-@thing('weir', 1300)
+@thing('weir')
 def cottage_c():
     """A door off the latch on a stone step, and flour sacks against the river that did not help."""
     r = rng_of(6047)
@@ -394,7 +391,7 @@ def corkfloat(r, x, y, z, **k):
     return lathe([(0.0, -0.05), (0.060, -0.045), (0.072, 0.0), (0.060, 0.045), (0.0, 0.05)], 7, 'wet', wear=0, tint=0.95, uvrot=90, uvoff=(r.random(), r.random()), angle=50).moved(xf((x, y, z), **k))
 
 
-@thing('weir', 1500)
+@thing('weir')
 def net_curtain():
     """Two metres of a net hung from a spar to dry, double, in folds. Whatever is behind it is only a movement."""
     r = rng_of(6067)
@@ -432,7 +429,7 @@ def glass(r, x, y, z, s):
     return ball(r, x, y, z, s)
 
 
-@thing('weir', 1000)
+@thing('weir')
 def net_rack():
     """A net over a rail, half mended, the needle still in it."""
     r = rng_of(6073)
@@ -462,7 +459,7 @@ def net_rack():
     return p
 
 
-@thing('weir', 1850)
+@thing('weir')
 def washing():
     """Four things on a line. They have been out since before the water."""
     r = rng_of(6079)
@@ -516,7 +513,7 @@ def hang(p, r, line, things, deep, wind):
                 a, b = (lambda t, s=s: s * w * 0.10 * t), (lambda t, s=s: s * w * (0.55 + 0.03 * t))
                 lay(*((a, b) if s > 0 else (b, a)), -l * 0.40 + 0.03, -l * (1.0 if s > 0 else 0.97), 4, 5, (0.05, 0.95), t0=0.38)
         else:
-            at = lay(lambda t: -w * 0.5, lambda t: w * 0.5, 0.0, -l, max(8, int(w * 11)), 6, (0.03, 0.5, 0.97))
+            at = lay(lambda t: -w * 0.5, lambda t: w * 0.5, 0.0, -l, max(7, int(w * 10)), 5, (0.03, 0.5, 0.97))
             if r.random() < 0.8:                              # mended
                 a0, b0 = r.uniform(0.15, 0.6), r.uniform(0.45, 0.7)
                 p.add(linen(r, lambda s, t: A(at(a0 + 0.16 / w * s, b0 + 0.18 / l * t)) + (0, 0, 0.007), 3, 3, 0.16, 0.18, dye=0 if dye else INDIGO, tint=0.5, soot=dirt + 0.15)[:1])
@@ -525,7 +522,7 @@ def hang(p, r, line, things, deep, wind):
             p.add(board((x + s * w, y - 0.055, 0.006), (x + s * w, y + 0.045, 0.006), 0.024, 0.030, r, 'rail1', 'rail0', up=(0, 0, 1)))
 
 
-@thing('weir', 1400)
+@thing('weir')
 def eel_traps():
     """Three plaited of withies, a bottle with a neck that lets one in and not out, and the lid of one."""
     r = rng_of(6091)
@@ -573,7 +570,7 @@ def strakes(p, r, st, strips, inner=True, soot=0.1, tint=0.2):
                 p.add(orient(q, (0, 0.25 * side if j else -side, s * side)))
 
 
-@thing('weir', 1000)
+@thing('weir')
 def punt():
     """Flat-bottomed, square at both ends, tarred, a pole and an eel spear laid in it, and some of the river. The waterline is at 0."""
     r = rng_of(6101)
@@ -619,7 +616,7 @@ def knitted_mound(r, R, h, ph, dye=LINEN):
     return q
 
 
-@thing('weir', 3000)
+@thing('weir')
 def great_wheel():
     """Undershot, 9 m across, two rims of felloes held with iron, paddles that the river has been at. The axle runs along z through the origin, so that the game can turn it."""
     r = rng_of(6113)
@@ -712,7 +709,7 @@ def sheaf_at(r, s=1.0, cards=9):
     return [q.moved(xf(s=s)) for q in out]
 
 
-@thing('field', 1700)
+@thing('field')
 def rick_half():
     """The old rick with new sheaves on it."""
     import kit_field
@@ -729,7 +726,7 @@ def put(p, parts, m):
         p.add(q, m=m)
 
 
-@thing('field', 1650)
+@thing('field')
 def stook():
     r = rng_of(6211)
     p = Piece('stook', ground=False, ao_reach=0.5)
@@ -740,7 +737,7 @@ def stook():
     return p.add(straws(r, 14, -0.8, 0.8, -0.7, 0.7, 0.02))
 
 
-@thing('field', 600)
+@thing('field')
 def sheaf():
     r = rng_of(6217)
     p = Piece('sheaf', ground=False, ao_reach=0.4)
@@ -750,7 +747,7 @@ def sheaf():
     return p.add(straws(r, 12, -0.8, 0.8, -0.4, 0.7, 0.02))
 
 
-@thing('field', 460)
+@thing('field')
 def straw_heap():
     """Loose, as it falls off a fork."""
     r = rng_of(6221)
@@ -827,12 +824,12 @@ def hurdle_of(name, seed, gone=False):
     return p
 
 
-@thing('field', 1050)
+@thing('field')
 def hurdle_a():
     return hurdle_of('hurdle_a', 6229)
 
 
-@thing('field', 1000)
+@thing('field')
 def hurdle_b():
     return hurdle_of('hurdle_b', 6247, True)
 
@@ -858,7 +855,7 @@ def cartwheel(r, m, R=0.62, w=0.085, spokes=10, side=1):
     return [q.moved(m) for q in out]
 
 
-@thing('field', 2700)
+@thing('field')
 def cart():
     """The harvest cart, down on the side where the wheel came off. Four sheaves were as far as they got."""
     from kit_field import straws
@@ -900,7 +897,7 @@ def cart():
     return p.add(straws(r, 18, -1.5, 1.5, -1.1, 1.3, 0.02))
 
 
-@thing('field', 1100)
+@thing('field')
 def crow_post():
     """Two sticks and a sack coat, stuffed. Somebody has been wearing the rest of it."""
     from kit_field import grass
@@ -978,7 +975,7 @@ def sack_up(r, m, h=0.72, w=0.24, dye=LINEN, lean=0.0, open_=False):
     return [q.moved(m) for q in out]
 
 
-@thing('field', 1000)
+@thing('field')
 def corn_sacks():
     """Three full and one open, a wooden shovel in it."""
     r = rng_of(6269)
@@ -995,7 +992,7 @@ def corn_sacks():
     return p.add(straws(r, 8, -0.7, 0.7, -0.2, 0.7, 0.02))
 
 
-@thing('field', 620)
+@thing('field')
 def trough():
     """Half an oak, hollowed with an adze. The water has the evening in it."""
     from kit_field import grass
@@ -1035,7 +1032,7 @@ def outward_of(q):
     return outward(q)
 
 
-@thing('weir', 1400)
+@thing('weir')
 def net_floats():
     """Green glass, blown by somebody who had the breath for it, in a heap of the net it belongs to."""
     r = rng_of(6121)
@@ -1076,7 +1073,7 @@ def rubble_face(p, r, x0, x1, h, z, way=1, step=0.17, tint=0.9, soot=0.04):
     p.parts[-1].pale = 0.45
 
 
-@thing('snow', 1400)
+@thing('snow')
 def garden_wall():
     """Dry stone, two courses and a row on edge along the top, and what has fallen on it since."""
     from kit_snow import cap
@@ -1094,7 +1091,7 @@ def garden_wall():
     while x < 0.93:                                           # on edge, leaning on one another
         w = r.uniform(0.11, 0.19)
         h = r.uniform(0.13, 0.19)
-        p.add(stone((w, h, r.uniform(0.34, 0.42)), r, bevel=0.022, chips=0, jitter=0.03, drop=('-y',), layer='slab', soot=0.05, tint=r.random(), uvoff=(r.random(), r.random())), m=xf((x + w / 2, 0.47 + h / 2, r.uniform(-0.015, 0.015)), rz=r.uniform(-11, -3), ry=r.uniform(-5, 5)))
+        p.add(stone((w, h, r.uniform(0.34, 0.42)), r, bevel=0, chips=0, jitter=0.05, drop=('-y',), layer='slab', soot=0.05, tint=r.random(), uvoff=(r.random(), r.random())), m=xf((x + w / 2, 0.47 + h / 2, r.uniform(-0.015, 0.015)), rz=r.uniform(-11, -3), ry=r.uniform(-5, 5)))
         x += w + 0.012
     for a, b, h, y in ((-1.0, -0.16, 0.15, 0.625), (-0.06, 1.0, 0.17, 0.62)):
         p.add(cap(r, b - a, 0.33, h, 5, 5, hang=0.05, rough=0.35), m=xf(((a + b) / 2, y, 0)))
@@ -1113,9 +1110,9 @@ def stepping(name, seed, stones):
     for x, z, swept in stones:
         k = r.uniform(0, 6, 5)
         wob = lambda a, y=0: 1 + 0.085 * np.sin(2 * a + k[0]) + 0.055 * np.sin(3 * a + k[1]) + 0.035 * np.sin(5 * a + k[2]) + 0.018 * np.sin(9 * a + k[3])
-        n = 26
+        n = 20
         p.add(lathe([(0.545, -0.056), (0.515, -0.046), (0.485, -0.034), (0.46, -0.036)], n, 'snow', wear=0, tint=0.4, angle=85, soot=0.42, wobble=lambda a, y: (wob(a) * (1 + 0.05 * np.sin(7 * a + k[4])))).moved(xf((x, 0, z))))        # ice has grown out from it
-        s = lathe([(0.47, -0.10), (0.485, -0.02), (0.470, 0.012), (0.435, 0.030), (0.36, 0.036), (0.18, 0.040), (0.0, 0.040)], n, 'slab', angle=70, soot=lambda v: np.clip(0.42 - (v[:, 1] + 0.02) * 9, 0.0, 0.6) if swept else 0.35, tint=0.8, wear=0.3, wobble=wob)
+        s = lathe([(0.47, -0.10), (0.485, -0.02), (0.470, 0.012), (0.435, 0.030), (0.30, 0.038), (0.0, 0.040)], n, 'slab', angle=70, soot=lambda v: np.clip(0.42 - (v[:, 1] + 0.02) * 9, 0.0, 0.6) if swept else 0.35, tint=0.8, wear=0.3, wobble=wob)
         s.v[:, 1] += 0.008 * np.sin(s.v[:, 0] * 9 + k[0]) * np.sin(s.v[:, 2] * 8 + k[1]) * (s.v[:, 1] > 0.02)
         s.uv = None
         s.uvoff = tuple(r.random(2))
@@ -1126,10 +1123,10 @@ def stepping(name, seed, stones):
             F = [t for i in range(8) for j in range(3) for b in [i * 4 + j] for t in ((b, b + 1, b + 5), (b, b + 5, b + 4))]
             p.add(orient(Part(V, F, 'snow', wear=0, tint=0.8, angle=85), (0, 1, 0)), m=xf((x, 0, z)))
         else:                                                 # a pillow, thicker to one side, hanging over a little
-            q = lathe([(0.415, 0.026), (0.452, 0.040), (0.455, 0.070), (0.415, 0.115), (0.30, 0.142), (0.15, 0.150), (0.0, 0.150)], n, 'snow', wear=0, tint=0.8, angle=85, wobble=lambda a, y: wob(a) * (1 + 0.02 * np.sin(6 * a + k[3])))
+            q = lathe([(0.415, 0.026), (0.452, 0.040), (0.455, 0.070), (0.415, 0.115), (0.28, 0.144), (0.0, 0.152)], n, 'snow', wear=0, tint=0.8, angle=85, wobble=lambda a, y: wob(a) * (1 + 0.02 * np.sin(6 * a + k[3])))
             q.v[:, 1] = 0.026 + (q.v[:, 1] - 0.026) * (1 + 0.8 * q.v[:, 0] * math.sin(k[0]) + 0.8 * q.v[:, 2] * math.cos(k[0]))
             p.add(q, m=xf((x, 0, z)))
-    for _ in range(3):
+    for _ in range(2):
         x, z = r.uniform(-0.8, 0.8, 2)
         if not any(math.hypot(x - a, z - b) < 0.75 for a, b, _ in stones):
             p.add(stone((0.24, 0.14, 0.18), r, bevel=0.04, chips=2, chipsize=0.07, drop=('-y',), layer='rough', soot=0.45), m=xf((x, -0.04, z), ry=r.uniform(0, 180)))
@@ -1137,12 +1134,12 @@ def stepping(name, seed, stones):
     return p
 
 
-@thing('snow', 1550)
+@thing('snow')
 def brook_step():
     return stepping('brook_step', 6311, ((-0.08, 0.5, False), (0.10, -0.5, False)))
 
 
-@thing('snow', 1550)
+@thing('snow')
 def brook_swept():
     return stepping('brook_swept', 6317, ((0.04, 0.5, True), (-0.10, -0.5, False)))
 
@@ -1165,17 +1162,17 @@ def frozen_row(name, seed, things):
     return p
 
 
-@thing('snow', 2300)
+@thing('snow')
 def wash_row_a():
     return frozen_row('wash_row_a', 6329, ((-1.30, 1.05, 1.42, LINEN, 'sheet', 0.10), (-0.24, 0.92, 1.28, INDIGO, 'sheet', 0.05), (0.62, 0.50, 1.40, LINEN, 'long', 0.16), (1.40, 0.82, 1.46, 0, 'sheet', 0.08)))
 
 
-@thing('snow', 2300)
+@thing('snow')
 def wash_row_b():
     return frozen_row('wash_row_b', 6337, ((-1.42, 0.80, 1.42, MUSTARD, 'sheet', 0.10), (-0.46, 0.62, 1.05, LINEN, 'shirt', 0.08), (0.50, 0.52, 1.36, MADDER, 'long', 0.10), (1.40, 0.84, 1.46, LINEN, 'sheet', 0.12)))
 
 
-@thing('snow', 3000)
+@thing('snow')
 def forge():
     """Still warm. A stone hearth at the height of a hand, a bed of coals, a hood of riveted plate under a chimney breast, and the bellows with their pole."""
     from kit_snow import cap
@@ -1189,12 +1186,12 @@ def forge():
         for sz in (-1, 1):                                    # quoins
             for j in range(4):
                 a, b = (0.34, 0.20) if (j + (sx > 0) + (sz > 0)) % 2 else (0.20, 0.34)
-                p.add(stone((a, 0.196, b), r, bevel=0.022, chips=0, jitter=0.02, drop=('-y', '-x' if sx > 0 else '+x', '-z' if sz > 0 else '+z'), layer='slab', soot=0.18, tint=r.random(), uvoff=(r.random(), r.random())), m=xf((sx * (1.05 - a / 2), 0.10 + 0.2 * j, sz * (0.55 - b / 2)), ry=r.uniform(-1.5, 1.5)))
+                p.add(stone((a, 0.196, b), r, bevel=0, chips=0, jitter=0.05, drop=('-y', '-x' if sx > 0 else '+x', '-z' if sz > 0 else '+z'), layer='slab', soot=0.18, tint=r.random(), uvoff=(r.random(), r.random())), m=xf((sx * (1.05 - a / 2), 0.10 + 0.2 * j, sz * (0.55 - b / 2)), ry=r.uniform(-1.5, 1.5)))
     for a, b in ((-1.10, -0.30), (-0.29, 0.44), (0.45, 1.10)):    # its slabs, one cracked away at the front
         p.add(stone((b - a, 0.095, 1.20), r, bevel=0.024, chips=2, chipsize=0.10, layer='slab', soot=lambda v: np.clip(0.75 - 1.0 * np.hypot(v[:, 0], v[:, 2]) * (a < 0 < b or a < -0.3 < b), 0.12, 0.8), drop=('-y',), tint=r.random()), m=xf(((a + b) / 2, 0.835, 0)))
     # the fire: a bed of coals that glows from between them
     X, Z, R = -0.25, 0.08, 0.40
-    s, g = Swell(r, 1.0, 0.10), np.linspace(-1, 1, 17)
+    s, g = Swell(r, 1.0, 0.10), np.linspace(-1, 1, 14)
     V, E = [], []
     for z in g:
         for x in g:
@@ -1202,12 +1199,12 @@ def forge():
             k = float(s(x * R, z * R))
             V.append((X + x * R * 1.25, 0.878 + 0.085 * max(0, 1 - q * q) + 0.030 * k * (q < 1), Z + z * R))
             E.append(max(0.0, 1.15 - 1.3 * q) * min(1.0, max(0.0, 0.30 - 0.85 * k)) * 2.0)
-    F = A([t for j in range(16) for i in range(16) for a in [j * 17 + i] if math.hypot(g[i], g[j]) < 1.05 and math.hypot(g[i + 1], g[j + 1]) < 1.05 for t in ((a, a + 18, a + 1), (a, a + 17, a + 18))])
+    F = A([t for j in range(13) for i in range(13) for a in [j * 14 + i] if math.hypot(g[i], g[j]) < 1.05 and math.hypot(g[i + 1], g[j + 1]) < 1.05 for t in ((a, a + 15, a + 1), (a, a + 14, a + 15))])
     E = A(E)
     p.add(orient(Part(V, F, 'rough', angle=25, wear=0, tint=0.2, uvscale=2.6, emit=lambda v: E, soot=lambda v: np.clip(0.95 - E * 0.6, 0.2, 0.95), dye=CHARCOAL), (0, 1, 0)))
     for i in range(9):                                        # a kerb of half bricks round it
         a = 2 * PI * i / 9 + 0.2
-        p.add(stone((0.20, 0.09, 0.10), r, bevel=0.016, chips=0, drop=('-y',), layer='brick', soot=0.45, tint=r.random(), uvoff=(r.random(), r.random())), m=xf((X + 0.56 * math.sin(a), 0.925, Z + 0.44 * math.cos(a)), ry=math.degrees(a) * 1.0 + r.uniform(-9, 9)))
+        p.add(stone((0.20, 0.09, 0.10), r, bevel=0, chips=0, jitter=0.05, drop=('-y',), layer='brick', soot=0.45, tint=r.random(), uvoff=(r.random(), r.random())), m=xf((X + 0.56 * math.sin(a), 0.925, Z + 0.44 * math.cos(a)), ry=math.degrees(a) * 1.0 + r.uniform(-9, 9)))
     # the hood: plate, bent in to the flue, a rolled rim, straps and their rivets
     prof = [(1.50, 0.78, 0.50, 0.0), (1.62, 0.76, 0.48, 0.0), (1.90, 0.52, 0.34, -0.10), (2.16, 0.36, 0.25, -0.18), (2.40, 0.34, 0.24, -0.20)]
     cx = -0.23
@@ -1238,7 +1235,7 @@ def forge():
         p.add(tube([(x, 0.87, z), (x, 1.50, z * 0.96)], 0.026, 6, 'iron', soot=0.3, wear=0.5), tube([(x, 0.87, z), (x, 0.90, z)], 0.050, 6, 'iron', soot=0.2))
     for j in range(4):                                        # the chimney, over it
         h = 0.24
-        p.add(stone((0.72 - 0.02 * j, h - 0.01, 0.52), r, bevel=0.030, chips=2, chipsize=0.07, layer='brick', soot=0.35 - 0.06 * j, drop=('-y',), uvoff=(r.random(), r.random())), m=xf((cx, 2.42 + h * (j + 0.5), -0.20), ry=r.uniform(-1.5, 1.5)))
+        p.add(stone((0.72 - 0.02 * j, h - 0.01, 0.52), r, bevel=0.022, chips=0, layer='brick', soot=0.35 - 0.06 * j, drop=('-y', '+y') if j < 3 else ('-y',), uvoff=(r.random(), r.random())), m=xf((cx, 2.42 + h * (j + 0.5), -0.20), ry=r.uniform(-1.5, 1.5)))
     p.add(cap(r, 0.72, 0.52, 0.16, 5, 5, hang=0.05), m=xf((cx, 3.375, -0.20)))
     # the bellows: two pear-shaped boards, leather in pleats between them, a nozzle into the fire
     m = xf((0.98, 1.02, 0.02), ry=180, rz=4)
@@ -1279,7 +1276,7 @@ def forge():
     return p
 
 
-@thing('snow', 700)
+@thing('snow')
 def anvil():
     """A hundredweight and a half on an elm butt held with a hoop."""
     from kit_snow import mound
@@ -1325,7 +1322,7 @@ def holly_body(p, r, w, h, d, cards_, seed_up=0.55):
     p.add(cards(at, cards_, r, (0.30, 0.46), soot=lambda y: 0.50 - 0.42 * y / h, up=seed_up))
 
 
-@thing('snow', 820)
+@thing('snow')
 def holly_hedge():
     from kit_snow import cap, foot
     r = rng_of(6361)
@@ -1338,7 +1335,7 @@ def holly_hedge():
     return p.add(foot_.parts[-1])
 
 
-@thing('snow', 950)
+@thing('snow')
 def holly():
     """A bush of it, with its berries, and more snow than it asked for."""
     from kit_snow import mound
@@ -1359,7 +1356,7 @@ def holly():
     return p
 
 
-@thing('snow', 640)
+@thing('snow')
 def cot_wall_a():
     """Cob on a stone foot, limewashed every spring but the last few."""
     from kit_snow import EAVE, eaves, foot
@@ -1382,3 +1379,54 @@ def cob(p, r, x0, y0, x1, y1, holes=()):
         a, b, c, d = q[:, 0].min(), q[:, 0].max(), q[:, 1].min(), q[:, 1].max()
         s = Swell(r, 0.016, 0.2)
         p.add(skin(a, max(y0 - 0.05, c), b, d, lambda x, y: -0.045 + s(x, y), 'rough', r, step=0.16, soot=0.18, tint=0.5, uvscale=0.8))
+
+
+# ---- iron that stands in every place ----------------------------------------------------------------------------------------
+
+def candelabrum():
+    """Beaten, twisted, and never once cleaned: five candles over their pans, and what has run down hangs from the pans like beards."""
+    from kit_props import candle, glow, wick
+    from mesh import Field
+    r = rng_of(439)
+    p = Piece('candelabrum', ao_reach=0.5)
+    p.add(lathe([(0.078, 0.17), (0.060, 0.215), (0.030, 0.245), (0.026, 0.30), (0.048, 0.325), (0.026, 0.35)], 9, 'iron', angle=45, soot=0.1))
+    V, F = [], []
+    n = 15
+    for i in range(n):                                       # a square bar with three turns in it
+        t = i / (n - 1)
+        for k in range(4):
+            a = 2 * PI * (k / 4 + 1.5 * t)
+            q = 0.030 - 0.006 * t
+            V.append((math.sin(a) * q, 0.34 + 0.66 * t, math.cos(a) * q))
+    F = A([t for i in range(n - 1) for k in range(4) for a, b in [(i * 4 + k, i * 4 + (k + 1) % 4)] for t in ((a, b, b + 4), (a, b + 4, a + 4))])
+    from mesh import outward
+    p.add(outward(Part(V, F, 'iron', angle=30, wear=1.0, soot=0.05, tint=0.6)))
+    p.add(lathe([(0.022, 0.98), (0.050, 1.01), (0.064, 1.05), (0.050, 1.09), (0.024, 1.12), (0.022, 1.19), (0.036, 1.21), (0.022, 1.24), (0.019, 1.41)], 9, 'iron', angle=45, soot=0.05))
+    for i in range(3):                                       # feet, their ends rolled up
+        a = i * 2 * PI / 3
+        path = [(0.02, 0.235), (0.10, 0.250), (0.185, 0.170), (0.225, 0.070), (0.285, 0.026), (0.335, 0.040), (0.345, 0.080), (0.315, 0.095), (0.300, 0.072)]
+        p.add(tube([(math.sin(a) * d, y, math.cos(a) * d) for d, y in path], [0.026, 0.024, 0.022, 0.021, 0.022, 0.018, 0.015, 0.012, 0.009], 5, 'iron', caps=False, wear=0.5, angle=95, up=A([math.cos(a), 0, -math.sin(a)])))
+        p.add(tube([(math.sin(a) * d, y, math.cos(a) * d) for d, y in ((0.03, 0.42), (0.085, 0.40), (0.105, 0.33), (0.085, 0.27))], [0.012, 0.012, 0.012, 0.011], 4, 'iron', caps=False, wear=0.5, angle=95, up=A([math.cos(a), 0, -math.sin(a)])))
+    W = Field((-0.5, 0.95, -0.42), (0.5, 1.80, 0.42), 0.0105)
+    tips = []
+    seats = [(0, 0, 1.42)] + [(math.sin(a) * 0.30, math.cos(a) * 0.30, 1.25 + 0.05 * (i % 2)) for i, a in enumerate((PI / 2, PI / 2 + 1.25, -PI / 2, -PI / 2 + 1.25))]
+    for i, (x, z, y) in enumerate(seats):
+        if i:
+            d = math.hypot(x, z)
+            ux, uz = x / d, z / d
+            p.add(tube([(ux * q, w, uz * q) for q, w in ((0.02, 1.06), (0.09, y - 0.27), (0.19, y - 0.255), (0.275, y - 0.17), (0.31, y - 0.08), (0.30, y - 0.015))], [0.017, 0.016, 0.015, 0.015, 0.015, 0.017], 5, 'iron', caps=False, wear=0.5, angle=95, up=A([uz, 0, -ux])))
+            p.add(tube([(ux * q, w, uz * q) for q, w in ((0.17, y - 0.25), (0.13, y - 0.19), (0.155, y - 0.145), (0.19, y - 0.165))], [0.011, 0.010, 0.009, 0.007], 4, 'iron', caps=False, wear=0.5, angle=95, up=A([uz, 0, -ux])))
+        k = r.uniform(0, 6)
+        p.add(lathe([(0.018, y - 0.03), (0.055, y - 0.018), (0.088, y + 0.006), (0.094, y + 0.020), (0.084, y + 0.014), (0.0, y + 0.004)], 10, 'iron', angle=40, wear=0.8, wobble=lambda a, yy, k=k: 1 + 0.03 * np.sin(3 * a + k)).moved(xf((x, 0, z))))
+        tips.append(candle(W, r, x, z, (0.20, 0.17, 0.11, 0.14, 0.19)[i], 0.036, y0=y + 0.01, drips=4, pool=False, k=0.014))
+        W.ellipsoid((x, y + 0.016, z), (0.080, 0.012, 0.080), 0.02)
+        for j in range(4 if i else 2):                       # over the rim, and down
+            a = r.uniform(0, 2 * PI)
+            q, l = 0.090, r.uniform(0.05, 0.19)
+            W.run([(x + 0.06 * math.sin(a), y + 0.020, z + 0.06 * math.cos(a)), (x + q * math.sin(a), y + 0.014, z + q * math.cos(a)), (x + (q + 0.008) * math.sin(a), y - 0.02, z + (q + 0.008) * math.cos(a)), (x + (q + 0.004) * math.sin(a), y - l, z + (q + 0.004) * math.cos(a))], 0.012, 0.010, 1.5, 0.014)
+    p.add(W.mesh(440, emit=glow(tips, 0.6, 0.08), tint=0.6))
+    for x, y, z in tips:
+        p.add(wick(x, y, z, 0.035))
+        p.flame(x, y + 0.035, z)
+    return p
+

@@ -20,7 +20,7 @@ WHITE = dict(wear=0, soot=0.0, angle=80)
 
 def cap(r, w, d, h, nx=5, nz=4, ends=True, hang=0.035, rough=0.18, tilt=0.0):
     """Snow on something w long and d deep, its top at y 0: a cushion, round over its edges and tucked in under them, here thick and there thin. tilt: how much the back is higher."""
-    nx, th = max(nx, int(round(w / 0.19))), np.linspace(-PI / 2, PI / 2, (max(nz, 5) if d > 0.2 else 3) + 1)
+    nx, th = max(nx, int(round(w / 0.24))), np.linspace(-PI / 2, PI / 2, (5 if d > 0.2 else 3) + 1)
     f1, f2, a1, a2, a3 = r.uniform(3.0, 5.0), r.uniform(7.0, 10.0), *r.uniform(0, 2 * PI, 3)
     soft = lambda c, k: math.copysign(abs(c) ** k, c)
     half, drop = d / 2 + 0.030, max(hang, 0.004)
@@ -44,7 +44,7 @@ def cap(r, w, d, h, nx=5, nz=4, ends=True, hang=0.035, rough=0.18, tilt=0.0):
 
 def mound(r, rx, rz, h, sides=9, y=0.0):
     k = r.uniform(0, 6)
-    return lathe([(0.94, y - 0.02), (1.0, h * 0.10), (0.95, h * 0.42), (0.74, h * 0.76), (0.38, h * 0.96), (0.0, h)], max(sides, 12), 'snow', tint=0.8, wobble=lambda a, yy: 1 + 0.10 * np.sin(2 * a + k) + 0.06 * np.sin(3 * a - k) + 0.025 * np.sin(5 * a + 2 * k), **WHITE).moved(np.diag([rx, 1, rz, 1.0]))
+    return lathe([(0.94, y - 0.02), (1.0, h * 0.10), (0.95, h * 0.42), (0.74, h * 0.76), (0.38, h * 0.96), (0.0, h)], max(sides, 10), 'snow', tint=0.8, wobble=lambda a, yy: 1 + 0.10 * np.sin(2 * a + k) + 0.06 * np.sin(3 * a - k) + 0.025 * np.sin(5 * a + 2 * k), **WHITE).moved(np.diag([rx, 1, rz, 1.0]))
 
 
 def icicles(p, r, xs, y, z):
@@ -619,7 +619,7 @@ def wheel(p, r, m, R=0.52, n=8):
     p.add(lathe([(0.09, -0.09), (0.10, 0.0), (0.09, 0.09), (0.0, 0.10)], 8, 'wood', angle=40).moved(xf(rx=90)), m=m)
     for k in range(n):
         a = k * 2 * PI / n
-        p.add(tube([(0.07 * math.sin(a), 0.07 * math.cos(a), 0), (R * math.sin(a), R * math.cos(a), 0)], 0.022, 4, 'wood', caps=False), m=m)
+        p.add(tube([(0.07 * math.sin(a), 0.07 * math.cos(a), 0), (R * math.sin(a), R * math.cos(a), 0)], 0.022, 4, 'wood', caps=False, angle=95), m=m)
 
 
 def cart_blocks():
@@ -655,7 +655,7 @@ def horseshoes():
         for i in range(6):
             s = 0.10 - 0.009 * i - 0.012 * j
             x, y = -0.74 + i * 0.295, 1.46 - j * 0.35
-            p.add(tube([(x + s * math.sin(a), y + s * 1.12 * math.cos(a), 0.045) for a in np.linspace(-2.45, 2.45, 8)], 0.021, 4, 'iron', up=A([0, 0, 1.0]), tint=0.9, soot=0.0, emit=0.015))
+            p.add(tube([(x + s * math.sin(a), y + s * 1.12 * math.cos(a), 0.045) for a in np.linspace(-2.45, 2.45, 8)], 0.021, 4, 'iron', up=A([0, 0, 1.0]), tint=0.9, soot=0.0, emit=0.015, angle=95))
     return p.add(cap(r, 1.95, 0.16, 0.11, 6, 3), m=xf((0, 1.65, -0.01)))
 
 
@@ -982,15 +982,14 @@ def snowfield():
 SNOW = [snowbed_a, snowbed_b, lane_a, lane_b, yard_a, yard_b, ice_a, brook_a, brook_step, brook_swept, cot_wall_a, cot_wall_b, cot_wall_c, holly_hedge, snow_wall, snow_corner, snow_stub, lane_arch, snow_gate,
         cot_door_a, cot_door_b, cot_door_c, cot_door_d, cot_door_e, cot_door_f, stile, finger_post, post_box, snow_seat, snowman, forge, anvil, cart_blocks, horseshoes, wash_row_a, wash_row_b, cabbages, privy, dog_stone,
         garden_wall, garden_gate, log_pile, sledge, snow_heap, snow_lip, holly, broom, snow_lantern, eave_lamp, snow_tree, far_cottage, snowfield, last_house, last_lamp, cot_hip_l, cot_hip_r, cot_nook_l, cot_nook_r]
-SNOW_LIMIT = dict(snowbed_a=140, snowbed_b=140, lane_a=80, lane_b=260, yard_a=160, yard_b=140, ice_a=20, brook_a=340, brook_step=380, brook_swept=460, cot_wall_a=300, cot_wall_b=420, cot_wall_c=1060,
-                  holly_hedge=360, snow_wall=280, snow_corner=300, snow_stub=140, lane_arch=940, snow_gate=740, cot_door_a=600, cot_door_b=580, cot_door_c=440, cot_door_d=500, cot_door_e=440,
-                  cot_door_f=400, stile=540, finger_post=340, post_box=240, snow_seat=320, snowman=1680, forge=1080, anvil=260, cart_blocks=960, horseshoes=1380, wash_row_a=1450, wash_row_b=1450,
-                  cabbages=840, privy=480, dog_stone=320, garden_wall=280, garden_gate=580, log_pile=1020, sledge=240, snow_heap=220, snow_lip=60, holly=500, broom=100, snow_lantern=340, eave_lamp=300,
-                  snow_tree=1000, far_cottage=920, snowfield=220, last_house=1560, last_lamp=220, cot_hip_l=300, cot_hip_r=300, cot_nook_l=300, cot_nook_r=300)
+SNOW_LIMIT = dict(snowbed_a=140, snowbed_b=140, lane_a=80, lane_b=260, yard_a=160, yard_b=140, ice_a=20, brook_a=340, brook_step=1580, brook_swept=1500, cot_wall_a=480, cot_wall_b=440, cot_wall_c=1060,
+                  holly_hedge=540, snow_wall=380, snow_corner=340, snow_stub=180, lane_arch=1200, snow_gate=1060, cot_door_a=640, cot_door_b=620, cot_door_c=500, cot_door_d=560, cot_door_e=500,
+                  cot_door_f=460, stile=820, finger_post=540, post_box=280, snow_seat=400, snowman=1680, forge=3100, anvil=700, cart_blocks=1220, horseshoes=1380, wash_row_a=2240, wash_row_b=2320,
+                  cabbages=1140, privy=560, dog_stone=380, garden_wall=1460, garden_gate=840, log_pile=1020, sledge=280, snow_heap=340, snow_lip=60, holly=980, broom=100, snow_lantern=440, eave_lamp=340,
+                  snow_tree=1000, far_cottage=1180, snowfield=220, last_house=1820, last_lamp=220, cot_hip_l=300, cot_hip_r=300, cot_nook_l=300, cot_nook_r=300)
 
 from kit_yard import YARD_LIMIT, yard as stands  # noqa: E402
 SNOW += stands('snow')
 SNOW_LIMIT.update(YARD_LIMIT)
 from kit_things import renewed  # noqa: E402
-SNOW_LIMIT = {k: int(v * 1.5) for k, v in SNOW_LIMIT.items()}  # snow that is round over its edges (cap) has half as many more of them
-SNOW = renewed('snow', SNOW, SNOW_LIMIT)
+SNOW = renewed('snow', SNOW)

@@ -28,13 +28,14 @@ from kit_field import FIELD, FIELD_LIMIT  # noqa: E402
 from kit_school import SCHOOL, SCHOOL_LIMIT  # noqa: E402
 from kit_snow import SNOW, SNOW_LIMIT  # noqa: E402
 from kit_weir import WEIR, WEIR_LIMIT  # noqa: E402
-from kit_yard import YARD  # noqa: E402
+from kit_yard import YARD, candelabrum  # noqa: E402
+PROPS = [candelabrum if m.__name__ == 'candelabrum' else m for m in PROPS]
 
 OUT = os.path.join(HERE, 'out')
 DST = os.path.join(HERE, '..', '..', 'public', 'assets', 'kit.glb')
 LIMIT = dict(floor_a=120, floor_b=120, floor_c=120, floor_grate=200, wall_a=700, wall_b=700, wall_c=700, wall_low=400, wall_arch=900, wall_niches=1200,
              corner=400, corner_low=400, pillar=1200, pillar_broken=900, arch=1200, gate=600, stairs=400, brazier=500, vigil_lamp=1500, candles_a=300,
-             candles_b=300, candles_c=300, candelabrum=600, wall_torch=300, sarcophagus=900, sarcophagus_open=900, mould_rack=900, vat=700, bell_fallen=900,
+             candles_b=300, candles_c=300, candelabrum=2000, wall_torch=300, sarcophagus=900, sarcophagus_open=900, mould_rack=900, vat=700, bell_fallen=900,
              bench=300, lectern=300, table=300, rubble_a=400, rubble_b=400, chain=300, drip_a=300, drip_b=300, chest=600, chest_open=600, shoes=200,
              great_candle=5000, banner=200, bones=300, crate=300, barrel=300, **HOUSE_LIMIT, **BROKEN_LIMIT)
 

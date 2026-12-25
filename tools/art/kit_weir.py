@@ -1060,12 +1060,12 @@ WEIR = [deck_a, deck_b, cobble_a, cobble_b, shingle_a, shingle_b, bed, kerb_ston
         quay_stone, quay_rope, post_tall, post_low, gateway, sluice_gate, willow, reeds_a, reeds_b, punt, hull, net_curtain, net_rack, net_floats, eel_tank, eel_traps, windlass, hatch, ferry_lantern, wall_lantern,
         great_wheel, mill_gear, millstone, sacks, boot_rack, oars, ferry_bell, boy_cap, sluice, washing]
 WEIR_LIMIT = dict(deck_a=120, deck_b=130, cobble_a=140, cobble_b=180, shingle_a=120, shingle_b=180, bed=140, kerb_stone=160, kerb_timber=120, river_wall_a=700, river_wall_b=700, paling_a=500, paling_b=700, log_wall=700,
-                  mill_wall_a=500, mill_wall_b=700, cottage_a=600, cottage_b=900, cottage_c=1200, quay_stone=500, quay_rope=500, post_tall=400, post_low=300, gateway=900, sluice_gate=640, willow=7000, reeds_a=300, reeds_b=360,
-                  punt=700, hull=900, net_curtain=1500, net_rack=900, net_floats=900, eel_tank=900, eel_traps=900, windlass=900, hatch=400, ferry_lantern=400, wall_lantern=300, great_wheel=3000, mill_gear=900, millstone=300,
-                  sacks=700, boot_rack=900, oars=250, ferry_bell=500, boy_cap=200, sluice=600, washing=440)
+                  mill_wall_a=500, mill_wall_b=700, cottage_a=1000, cottage_b=960, cottage_c=1220, quay_stone=500, quay_rope=500, post_tall=400, post_low=300, gateway=900, sluice_gate=640, willow=7000, reeds_a=300, reeds_b=360,
+                  punt=1000, hull=900, net_curtain=1500, net_rack=1040, net_floats=1440, eel_tank=900, eel_traps=1460, windlass=900, hatch=400, ferry_lantern=400, wall_lantern=300, great_wheel=3000, mill_gear=900, millstone=300,
+                  sacks=700, boot_rack=900, oars=250, ferry_bell=500, boy_cap=200, sluice=600, washing=1720)
 
 from kit_yard import YARD_LIMIT, yard as stands  # noqa: E402
 WEIR += stands('weir')
 WEIR_LIMIT.update(YARD_LIMIT)
 from kit_things import renewed  # noqa: E402
-WEIR = renewed('weir', WEIR, WEIR_LIMIT)
+WEIR = renewed('weir', WEIR)

@@ -2,7 +2,7 @@
  * Two small things made in code, not by the kit: a pewter chamber stick with an end of candle on it, and a kitchen chair
  * with somebody's coat over its back. Each is one instanced draw in the main scene, there only while one of them is.
  */
-import { BoxGeometry, BufferAttribute, LatheGeometry, Mesh, MeshStandardNodeMaterial, TorusGeometry, Vector2, type BufferGeometry, type DataTexture, type Scene } from 'three/webgpu';
+import { BoxGeometry, BufferAttribute, LatheGeometry, Mesh, MeshStandardNodeMaterial, TorusGeometry, Vector2, BufferGeometry, type DataTexture, type Scene } from 'three/webgpu';
 import { attribute, cos, cross, dFdx, dFdy, float, max, mix, positionView, positionWorld, sin, texture, transformNormalToView, varying, vec3 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Instances } from '../buffer.ts';
@@ -11,18 +11,18 @@ import type { Rgb } from '../palette.ts';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
 /** What a part is made of: its colour, then roughness, metal, how much of it takes the colour the instance brings, and how much it glows. */
-export interface Stuff { c: Rgb; rough: number; metal: number; own?: number; glow?: number }
+export interface Stuff { c: Rgb; rough: number; metal: number; own?: number; glow?: number; /** what a pixel draws on it, where its colour would not say so: 0 nothing, 1 the grain of timber, 2 the cracks and stains of stone, 3 rust, 4 crumbs of earth and what grows close on it */ as?: number }
 
 export function part(g: BufferGeometry, s: Stuff | ((x: number, y: number, z: number) => Stuff)): BufferGeometry {
-  const p = g.getAttribute('position'), n = p.count, dye = new Float32Array(n * 3), what = new Float32Array(n * 4);
-  for (let i = 0; i < n; i++) { const m = typeof s === 'function' ? s(p.getX(i), p.getY(i), p.getZ(i)) : s; dye.set(m.c, i * 3); what.set([m.rough, m.metal, m.own ?? 0, m.glow ?? 0], i * 4); }
-  g.deleteAttribute('uv'); g.setAttribute('dye', new BufferAttribute(dye, 3)); g.setAttribute('stuff', new BufferAttribute(what, 4)); g.setAttribute('way', new BufferAttribute(grainOf(g, dye, what), 4));
+  const p = g.getAttribute('position'), n = p.count, dye = new Float32Array(n * 3), what = new Float32Array(n * 4); let as = -1;
+  for (let i = 0; i < n; i++) { const m = typeof s === 'function' ? s(p.getX(i), p.getY(i), p.getZ(i)) : s; dye.set(m.c, i * 3); what.set([m.rough, m.metal, m.own ?? 0, m.glow ?? 0], i * 4); as = m.as ?? as; }
+  g.deleteAttribute('uv'); g.setAttribute('dye', new BufferAttribute(dye, 3)); g.setAttribute('stuff', new BufferAttribute(what, 4)); g.setAttribute('way', new BufferAttribute(grainOf(g, dye, what, as), 4));
   return g;
 }
 /** How many parts there have been: each is cut from another place of the log. */
 let cut = 0;
 /** Which way the grain of a part runs and what it is, so that a pixel can draw it: metres along the part's longest way, metres across it (both of the others, so that no side is without), what it is (0 plain, 1 timber, 2 stone, 3 metal). */
-function grainOf(g: BufferGeometry, dye: Float32Array, what: Float32Array): Float32Array {
+function grainOf(g: BufferGeometry, dye: Float32Array, what: Float32Array, as: number): Float32Array {
   const p = g.getAttribute('position').array as Float32Array, n = p.length / 3, out = new Float32Array(n * 4), m = [0, 0, 0], q = [0, 0, 0, 0, 0, 0]; cut++;
   for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) m[k]! += p[i * 3 + k]! / n;
   for (let i = 0; i < n; i++) { const x = p[i * 3]! - m[0]!, y = p[i * 3 + 1]! - m[1]!, z = p[i * 3 + 2]! - m[2]!; q[0]! += x * x; q[1]! += y * y; q[2]! += z * z; q[3]! += x * y; q[4]! += y * z; q[5]! += x * z; }
@@ -32,8 +32,8 @@ function grainOf(g: BufferGeometry, dye: Float32Array, what: Float32Array): Floa
   const ex = Math.abs(b) < 0.8 ? -c : 0, ey = Math.abs(b) < 0.8 ? 0 : c, ez = Math.abs(b) < 0.8 ? a : -b, el = Math.hypot(ex, ey, ez) || 1, fx = (b * ez - c * ey) / el, fy = (c * ex - a * ez) / el, fz = (a * ey - b * ex) / el;
   for (let i = 0; i < n; i++) {
     const x = p[i * 3]! - m[0]!, y = p[i * 3 + 1]! - m[1]!, z = p[i * 3 + 2]! - m[2]!, r = dye[i * 3]!, gr = dye[i * 3 + 1]!, bl = Math.max(1e-4, dye[i * 3 + 2]!), metal = what[i * 4 + 1]!, bare = what[i * 4 + 2]! === 0 && what[i * 4 + 3]! < 0.3;
-    out[i * 4] = x * a + y * b + z * c + cut * 0.37; out[i * 4 + 1] = (x * ex + y * ey + z * ez) / el + (x * fx + y * fy + z * fz) * 0.83 + cut * 0.61;
-    out[i * 4 + 2] = !bare ? 0 : metal > 0.3 ? 3 : r > bl * 1.6 && r < gr * 1.95 && gr > bl * 1.15 && r < 0.42 ? 1 : Math.abs(r - bl) < r * 0.36 && r > 0.03 && r < 0.36 && what[i * 4]! > 0.38 ? 2 : 0;
+    out[i * 4] = x * a + y * b + z * c + cut * 0.37 % 7; out[i * 4 + 1] = (x * ex + y * ey + z * ez) / el + (x * fx + y * fy + z * fz) * 0.83 + cut * 0.61 % 5;
+    out[i * 4 + 2] = as >= 0 ? as : !bare ? 0 : metal > 0.3 ? 3 : r > bl * 1.6 && r < gr * 1.95 && gr > bl * 1.15 && r < 0.42 && what[i * 4]! < 0.9 ? 1 : Math.abs(r - bl) < r * 0.36 && r > 0.03 && r < 0.36 && what[i * 4]! > 0.38 ? 2 : 0;
   }
   return out;
 }
@@ -84,13 +84,35 @@ export function chairGeometry(): BufferGeometry {
   return mergeGeometries(list.map((g) => (g.index ? g.toNonIndexed() : g)))!;
 }
 
+/** The same corners in 36 bytes and not 68, and each of them once: the road of the last morning is a quarter of a million. */
+function packed(g: BufferGeometry): BufferGeometry {
+  if (!g.getAttribute('way')) g.setAttribute('way', new BufferAttribute(new Float32Array(g.getAttribute('position').count * 4), 4));
+  const P = g.getAttribute('position').array, N = g.getAttribute('normal').array, D = g.getAttribute('dye').array, S = g.getAttribute('stuff').array, W = g.getAttribute('way').array, n = P.length / 3, words = new Uint32Array(n * 9), f = new Float32Array(words.buffer), b = new Int8Array(words.buffer), h = new Uint16Array(words.buffer), c = new Uint8Array(words.buffer), w = new Int16Array(words.buffer);
+  for (let i = 0; i < n; i++) {
+    const o = i * 9; for (let k = 0; k < 3; k++) { f[o + k] = P[i * 3 + k]!; b[o * 4 + 12 + k] = Math.round(Math.max(-1, Math.min(1, N[i * 3 + k]!)) * 127); h[o * 2 + 8 + k] = Math.round(Math.max(0, Math.min(1, D[i * 3 + k]! / 2)) * 65535); }
+    for (let k = 0; k < 4; k++) c[o * 4 + 24 + k] = Math.round(Math.max(0, Math.min(1, S[i * 4 + k]! / 2)) * 255);
+    w[o * 2 + 14] = Math.round(Math.max(-160, Math.min(160, W[i * 4]!)) * 200); w[o * 2 + 15] = Math.round(Math.max(-160, Math.min(160, W[i * 4 + 1]!)) * 200); w[o * 2 + 16] = Math.round(W[i * 4 + 2]! * 8000);
+  }
+  const from = g.index, all = from ? from.count : n, index = new Uint32Array(all), size = 1 << Math.ceil(Math.log2(n * 1.6 + 8)), table = new Int32Array(size).fill(-1), at = new Int32Array(n).fill(-1); let kept = 0;
+  for (let i = 0; i < all; i++) {
+    const v = from ? from.getX(i) : i; if (at[v]! >= 0) { index[i] = at[v]!; continue; }
+    let q = 2166136261; for (let k = 0; k < 9; k++) q = Math.imul(q ^ words[v * 9 + k]!, 16777619) ^ (q >>> 13); q = (q >>> 0) & (size - 1);
+    for (;;) { const t = table[q]!; if (t < 0) { words.copyWithin(kept * 9, v * 9, v * 9 + 9); table[q] = kept; at[v] = kept++; break; } let same = true; for (let k = 0; k < 9 && same; k++) same = words[t * 9 + k] === words[v * 9 + k]; if (same) { at[v] = t; break; } q = (q + 1) & (size - 1); }
+    index[i] = at[v]!;
+  }
+  const out = new BufferGeometry(), I8 = new Int8Array(kept * 4), U16 = new Uint16Array(kept * 4), U8 = new Uint8Array(kept * 4), I16 = new Int16Array(kept * 4), F32 = new Float32Array(kept * 3);
+  for (let i = 0; i < kept; i++) { const o = i * 9; for (let k = 0; k < 3; k++) F32[i * 3 + k] = f[o + k]!; for (let k = 0; k < 4; k++) { I8[i * 4 + k] = b[o * 4 + 12 + k]!; U16[i * 4 + k] = h[o * 2 + 8 + k]!; U8[i * 4 + k] = c[o * 4 + 24 + k]!; I16[i * 4 + k] = w[o * 2 + 14 + k]!; } }
+  out.setAttribute('position', new BufferAttribute(F32, 3)); out.setAttribute('normal', new BufferAttribute(I8, 4, true)); out.setAttribute('dye', new BufferAttribute(U16, 4, true)); out.setAttribute('stuff', new BufferAttribute(U8, 4, true)); out.setAttribute('way', new BufferAttribute(I16, 4, true));
+  out.setIndex(new BufferAttribute(kept > 65535 ? index : new Uint16Array(index), 1)); return out;
+}
+
 const NAMES = ['n0', 'n1'] as const, F = NAMES.length * 4;
 /** A handful of one of them. `put` each frame between `begin` and `end`. */
 export class Props {
   readonly mesh: Mesh;
   private readonly inst: Instances; private readonly cap: number; private n = 0;
   constructor(name: string, geometry: BufferGeometry, cap: number, noise: DataTexture, shadow: boolean) {
-    this.cap = cap; this.inst = new Instances(geometry, cap, NAMES);
+    this.cap = cap; this.inst = new Instances(packed(geometry), cap, NAMES);
     this.mesh = new Mesh(this.inst.geometry, material(noise));
     this.mesh.name = name; this.mesh.frustumCulled = false; this.mesh.castShadow = shadow; this.mesh.receiveShadow = true; this.mesh.matrixAutoUpdate = false;
   }
@@ -116,18 +138,18 @@ export class Props {
 
 function material(noise: DataTexture) {
   const m = new MeshStandardNodeMaterial(); m.name = 'fx props';
-  const n0: N = attribute('n0', 'vec4'), n1: N = attribute('n1', 'vec4'), p: N = attribute('position', 'vec3'), nr: N = attribute('normal', 'vec3'), stuff: N = varying(attribute('stuff', 'vec4'), 'fnStuff'), dye: N = varying(attribute('dye', 'vec3'), 'fnDye'), own: N = varying(n1.xyz, 'fnOwn');
+  const n0: N = attribute('n0', 'vec4'), n1: N = attribute('n1', 'vec4'), p: N = attribute('position', 'vec3'), nr: N = (attribute('normal', 'vec4') as N).xyz, stuff: N = varying((attribute('stuff', 'vec4') as N).mul(2), 'fnStuff'), dye: N = varying((attribute('dye', 'vec4') as N).xyz.mul(2), 'fnDye'), own: N = varying(n1.xyz, 'fnOwn');
   const turn: N = n1.w.floor().mul(0.001), s: N = sin(turn), c: N = cos(turn), glow: N = varying(n1.w.fract().mul(2), 'fnGlow');
   const round = (v: N): N => vec3(v.x.mul(c).add(v.z.mul(s)), v.y, v.z.mul(c).sub(v.x.mul(s)));
   m.positionNode = round(p).mul(n0.w).add(n0.xyz);
   const nw: N = varying(round(nr), 'fnNormal');
   m.normalNode = transformNormalToView(nw.div(max(nw.length(), 1e-4)));
   // Timber has its grain along it, stone its cracks and stains, iron its rust: read from the one small picture of noise, drawn out along the part.
-  const way: N = varying(attribute('way', 'vec4'), 'fnWay'), is = (k: number): N => way.z.sub(k).abs().lessThan(0.5).select(float(1), float(0)), oak: N = is(1), rock: N = is(2), iron: N = is(3);
-  const at: N = mix(positionWorld.xz.add(positionWorld.yy.mul(vec3(0.8, 1.3, 0).xy)).mul(1.1), way.xy.mul(mix(vec3(0.9, 0.9, 0), vec3(0.34, 4.6, 0), oak).xy), max(max(oak, rock), iron)), grain: N = texture(noise, at).toVar();
-  const vein: N = grain.w.mul(0.6).add(grain.y.mul(0.4)).toVar(), high: N = oak.mul(vein.mul(0.006)).add(rock.mul(grain.y.mul(0.010).add(grain.x.mul(0.016)).sub(grain.z.mul(0.014)))).add(iron.mul(grain.y.mul(0.0025))).toVar();
+  const way: N = varying((attribute('way', 'vec4') as N).xyz.mul(vec3(32767 / 200, 32767 / 200, 32767 / 8000)), 'fnWay'), is = (k: number): N => way.z.sub(k).abs().lessThan(0.5).select(float(1), float(0)), oak: N = is(1), rock: N = is(2), iron: N = is(3), soil: N = is(4);
+  const at: N = mix(positionWorld.xz.add(positionWorld.yy.mul(vec3(0.8, 1.3, 0).xy)).mul(1.1), way.xy.mul(mix(mix(vec3(0.9, 0.9, 0), vec3(2.9, 1.15, 0), soil), vec3(0.34, 4.6, 0), oak).xy), max(max(oak, rock), max(iron, soil))), grain: N = texture(noise, at).toVar();
+  const vein: N = grain.w.mul(0.6).add(grain.y.mul(0.4)).toVar(), high: N = oak.mul(vein.mul(0.006)).add(rock.mul(grain.y.mul(0.010).add(grain.x.mul(0.016)).sub(grain.z.mul(0.014)))).add(iron.mul(grain.y.mul(0.0025))).add(soil.mul(grain.y.mul(0.022).add(grain.w.mul(0.012)))).toVar();
   const rust: N = iron.mul(grain.x.sub(0.46).mul(4).clamp(0, 1)).mul(stuff.y.mul(-1.6).add(1.5).clamp(0, 1)).toVar(), base: N = mix(dye.mul(mix(vec3(1), own, stuff.z)), vec3(0.115, 0.050, 0.022), rust.mul(0.6))
-    .mul(mix(mix(mix(grain.x.mul(0.45).add(0.75), vein.mul(1.35).add(0.36), oak), grain.x.mul(0.75).add(grain.y.mul(0.35)).add(0.42).mul(grain.z.mul(-0.55).add(1)), rock), grain.y.mul(0.7).add(0.65), iron)).toVar();
+    .mul(mix(mix(mix(grain.x.mul(0.45).add(0.75), vein.mul(1.35).add(0.36), oak), grain.x.mul(0.75).add(grain.y.mul(0.35)).add(0.42).mul(grain.z.mul(-0.55).add(1)), rock), mix(grain.y.mul(0.7).add(0.65), grain.y.mul(0.95).add(grain.w.mul(0.55)).add(0.22), soil), max(iron, soil))).toVar();
   // The same as a relief: how much higher the next pixel is, to the right and up (Mikkelsen's way, without a tangent).
   const flat: N = m.normalNode as N, q0: N = dFdx(positionView).toVar(), q1: N = dFdy(positionView).toVar(), r0: N = cross(q1, flat).toVar(), r1: N = cross(flat, q0).toVar(), det: N = q0.dot(r0).toVar(), lean: N = r0.mul(dFdx(high)).add(r1.mul(dFdy(high))).mul(det.sign()), bent: N = flat.mul(max(det.abs(), 1e-9)).sub(lean).toVar();
   m.normalNode = bent.div(max(bent.length(), 1e-9));

@@ -105,6 +105,8 @@ class Piece:
             uv = uv_in if uv_in is not None else box_uv(p.v[f], fn, p)
             if p.layer == 'snow':
                 uv = np.round(uv * 128) / 128                    # nobody sees where on its sheet a cushion of snow lies, and it packs to less
+            if p.layer not in ('spray', 'bristle') and np.ptp(uv.reshape(-1, 2), 0).max() < 2.9:
+                uv = uv - np.floor(uv.reshape(-1, 2).min(0)) + 4  # sheets repeat, so whole ones cost nothing; between 4 and 8 all numbers have one exponent, and two of their four bytes are always 0
             wear = np.clip(edge_wear(p.v, f, fn, fa) * p.wear + getattr(p, 'pale', 0), 0, 1)     # pale: worn all over
             P.append(p.v[f]), NN.append(cn), UV.append(uv), W.append(wear)
             k = len(f)

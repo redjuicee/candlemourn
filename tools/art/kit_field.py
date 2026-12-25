@@ -1026,12 +1026,12 @@ FIELD = [stubble_a, stubble_b, stubble_c, track_a, track_b, thresh_a, thresh_b, 
          hurdle_a, hurdle_b, bank_low, brick_low, post_corn, post_stub, gateposts, field_gate, hawthorn, thorn_bush, poppies, grass_tuft, rick, rick_half, rick_long, stook, sheaf, straw_heap,
          cart, cart_wheel, tools_rack, scythe, grindstone, winnower, corn_sacks, grain_heap, ladder, trough, plates, cider, nan_chair, straw_hat, crow_post, stake_lantern, wall_lamp]
 FIELD_LIMIT = dict(stubble_a=330, stubble_b=330, stubble_c=280, track_a=160, track_b=240, thresh_a=150, thresh_b=190, hedge_a=1100, hedge_b=1400, barn_wall_a=500, barn_wall_b=500, barn_wall_c=600, barn_wall_d=560, rick_wall_a=600, rick_wall_b=600,
-                   hurdle_a=1000, hurdle_b=800, bank_low=700, brick_low=600, post_corn=420, post_stub=340, gateposts=1250, field_gate=500, hawthorn=4600, thorn_bush=1250, poppies=420, grass_tuft=200, rick=1150, rick_half=1000, rick_long=1150,
-                   stook=1250, sheaf=440, straw_heap=300, cart=2000, cart_wheel=420, tools_rack=880, scythe=150, grindstone=440, winnower=600, corn_sacks=680, grain_heap=200, ladder=260, trough=360, plates=380, cider=360, nan_chair=500,
-                   straw_hat=200, crow_post=400, stake_lantern=400, wall_lamp=250)
+                   hurdle_a=1000, hurdle_b=820, bank_low=700, brick_low=600, post_corn=420, post_stub=340, gateposts=1250, field_gate=500, hawthorn=4600, thorn_bush=1250, poppies=420, grass_tuft=200, rick=1150, rick_half=1240, rick_long=1150,
+                   stook=1720, sheaf=620, straw_heap=420, cart=2320, cart_wheel=420, tools_rack=880, scythe=150, grindstone=440, winnower=600, corn_sacks=1040, grain_heap=200, ladder=260, trough=500, plates=380, cider=360, nan_chair=500,
+                   straw_hat=200, crow_post=1140, stake_lantern=400, wall_lamp=250)
 
 from kit_yard import YARD_LIMIT, yard as stands  # noqa: E402
 FIELD += stands('field')
 FIELD_LIMIT.update(YARD_LIMIT)
 from kit_things import renewed  # noqa: E402
-FIELD = renewed('field', FIELD, FIELD_LIMIT)
+FIELD = renewed('field', FIELD)

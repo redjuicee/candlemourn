@@ -60,4 +60,12 @@ def yard(place):
 
 YARD_LIMIT = dict(bench=330, table=560, crate=300, barrel=440, chest=1100, chest_open=1200)
 YARD = [made('weir', kit_halls.brazier), made('weir', kit_halls.vigil_lamp)]
+
+
+def candelabrum():
+    import kit_things                                        # which reads this file itself
+    return kit_things.candelabrum()
+
+
+YARD.append(candelabrum)
 # brazier 1185 triangles, vigil_lamp 2689: docs/ART.md has their ceilings
