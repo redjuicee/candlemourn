@@ -17,7 +17,7 @@ try {
       let e = p; C.Model.id[p] = window.mine; T.x[p] = T.px[p] = x; T.z[p] = T.pz[p] = z;
       if (ch.dyes[id]) C.Model.id[p] = id; else { e = cm.spawnEnemy(g, 1, x, z, 0, -1, 'idle', 3); T.x[p] = T.px[p] = x + 5; T.z[p] = T.pz[p] = z + 5; C.Model.id[e] = id; C.Model.scale[e] = 1; }
       T.x[e] = T.px[e] = x; T.z[e] = T.pz[e] = z; T.rot[e] = T.prot[e] = face; C.Anim.clip[e] = C.Anim.prevClip[e] = clip; C.Anim.time[e] = C.Anim.prevTime[e] = t; C.Anim.blend[e] = 1; C.Anim.rate[e] = 0; C.Model.dissolve[e] = 0;
-      cm.rig.eye = 0.494; cm.rig.asideX = x - T.x[p]; cm.rig.asideZ = z - T.z[p]; cm.rig.snap(T.x[p], T.z[p]); const c = cm.rig.camera; c.fov = 2 * Math.atan(Math.tan(16 * Math.PI / 180) * H / 1080 / zoom) * 180 / Math.PI; c.updateProjectionMatrix();
+      Object.assign(cm.rig, { candleX: NaN, last: 0, meet: 0, wide: 0, pull: 0 }); cm.rig.eye = 0.494; cm.rig.asideX = x - T.x[p]; cm.rig.asideZ = z - T.z[p]; cm.rig.snap(T.x[p], T.z[p]); const c = cm.rig.camera; c.fov = 2 * Math.atan(Math.tan(16 * Math.PI / 180) * H / 1080 / zoom) * 180 / Math.PI; c.updateProjectionMatrix();
       const s = Math.SQRT1_2 * up; cm.rig.asideX -= s; cm.rig.asideZ -= s; await cm.advance(0.0001); await cm.advance(0.0001);
     }, [id, +(own ?? f), +zoom, +(high ?? opt('up', 0)), H, ...opt('clip', '0:0.3').split(':').map(Number)]);
     const file = `/tmp/close_${process.pid}_${tiles.length}.png`; await page.screenshot({ path: file, timeout: 180000, style: '#loading,#ui{display:none!important}' }); tiles.push(file); console.log(who, f, zoom, ((Date.now() - t0) / 1000).toFixed(0), 's');

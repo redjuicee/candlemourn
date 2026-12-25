@@ -27,7 +27,7 @@ def bodice(p):
     seam = np.exp(-((np.abs(p[:, 0]) - .035) / .006) ** 2) * (p[:, 2] < -.02); d = d + .010 * seam - .012 * np.abs(np.sin(y * 46)) ** 8 * (np.abs(p[:, 0]) < .045) * (p[:, 2] < 0) * (y > 1.36)          # laced behind
     belt = np.exp(-((y - 1.395 - .012 * np.sin(a * 2)) / .034) ** 4); d = d - .017 * belt + .006 * belt * np.sin(a * 60 + y * 80) ** 2
     k = kerchief(p); w = smooth(-.004, .010, k); r = ridge(np.stack([np.sin(a), k * 2.6, np.cos(a)], 1), (2.2, 5.5, 2.2), 21, 3); d = d - w * (.014 + .042 * (r - .5) + .012 * np.exp(-(k / .012) ** 2)); knot = smin(ball(p, (0, 1.850, .185), (.045, .036, .036)), np.minimum(limb(p, (-.01, 1.83, .20), (-.075, 1.70, .245), .022, .030), limb(p, (.01, 1.83, .20), (.060, 1.67, .240), .022, .032)), .02); d = smin(d, knot + .008 * np.sin(p[:, 0] * 160 + y * 60), .012)
-    d = smax(d, -np.maximum(np.hypot(p[:, 0], (p[:, 2] - .02) * .9) - .100, 2.03 - y), .012); d = smin(d, limb(p, (0, 1.9, 0), (0, 2.12, .035), .078, .070), .008); return smax(d, 1.30 - y, .01)
+    d = smax(d, -np.maximum(np.hypot(p[:, 0], (p[:, 2] - .02) * .9) - .100, 2.03 - y), .012); d = smin(d, limb(p, (0, 1.9, 0), (0, 2.12, .035), .078, .070), .008); d = smax(d, -(sleeves(p) + .022), .008); return smax(d, 1.30 - y, .01)          # nothing of it comes through a sleeve
 def sleeve(p, k):
     s = 1 if k == 'L' else -1; A, B = J['arm' + k], J['fore' + k]; M = lerp(A, B, .74); d = smin(ball(p, A + V(.015 * s, 0, 0), (.150, .150, .145)), limb(p, A, M, .138, .125), .05); u = sat(((p - A) @ (B - A)) / float((B - A) @ (B - A))); cr = ridge(np.stack([p[:, 0], p[:, 1] * 1.4, p[:, 2]], 1), 7.5, 4 + s, 3); d = d - .050 * (cr - .62) - .010 * np.sin(u * 26 + 5 * noise(p, 6, 4)) * smooth(.2, .6, u)
     ax = norm(B - A); w = p - A; h = w @ ax; r = np.linalg.norm(w - h[:, None] * ax, axis=1); L = float(np.linalg.norm(M - A)); d = smax(d, h - L, .01)
@@ -165,6 +165,7 @@ def paint(M, tags):
     b = X.at('boy'); c, r, h = X.linen(b, 55, (.11, .165, .230), (.018, .028, .042), (.05, .05, .035), (1.19, 1.08), .5); X.put(b, c, r, h, .06)
     X.put(b := X.at('keyweed'), *X.weed(b), .3)
     b = X.at('wick'); X.col[b] = V(.012, .010, .009); X.rough[b] = .95; X.glow[b] = smooth(J['flame'][1] - .03, J['flame'][1] + .010, P[b][:, 1])
+    b = X.at('head', 'skull', 'arms'); X.rough[b] = np.minimum(X.rough[b], .64)          # over .7 the game takes it for linen (stuff.ts)
     # sewn (needle.py), as large as she is
     import needle; W = needle.Needle(P, X.N, np.array(tags + [''])[M.piece], X.col, X.rough, X.h, texel(M), X.cv); big = dict(pitch=.040, long=.023, wide=.0092); W.hem(('apron',), (.40, .37, .30), .040, dark=.86, **big); W.hem(('skirt',), (.105, .115, .095), .046, dark=.8, where=lambda p: p[:, 1] < .40, **big)
     for k, s_ in (('L', 1), ('R', -1)): d = needle.round_arm(J['arm' + k], J['fore' + k], J['hand' + k], out=(.3 * s_, .2, -1)); W.seam(('sleeves',), lambda p: np.where(p[:, 0] * s_ > 0, d(p), 9.), (.105, .095, .075), **big)
