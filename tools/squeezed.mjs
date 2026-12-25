@@ -14,7 +14,7 @@ function bits(b, json, i, bin) {
 export function roundingOf(b) {
   const { json, bin } = read(b), rounding = {};
   for (const m of json.meshes ?? []) for (const p of m.primitives) for (const [k, i] of Object.entries(p.attributes)) {
-    if (/^TEXCOORD/.test(k) && json.accessors[i].componentType === 5126) { const { min, max } = json.accessors[i], wide = min && max ? Math.max(...max.map((x, c) => x - min[c])) : range(b, json, i, bin); rounding[i] = k === 'TEXCOORD_0' && wide < 7.9 ? 4096 : 1024; } // the second says which stone, up to 31, and how it glows; and a few pieces are very long
+    if (/^TEXCOORD/.test(k) && json.accessors[i].componentType === 5126) { const { min, max } = json.accessors[i], wide = min && max ? Math.max(...max.map((x, c) => x - min[c])) : range(b, json, i, bin); rounding[i] = k === 'TEXCOORD_0' && wide < 7.9 ? 4096 : wide < 60 ? 1024 : 256; } // the second says which stone, up to 31, and how it glows; and a few pieces are very long, bundles of straw longest: from one corner to the next at most 65536 steps can be said
     if ((k === 'NORMAL' || k === 'POSITION') && json.accessors[i].componentType === 5122) { const n = bits(b, json, i, bin); if (n) rounding[i] = -n; }
   }
   return { rounding };
