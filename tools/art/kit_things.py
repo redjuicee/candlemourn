@@ -1381,7 +1381,8 @@ def cob(p, r, x0, y0, x1, y1, holes=()):
         p.add(lip(q, z, 0.045, 'cob', soot=0.30, tint=0.5))
         a, b, c, d = q[:, 0].min(), q[:, 0].max(), q[:, 1].min(), q[:, 1].max()
         s = Swell(r, 0.016, 0.2)
-        p.add(skin(a, max(y0 - 0.05, c), b, d, lambda x, y: -0.045 + s(x, y), 'rough', r, step=0.16, soot=0.18, tint=0.5, uvscale=0.8))
+        p.add(skin(a, max(y0 - 0.05, c), b, d, lambda x, y: -0.045 + s(x, y), 'rough', r, step=0.16, soot=0.0, tint=0.9, uvscale=0.8))
+        p.parts[-1].pale = 1.0
 
 
 # ---- iron that stands in every place ----------------------------------------------------------------------------------------
