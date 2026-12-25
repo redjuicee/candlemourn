@@ -2,6 +2,7 @@
 
     python3 tools/art/hi/ringer.py make [piece ...] | clay | bake | paint | file        (steps as in mourner.py, docs/LOOK.md)
 """
+from faces import PALE, WEATHERED, alive, living
 from trades import *
 STD = dict(hemFL=30, hemSL=90, hemBL=150, hemBR=210, hemSR=270, hemFR=330)
 H = Hero('ringer', 1.045, dx=.062, hx=.03, panels=STD, y2=.70); J = H.J
@@ -41,11 +42,12 @@ def collar():
         a = polar(p, -.010); y = 1.545 + .018 * np.sin(a * 2 + 3) - .055 * np.maximum(np.cos(a), 0) ** 2 + .012 * np.maximum(-np.cos(a), 0); r = .170; c = np.stack([np.sin(a) * r, y, np.cos(a) * r * .90 - .010], 1); q = p - c; o = (q * np.stack([np.sin(a), 0 * a, np.cos(a)], 1)).sum(1); return (np.sqrt((o / .054) ** 2 + (q[:, 1] / .050) ** 2) - 1) * .050
     return [fleece('ruff', f, (-.30, 1.42, -.28), (.30, 1.68, .28), weights=('cowl',), tris=900, density=.85, deep=.026, k=26)]
 C0 = V(0, 1.690, .012)
+FACE, OWN = living((0, 1.640, .060), .112, 900, nose=1.25, wide=1.04, jaw=1.1, old=1.0, smile=-.05, lids=.26, cheeks=.70, eye=.86)
 @H.part
 def head():
-    out = [H.face('face', nose=1.25, wide=1.08, tris=520, c=(0, 1.665, .056))]
+    out = [FACE()]
     def mass(q): s = MO.sym(q); d = smin(ball(q, (0, -.092, .050), (.086, .070, .056)), limb(q, (0, -.12, .062), (0, -.225, .098), .072, .024), .05); d = smin(d, limb(s, (.060, -.045, .025), (.040, -.10, .045), .032, .045), .03); return smin(d, smin(limb(s, (.004, -.036, .086), (.058, -.052, .062), .019, .012), limb(s, (.058, -.052, .062), (.082, -.080, .054), .012, .005), .01), .008)
-    v, f = sculpt(lambda p: smax(smin(ball(p, (0, 1.670, .000), (.122, .135, .118)), limb(p, (0, 1.62, -.03), (0, 1.52, -.02), .115, .125), .03), p[:, 2] - .075, .02), (-.16, 1.44, -.17), (.14, 1.82, .10), .006); out.append(Piece(v, f, 'coif', ['head'], None, 90, .4)); out.append(beard((0, 1.665, .056), mass, (-.15, -.27, -.05), (.15, .02, .19), tris=620, density=1.1)); return out
+    v, f = sculpt(lambda p: smax(smin(ball(p, (0, 1.670, .000), (.122, .135, .118)), limb(p, (0, 1.62, -.03), (0, 1.52, -.02), .115, .125), .03), p[:, 2] - .075, .02), (-.16, 1.44, -.17), (.14, 1.82, .10), .006); out.append(Piece(v, f, 'coif', ['head'], None, 90, .4)); out.append(beard((0, 1.640, .060), mass, (-.15, -.27, -.05), (.15, .02, .19), tris=760, density=1.1)); return out
 def shell(p, r, y0=-.02):
     """The cap: four pieces of hide drawn over a block."""
     q = p - C0; a = np.arctan2(q[:, 0], q[:, 2]); d = ball(q, (0, .005, -.006), (.143 * r, .168 * r, .150 * r)); s = np.abs(np.sin(a * 2 + np.pi / 4 * 2)); d = d + .010 * fall(s, 0, .16) * smooth(.0, .06, np.hypot(q[:, 0], q[:, 2])) - .0045 * fall(s, .22, .08) + (fbm(p, 16, 5, 3) - .5) * .008; return d
@@ -156,7 +158,7 @@ def paint(M, tags):
             x, y = p[:, 0] / .125, (1.305 - p[:, 1]) / .125; r = np.hypot(x, y); d = np.minimum(np.abs(r - 1) - .065, np.abs(r - .83) - .022); d = np.minimum(d, bell2d(x / 1.02, y / 1.02)); d = np.maximum(d, -(np.maximum(np.abs(y - .22) - .022, np.abs(x) - .30))); g = smooth(.012, -.012, d) * (p[:, 2] < -.05) * worn; K.col[b] = mix(K.col[b], V(.27, .185, .075) * shade[:, None], g * .95); K.h[b] += .0022 * g; K.rough[b] = lerp(K.rough[b], .6, g)
     K.wool(['coat', 'sleeve'], (.0012, .008, .0085), (.0020, .020, .0185), (.0035, .034, .029), (.011, .062, .052), dust=.2, stain=.4); K.wool(['under', 'trousers'], (.007, .005, .004), (.016, .0115, .0085), (.028, .020, .014), (.050, .037, .027), dust=.2, mud=.45, stain=.4)
     K.flat(['cape_in', 'skirt_in'], (.030, .015, .0065), .95); b = K.on('cape_in', 'skirt_in'); K.col[b] *= lerp(.5, 1.2, fbm(K.P[b], 12, 4))[:, None]
-    K.fleece(['fleece'], (.030, .024, .018), (.20, .175, .135)); K.fleece(['ruff'], (.0075, .0055, .0042), (.062, .044, .030), .2); K.flat(['coif'], (.010, .006, .004)); K.skin('face', (.250, .125, .078), (.32, .085, .052)); K.hair('beard', (.060, .052, .044), (.33, .30, .255))
+    K.fleece(['fleece'], (.030, .024, .018), (.20, .175, .135)); K.fleece(['ruff'], (.0075, .0055, .0042), (.062, .044, .030), .2); K.flat(['coif'], (.010, .006, .004)); alive(K, K.on('face'), OWN, WEATHERED, eye=0.86, iris=(.050, .085, .095), brow=(.30, .26, .20), thick=1.7, stubble=.2, red=1.0); K.hair('beard', (.060, .052, .044), (.33, .30, .255))
     b = K.leather(['cap'], (.017, .0072, .0040), (.050, .0205, .0095), (.17, .085, .040), .44); q = K.P[b] - C0; K.leather(['brace', 'belt'], (.020, .0105, .006), (.058, .029, .014), (.17, .095, .045), .44); K.leather(['glove'], (.028, .0145, .008), (.072, .037, .018), (.18, .105, .055), .52); K.leather(['boot'], (.013, .0080, .0055), (.036, .021, .0125), (.10, .060, .034), .58, mud=.30)
     b = K.on('glove', 'boot', 'belt', 'brace'); K.col[b] *= .85
     hemp = ((.045, .027, .012), (.215, .140, .066)); K.rope(['coil'], *hemp, stripe=lambda u, m, p: [(smooth(.10, .13, u) * smooth(.36, .33, u) * (p[:, 0] > 9), VERDI['crest'])]); b = K.on('coil'); K.rope(['ties'], *hemp)

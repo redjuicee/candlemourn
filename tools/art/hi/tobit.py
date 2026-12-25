@@ -3,6 +3,7 @@ whiskers to the chin, an eyeglass pushed up on his brow, and every key that was 
 
     python3 tools/art/hi/tobit.py sculpt [piece,...] | grey | bake | paint | film | file | all        (homefolk.py)"""
 from homefolk import *
+from faces import alive
 B = Kin('tobit'); J = B.J; C = V(0, 1.362, .052); R = rx(12); r = .130
 at, F, own = face(C, R, r, nose=1.38, wide=1.10, jaw=1.10, smile=.8, old=.75, lids=.16, cheeks=1.22, look=(-.10, -.25))
 def body_w(v): y = v[:, 1]; c = smooth(.92, 1.10, y); s = smooth(.76, .90, y) * (1 - c); return B.two({'chest': c, 'spine': s, 'hips': 1 - c - s})
@@ -110,7 +111,7 @@ def paint(M, tags):
     for n in 'LR': i = on('garter' + n); s.cloth(i, LINEN, weave=.3, light=.05); s.col[i] = lerp(s.col[i], V(.012, .011, .012), s.K[i, :1])
     s.cloth(on('kerchief'), MADDER, weave=.4, rough=.75); i = on('kerchief'); p = s.P[i]; dots = smooth(.0052, .0036, np.hypot((p[:, 0] / .022 + np.floor(p[:, 1] / .020) * .5) % 1 - .5, (p[:, 1] / .020) % 1 - .5) * .021); s.col[i] = lerp(s.col[i], V(.42, .37, .28), (dots * .85)[:, None])
     s.cloth(on('breechL', 'breechR'), BROWN, weave=1.1); s.cloth(on('stockingL', 'stockingR'), LINEN, weave=.8, light=-.16); s.leather(on('shoe'), tone(0, (.003, .0025, .0025), .5, (.018, .014, .012), 1, (.11, .09, .075)), .34); s.leather(on('belt'), HIDE, .48); s.metalled(on('buckle', 'button'), BRASS, .28)
-    s.skin(on('head', 'handL', 'handR'), RUDDY, red=.72, rough=.44, iris=(.028, .018, .010)); s.hair(on('hair'), GREY, lambda p: np.where(own(p)[:, 1] > -.30, own(p)[:, 2], own(p)[:, 0]) * .9, light=-.02); s.hair(on('brow'), GREY, lambda p: p[:, 0] * 6, light=-.06)
+    s.skin(on('head', 'handL', 'handR'), RUDDY, red=.72, rough=.44, iris=(.028, .018, .010)); alive(s, on('head'), own, RUDDY, look=(-.10, -.25), iris=(.065, .036, .016), brow=(.200, .185, .165), thick=1.0, stubble=.45, red=1.0, tired=.5, pale=.06); s.hair(on('hair'), GREY, lambda p: np.where(own(p)[:, 1] > -.30, own(p)[:, 2], own(p)[:, 0]) * .9, light=-.02); s.hair(on('brow'), GREY, lambda p: p[:, 0] * 6, light=-.06)
     i = on('glass'); s.metalled(i, BRASS, .26); gl, st = s.K[i, 0], s.K[i, 1]; s.col[i] = lerp(s.col[i], V(.10, .16, .19), gl[:, None]); s.metal[i] *= (1 - gl) * (1 - st); s.rough[i] = lerp(s.rough[i], .10, gl); s.col[i] = lerp(s.col[i], V(.022, .012, .007), st[:, None]); s.rough[i] = lerp(s.rough[i], .7, st)
     i = on('keys'); k = np.round(s.K[i, 0] * 8).astype(int); s.metalled(i, STEEL, .40); j = np.where(i)[0]; b = j[k % 3 == 1]; s.col[b] = BRASS(.52 + s.form(b, .5, .1, .5)); b = j[k % 3 == 0]; s.col[b] = tone(0, (.02, .008, .004), .5, (.10, .045, .022), 1, (.24, .15, .09))(.5 + s.form(b)); i = on('ring'); s.metalled(i, BRASS, .18, .2); s.col[i] = lerp(s.col[i] * 1.3, V(.38, .02, .018), s.K[i, :1]); s.metal[i] *= 1 - s.K[i, 0]; s.rough[i] = .14; return s.finish()
 if __name__ == '__main__': B.main(paint, [('idle', 0, 20), ('idle', 3, 0), ('idle', 6, 60), ('speak', .9, 30), ('speak', 2, 0), ('alert', .5, 30)], 1.58, grey=dict(waistcoat=(.03, .08, .06), shirt=(.35, .32, .26), sleeveL=(.35, .32, .26), sleeveR=(.35, .32, .26), kerchief=(.2, .03, .02), head=(.33, .17, .11), hair=(.3, .3, .29), handL=(.33, .17, .11), handR=(.33, .17, .11), breechL=(.09, .05, .03), breechR=(.09, .05, .03), button=(.36, .24, .1), keys=(.2, .2, .2), belt=(.06, .03, .02)))

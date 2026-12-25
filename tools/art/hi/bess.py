@@ -2,6 +2,7 @@
 
     python3 tools/art/hi/bess.py sculpt [piece,...] | grey | bake | paint | film | file | all        (homefolk.py)"""
 from homefolk import *
+from faces import alive
 B = Kin('bess'); J = B.J; C = V(0, 1.668, .036); R = rx(12); r = .118
 at, F, own = face(C, R, r, nose=.92, jaw=.92, smile=.9, lids=.18, eye=.96, look=(0, -.30), cheeks=1.05)
 SK = [(1.115, 0, -.022, .134, .110), (1.06, 0, -.020, .165, .138), (.96, 0, -.018, .205, .182), (.80, 0, -.015, .238, .220), (.55, 0, -.012, .268, .252), (.30, 0, -.008, .296, .284), (.022, 0, 0, .326, .316)]
@@ -88,7 +89,7 @@ def paint(M, tags):
     s.cloth(on('sleeveL', 'sleeveR'), LINEN, weave=.5, thin=.18, light=-.04); s.cloth(on('apron', 'bib', 'band', 'bow'), LINEN, weave=.6, thin=.12, light=.12, fold=.45); i = on('apron'); p = s.P[i]
     for x0, y0 in ((-.105, .84), (.105, .84)): q = np.maximum(np.abs(p[:, 0] - x0) - .062, np.abs(p[:, 1] - y0) - .072); e = np.exp(-(q / .0022) ** 2) * (p[:, 1] < y0 + .060); top = np.exp(-((p[:, 1] - y0 - .072) / .006) ** 2) * (np.abs(p[:, 0] - x0) < .062); s.h[i] += smooth(.002, -.002, q) * .0022 - e * .002; s.col[i] *= (1 - .45 * e - .35 * top)[:, None]
     hem = np.exp(-((p[:, 1] - .285) / .0025) ** 2); s.col[i] *= (1 - .3 * hem)[:, None]; s.h[i] -= hem * .002; s.stain(i, (.10, .070, .040), 5, .35, y=(.9, .4))
-    s.skin(on('head', 'handL', 'handR'), red=.70); s.hair(on('hair'), RED, lambda p: np.where(own(p)[:, 1] > .70, np.arctan2(own(p)[:, 0], own(p)[:, 2] + .15) * .35 + own(p)[:, 1] * .8, own(p)[:, 0] + .1 * own(p)[:, 1])); s.hair(on('brow'), RED, lambda p: p[:, 0] * 6, light=-.12)
+    s.skin(on('head', 'handL', 'handR'), red=.70); alive(s, on('head'), own, SKIN, eye=.96, look=(0, -.30), iris=(.040, .090, .055), brow=(.150, .050, .016), thick=.8, stubble=0, red=.75, lips=(.200, .052, .042), tired=.2, pale=.06); s.hair(on('hair'), RED, lambda p: np.where(own(p)[:, 1] > .70, np.arctan2(own(p)[:, 0], own(p)[:, 2] + .15) * .35 + own(p)[:, 1] * .8, own(p)[:, 0] + .1 * own(p)[:, 1])); s.hair(on('brow'), RED, lambda p: p[:, 0] * 6, light=-.12)
     i = on('hair'); q = own(s.P[i]); pt = smooth(.05, .015, np.abs(q[:, 0])) * (q[:, 2] > .30) * (q[:, 1] < .80); s.col[i] = lerp(s.col[i], SKIN(.40 + 0 * pt), (pt * .8)[:, None])
     i = on('tape'); K = s.K[i, 0]; s.col[i] = V(.40, .29, .075) * (.85 + .3 * fbm(s.P[i], 30, 3))[:, None]; tick = smooth(.0022, .0012, np.abs(K / .025 - np.round(K / .025)) * .025); s.col[i] = lerp(s.col[i], V(.03, .02, .015), (tick * .8)[:, None]); s.rough[i] = .6
     s.cloth(on('cushion'), tone(0, (.02, .003, .002), .5, (.16, .022, .014), 1, (.34, .08, .05)), weave=.3); s.metalled(on('pin', 'needle'), STEEL, .25); i = on('pin'); s.metal[i] = 0; s.col[i] = np.where((s.P[i][:, 1] > (lerp(J['foreL'], J['handL'], .74) + V(0, .040, 0))[1] + .036)[:, None], V(.45, .42, .36), V(.2, .2, .2))

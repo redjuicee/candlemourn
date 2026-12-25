@@ -32,7 +32,7 @@ def face(c, R, r, nose=1.0, wide=1.0, jaw=1.0, old=0.0, smile=.5, eye=1.0, lids=
         lip = smooth(.030, -.015, np.minimum(limb(s, (0, -.485, mz + .02), (.20, -.475 + cn, mz - .10), .040, .016), limb(s, (0, -.575, mz + .01), (.15, -.555 + cn * .6, mz - .085), .046, .018)))
         return d * r * .85, np.stack([on * np.where(g > .885, .45, 1.0) * (.0 + 1.0), np.maximum(lip * .5, smooth(.012, -.004, line)), red, np.maximum(lash, on * (g > .955))], 1)
     return at, f, own
-def head(tag, f, c, r, tris, extra=None, density=2.0, down=1.35):
+def head(tag, f, c, r, tris, extra=None, density=3.0, down=1.35):
     """The head and its neck as one piece. extra(p): what runs into it."""
     c = V(*c); g = (lambda p: smin(f(p)[0], extra(p), .022)) if extra else (lambda p: f(p)[0]); v, m = biggest(*sculpt(g, c - V(1.1, down + .6, 1.15) * r, c + V(1.1, 1.15, 1.35) * r, .0026)); return Piece(v, m, tag, None, f(v.astype(np.float32))[1], tris, density)
 def neck(a, b, ra, rb): return lambda p: limb(p, a, b, ra, rb)

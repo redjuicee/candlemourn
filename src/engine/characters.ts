@@ -19,6 +19,7 @@ import { PARTS, lightOf, lookOf } from './worn.ts';
 import { letsThrough, sunThrough } from './thin.ts';
 import { clothOf, hemOf, ownCloth, ownPlum } from './owncloth.ts';
 import { finish, loadPaint, type Paint } from './paint.ts';
+import { matt, stuffMade, stuffOn, stuffSheet, tilesAcross } from './stuff.ts';
 import { Feet } from './feet.ts';
 import { uniformArray as uniforms } from 'three/tsl';
 import type { Presenter, View } from './view.ts';
@@ -86,7 +87,7 @@ function dye(g: BufferGeometry, id: number) {
 }
 
 /** What one draw of the crowd needs to know: its first row in the texture, and how tall the model is. */
-class Crowd extends Mesh { base = 0; tall = 1; casters = 0; /** Under 1 where nothing that is laid on the floor may lie on it too (fx/decals.ts): a train that belongs to its wearer. */ clean = 1; private all = 0;
+class Crowd extends Mesh { base = 0; tall = 1; casters = 0; /** How many tiles of stuff.ts lie across its picture. */ across = 8; /** Under 1 where nothing that is laid on the floor may lie on it too (fx/decals.ts): a train that belongs to its wearer. */ clean = 1; private all = 0;
   /** Which triangles are drawn, by Rig.levels: 0 as it was made, 1, 2; and 3 for the shadow. One for everybody of a kind, so that a kind stays one draw. */
   level = 0; levels!: Uint32Array;
   /** From the points of the file to metres (Rig.metres), and where its wick stands, in metres. */
@@ -195,6 +196,8 @@ export class Characters implements Presenter {
 
   /** In the Ferry School every body has more of the crowd's two lights. */
   private lifted = false;
+  /** What bodies are made of, seen from close by (stuff.ts): null on the low tier. */
+  private sheet: ReturnType<typeof stuffSheet> | null = null;
   /** Set before `init`: whoever is met further in or on some nights only (ids.ts, BEHIND and LATER) is left for `rest`. */
   behind = false;
   /** The night begins in the Late House, and its four are there from the first picture on. */
@@ -226,12 +229,12 @@ export class Characters implements Presenter {
   private readonly rough: { file: string; paint: Paint; hero: boolean }[] = [];
   async init(v: View, g: Game) {
     this.query = g.world.query(Transform, Model, Anim);
-    this.clock = v.time; this.wax = this.material(solid(v.quality)); this.line = this.outline(v);
+    this.sheet = v.quality.detail ? stuffSheet(v.quality.anisotropy) : null; this.clock = v.time; this.wax = this.material(solid(v.quality)); this.line = this.outline(v);
     this.hers = isHers(g.home.candles); this.home = g.home.night > 1 || g.run.leaf !== null;
     if (this.behind) for (const list of this.later(g)) for (const id of list) { this.awaited[id] = 1; this.still++; }
     // Dark wool on dark boards under a grey window: the School's stand in more of the two lights that only bodies have (looks_school.ts).
     if ((this.lifted = g.run.area === AreaId.School)) { this.crowdKey.value.multiplyScalar(SCHOOL_LIFT.key); this.crowdRim.value.copy(SCHOOL_LIFT.rim); }
-    await Promise.all([this.fetch(v, fromAll(g.run.job, g.run.area) ? modelsOfAll(this.hers) : this.behind ? modelsFirst(g.run.area, this.hers, this.home) : modelsOfPlace(g.run.area, this.hers)), this.hero(v, g.ps.cls), g.run.with >= 0 ? this.hero(v, (this.along = g.run.with)) : null,
+    await Promise.all([stuffMade(), this.fetch(v, fromAll(g.run.job, g.run.area) ? modelsOfAll(this.hers) : this.behind ? modelsFirst(g.run.area, this.hers, this.home) : modelsOfPlace(g.run.area, this.hers)), this.hero(v, g.ps.cls), g.run.with >= 0 ? this.hero(v, (this.along = g.run.with)) : null,
       // The Night of the Notice: all six are in the abbey, whoever is played, and none of them brings their things.
       g.run.job === JobId.Notice ? this.fetch(v, BODY_OF.filter((_, c) => c !== g.ps.cls)) : null]);
     this.ghost = new Mesh(this.rigs[kitFor(g.ps.cls).model]!.geometry, this.silhouette(v));
@@ -301,7 +304,8 @@ export class Characters implements Presenter {
       const lies = one ? null : less ?? new BufferAttribute(coarser(flat, FALLEN_CELL, true, whole), 1);
       flat.setIndex(lies ?? index); low.levels = lies ? Uint32Array.of(0, lies.count, 0, lies.count, 0, lies.count, 0, lies.count) : levels; mesh.levels = levels; low.use(2);
       const m0 = rig.metres ?? [1, 0, 0, 0], wick = rig.socket.get('flame');
-      for (const m of [mesh, low]) { m.metres.set(m0[0], m0[1], m0[2], m0[3]); if (wick) m.wick.set(wick.x * m0[0] + m0[1], wick.y * m0[0] + m0[2], wick.z * m0[0] + m0[3]); }
+      const across = rig.painted ? tilesAcross(g, m0[0]) : 8;
+      for (const m of [mesh, low]) { m.across = across; m.metres.set(m0[0], m0[1], m0[2], m0[3]); if (wick) m.wick.set(wick.x * m0[0] + m0[1], wick.y * m0[0] + m0[2], wick.z * m0[0] + m0[3]); }
       for (const m of [mesh, low]) { m.tall = rig.height; m.clean = id === ModelId.Osmer ? 0.92 : 1; m.frustumCulled = false; m.receiveShadow = true; m.count = m.casters = 1; m.matrixAutoUpdate = false; v.scene.add(m); }
       if (!HEROES.has(id)) {
         const o = (this.outlines[id] = new Mesh(g, line));
@@ -363,12 +367,16 @@ export class Characters implements Presenter {
     m.positionNode = position;
     const uv: N = paint ? varying(attribute('uv', 'vec2'), 'vCrowdUv') : null, seen: N = paint ? (texture(paint.normal, uv) as N).toVar() : null, told: N = paint ? (texture(paint.surface, uv) as N).toVar() : null;
     const from: N = paint ? seen.xyz.mul(2).sub(1).toVar() : null;
-    const nWorld: N = paint ? varying(axis(1, 0, 0), 'vAxisX').mul(from.x).add(varying(axis(0, 1, 0), 'vAxisY').mul(from.y)).add(varying(axis(0, 0, 1), 'vAxisZ').mul(from.z)).toVar() : varying(normal, 'vCrowdNormal');
+    const color: N = paint ? (texture(paint.color, uv) as N).toVar() : attribute('color', 'vec4');
+    const bright: N = paint ? dot(color.rgb, vec3(0.3, 0.4, 0.3)).toVar() : null;
+    // Where a pixel lies on the body as it was modelled, in metres, feet at 0.
+    const bind: N = varying(positionGeometry, 'vCrowdBind'), size: N = paint ? (uniform(new Vector4(1, 0, 0, 0)) as N).onObjectUpdate((f: { object: Crowd }) => f.object.metres) : null, on: N = paint ? bind.mul(size.x).add(size.yzw).toVar() : bind;
+    // From close by: threads, grain, pores and dents of whatever it is made of (stuff.ts).
+    const stuff = paint && this.sheet ? stuffOn(this.sheet, uv, (uniform(8) as N).onObjectUpdate((f: { object: Crowd }) => f.object.across), on, from.length(), { rough: told.x, metal: told.y, thin: told.z, bright }) : null, bent: N = stuff ? from.add(stuff.turn).toVar() : from;
+    const nWorld: N = paint ? varying(axis(1, 0, 0), 'vAxisX').mul(bent.x).add(varying(axis(0, 1, 0), 'vAxisY').mul(bent.y)).add(varying(axis(0, 0, 1), 'vAxisZ').mul(bent.z)).toVar() : varying(normal, 'vCrowdNormal');
     const nv: N = cameraViewMatrix.mul(vec4(nWorld, 0)).xyz;
     m.normalNode = nv.div(max(nv.length(), 1e-5));
 
-    const color: N = paint ? (texture(paint.color, uv) as N).toVar() : attribute('color', 'vec4');
-    const bright: N = paint ? dot(color.rgb, vec3(0.3, 0.4, 0.3)).toVar() : null;
     // Every step makes a new value: outside a function of the shader nothing can be assigned to.
     let own: N = color.rgb, loved: N = float(0);
     if (paint && dyes) {
@@ -382,7 +390,6 @@ export class Characters implements Presenter {
     const surface: N = paint ? vec4(told.x, told.y, seen.w, told.z).toVar() : attribute('surface', 'vec4');
     const state: N = varying(at(int(3)), 'vCrowdState'), state2: N = varying(at(int(4)), 'vCrowdState2');
     const flash: N = state.x, dissolve: N = state.y, flame: N = state.z, seed: N = state.w, glow: N = state2.x;
-    const bind: N = varying(positionGeometry, 'vCrowdBind');
     // Cheap solid noise in bind space: it sticks to the body while the body moves.
     const n1: N = sin(bind.x.mul(23.1).add(seed.mul(40))).mul(sin(bind.y.mul(19.7).add(seed.mul(17)))).mul(sin(bind.z.mul(21.3).add(2.1)));
     const n2: N = sin(bind.x.mul(61).add(bind.y.mul(37))).mul(sin(bind.z.mul(53).sub(bind.y.mul(47))));
@@ -393,8 +400,6 @@ export class Characters implements Presenter {
     const shade: N = mix(float(0.78), float(1.18), fract(seed.mul(7.31))).mul(paint ? float(1) : noise.mul(0.35).add(0.82));
     const warm: N = mix(vec3(0.94, 1.0, 1.06), vec3(1.08, 1.0, 0.9), fract(seed.mul(3.77)));
     const wax: N = saturate(surface.w), hero: N = state2.y, back: N = state2.z.mul(0.55).oneMinus().mul(state2.w.mul(0.34).oneMinus()).toVar();
-    // Where a pixel lies on the body as it was modelled, in metres, feet at 0.
-    const size: N = paint ? (uniform(new Vector4(1, 0, 0, 0)) as N).onObjectUpdate((f: { object: Crowd }) => f.object.metres) : null, on: N = paint ? bind.mul(size.x).add(size.yzw).toVar() : bind;
     let grey: N = float(0);
     if (paint) {
       // The same picture on everybody, and nobody the same (looks.ts): wax and cloth have each gone a colour of their own; some have waded, some have burnt.
@@ -406,13 +411,14 @@ export class Characters implements Presenter {
       grey = soot;
     }
     // Living wax is paler and colder than the stone and the flames around it.
-    const skinColor: N = own.mul(shade).mul(warm).mul(mix(vec3(1), vec3(0.98, 1.12, 1.34), wax)).mul(back).toVar();
+    const skinColor: N = (stuff ? own.mul(stuff.light) : own).mul(shade).mul(warm).mul(mix(vec3(1), vec3(0.98, 1.12, 1.34), wax)).mul(back).toVar();
     m.colorNode = skinColor;
     m.aoNode = color.a;
     // Far off, many small slopes share one pixel: how much they differ is what the averaged normal has lost of its length. It makes the pixel rougher, and steel and wet wax shine without a flicker.
-    const spread: N = paint ? max(from.length().oneMinus().sub(0.03), 0).mul(0.8) : null, still: N = paint ? surface.x.add(grey.mul(0.3)).clamp(0.12, 1).toVar() : null;
+    const spread: N = paint ? max(from.length().oneMinus().sub(0.03), 0).mul(0.8) : null, still: N = paint ? (stuff ? surface.x.add(stuff.rough) : surface.x).add(grey.mul(0.3)).clamp(0.12, 1).toVar() : null;
     m.roughnessNode = paint ? still.mul(still).mul(still).mul(still).add(min(spread, 0.3)).max(0.0002).sqrt().sqrt().clamp(0.12, 1) : saturate(surface.x.add(noise.sub(0.5).mul(0.25))).clamp(0.12, 1);
     m.metalnessNode = surface.y;
+    if (stuff) matt(m, stuff.cloth);
     const heat: N = max(max(flame, glow), 0), cold: N = saturate(glow.mul(-4).sub(1));
     const nw: N = nWorld.div(max(nWorld.length(), 1e-5)).toVar();
     const toEye: N = cameraPosition.sub(positionWorld), eye: N = toEye.div(max(toEye.length(), 0.001));
