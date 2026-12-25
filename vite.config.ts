@@ -8,6 +8,8 @@ import { filesFor, filesForAll, filesWith } from './src/engine/files.ts';
 import { EVERYWHERE, fromAll, JOB_AREA, JOB_KEYS, JobId } from './src/game/data/jobs.ts';
 import { AREA_KEYS, CLASS_KEYS } from './src/game/ids.ts';
 import { SAVE_KEY } from './src/game/save.ts';
+import { squeeze, unsqueeze } from './src/engine/squeeze.ts';
+import { alike, roundingOf } from './tools/squeezed.mjs';
 
 /**
  * Tells the browser on the first line of the page what the game will ask for later, so that all of it
@@ -37,8 +39,9 @@ function early(): Plugin {
 }
 
 /**
- * Packs the models once more. Their own packing (tools/pack.mjs) leaves the lists of names and clips as they are and a good deal of air in the rest;
- * the page that serves them packs only text. The kits' texture coordinates are whole fractions of 1/4096 (half a millimetre) first, or their last digits are noise that nothing packs. src/engine/arrive.ts unpacks them, and takes them as they are when they are not packed.
+ * Packs the models once more, by what can be guessed of a corner from the triangles it belongs to (src/engine/squeeze.ts), and then as the page that serves them packs text. The kits' texture
+ * coordinates are whole fractions of 1/4096 (half a millimetre) first, or their last digits are noise that nothing packs. Nothing else is rounded.
+ * src/engine/arrive.ts takes them apart. Whatever would not come out as it went in is left as tools/pack.mjs made it.
  */
 function tighter(): Plugin {
   let out = 'dist';
@@ -47,12 +50,13 @@ function tighter(): Plugin {
     async closeBundle() {
       const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
       await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
-      const rounded = async (b: Uint8Array) => {
-        const doc = await io.readBinary(b);
-        for (const a of doc.getRoot().listAccessors()) { const t = a.getArray(); if (t instanceof Float32Array && a.getType() === 'VEC2') a.setArray(t.map((x) => Math.round(x * 4096) / 4096)); }
-        return io.writeBinary(doc);
-      };
-      for (const f of fs.readdirSync(`${out}/assets`, { recursive: true, encoding: 'utf8' })) if (f.endsWith('.glb')) { const b = fs.readFileSync(`${out}/assets/${f}`); if (b[0] !== 0x1f) fs.writeFileSync(`${out}/assets/${f}`, zlib.gzipSync(f.startsWith('kit') ? await rounded(b) : b, { level: 9 })); }
+      for (const f of fs.readdirSync(`${out}/assets`, { recursive: true, encoding: 'utf8' })) if (f.endsWith('.glb')) {
+        const b = fs.readFileSync(`${out}/assets/${f}`); if (b[0] === 0x1f) continue;
+        const doc = await io.readBinary(b); for (const e of doc.getRoot().listExtensionsUsed()) if (e.extensionName === 'EXT_meshopt_compression') e.dispose();
+        const plain = await io.writeBinary(doc), { rounding } = roundingOf(plain), small = squeeze(plain, rounding), again = unsqueeze(small.slice().buffer);
+        if (!alike(plain, new Uint8Array(again), rounding)) { console.warn(`${f} does not come out as it went in, and stays as it was`); fs.writeFileSync(`${out}/assets/${f}`, zlib.gzipSync(b, { level: 9 })); continue; }
+        fs.writeFileSync(`${out}/assets/${f}`, zlib.gzipSync(small, { level: 9 }));
+      }
     },
   };
 }
