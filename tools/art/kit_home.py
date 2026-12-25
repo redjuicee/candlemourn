@@ -399,16 +399,52 @@ def dress_form():
     p = Piece('dress_form', ao_reach=0.35)
     p.parts = [k for k in q.parts if not (k.layer == 'cloth_bone' and k.half == 1) and not (k.layer == 'wood' and k.v[:, 1].min() > 1.5)]
     body = [(0.13, 0.80), (0.165, 0.86), (0.158, 0.93), (0.122, 1.04), (0.118, 1.09), (0.140, 1.18), (0.160, 1.27), (0.163, 1.33), (0.140, 1.395), (0.085, 1.430), (0.050, 1.455), (0.046, 1.50)]
-    p.add(lathe(body, 14, 'cloth_bone', squash=(1.12, 0.78), half=1, dye=MUSTARD, tint=0.0, soot=lambda v: np.clip(0.46 + 0.35 * np.exp(-(v[:, 0] / 0.012) ** 2) * (v[:, 2] > 0) + 0.2 * (np.abs(v[:, 1] - 1.09) < 0.02), 0, 0.9), wear=0, angle=70))
+    p.add(lathe(body, 14, 'cloth_bone', squash=(1.12, 0.78), half=1, dye=0, tint=0.0, soot=lambda v: np.clip(0.52 + 0.35 * np.exp(-(v[:, 0] / 0.012) ** 2) * (v[:, 2] > 0) + 0.2 * (np.abs(v[:, 1] - 1.09) < 0.02), 0, 0.9), wear=0, angle=70))
     p.add(lathe([(0.052, 1.495), (0.054, 1.505), (0.030, 1.515), (0.018, 1.535), (0.030, 1.560), (0.034, 1.585), (0.022, 1.612), (0.0, 1.622)], 10, 'wood', tint=0.8, angle=60))
     for i in range(7):                                             # pins, and a tape over the shoulder
         a = -1.0 + 0.33 * i
         p.add(lathe([(0.006, 0), (0, 0.008)], 4, **BRASS).moved(xf((0.137 * 1.12 * math.sin(a), 1.125, 0.132 * 0.80 * math.cos(a)))))
-    p.add(sheet(lambda s, t: ((-0.075 + 0.02 * s) * (1 + 0.3 * t), 1.455 - 0.42 * t - 0.05 * t * t, 0.05 + 0.105 * math.sin(min(1, t * 2.4) * PI / 2) - 0.02 * t), 1, 8, (0, 0.2, 1), half=1, dye=MUSTARD, tint=1.0, soot=lambda v: 0.5 * (np.sin(v[:, 1] * 190) > 0.5)))
+    p.add(sheet(lambda s, t: ((-0.075 + 0.02 * s) * (1 + 0.3 * t), 1.455 - 0.42 * t - 0.05 * t * t, 0.05 + 0.105 * math.sin(min(1, t * 2.4) * PI / 2) - 0.02 * t), 1, 8, (0, 0.2, 1), half=1, dye=MUSTARD, tint=0.4, soot=lambda v: 0.2 + 0.5 * (np.sin(v[:, 1] * 190) > 0.5)))
     return p
 
 
-HOME = [hanging_lamp, house_quilt, house_cat, house_cat_up, shelf_clothes, shelf_things, counter, coat_pegs, dress_form]
+def rug():
+    """The same stripes as in kit_house.py, but whoever wove it let every broad one bite into the next, and there are stars down the middle. Flat: 3 x 2 m, 15 mm."""
+    from kit_house import rug as old
+    q = old()
+    p = Piece('rug', ao_reach=0.1, ground=False)
+    p.parts = [k for k in q.parts if not (len(k.f) == 2 and k.v[:, 1].min() > 0.019)]   # not the old squares
+    W = (0.10, 0.05, 0.16, 0.05, 0.08, 0.05, 0.18, 0.04, 0.14, 0.04, 0.18, 0.06)
+    D = (INDIGO, LINEN, MADDER, CHARCOAL, MUSTARD, CHARCOAL, GREEN, LINEN, INDIGO, MUSTARD, MADDER, CHARCOAL)
+    k = 3.0 / (2 * sum(W) + 0.74)
+    x, teeth = -1.5, {}
+    lie = lambda a, z: 0.0165 + 0.004 * math.sin(a * 5 + z * 3)
+    for w, dy in zip(W, D):
+        w *= k
+        if dy in (MADDER, GREEN) or (dy == INDIGO and x > -1.4):
+            for a, out in ((x, -1), (x + w, 1)):
+                v, f = teeth.setdefault(dy, ([], []))
+                for i in range(16):
+                    z = -1.0 + 0.125 * i
+                    for sx in (-1, 1):                             # both halves of the rug
+                        o, aa, dd = len(v), a * -sx, out * -sx
+                        v += [(aa, lie(aa, z), z + 0.004), (aa, lie(aa, z), z + 0.121), (aa + dd * 0.034, lie(aa, z), z + 0.0625)]
+                        f += [(o, o + 1, o + 2)]
+        x += w
+    for dy, (v, f) in teeth.items():
+        V = A(v)
+        p.add(orient(Part(V, f, 'cloth_bone', uv=np.stack([(V[:, 2] + 1) / 2, 0.03 + 0.2 * (V[:, 0] + 1.6) % 0.4], 1)[A(f)], dye=dy, soot=0.10, tint=0.5, wear=0, angle=80), (0, 1, 0)))
+    for z in (-0.66, 0.0, 0.66):                                   # stars of eight points, one in another
+        for s, y, dy, pale, turn in ((0.285, 0.021, CHARCOAL, 0, 0), (0.262, 0.0235, MADDER, 0, 0), (0.185, 0.026, LINEN, 1, PI / 8), (0.120, 0.0285, INDIGO, 0, 0), (0.055, 0.031, MUSTARD, 1, PI / 8)):
+            v = [(0, y, z)] + [((s if i % 2 == 0 else s * 0.66) * math.cos(turn + i * PI / 8), y, z + (s if i % 2 == 0 else s * 0.66) * math.sin(turn + i * PI / 8)) for i in range(16)]
+            p.add(orient(Part(v, [(0, 1 + i, 1 + (i + 1) % 16) for i in range(16)], 'cloth_bone', half=pale, soot=0.08, dye=dy, wear=0, tint=0.6), (0, 1, 0)))
+    for z in (-0.33, 0.33):
+        for s, y, dy, pale in ((0.12, 0.021, MUSTARD, 1), (0.075, 0.0235, GREEN, 0)):
+            p.add(orient(Part([(-s, y, z), (0, y, z + s), (s, y, z), (0, y, z - s)], [(0, 1, 2), (0, 2, 3)], 'cloth_bone', half=pale, soot=0.08, dye=dy, wear=0, tint=0.6), (0, 1, 0)))
+    return p
+
+
+HOME = [hanging_lamp, rug, house_quilt, house_cat, house_cat_up, shelf_clothes, shelf_things, counter, coat_pegs, dress_form]
 
 if __name__ == '__main__':
     want = sys.argv[1:]
