@@ -235,3 +235,21 @@ Benches, tables, crates, barrels and chests are built by the abbey's carpenters 
 - To make a face again: `python3 tools/art/hi/<id>.py make head`, `bake`, `slim.py <id>` for one of the six, `sculpt head_`, `bake` for the four of the house. Then `portraits_hi.py <id> --both` for the class page. The brim, the peak and the chin have to leave the eyes free: at the eater's old cap the peak crossed his mouth, and nobody had seen it because there was no face to miss.
 - `node bench/close.mjs OUT.png --who mourner,osmer:0.8:1.6,ida [--zoom 1,3]` puts anybody at the nearest the camera goes, on one page. The class page wears the same tiles (`portraits_hi.py`; `--near` draws only a head).
 - What was learnt: a weave that is to be seen has to be three times as coarse as a real one, and its light and dark weaker than looks right in the tile, or pale cloth turns into a chessboard.
+
+## Four who keep a light have faces (`elders.py`), and everybody is sewn (`needle.py`)
+
+- **`Elder(c, r, pitch, roll, **shape)`** is a head that is not a doll's: bone, brow, sockets with an eyeball behind two lids, the bag below and the skin that hangs over, cheekbone and hollow, nose with wings and nostrils, the folds from nose and mouth, lines, ears. Four people are four rows in `SKIN` (shape) and `WEAR` (skin, eyes, brows, stubble). `python3 elders.py hester` shows one alone in 40 s, `elders.py grey` without colour: change a number there and not on the body.
+- **Who they are.** Hester: long, strong bones, inner brows drawn up, eyes red from eleven years, two tracks where it has run down, flour on her forehead. Harvey: broad and heavy, a nose that has been sunburnt every August, white brows, lids that hang outwards. Miss Allbright: narrow, thin, awake, chalk on her cheeks, looks over her glasses. Perrin: long, mild, cheeks and nose red with cold, a moustache, and round his eyes what smiling at dogs has done.
+- **Hats had to give way.** From 52 degrees above, the brim, the peak and the cap's rim hid three of the four altogether. Now their chins are up 19 to 24 degrees and what they wear is pushed back: a rim may not reach over the line that goes up from the eyes at 52 degrees. Clips are as they were.
+- **`halves()`** gives the face four to five times the room of the back of the head: one skin, lowered once, in two pieces (`head`, `skull`). Skin has to stay under 0.64 in roughness, or the game takes it for linen (`stuff.ts`).
+- **`needle.py`** goes over a body that is painted already: `hem` finds the edge of a sheet (or is told how far it is), turns a band of it under and sews it; `seam` draws a groove, puckers and stitches where a function is 0: a flat cut, or the line round an arm or a leg (`round_arm`). Stitches are 12 to 23 mm long: a true one is a tenth of a pixel.
+- **Madder was pink** because the light from behind that only bodies have (`heroRim`) is blue, 0.6 0.92 1.6, and every wool gave back at least 13% of it. What is red gives back red now, and how much by place is `RED` in `characters.ts`: most in the Field, least in the Round. Other colours are untouched.
+- `node bench/close.mjs OUT.png --who harvey:0.8:1.05 --q area=field --at keeper, --zoom 0.49,1,3` shows a keeper on his own floor.
+
+| | triangles | pictures | file |
+| --- | --- | --- | --- |
+| `hester` | 22 357 | 460 kB (was 458) | 504 KB (was 511) |
+| `harvey` | 22 241 | 471 kB (was 474) | 541 KB (was 556) |
+| `allbright` | 23 805 | 453 kB (was 462) | 503 KB (was 504) |
+| `perrin` | 22 327 | 461 kB (was 432) | 483 KB (was 486) |
+

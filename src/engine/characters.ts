@@ -59,6 +59,8 @@ const FALLING = 0.55;
 /** Corners closer than this become one, in the shadows and, on the low tier, on the floor. Elsewhere the fallen keep this share of their triangles, and shadows start from those. */
 const SHADOW_CELL = 0.1, FALLEN_CELL = 0.045, FALLEN_SHARE = 0.45;
 
+/** Red wool by place: how much of the light from beside the camera and of the one from behind it gives back. */
+const RED: Partial<Record<AreaId, readonly [number, number]>> = { [AreaId.Abbey]: [0.72, 0.62], [AreaId.Weir]: [0.66, 0.55], [AreaId.Field]: [0.92, 0.75], [AreaId.School]: [0.80, 0.62], [AreaId.Snow]: [0.58, 0.48] };
 /**
  * What each kind is made of, so that they are told apart by colour before shape: bone, tallow, soot, and iron gone green.
  * Multiplied into the wax and into the rest (cloth, wood, iron) once, at load. Nobody but the Mourner is red.
@@ -171,6 +173,9 @@ export class Characters implements Presenter {
   readonly glowColor = uniform(new Color(1.0, 0.27, 0.035).multiplyScalar(1.5)) as N;
   readonly heroKey = uniform(new Color(0.92, 0.76, 0.68)) as N;
   readonly crowdKey = uniform(new Color(0.26, 0.29, 0.36)) as N;
+  /** What madder gets of the two lights that only bodies have: blood and rust by fire and sun, wine under a moon (RED). */
+  private readonly redKey = uniform(1) as N;
+  private readonly redRim = uniform(1) as N;
   readonly heroRim = uniform(new Color(0.6, 0.92, 1.6)) as N;
   /** Her own two lights in the thick of it: more of them round her, more light on her. */
   private readonly apart = uniform(1) as N;
@@ -232,6 +237,7 @@ export class Characters implements Presenter {
     this.sheet = v.quality.detail ? stuffSheet(v.quality.anisotropy) : null; this.clock = v.time; this.wax = this.material(solid(v.quality)); this.line = this.outline(v);
     this.hers = isHers(g.home.candles); this.home = g.home.night > 1 || g.run.leaf !== null;
     if (this.behind) for (const list of this.later(g)) for (const id of list) { this.awaited[id] = 1; this.still++; }
+    [this.redKey.value, this.redRim.value] = RED[g.run.area as AreaId] ?? RED[AreaId.Field]!;
     // Dark wool on dark boards under a grey window: the School's stand in more of the two lights that only bodies have (looks_school.ts).
     if ((this.lifted = g.run.area === AreaId.School)) { this.crowdKey.value.multiplyScalar(SCHOOL_LIFT.key); this.crowdRim.value.copy(SCHOOL_LIFT.rim); }
     await Promise.all([stuffMade(), this.fetch(v, fromAll(g.run.job, g.run.area) ? modelsOfAll(this.hers) : this.behind ? modelsFirst(g.run.area, this.hers, this.home) : modelsOfPlace(g.run.area, this.hers)), this.hero(v, g.ps.cls), g.run.with >= 0 ? this.hero(v, (this.along = g.run.with)) : null,
@@ -436,12 +442,12 @@ export class Characters implements Presenter {
     const key: N = mix(crowdKey, this.heroKey.mul(this.apart).mul(paint ? smoothstep(0.35, 1.25, on.y).oneMinus().mul(1.0).add(1.55) : 1), hero).mul(front.mul(front)).mul(color.a);
     const behind: N = saturate(dot(nw, vec3(-0.62, 0.50, -0.60)).mul(0.6).add(0.4));
     // A painted hero has edges of her own in every fold: the light behind her takes the colour of what it falls on, or red wool goes tan.
-    // That light is blue, and what little of it any wool gives back made madder pink, under every sky. Red gives back red and no blue: as much light, and no colour but its own.
+    // The light behind her is blue, and what little of it any wool gives back made madder pink, under every sky. Red gives back red and no blue. Where the night is cold there is less for it to give back (RED).
     const red: N = paint ? saturate(float(1.25).sub(max(skinColor.g, skinColor.b).mul(2.2).div(max(skinColor.r, 0.0005)))).mul(hero).toVar() : null, blue: N = this.heroRim.mul(this.apart);
-    const edgeLight: N = mix(crowdRim, paint ? mix(blue, dot(blue, vec3(0.3, 0.55, 0.15)).mul(vec3(0.92, 0.72, 0.70)), red) : blue, hero).mul(rim.mul(rim).mul(behind)).mul(color.a.mul(0.6).add(0.4)).mul(paint ? mix(vec3(1), skinColor.mul(9).add(mix(vec3(0.13), vec3(0.10, 0.012, 0.010), red)).min(1), hero) : 1);
+    const edgeLight: N = mix(crowdRim, paint ? mix(blue, dot(blue, vec3(0.3, 0.55, 0.15)).mul(vec3(0.92, 0.72, 0.70)).mul(this.redRim), red) : blue, hero).mul(rim.mul(rim).mul(behind)).mul(color.a.mul(0.6).add(0.4)).mul(paint ? mix(vec3(1), skinColor.mul(9).add(mix(vec3(0.13), vec3(0.10, 0.012, 0.010), red)).min(1), hero) : 1);
     m.emissiveNode = this.glowColor.mul(mix(vec3(1), this.lamp, hero)).mul(surface.z.add(loved.mul(0.085)).mul(heat.mul(0.85).add(0.15)).add(inner))
       // White gloves and gaiters give back less of it than their colour says, or they burn out beside red wool.
-      .add(key.mul(paint ? mix(skinColor, skinColor.div(max(skinColor.mul(2.2).add(1), 1)), hero) : skinColor)).add(edgeLight.mul(back))
+      .add(key.mul(paint ? mix(skinColor, skinColor.div(max(skinColor.mul(2.2).add(1), 1)), hero).mul(mix(float(1), this.redKey, red)) : skinColor)).add(edgeLight.mul(back))
       // A blow lights the edge of the body for a moment, as if the wax were struck like a match. Never the whole of it.
       .add(mix(vec3(1, 0.46, 0.13), vec3(0.5, 0.6, 0.72), cold).mul(flash).mul(rim.mul(rim).mul(paint ? 0.75 : 1.9).add(skinColor.g.mul(0.5))).mul(mix(float(1), 0.4, hero)))
       .add(mix(vec3(1, 0.30, 0.05), vec3(0.24, 0.34, 0.5), cold).mul(edge.mul(edge)).mul(1.5));
