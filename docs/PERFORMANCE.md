@@ -75,7 +75,16 @@ A first visit until the door opens, low level, code and interface included, on t
 | Before the door opens: before | 13.5 MB, 90 files | 12.7 MB | 12.8 MB | 12.2 MB | 13.9 MB |
 | now | **5.6 MB, 58 files** | 5.0 MB | 5.1 MB | 4.7 MB | 5.4 MB |
 
-Until she stands on the first stair of a first night it is 7.7 MB (`bench/behind.mjs --mbps 5`): the coarse levels of the stone's normals and roughness come while the title is up and are waited for. With everything behind it the night fetches about 16 MB, where it was 24.6: the other five heroes are fetched when somebody looks at them.
+Two runs each, in turn, at a load of 3 to 4 on 4 shared cores, abbey, no graphics card:
+
+| | 50 Mbit/s before | now | 5 Mbit/s before | now |
+| --- | --- | --- | --- | --- |
+| Everything for the door is here | 6.6, 6.1 s | 6.3, 6.5 s | 23.2, 23.4 s | **14.7, 14.5 s** |
+| "Go in" can be pressed | 12.5, 12.0 s | 12.0, 11.7 s | 29.4, 29.6 s | **20.0, 20.7 s** |
+
+On the fast line the computer is the slower half, so little is won there.
+
+Until she stands on the first stair of a first night it is 7.7 MB (`bench/behind.mjs --mbps 5`): the coarse levels of the stone's normals and roughness come while the title is up and are waited for. With everything behind it a night fetches 14 to 18 MB, where the abbey's was 24.6: the other five heroes are fetched when somebody looks at them.
 
 **What comes when** (`src/engine/files.ts`, `BEHIND` and `LATER` in `src/game/ids.ts`, the order in `src/main.ts`):
 

@@ -436,8 +436,12 @@ async function boot() {
   if (benching) window.dispatchEvent(new Event('pointerdown'));
   /** Set once she has gone in: until then nothing is in anybody's way. */
   let out = false;
-  /** A moment in which a frame may be long: behind the title, at home, with a page up, or while none of the dead is in the picture. Or when everything waits for it. After half a minute without one it is done all the same: each is one small piece, and somebody who always has one of them about would never get the rest. */
-  const calm = async () => { for (const from = performance.now(); out && performance.now() - from < 30000 && !(g.home.inside || shell.paused || shell.page || inPicture(true) === 0 || crowd.lacks(g));) await new Promise<void>((r) => setTimeout(r, 200)); };
+  /** A moment in which a frame may be long: behind the title, at home, with a page up, or while none of the dead is in the picture. Or when everything waits for it. After half a minute without one it is done all the same, then a piece every four seconds, or somebody who always has one of them about would never get the rest. */
+  let patience = 30000;
+  const calm = async () => {
+    for (const from = performance.now(); out && !(g.home.inside || shell.paused || shell.page || inPicture(true) === 0 || crowd.lacks(g));) { if (performance.now() - from > patience) { patience = 4000; return; } await new Promise<void>((r) => setTimeout(r, 200)); }
+    patience = 30000;
+  };
   /** Draws whoever has just come once, out of sight, so that nothing is made later: the frame after it is the one that is seen. */
   const once = async (who: readonly ModelId[]) => { await calm(); present(0); crowd.showThese(who); pipeline.render(scene, fxScene, camera); present(0); draw(); await gpuIdle(renderer); };
   /** One of the six who was not played: only when somebody is picked, or looked at for a while. */
