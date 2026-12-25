@@ -172,7 +172,10 @@ def paint(B, tags):
     b = s.on('bread'); p = s.P[b]; cut = s.K[b, 0]; c = mix(np.broadcast_to(V(.115, .042, .012), p.shape).copy(), V(.27, .125, .042), smooth(.3, .7, fbm(p, 22, 5, 4))); c = mix(c, V(.055, .018, .007), smooth(.5, .75, fbm(p, 14, 9)) * .7); c = mix(c, V(.42, .30, .165), cut * .85); c = mix(c, V(.42, .37, .30), smooth(.60, .75, fbm(p, 40, 12, 3)) * .5 * smooth(.2, .8, s.N[b, 1])); s.col[b] = c * lerp(.3, 1.1, smooth(-.7, .3, s.mid[b]))[:, None]; s.rough[b] = .75; s.h[b] = (fbm(p, 80, 5, 3) - .5) * .003
     s.linen(('sack',), dark=(.060, .048, .033), light=(.175, .150, .110), dirt=.7); s.linen(('cord',), dark=(.05, .035, .02), light=(.16, .12, .07), dirt=.3)
     s.wood(('thorn',), (.0065, .0038, .0034), (.0270, .0145, .0115), (70, 70, 70), .40); b = s.on('thorn'); s.col[b] = mix(s.col[b], V(.115, .062, .036), smooth(.35, .95, s.fine[b]) * .75); s.rough[b] -= smooth(.3, .9, s.fine[b]) * .1
-    s.steel(('iron', 'chain'), (.036, .037, .042), (.095, .098, .108), (.36, .37, .40), .42, .6, .5); s.steel(('lamp',), (.040, .042, .048), (.105, .110, .122), (.34, .36, .39), .42, .25, .4); s.glass(); return s.done()
+    s.steel(('iron', 'chain'), (.036, .037, .042), (.095, .098, .108), (.36, .37, .40), .42, .6, .5); s.steel(('lamp',), (.040, .042, .048), (.105, .110, .122), (.34, .36, .39), .42, .25, .4); s.glass()
+    # sewn (needle.py)
+    import needle; s.sewing(('cloak', 'cape'), (.115, .100, .072), .0285, dark=.86); W = s.needle(); W.seam(('sleeve',), needle.arms(M), (.100, .088, .064)); W.seam(('sack',), needle.plane((1, 0, 0)), (.060, .045, .030)); W.seam(('trousers',), needle.legs(M), (.085, .075, .055))
+    return s.done()
 
 # The parts of src/engine/worn.ts: 1 the cap, 2 cloak and cape, 3 hands, 4 feet, 5 the lantern's frame; 7 is soot cloth that takes the second coat and nothing else.
 WORN = dict(cap=1, cloak=2, cape=2, collar=7, sleeve=7, trousers=7, hand=3, foot=4, lamp=5)

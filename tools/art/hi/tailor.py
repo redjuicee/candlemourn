@@ -146,6 +146,8 @@ class Stuff:
         b = s.on(*tags); p = s.P[b] if frame is None else frame(s.P[b]); g = fbm(p, grain, 3, 3); c = s.mix(np.broadcast_to(V(*dark), p.shape).copy(), V(*light), smooth(.2, .8, g)); c *= lerp(.35, 1.2, smooth(-.6, .4, s.mid[b]))[:, None]; c = s.mix(c, V(*light) * 1.7, smooth(.25, .8, s.fine[b]) * .5); s.col[b] = c; s.rough[b] = lerp(r + .14, r - .08, g); s.h[b] = (g - .5) * .0016; return b
     def glass(s, tag='glass', cold=0.0):
         b = s.on(tag); p = s.P[b]; y = p[:, 1]; m = np.median(y) if b.any() else 0; g = np.exp(-((y - m + .03) / .075) ** 2); s.col[b] = s.mix(np.broadcast_to(V(.55, .20, .045), p.shape).copy(), V(.95, .62, .26), g); s.glow[b] = lerp(.55, 1.0, g) * lerp(.8, 1.1, fbm(p, (30, 6, 30), 3, 3)); s.rough[b] = .22; return b
+    def sewing(s, tags, thread, off=.0285, **k): """Hems of sheets, by the metres from the edge that they bring (needle.py)."""; s.needle().hem(tags, thread, off, lambda i: s.K[i, 2] * .06, **k)
+    def needle(s, bulge=None): import needle; return needle.Needle(s.P, s.N, s.tag, s.col, s.rough, s.h, texel(s.M), s.fine if bulge is None else bulge)
     def done(s): return dict(colour=np.maximum(s.col, 0), rough=np.clip(s.rough, .10, 1), metal=sat(s.metal), glow=sat(s.glow), thin=sat(s.thin), normal=bump(s.M, s.h), ao=np.clip(s.ao * lerp(.72, 1, smooth(-.7, .05, s.mid)), 0, 1))
 
 def film(name, wants, out, size=(300, 380), yaw=25, tilt=48, cols=6, spp=6):

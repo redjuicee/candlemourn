@@ -8,10 +8,11 @@ from hi import *
 import glb, wax
 from riverfolk import *
 from pour import Flow, coat
+import elders
 NAME = 'hester'; OLD = glb.load(os.path.join(HERE, 'rigs', NAME + '.glb')); T = f'/tmp/hi_{NAME}'; os.makedirs(T, exist_ok=True)
 J = {k: V(*OLD.rest[i]) for i, k in enumerate(OLD.names)}
 RF, LF = V(-.36, 1.36, .42), V(.12, 1.44, .46); D0 = norm(LF - RF)
-HC, BIG, PITCH, ROLL = V(0, 2.300, .080), 1.50, 4, 4
+HC, PITCH, ROLL = V(0, 2.300, .080), 4, 4; FACE = elders.of('hester', (0, 2.312, .092), .190, 24, 3)
 rs = np.random.default_rng(11)
 
 # ------------------------------------------------------------------------------------------------ the bodice, the kerchief, the bib of the apron; sleeves
@@ -26,7 +27,7 @@ def bodice(p):
     seam = np.exp(-((np.abs(p[:, 0]) - .035) / .006) ** 2) * (p[:, 2] < -.02); d = d + .010 * seam - .012 * np.abs(np.sin(y * 46)) ** 8 * (np.abs(p[:, 0]) < .045) * (p[:, 2] < 0) * (y > 1.36)          # laced behind
     belt = np.exp(-((y - 1.395 - .012 * np.sin(a * 2)) / .034) ** 4); d = d - .017 * belt + .006 * belt * np.sin(a * 60 + y * 80) ** 2
     k = kerchief(p); w = smooth(-.004, .010, k); r = ridge(np.stack([np.sin(a), k * 2.6, np.cos(a)], 1), (2.2, 5.5, 2.2), 21, 3); d = d - w * (.014 + .042 * (r - .5) + .012 * np.exp(-(k / .012) ** 2)); knot = smin(ball(p, (0, 1.850, .185), (.045, .036, .036)), np.minimum(limb(p, (-.01, 1.83, .20), (-.075, 1.70, .245), .022, .030), limb(p, (.01, 1.83, .20), (.060, 1.67, .240), .022, .032)), .02); d = smin(d, knot + .008 * np.sin(p[:, 0] * 160 + y * 60), .012)
-    d = smax(d, -np.maximum(np.hypot(p[:, 0], (p[:, 2] - .02) * .9) - .100, 2.03 - y), .012); d = smin(d, limb(p, (0, 1.9, 0), (0, 2.12, .035), .078, .070), .008); return smax(d, 1.30 - y, .01)
+    d = smax(d, -np.maximum(np.hypot(p[:, 0], (p[:, 2] - .02) * .9) - .100, 2.03 - y), .012); d = smin(d, limb(p, (0, 1.9, 0), (0, 2.12, .035), .078, .070), .008); d = smax(d, -(sleeves(p) + .022), .008); return smax(d, 1.30 - y, .01)          # nothing of it comes through a sleeve
 def sleeve(p, k):
     s = 1 if k == 'L' else -1; A, B = J['arm' + k], J['fore' + k]; M = lerp(A, B, .74); d = smin(ball(p, A + V(.015 * s, 0, 0), (.150, .150, .145)), limb(p, A, M, .138, .125), .05); u = sat(((p - A) @ (B - A)) / float((B - A) @ (B - A))); cr = ridge(np.stack([p[:, 0], p[:, 1] * 1.4, p[:, 2]], 1), 7.5, 4 + s, 3); d = d - .050 * (cr - .62) - .010 * np.sin(u * 26 + 5 * noise(p, 6, 4)) * smooth(.2, .6, u)
     ax = norm(B - A); w = p - A; h = w @ ax; r = np.linalg.norm(w - h[:, None] * ax, axis=1); L = float(np.linalg.norm(M - A)); d = smax(d, h - L, .01)
@@ -46,24 +47,24 @@ def arms(p):
 def frame_(p): return wax.turn(p, HC, pitch=PITCH, roll=ROLL)
 RH = .165
 def hood_():
-    f = Flow((-np.pi * RH, np.pi * RH), (1.90, 2.62), wrap=True, step=.0025); a = lambda u: np.abs(u / RH); f.above(lambda u: 2.425 - .10 * smooth(.7, 1.6, a(u)), .012, 16, 2)
-    f.runs(np.array([-.52, .12, .60, -1.05, 1.10, 1.7, -1.8, 2.4, -2.5]) * RH, [2.42, 2.43, 2.42, 2.38, 2.37, 2.36, 2.36, 2.35, 2.35], [.20, .060, .29, .25, .17, .26, .20, .25, .28], [.017, .013, .019, .019, .017, .019, .018, .020, .020], seed=29, root=1.5, high=.95); return f.done()
+    f = Flow((-np.pi * RH, np.pi * RH), (1.90, 2.62), wrap=True, step=.0025); a = lambda u: np.abs(u / RH); f.above(lambda u: 2.480 - .150 * smooth(.45, 1.5, a(u)), .012, 16, 2)
+    f.runs(np.array([.16, -1.02, 1.12, 1.7, -1.7, 2.4, -2.5]) * RH, [2.475, 2.40, 2.38, 2.36, 2.36, 2.35, 2.35], [.050, .24, .17, .26, .20, .25, .28], [.013, .018, .016, .019, .018, .020, .020], seed=29, root=1.5, high=.95); return f.done()
 H_ = hood_()
 def headF(p):
-    s, k = skull(p, HC, BIG, PITCH, ROLL, mouth=.034, gaunt=.55); q = frame_(p); b = s - .004; b = smin(b, ball(sym(q), (.050, -.066, .098), (.026, .024, .020)), .03); lid = limb(sym(q), (.016, .017, .134), (.068, .002, .112), .0085, .0075); b = smin(b, lid, .008); n = limb(p, (0, 2.03, .03), (0, 2.22, .055), .078, .072); b = smin(b, n, .04)
-    sd, r = H_.at(np.arctan2(q[:, 0], q[:, 2] + .02) * RH, p[:, 1]); d = b - coat(sd, r, .015, .017, .5); d = smin(d, limb(p, (0, 2.44, .02), (0, 2.585, .02), .085, .056), .04); return crater(smin(d, DR(p), .008), p, (0, 2.652, .02), .050), sd, k
+    q = frame_(p); b = FACE.field(p); n = limb(p, (0, 2.03, .012), (0, 2.24, .050), .080, .074); sm = sym(p); n = smin(n, limb(sm, (.030, 2.00, .075), (.082, 2.24, .020), .016, .020), .025); b = smin(b, n, .035)          # and the two cords of her neck
+    sd, r = H_.at(np.arctan2(q[:, 0], q[:, 2] + .02) * RH, p[:, 1]); d = b - coat(sd, r, .015, .017, .5); d = smin(d, limb(p, (0, 2.44, .02), (0, 2.585, .02), .085, .056), .04); return crater(smin(d, DR(p), .008), p, (0, 2.652, .02), .050), sd
 def hair():
     x = np.r_[np.linspace(-.150, .150, 13), np.linspace(-.12, .12, 8)]; q = np.stack([x, np.r_[np.full(13, 2.36), np.full(8, 2.30)] - .5 * np.abs(x) * .3, .05 - .185 * np.sqrt(np.maximum(1 - (x / .175) ** 2, 0))], 1); side = [(-.165, 2.34, .10), (.165, 2.34, .10), (-.17, 2.33, .05), (.17, 2.33, .06), (.150, 2.36, .14)]; q = np.r_[q, side]
     bod = lambda p: smin(headF(p)[0], np.minimum(bodice(p), sleeves(p)), .05); P, R, t = wax.run_down(bod, q, length=.80, r0=.027, r1=.017, seed=28, step=.012, hang=.34, lift=.45); keep = ~((P[:, 2] > .10) & (P[:, 1] < 1.75)); B = wax.Beads(P[keep], (R * (1.1 - .4 * sat(t / 2)))[keep], .009); v, m = biggest(*sculpt(lambda p: B(p) + .0042 * np.sin((p[:, 0] + p[:, 2]) * 330 + 8 * noise(p, 5, 3)), (-.42, .95, -.55), (.42, 2.50, .42), .0060), 9, 700); return Piece(v, m, 'hair', ['head', 'hair1', 'hair2'], None, 1900, .8)
-C0 = V(0, 2.425, .015)
+C0 = V(0, 2.452, -.022)
 def cap0(p):
     """A miller's cap: a band, and a great flat crown gone soft with wet; the candle has eaten its way up through it."""
-    q = wax.turn(p, C0, pitch=-5, roll=7); a = np.arctan2(q[:, 0], q[:, 2]); r = np.hypot(q[:, 0], q[:, 2]); y = q[:, 1]; band = np.maximum(np.abs(r - .178 - .012 * y / .035) - .013, np.abs(y) - .040) + .003 * np.cos(y * 160)
-    sag = -.105 * smooth(.12, .34, r) * (.35 + .65 * smooth(.2, -1, np.cos(a + 2.0))) - .03 * smooth(.15, .3, r) * noise(np.stack([np.sin(a), 0 * a, np.cos(a)], 1), 1.6, 5); pl = np.abs(np.sin(a * 13 + 2.2 * noise(np.stack([np.sin(a), 0 * a, np.cos(a)], 1), 2.2, 8))) ** .7 * smooth(.34, .20, r); R = .335 + .022 * np.sin(a * 2 + 1) + .014 * np.sin(a * 5); h = .056 + .012 * np.sin(q[:, 0] * 17 + 1) * np.sin(q[:, 2] * 15); mid = .072 + sag
+    q = wax.turn(p, C0, pitch=-22, roll=6); a = np.arctan2(q[:, 0], q[:, 2]); r = np.hypot(q[:, 0], q[:, 2]); y = q[:, 1]; front = smooth(.15, .95, np.cos(a)); band = np.maximum(np.abs(r - .178 - .012 * y / .035) - .013, np.abs(y) - .040) + .003 * np.cos(y * 160)
+    sag = -.105 * smooth(.12, .34, r) * (.35 + .65 * smooth(.2, -1, np.cos(a + 2.0))) - .03 * smooth(.15, .3, r) * noise(np.stack([np.sin(a), 0 * a, np.cos(a)], 1), 1.6, 5); pl = np.abs(np.sin(a * 13 + 2.2 * noise(np.stack([np.sin(a), 0 * a, np.cos(a)], 1), 2.2, 8))) ** .7 * smooth(.34, .20, r); R = (.335 + .022 * np.sin(a * 2 + 1) + .014 * np.sin(a * 5)) * (1 - .38 * front); h = .056 + .012 * np.sin(q[:, 0] * 17 + 1) * np.sin(q[:, 2] * 15); mid = .072 + sag
     pan = (np.sqrt((r / R) ** 2 + ((y - mid) / h) ** 2 + 1e-9) - 1) * h * .8 + .011 * (1 - pl) * smooth(.31, .23, r) * smooth(.07, .13, r) - .016 * (ridge(np.stack([q[:, 0], q[:, 1] * .3, q[:, 2]], 1), 5.5, 3, 3) - .6) * smooth(.34, .24, r); d = smin(pan, band, .012); d = smax(d, -np.maximum(r - .150, y - .055), .01); return smax(d, -(np.hypot(p[:, 0], p[:, 2] - .02) - .088 - .016 * (noise(p, 22, 8) - .5)), .006)
 
 def _capwax():
-    n = 10; a = np.arange(n) / n * 2 * np.pi + rs.uniform(-.12, .12, n); S = np.stack([np.sin(a) * .105, np.full(n, 2.56), .02 + np.cos(a) * .105], 1).astype(np.float32)
+    n = 10; a = np.arange(n) / n * 2 * np.pi + rs.uniform(-.12, .12, n); a = a[np.cos(a) < .55]; n = len(a); S = np.stack([np.sin(a) * .105, np.full(n, 2.56), .02 + np.cos(a) * .105], 1).astype(np.float32)
     for _ in range(40): S -= wax.grad(cap0, S) * np.clip(cap0(S), -.03, .03)[:, None] * .8
     P, R, t = wax.run_down(cap0, S, length=.15, r0=.017, r1=.010, seed=41, step=.007, hang=.03, lift=.15); return wax.Beads(P, R, .010)
 CW = _capwax()
@@ -133,12 +134,12 @@ def make():
     P = []; t0 = time.time()
     def add(field, lo, hi_, step, tag, tris, density=1.0, bones=None, mask=None, keep=1): v, f = biggest(*sculpt(field, lo, hi_, step), keep, 500); P.append(Piece(v, f, tag, bones, None if mask is None else mask(v.astype(np.float32)), tris, density)); print(tag, len(f), round(time.time() - t0), flush=True)
     m4 = lambda *a: np.stack([*a, *[0 * a[0]] * (4 - len(a))], 1)
-    add(lambda p: headF(p)[0], (-.27, 1.98, -.24), (.27, 2.74, .32), .0050, 'head', 2300, 1.6, ['head', 'jaw', 'neck'], lambda q: (lambda h: m4(smooth(-.0015, .0035, h[1]) * 1.0, h[2] * (1 - smooth(.004, .010, h[1]))))(headF(q)))
+    add(lambda p: headF(p)[0], (-.27, 1.98, -.24), (.27, 2.74, .32), .0050, 'head', 2300, 1.6, ['head', 'jaw', 'neck'], lambda q: (lambda h: m4(smooth(-.0015, .0035, h[1]) * 1.0, 0 * h[1]))(headF(q))); P[-1:] = elders.halves(P[-1], FACE, 4.2, .75)
     P.append(hair()); print('hair', round(time.time() - t0), flush=True)
     add(bodice, (-.44, 1.26, -.34), (.44, 2.16, .36), .0062, 'bodice', 2500, 1.0, ['chest', 'spine', 'hips', 'neck', 'armL', 'armR'], lambda q: m4(bib(q), smooth(-.004, .010, kerchief(q))))
     add(sleeves, (-.72, 1.46, -.24), (.72, 2.14, .24), .0062, 'sleeves', 1500, .9, ['armL', 'armR', 'chest'], None, 2)
     add(lambda p: arms(p)[0], (-.70, 1.18, -.16), (.70, 1.76, .60), .0050, 'arms', 3000, 1.2, ['armL', 'armR', 'foreL', 'foreR', 'handL', 'handR'], lambda q: m4(smooth(.004, -.002, arms(q)[1])), 2)
-    add(cap, (-.42, 2.26, -.40), (.42, 2.62, .44), .0056, 'cap', 1500, 1.2, ['cap'], lambda q: m4(smooth(.008, -.002, capwax(q))))
+    add(cap, (-.42, 2.18, -.44), (.42, 2.66, .44), .0056, 'cap', 1500, 1.2, ['cap'], lambda q: m4(smooth(.008, -.002, capwax(q))))
     P.append(skirt()); print('skirt', len(P[-1].f), round(time.time() - t0), flush=True); P.append(apron()); print('apron', len(P[-1].f), round(time.time() - t0), flush=True)
     add(legs, (-.32, -.01, -.16), (.32, 1.10, .26), .0080, 'legs', 420, .4, None, None, 2)
     add(key, (-1.05, .72, .24), (1.42, 1.86, .66), .0062, 'key', 1900, .9, ['weapon']); F = J['flame']
@@ -147,8 +148,8 @@ def extras(): P = small() + growth(); print([(p.tag, len(p.f)) for p in P], flus
 
 def paint(M, tags):
     X = Paint(M, tags); P = X.P; F = J['flame'] - V(0, .03, 0)
-    b = X.at('head'); w, dark = M.mask[b].T[:2]; s, sr, sh = X.flesh(b, big=1.5); q = frame_(P[b]); x = np.abs(q[:, 0]); flour = smooth(.48, .64, fbm(P[b], 13, 4, 4)) * smooth(-.4, .3, X.wide[b]); s = mixc(s, V(.46, .45, .41), flour * .55); red = np.exp(-(((x - .046) / .034) ** 2 + ((q[:, 1] - .0) / .026) ** 2)); s = mixc(s, V(.105, .040, .040), red * .50); tears = smooth(.007, .002, np.abs(x - .050 - .010 * np.sin(q[:, 1] * 40))) * smooth(-.01, -.03, q[:, 1]) * smooth(-.16, -.12, q[:, 1]); s = mixc(s, V(.10, .13, .135), tears * .6)
-    wx, wr, wh, soot, gl = X.tallow(b, F, .14); c = lerp(s, wx, w[:, None]); c = mixc(c, V(.004, .006, .007), smooth(.15, .7, dark) * .97); lip = smooth(.02, .3, w) * smooth(.98, .6, w); X.put(b, c * (1 - .5 * lip)[:, None], lerp(sr, wr, w), lerp(sh, wh, w), lerp(.10, .42, w)); X.glow[b] = gl * w
+    b = X.at('head', 'skull'); w = M.mask[b][:, 0]; s, sr, sh, thin, f = FACE.skin(P[b], X.N[b], X.ao[b]); q = f['own']; x = np.abs(q[:, 0]); flour = smooth(.50, .66, fbm(P[b], 19, 4, 4)) * smooth(-.25, .15, f['b']) * smooth(.30, .55, q[:, 1] + .55 * x) * (1 - f['eye']); s = mixc(s, V(.44, .43, .39), flour * .55); run = .245 + .045 * np.sin((q[:, 1] + .3) * 7) + .25 * np.maximum(-.12 - q[:, 1], 0) * .3; tears = smooth(.026, .012, np.abs(x - run)) * smooth(-.06, -.13, q[:, 1]) * smooth(-.74, -.55, q[:, 1]) * (q[:, 2] > .3); s = s * (1 - .30 * tears)[:, None]; sr = lerp(sr, .16, tears); sh = sh - tears * .0006          # what has run down there for eleven years
+    wx, wr, wh, soot, gl = X.tallow(b, F, .14); c = lerp(s, wx, w[:, None]); lip = smooth(.02, .3, w) * smooth(.98, .6, w); X.put(b, c * (1 - .5 * lip)[:, None], lerp(sr, wr, w), lerp(sh, wh, w), lerp(thin, .42, w)); X.glow[b] = gl * w
     X.put(b := X.at('hair'), *X.hair(b, 3), .05)
     b = X.at('bodice'); m = M.mask[b]; c, r, h = X.wool(b, (.012, .018, .020), (.030, .044, .048), (.062, .084, .088), 11, .62, (.2, .1), .35, 1.62); lc, lr, lh = X.linen(b, 5, low=(1.42, 1.0)); k = smooth(.3, .7, m[:, 0]); c, r, h = lerp(c, lc, k[:, None]), lerp(r, lr, k), lerp(h, lh, k); p = P[b]; kc, kr, kh = X.linen(b, 15, (.155, .110, .062), (.030, .021, .013), (.05, .04, .02), (1.5, 1.2)); st = smooth(.72, .86, .5 + .5 * np.sin(kerchief(p) * 170)); kc = mixc(kc, V(.050, .070, .072), st * .7); k = smooth(.3, .7, m[:, 1]); c, r, h = lerp(c, kc, k[:, None]), lerp(r, kr, k), lerp(h, kh, k); X.put(b, c, r, h, .05); sk = b.copy(); sk[b] = (p[:, 1] > 2.0) & (np.hypot(p[:, 0], p[:, 2] - .02) < .088)
     if sk.any(): X.put(sk, *X.flesh(sk, big=1.5), .1)
@@ -163,11 +164,17 @@ def paint(M, tags):
     b = X.at('key'); q = P[b] - KM; tt = q @ KA; grip = smooth(.17, .13, np.minimum(np.abs(tt + .56), np.abs(tt + .08))); X.col[b] = mixc(X.col[b], V(.16, .165, .16), grip * .6); X.rough[b] = lerp(X.rough[b], .26, grip); sil = smooth(.55, .95, tt) * smooth(.45, .62, fbm(P[b], 7, 61, 3)); X.col[b] = mixc(X.col[b], V(.040, .046, .024), sil * .7); X.metal[b] *= 1 - sil
     b = X.at('boy'); c, r, h = X.linen(b, 55, (.11, .165, .230), (.018, .028, .042), (.05, .05, .035), (1.19, 1.08), .5); X.put(b, c, r, h, .06)
     X.put(b := X.at('keyweed'), *X.weed(b), .3)
-    b = X.at('wick'); X.col[b] = V(.012, .010, .009); X.rough[b] = .95; X.glow[b] = smooth(J['flame'][1] - .03, J['flame'][1] + .010, P[b][:, 1]); return X.out()
-WEIGHTS = dict(skirt=w_skirt, apron=w_apron, legs=w_leg)
+    b = X.at('wick'); X.col[b] = V(.012, .010, .009); X.rough[b] = .95; X.glow[b] = smooth(J['flame'][1] - .03, J['flame'][1] + .010, P[b][:, 1])
+    b = X.at('head', 'skull', 'arms'); X.rough[b] = np.minimum(X.rough[b], .64)          # over .7 the game takes it for linen (stuff.ts)
+    # sewn (needle.py), as large as she is
+    import needle; W = needle.Needle(P, X.N, np.array(tags + [''])[M.piece], X.col, X.rough, X.h, texel(M), X.cv); big = dict(pitch=.040, long=.023, wide=.0092); W.hem(('apron',), (.40, .37, .30), .040, dark=.86, **big); W.hem(('skirt',), (.105, .115, .095), .046, dark=.8, where=lambda p: p[:, 1] < .40, **big)
+    for k, s_ in (('L', 1), ('R', -1)): d = needle.round_arm(J['arm' + k], J['fore' + k], J['hand' + k], out=(.3 * s_, .2, -1)); W.seam(('sleeves',), lambda p: np.where(p[:, 0] * s_ > 0, d(p), 9.), (.105, .095, .075), **big)
+    W.seam(('bodice',), lambda p: np.where((p[:, 1] < 1.84) & (p[:, 2] > 0), (np.abs(ang(p)) - .70 - .10 * smooth(1.5, 1.85, p[:, 1])) * .27, 9.), (.30, .28, .23), deep=.35, **big); return X.out()
+def w_head(v): n = smooth(2.10, 2.22, v[:, 1]); j = elders.jaw(FACE, v) * n; return two_({'neck': 1 - n, 'head': n - j, 'jaw': j})
+WEIGHTS = dict(head=w_head, skull=w_head, skirt=w_skirt, apron=w_apron, legs=w_leg)
 CLAY = dict(head=(.45, .47, .44), arms=(.45, .47, .44), hair=(.22, .22, .2), bodice=(.09, .12, .13), sleeves=(.35, .35, .32), cap=(.5, .48, .42), skirt=(.08, .11, .12), apron=(.45, .43, .36), key=(.12, .11, .1), legs=(.05, .05, .05), wick=(.01, .01, .01))
 def clay(p): return CLAY.get(p.tag, (.3, .3, .3))
 SHOTS = [('idle', 0), ('walk', .25), ('walk', .75), ('speak', .4), ('attack', .3), ('attack', .57), ('attack2', .58), ('reach', .5), ('snuffout', .6), ('summon', .55), ('rise', .3), ('rise', .8), ('circle', .3), ('run', .3), ('frenzy', .33), ('kneel', .6), ('death', .6), ('sit', .9)]
 if __name__ == '__main__' and sys.argv[1:2] == ['cap']:
-    P = pickle.load(open(f'{T}/pieces.pkl', 'rb')); v, f = biggest(*sculpt(cap, (-.42, 2.22, -.40), (.42, 2.66, .44), .0056), 1); k = [p.tag for p in P].index('cap'); q = v.astype(np.float32); P[k].v, P[k].f, P[k].mask = v, f, np.stack([smooth(.008, -.002, capwax(q)), 0 * q[:, 0], 0 * q[:, 0], 0 * q[:, 0]], 1); pickle.dump(P, open(f'{T}/pieces.pkl', 'wb')); sys.argv.pop(1)
+    P = pickle.load(open(f'{T}/pieces.pkl', 'rb')); v, f = biggest(*sculpt(cap, (-.42, 2.18, -.44), (.42, 2.66, .44), .0056), 1); k = [p.tag for p in P].index('cap'); q = v.astype(np.float32); P[k].v, P[k].f, P[k].mask = v, f, np.stack([smooth(.008, -.002, capwax(q)), 0 * q[:, 0], 0 * q[:, 0], 0 * q[:, 0]], 1); pickle.dump(P, open(f'{T}/pieces.pkl', 'wb')); sys.argv.pop(1)
 if __name__ == '__main__': go(None, 1.72, NAME=NAME, OLD=OLD, T=T, make=make, clay=clay, paint=paint, WEIGHTS=WEIGHTS, SHOTS=SHOTS, tall=2.7, extras=extras)

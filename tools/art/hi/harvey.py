@@ -5,8 +5,9 @@ from hi import *
 import wax
 from pour import Flow, coat, rivers, run
 from fieldhand import *
+import elders
 F = Hand('harvey'); J, OLD, T = F.J, F.OLD, F.T
-RF, LF = J['weapon'], V(.14, 1.42, .55); D0 = norm(LF - RF); HEAD, PITCH, ROLL, BIG = V(0, 2.330, .285), 2, 4, 1.72; WICK = J['flame'] - V(0, .015, 0)
+RF, LF = J['weapon'], V(.14, 1.42, .55); D0 = norm(LF - RF); HEAD, PITCH, ROLL = V(0, 2.330, .285), 2, 4; FACE = elders.of('harvey', (0, 2.345, .262), .205, 24, 3); WICK = J['flame'] - V(0, .015, 0)
 SHAFT, SB, BLADE, BB = F.scythe(RF, D0, 1.95, .70, 1.25, .175, (-.12, -.58), 1.25)
 tilt = lambda p: wax.turn(p, HEAD, pitch=PITCH, roll=ROLL); RH = .165
 
@@ -28,26 +29,25 @@ def straps(p):
     """Braces, crossed behind, and a belt with a buckle."""
     y, a = p[:, 1], ang(p); on = trunk(p, .062 + .012 * smooth(1.5, 1.3, y)); front = np.abs(np.abs(p[:, 0]) - lerp(.150, .180, smooth(1.4, 2.0, y))) - .026; back = np.minimum(np.abs(p[:, 0] - (y - 1.78) * .42) - .026, np.abs(p[:, 0] + (y - 1.78) * .42) - .026); w = np.where(p[:, 2] > -.02, front, back); br = smax(smax(np.abs(on) - .007, w, .004), 1.36 - y, .004); by = y - 1.375 - .010 * np.sin(a * 3); belt = smax(np.abs(trunk(p, .066)) - .010, np.abs(by) - .030, .006); bu = smax(np.abs(box(p, (.02, 1.375, .165), (.045, .036, .06), .010)) - .008, np.abs(p[:, 2] - .165) - .012, .003); return np.minimum(np.minimum(br, belt), bu)
 def hood_():
-    f = Flow((-np.pi * RH, np.pi * RH), (-.30, .30), wrap=True); a = lambda u: np.abs(u / RH); f.above(lambda u: .080 - .20 * smooth(.7, 1.6, a(u)), .012, 16, 2); f.runs(np.array([-1.05, -.55, .72, 1.25, -1.55, 1.7]) * RH, [.03, .08, .07, .01, -.04, -.04], [.17, .07, .19, .16, .14, .17], [.016, .013, .017, .016, .015, .016], seed=9, root=1.4, high=.9); return f.done()
+    f = Flow((-np.pi * RH, np.pi * RH), (-.30, .30), wrap=True); a = lambda u: np.abs(u / RH); f.above(lambda u: .235 - .26 * smooth(.75, 1.7, a(u)), .010, 16, 2); f.runs(np.array([-1.28, 1.36, -1.8, 1.9]) * RH, [.07, .05, -.02, -.02], [.17, .13, .14, .17], [.016, .016, .015, .016], seed=9, root=1.4, high=.9); return f.done()
 HD = hood_()
 def beard(p):
-    """What ran down his chin and set: a beard, ending in drops."""
-    q = tilt(p); d = 9.
-    for i, (x, l, r) in enumerate(((-.075, .24, .024), (-.040, .36, .028), (-.004, .44, .031), (.034, .39, .028), (.070, .27, .024), (-.100, .13, .019), (.098, .15, .019))): a = V(x, -.150 + abs(x) * .35, .118 - abs(x) * .3); b = a + V(x * .10, -l * .55, .020); c = a + V(-x * .25, -l, -.012); g = smin(limb(q, a, b, r * 1.10, r * .92), limb(q, b, c, r * .92, r * .42), .01); g = smin(g, ball(q, c, (r * .62, r * .85, r * .62)), .008); d = smin(d, g, .016)
-    for s_ in (-1, 1): d = smin(d, smin(limb(q, (s_ * .008, -.080, .165), (s_ * .062, -.108, .142), .022, .021), limb(q, (s_ * .062, -.108, .142), (s_ * .088, -.225, .105), .021, .010), .01), .010)
-    return d - .006 * (noise(q, (60, 9, 60), 5) - .5)
+    """What ran down his chin and set: a beard, ending in drops. It hangs from under the lip, whichever way his chin points."""
+    d = 9.
+    for x, l, r in ((-.070, .22, .023), (-.036, .33, .027), (-.002, .40, .030), (.034, .35, .027), (.068, .24, .023), (-.100, .12, .018), (.098, .14, .018)): a = FACE.at(x / .205, -.79 + .8 * (x / .205) ** 2, .60 - abs(x) * 2.4); b = a + V(x * .10, -l * .50, .030); c = a + V(-x * .25, -l, -.010); g = smin(limb(p, a, b, r * 1.10, r * .92), limb(p, b, c, r * .92, r * .42), .01); g = smin(g, ball(p, c, (r * .62, r * .85, r * .62)), .008); d = smin(d, g, .016)
+    return d - .006 * (noise(p, (60, 9, 60), 5) - .5)
 def headF(p):
-    q = tilt(p); b, k = wax.skull(q / BIG, mouth=.020, gaunt=.9); b = b * BIG; b = smin(b, limb(q, (0, .035, .150), (.006, -.055, .196), .018, .034), .018); s = sym(q); b = smin(b, ball(s, (.142, -.02, -.01), (.020, .052, .036)), .012); b = smin(b, limb(p, (0, 2.06, .05), (0, 2.24, .23), .092, .082), .035); sd, r = HD.at(np.arctan2(q[:, 0], q[:, 2] + .02) * RH, q[:, 1]); d = b - coat(sd, np.maximum(r, rivers(q, .012, 16, 3, 6)), .015, .016, .5)
-    a = np.arctan2(p[:, 0] - WICK[0], p[:, 2] - WICK[2]); c = limb(p, WICK - V(0, .245, -.02), WICK - V(0, .034, 0), .098, .066) - .016 * np.maximum(noise(np.stack([a * 2.6, p[:, 1] * 5, 0 * a], 1), 1.0, 31) - .42, 0) * 2 * smooth(0, -.05, p[:, 1] - WICK[1]); c = smax(c, p[:, 1] - WICK[1] - .004 + .022 * np.sin(a + 1.) ** 2, .010); c = smax(c, -ball(p, WICK + V(0, .010, 0), (.046, .034, .046)), .008); d = smin(d, c, .022); bd = beard(p); return smin(d, bd, .014), np.maximum(np.maximum(sd, smooth(.012, -.004, bd) * .02), smooth(.014, -.004, c) * .02), k * smooth(.002, .014, bd)
-HAT = F.hat(V(0, 2.475, .225), (6, -5), .475, .165, .175, 7, WICK, bite=2.3, hole=.070)
+    q = tilt(p); b = FACE.field(p); n = limb(p, (0, 2.06, .05), (0, 2.27, .200), .100, .094); sm = sym(p); n = smin(n, limb(sm, (.045, 2.03, .120), (.105, 2.27, .170), .020, .024), .03); b = smin(b, n, .04); sd, r = HD.at(np.arctan2(q[:, 0], q[:, 2] + .02) * RH, q[:, 1]); d = b - coat(sd, np.maximum(r, rivers(q, .012, 16, 3, 6)), .015, .016, .5)
+    a = np.arctan2(p[:, 0] - WICK[0], p[:, 2] - WICK[2]); c = limb(p, WICK - V(0, .245, -.02), WICK - V(0, .034, 0), .098, .066) - .016 * np.maximum(noise(np.stack([a * 2.6, p[:, 1] * 5, 0 * a], 1), 1.0, 31) - .42, 0) * 2 * smooth(0, -.05, p[:, 1] - WICK[1]); c = smax(c, p[:, 1] - WICK[1] - .004 + .022 * np.sin(a + 1.) ** 2, .010); c = smax(c, -ball(p, WICK + V(0, .010, 0), (.046, .034, .046)), .008); d = smin(d, c, .022); bd = beard(p); return smin(d, bd, .010), np.maximum(np.maximum(sd, smooth(.008, -.004, bd) * .02), smooth(.014, -.004, c) * .02)
+HAT = F.hat(V(0, 2.525, .075), (-27, -5), .475, .172, .150, 7, WICK, bite=2.3, hole=.074, up=1.15)          # pushed back off his forehead, as one does to look at the sky
 def rag(p):
     """A red spotted handkerchief once; the sun has had it."""
     o = J['rag']; d = tube(p, [o + V(0, .06, .04), o + V(0, 0, -.02), o + V(.02, -.14, -.045), o + V(.01, -.30, -.05)], [.030, .045, .060, .040], .02); return smax(d, np.abs((p - o) @ norm(V(.15, .1, 1)) + .02 + .02 * np.sin(p[:, 0] * 60 + p[:, 1] * 12)) - .012, .008)
 def nose_glow(p): return p
 def make():
     z = lambda q: np.zeros(len(q)); wx = lambda sd: smooth(-.0015, .0035, sd)
-    F.add(lambda p: headF(p)[0], (-.24, 1.72, .02), (.24, 2.80, .62), .0050, 'head', 4300, 1.45, lambda q: (lambda h: np.stack([wx(h[1]), h[2] * (1 - smooth(.004, .010, h[1])), z(q), z(q)], 1))(headF(q)))
-    F.add(HAT, (-.56, 2.22, -.34), (.56, 2.80, .80), .0055, 'hat', 1900, 1.0); F.add(shirt, (-.46, 1.18, -.42), (.46, 2.22, .30), .0060, 'shirt', 1500, .75); F.add(vest, (-.46, 1.16, -.46), (.46, 2.24, .34), .0055, 'vest', 2500, 1.0); F.add(straps, (-.42, 1.28, -.46), (.42, 2.26, .32), .0050, 'straps', 1100, .75, None, 9)
+    F.add(lambda p: headF(p)[0], (-.26, 1.72, .00), (.26, 2.80, .62), .0042, 'head', 4300, 1.45, lambda q: np.stack([wx(headF(q)[1]), z(q), z(q), z(q)], 1)); F.P[-1:] = elders.halves(F.P[-1], FACE, 3.8, .85)
+    F.add(HAT, (-.56, 2.06, -.46), (.56, 2.96, .70), .0055, 'hat', 1900, 1.0); F.add(shirt, (-.46, 1.18, -.42), (.46, 2.22, .30), .0060, 'shirt', 1500, .75); F.add(vest, (-.46, 1.16, -.46), (.46, 2.24, .34), .0055, 'vest', 2500, 1.0); F.add(straps, (-.42, 1.28, -.46), (.42, 2.26, .32), .0050, 'straps', 1100, .75, None, 9)
     v, f = tails(); F.mesh(v, f, 'tails', 1000, .75)
     for n, c in (('L', LF), ('R', RF)):
         A, B, C = J['arm' + n], J['fore' + n], J['hand' + n]; lo = np.minimum(np.minimum(A, B), np.minimum(C, c)) - .16; hi_ = np.maximum(np.maximum(A, B), np.maximum(C, c)) + .16; g = lambda p: smin(F.forearm(p, n, 1.12, True), F.fist(p, c, D0, n, 1.42), .012); rv = lambda p: rivers(p, .012, 17, 3, 7 if n == 'L' else 12)
@@ -57,16 +57,21 @@ def make():
     F.add(lambda p: limb(p, WICK - V(0, .03, 0), WICK + V(.005, .045, .004), .013, .008), WICK - .08, WICK + .08, .004, 'wick', 30, .8); return F.keep(F.done())
 def w_trunk(v): y, z = v[:, 1], v[:, 2]; t = smooth(-.24, .0, z); u = 1 - smooth(1.24, 1.38, y); a = 1 - smooth(1.42, 1.62, y); c = smooth(1.62, 1.84, y); return F.two([t * u, (1 - t) * u, (1 - u) * a, (1 - u) * (1 - a) * (1 - c), (1 - u) * (1 - a) * c], ['hemF', 'hemB', 'hips', 'spine', 'chest'])
 def w_head(v):
-    p = v.astype(np.float32); q = tilt(p); n = smooth(2.10, 2.24, v[:, 1]); bd = smooth(.012, -.002, beard(p)) * smooth(-.10, -.16, q[:, 1]); hang = bd * smooth(-.20, -.38, q[:, 1]); jaw = np.maximum(bd - hang, smooth(-.10, -.14, q[:, 1]) * smooth(.0, .06, q[:, 2]) * (1 - hang) * n); return F.two([(1 - n) * (1 - bd), np.maximum(n - jaw - hang, 0), jaw, hang], ['chest', 'head', 'jaw', 'beard'])
+    p = v.astype(np.float32); n = smooth(2.12, 2.26, v[:, 1] + .6 * np.maximum(v[:, 2] - .22, 0)); y0 = float(FACE.at(0, -.79, .6)[1]); bd = smooth(.012, -.002, beard(p)) * smooth(y0 + .03, y0 - .02, v[:, 1]); hang = bd * smooth(y0 - .04, y0 - .22, v[:, 1]); jaw = np.maximum(bd - hang, elders.jaw(FACE, p) * (1 - hang) * n); return F.two([(1 - n) * (1 - bd), np.maximum(n - jaw - hang, 0), jaw, hang], ['chest', 'head', 'jaw', 'beard'])
 def w_legL(v): j, w = F.leg('L')(v); return j, w
-one = F.one; W = dict(head=w_head, hat=one('cap'), shirt=w_trunk, vest=w_trunk, straps=w_trunk, tails=w_trunk, armL=F.arm('L'), armR=F.arm('R'), legL=w_legL, legR=F.leg('R'), tieL=one('shinL'), tieR=one('shinR'), bootL=F.leg('L'), bootR=F.leg('R'), shaft=one('weapon'), blade=one('weapon'), rag=one('rag'), wick=one('head'))
+one = F.one; W = dict(head=w_head, skull=w_head, hat=one('cap'), shirt=w_trunk, vest=w_trunk, straps=w_trunk, tails=w_trunk, armL=F.arm('L'), armR=F.arm('R'), legL=w_legL, legR=F.leg('R'), tieL=one('shinL'), tieR=one('shinR'), bootL=F.leg('L'), bootR=F.leg('R'), shaft=one('weapon'), blade=one('weapon'), rag=one('rag'), wick=one('head'))
 CLAY = dict(hat=(.42, .29, .11), shirt=(.20, .23, .28), vest=(.07, .045, .03), straps=(.16, .09, .045), tails=(.20, .23, .28), legL=(.12, .085, .05), legR=(.12, .085, .05), tieL=(.4, .3, .1), tieR=(.4, .3, .1), bootL=(.08, .05, .03), bootR=(.08, .05, .03), shaft=(.22, .15, .09), blade=(.35, .35, .36), rag=(.18, .05, .03), wick=(.01, .01, .01))
 def clay(p): return CLAY[p.tag] if p.tag in CLAY else lerp(V(.20, .14, .13), V(.55, .46, .33), np.maximum(p.mask[:, :1], p.mask[:, 3:4])) * (1 - .95 * p.mask[:, 1:2])
 def paint(M, tags):
-    t = Table(M, tags, F); t.wax(('head',), WICK + V(0, .03, 0), .14, 1.05, .30); b = t.wax(('armL', 'armR'), (9, 9, 9), .1, .82, .12); p = t.P[b]; sun = smooth(.3, .7, fbm(p, 5, 77)) * (1 - t.M.mask[b][:, 0]); t.col[b] = lerp(t.col[b], t.col[b] * V(1.25, .82, .62), (sun * .8)[:, None])                         # forty Augusts
+    t = Table(M, tags, F); b = t.wax(('head', 'skull'), WICK + V(0, .03, 0), .14, 1.05, .30); w = t.M.mask[b][:, 0]; c, r_, h, th, f = FACE.skin(t.P[b], t.N[b], t.M.ao[b]); t.col[b] = lerp(c, t.col[b], w[:, None]); t.rough[b] = lerp(r_, t.rough[b], w); t.h[b] = lerp(h, t.h[b], w); t.thin[b] = lerp(th, t.thin[b], w); b = t.wax(('armL', 'armR'), (9, 9, 9), .1, .82, .12); p = t.P[b]; sun = smooth(.3, .7, fbm(p, 5, 77)) * (1 - t.M.mask[b][:, 0]); t.col[b] = lerp(t.col[b], t.col[b] * V(1.25, .82, .62), (sun * .8)[:, None])                         # forty Augusts
     t.hat('hat', (.022, .028, .046)); t.cloth(('shirt', 'tails'), (.105, .115, .130), (.200, .210, .225), (.36, .36, .36), seed=3)
     b, p, fold = t.cloth(('vest',), (.030, .020, .013), (.062, .041, .025), (.150, .108, .072), weave=1.6, seed=7); chk = np.maximum(np.sin(p[:, 0] * 190 + p[:, 2] * 190), np.sin(p[:, 1] * 190)) > .93; t.col[b] = np.where(chk[:, None], t.col[b] * 2.0, t.col[b]); pt = box(p, (-.17, 1.55, -.34), (.060, .065, .10), .006); on = smooth(.004, -.002, pt); t.col[b] = lerp(t.col[b], V(.085, .075, .050) * lerp(.4, 1.3, fold)[:, None], on[:, None]); st = np.exp(-((pt + .007) / .0035) ** 2) * (np.sin((p[:, 0] + p[:, 1]) * 420) > 0); t.col[b] = lerp(t.col[b], V(.36, .30, .20), (st * .8)[:, None]); t.h[b] += on * .003
     t.cloth(('legL', 'legR'), (.052, .035, .020), (.110, .076, .044), (.200, .150, .095), seed=11, low=.62, cord=34); t.leather(('bootL', 'bootR'), (.030, .018, .011), (.070, .042, .025), (.170, .115, .070), mud=.16); b = t.leather(('straps',), (.055, .030, .015), (.130, .075, .038), (.270, .180, .100)); p = t.P[b]; bu = np.zeros(len(t.P), bool); bu[b] = np.abs(box(p, (.02, 1.375, .165), (.045, .036, .06), .010)) < .013; t.iron(bu, .3)
-    t.straw(('tieL', 'tieR')); t.wood(('shaft',), (.080, .050, .028), (.235, .160, .095), D0, (RF, LF)); rf, d0, bite, side, e, L_, w_, out, back = F.sc; b = t.on('shaft'); q = (t.P - rf) @ d0; t.iron(b & (np.minimum(np.abs(q - out + .17), np.abs(q - out + .08)) < .036), .7); t.blade(); b, p, _ = t.cloth(('rag',), (.075, .028, .016), (.130, .052, .030), (.21, .11, .07), seed=5); d = smooth(.62, .48, cells(p, 26, 5)[0] / .42); t.col[b] = lerp(t.col[b], V(.30, .24, .17), (d * .6)[:, None]); t.wick(WICK); return t.done()
+    t.straw(('tieL', 'tieR')); t.wood(('shaft',), (.080, .050, .028), (.235, .160, .095), D0, (RF, LF)); rf, d0, bite, side, e, L_, w_, out, back = F.sc; b = t.on('shaft'); q = (t.P - rf) @ d0; t.iron(b & (np.minimum(np.abs(q - out + .17), np.abs(q - out + .08)) < .036), .7); t.blade(); b, p, _ = t.cloth(('rag',), (.075, .028, .016), (.130, .052, .030), (.21, .11, .07), seed=5); d = smooth(.62, .48, cells(p, 26, 5)[0] / .42); t.col[b] = lerp(t.col[b], V(.30, .24, .17), (d * .6)[:, None]); t.wick(WICK)
+    b = t.on('head', 'skull', 'armL', 'armR'); t.rough[b] = np.minimum(t.rough[b], .64)          # over .7 the game takes it for linen (stuff.ts)
+    # sewn (needle.py), as large as he is
+    import needle; W = needle.Needle(t.P, t.N, np.array(tags + [''])[M.piece], t.col, t.rough, t.h, texel(M), t.cv); big = dict(pitch=.040, long=.022, wide=.0092); W.hem(('vest',), (.26, .200, .125), .038, dark=.8, **big); W.hem(('tails',), (.40, .40, .38), .034, dark=.85, **big); W.hem(('straps',), (.40, .30, .18), .022, dark=.95, **big)
+    for n, s_ in (('L', 1), ('R', -1)): W.seam(('leg' + n,), needle.round_arm(J['leg' + n], J['shin' + n], J['foot' + n], out=(s_, 0, .1)), (.24, .18, .11), **big)
+    return t.done()
 SHOTS = [('idle', 0), ('walk', .25), ('run', .5), ('attack', .3), ('attack', .55), ('attack2', .5), ('reach', .5), ('stuck', .5), ('circle', .4), ('frenzy', .4), ('kneel', .8), ('sit', .5)]
 if __name__ == '__main__': tall_pictures(1.42, 3.5); run('harvey', OLD, T, make, clay, paint, W, SHOTS, tall=2.9)
