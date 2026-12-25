@@ -108,7 +108,7 @@ export class FieldFloor {
       const up: N = vec3(n.x.sub(dx.mul(1.25)), max(n.z, 0.2), n.y.negate().sub(dz.mul(1.25))).toVar(); kUp.assign(up.div(max(length(up), 0.1)));
       const low: N = smoothstep(0.15, 0.62, s.r).toVar();
       // It finds the lowest crumbs first, so its edge is theirs; round it the mud is black, and on it lies what little light the sky has.
-      const pool: N = this.pools ? smoothstep(0.60, 0.68, mud.add(float(0.46).sub(o0.b).mul(0.42)).add(mid.mul(0.05))).mul(oak.oneMinus()).toVar() : float(0);
+      const pool: N = this.pools ? smoothstep(0.84, 0.92, mud.add(float(0.46).sub(o0.b).mul(0.50)).add(mid.mul(0.06))).mul(oak.oneMinus()).toVar() : float(0);
       if (this.pools) { c0.assign(mix(c0.mul(smoothstep(0.32, 0.58, mud).mul(0.45).oneMinus()), vec3(0.010, 0.0105, 0.010), pool)); k.mulAssign(pool.mul(0.92).oneMinus()); const still: N = vec3(sin(p.x.mul(9).add(p.y.mul(4))).mul(0.012), 1, sin(p.y.mul(11).sub(p.x.mul(3))).mul(0.012)); kUp.assign(mix(kUp, still, pool)); }
       kPool.assign(pool.mul(big.mul(0.5).add(mid.mul(0.22)).add(0.5)));
       kSun.assign(mix(o0.g, o1.g, k)); kOpen.assign(mix(o0.r, o1.r, k).mul(low.mul(0.42).add(0.58))); kRough.assign(mix(mix(mix(float(0.93), float(0.42), wet), float(0.62), oak), select(isTurf, float(0.80), float(0.66)), k)); if (this.pools) kRough.assign(mix(kRough, float(0.09), pool));

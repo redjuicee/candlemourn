@@ -211,3 +211,15 @@ Benches, tables, crates, barrels and chests are built by the abbey's carpenters 
 ## The School, so that its dead are seen
 
 `SCHOOL_LIFT` and `STEP` in `looks_school.ts`: more of the two lights that only bodies have, a paler edge, and cloth 1.65 times as light. The floor keeps its mood. Between its white sun and its gold one (`dawn_school.ts`: `goes`, `there`, `between`) the light changes faster than in the abbey, and the grey day itself fills the gap.
+
+## The last old things (`tools/art/kit_things.py`, `src/engine/knit.ts`, `src/fx/nights/props.ts`)
+
+- **What is built again** in the Weir, the Long Field and the Round stands in one file, `kit_things.py`, by place; `renewed()` puts each into its place's list instead of the old one of that name. Origin, footprint and flames stay. `python3 tools/art/kit.py --weir` (`--field`, `--snow`) builds a whole place in half a minute, with ceilings from its own `*_LIMIT`. The candelabrum is everybody's: `kit.py --yard`, then `node tools/yard_kit.mjs`.
+- **No new picture.** Limewash is the river's cut stone, steeped in white (its cracks are plaster's cracks), in a skin of its own (`skin`): a swell, a tide mark with corners along it, holes with a broken lip (`ragged`, `lip`) and laths or rubble behind. Shingles, shutters, felloes and strakes are each cut from a board of the place's own sheet (`board`, `tiles`, `strakes`).
+- **Cord and straw are cut by the shader** (`knit.ts`): layer 16 at the Weir is a net, layer 17 in the Field straws side by side, with ears up to u 64 and without from there on. No picture, no triangles, and never thinner than a pixel. A net is a cloth with folds; an eel trap a bottle with the same net round it. Only pieces named in `KNITTED` and `STRAWY` have that material.
+- The Round's holly is the Field's thorn in its own green: `LEAFY`.
+- **Cloth on a line** (`hang`, `folds`): it sags between its pegs, folds run down from them, wind leans on the lower half. What it was before were straight sheets with a wave in them, and those are tin.
+- **Snow** (`cap` in `kit_snow.py`) is a cushion: superellipse across, tucked in under its edge, thick and thin along. A sheet that ends in the air is paper.
+- **Everything made in code** (`Props`: capstans, the high stone, biers, shelves, niches, bell frames, chandeliers, the last road) has a grain now. `part()` finds the longest way through each part and says what it is by its colour (or `as`), and the pixel draws timber, stone, iron or earth from the one small picture of noise, as colour, shine and relief. Corners are 36 bytes instead of 52 and each is kept once.
+- **Packing.** Sheets repeat, so `finish()` moves texture places by whole numbers to between 4 and 8: all of them have one exponent, and a kit is 3 to 6% smaller.
+- What was learnt: flat blue strips in the ruts of the Wake were no water but the hill beyond the hedge, a plane that stood higher than the ruts are deep (`fx/places/hill.ts`).

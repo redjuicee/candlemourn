@@ -262,7 +262,7 @@ def cottage_a():
     """A blind wall. Eels are smoked by hanging them where the smoke comes out."""
     r = rng_of(6011)
     p = Piece('cottage_a', tile='wall')
-    daub(p, r, -0.86, 0.2, 1.0, EAVES - 0.17, [(0.50, 0.36, 0.40, 0.26, 17), (-0.42, 1.52, 0.23, 0.17, 13)])
+    daub(p, r, -0.86, 0.2, 1.0, EAVES - 0.17, [(0.50, 0.36, 0.40, 0.26, 17)])
     house_front(p, r)
     p.add(board((0.05, 2.02, 0.09), (0.90, 2.05, 0.09), 0.055, 0.045, r, 'rail1', 'rail0', up=(0, 0, 1)))
     for x in (0.12, 0.83):
@@ -497,7 +497,7 @@ def hang(p, r, line, things, deep, wind):
                 p.add(linen(r, lambda s, t: A(at(s, 1 - h * (1 - t))) + (0, 0, 0.004), nu, 1, ww, 0.04, dye=dye, tint=tn, soot=dirt + 0.22)[:1])
             return at
         if kind == 'shirt':
-            at = lay(lambda t: -w * (0.46 + 0.06 * t), lambda t: w * (0.46 + 0.06 * t), 0.0, -l, 9, 7, (0.06, 0.94))
+            at = lay(lambda t: -w * (0.46 + 0.06 * t), lambda t: w * (0.46 + 0.06 * t), 0.0, -l, 10, 5, (0.06, 0.94))
             for s in (-1, 1):                                 # sleeves, hanging straight down from the shoulder and blown out a little
                 a, b = (lambda t, s=s: s * w * (0.36 + 0.22 * t)), (lambda t, s=s: s * w * (0.66 + 0.40 * t))
                 lay(*((a, b) if s > 0 else (b, a)), -0.02, -l * 0.60, 4, 5, (0.5,), deep * 0.8, wind * 1.6)
@@ -513,7 +513,7 @@ def hang(p, r, line, things, deep, wind):
                 a, b = (lambda t, s=s: s * w * 0.10 * t), (lambda t, s=s: s * w * (0.55 + 0.03 * t))
                 lay(*((a, b) if s > 0 else (b, a)), -l * 0.40 + 0.03, -l * (1.0 if s > 0 else 0.97), 4, 5, (0.05, 0.95), t0=0.38)
         else:
-            at = lay(lambda t: -w * 0.5, lambda t: w * 0.5, 0.0, -l, max(7, int(w * 10)), 5, (0.03, 0.5, 0.97))
+            at = lay(lambda t: -w * 0.5, lambda t: w * 0.5, 0.0, -l, max(9, int(w * 13)), 4, (0.03, 0.5, 0.97))
             if r.random() < 0.8:                              # mended
                 a0, b0 = r.uniform(0.15, 0.6), r.uniform(0.45, 0.7)
                 p.add(linen(r, lambda s, t: A(at(a0 + 0.16 / w * s, b0 + 0.18 / l * t)) + (0, 0, 0.007), 3, 3, 0.16, 0.18, dye=0 if dye else INDIGO, tint=0.5, soot=dirt + 0.15)[:1])
@@ -1078,7 +1078,7 @@ def garden_wall():
     """Dry stone, two courses and a row on edge along the top, and what has fallen on it since."""
     from kit_snow import cap
     r = rng_of(6301)
-    p = Piece('garden_wall', ao_reach=0.5)
+    p = Piece('garden_wall', ao_reach=0.35, ao_power=0.6)
     for way in (1, -1):
         rubble_face(p, r, -0.98, 0.98, 0.50, way * 0.20, way)
         for _ in range(3):                                    # the long ones that hold both faces together
@@ -1095,6 +1095,9 @@ def garden_wall():
         x += w + 0.012
     for a, b, h, y in ((-1.0, -0.16, 0.15, 0.625), (-0.06, 1.0, 0.17, 0.62)):
         p.add(cap(r, b - a, 0.33, h, 5, 5, hang=0.05, rough=0.35), m=xf(((a + b) / 2, y, 0)))
+    for q in p.parts:                                         # frost on it: it is the palest stone there is
+        if q.layer in ('rough', 'slab'):
+            q.pale, q.soot = 1.0, 0.0 if not callable(q.soot) else (lambda v: np.clip(0.16 - v[:, 1], 0, 0.16))
     from kit_snow import mound
     for x, z, k in ((-0.55, 0.26, 0.30), (0.35, 0.27, 0.42), (0.10, -0.27, 0.36), (0.80, -0.25, 0.25)):    # blown up against its foot
         p.add(mound(r, k, 0.17, 0.13), m=xf((x, 0, z)))
