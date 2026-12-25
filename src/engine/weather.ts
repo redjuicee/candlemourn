@@ -163,7 +163,7 @@ export class WeatherAir {
   frame(v: View, g: Game, dt: number) {
     if (!this.mesh) return;
     const at = this.at.value; at.x = v.focusX - 1.5; at.y = v.focusZ - 1.5; at.z += dt; if (at.z > 4000) at.z -= 4000;
-    at.w = g.home.inside ? 0 : min1(at.w + dt);
+    at.w = g.home.inside ? 0 : min1(at.w + dt); this.mesh.visible = at.w > 0; // at home the yard has rain of its own (yardrain.ts)
   }
 }
 const min1 = (n: number) => (n > 1 ? 1 : n);

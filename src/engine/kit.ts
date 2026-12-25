@@ -25,11 +25,15 @@ export async function loadKit(light: boolean, area: number, mended = false): Pro
   // A place's own file may have a better one of something that every place has: it comes after, whichever was read first.
   const sets = await Promise.all([...kitFiles(area), ...(mended ? [MENDED_KIT] : [])].map(async (f) => { const m = new Map<string, KitPiece>(); if (f === MENDED_KIT) await read(m, f, light).catch((e: unknown) => { console.warn('What was bought for the house did not arrive', e); }); else await read(m, f, light); return m; }));
   if (area === AreaId.Abbey) for (const [name, p] of sets[0]!) if (!INDOORS.test(name)) restone(p.geometry);
-  for (const m of sets) for (const [name, p] of m) { snug(p.geometry); pieces.set(name, p); }
+  for (const m of sets) for (const [name, p] of m) { snug(p.geometry, INDOORS.test(name) || OURS.test(name)); pieces.set(name, p); }
   return (name) => { let p = pieces.get(name); if (!p) { p = bought.has(name) ? { geometry: nothing(), flames: [], triangles: 12 } : fallback(name); pieces.set(name, p); } return p; };
 }
+/** Too flat or too small to throw a shadow anybody would miss. */
+export const STILL = /^(floor|tread|candles|drip|shoes|bones|door_light|house|rug|beam|kettle|coat_pegs|notice_board|bundle|hanging_lamp|deck|cobble|shingle|bed|kerb|boy_cap|oars|hatch|reeds|wall_lantern|quay_rope|net_floats|stubble|track|thresh|poppies|grass_tuft|wall_lamp|plates|cider|straw_hat|straw_heap|grain_heap|board|sett|stage|hopscotch|quay_rail|pegs|school_cap|slate_pile|dinner|dog_dish|rest_mat|rushes|landing_stage|far_|hook_lamp|mitten_line|snowbed|lane_|yard_|ice_|brook|snow_lip|snow_heap|snowfield|last_lamp|eave_lamp|broom|far_cottage|litter|stubs|moulds|rope|bucket|hoop|cap_wax)/;
+/** The rest of what tools/art/kit_home.py makes. */
+const OURS = /^(table_laid|stool|rug|coat_pegs|dress_form|hanging_lamp)$/;
 /** What is of the Late House and keeps its own stone. */
-const INDOORS = /^(house|hearth|door_|armchair|counter|shelf|cupboard|dipping|kettle|firewood|bundle|notice)/;
+const INDOORS = /^(house|inn_|hearth|door_|armchair|counter|shelf|cupboard|dipping|kettle|firewood|bundle|notice)/;
 /** What every place has is built of the first eight layers. In the abbey its stone is cut from the abbey's own (tools/art/masonry.py), so that a doorway belongs to the wall it stands in. */
 function restone(g: BufferGeometry) {
   const extra = g.getAttribute('uv1') as BufferAttribute | undefined; if (!extra) return;
@@ -37,7 +41,7 @@ function restone(g: BufferGeometry) {
 }
 const bought: ReadonlySet<string> = new Set(MENDED_PIECES), nothing = () => finish(new BoxGeometry(0.001, 0.001, 0.001).translate(0, -0.2, 0), WOOD);
 async function read(pieces: Map<string, KitPiece>, file: string, light: boolean) {
-  const mine: KitPiece[] = [];
+  const mine: (KitPiece & { name: string })[] = [];
   try {
     const buf = await arrive(`./assets/${file}.glb`);
     if (buf && buf.byteLength > 20 && new DataView(buf).getUint32(0, true) === 0x46546c67) {
@@ -63,10 +67,10 @@ async function read(pieces: Map<string, KitPiece>, file: string, light: boolean)
         const flames: number[] = [];
         const holder = owner === m ? m : owner;
         holder.traverse((c) => { if (/^flame/i.test(c.name)) { c.getWorldPosition(v); if (owner !== m) v.sub(root); flames.push(v.x, v.y, v.z); } });
-        const piece = { geometry: g, flames, triangles: (g.index?.count ?? n) / 3 };
+        const piece = { name: owner.name, geometry: g, flames, triangles: (g.index?.count ?? n) / 3 };
         mine.push(piece); pieces.set(owner.name, piece);
       });
-      await Promise.all(mine.map((p) => lighten(p.geometry, light)));
+      for (const p of mine) if (light || !STILL.test(p.name)) await lighten(p.geometry, light); // the lighter triangles are for shadows, and these throw none
     }
   } catch (e) { if (e instanceof ForPlayer) throw e; console.warn(`${file}.glb could not be read, using boxes`, e); }
 }
@@ -133,7 +137,7 @@ function house(name: string): { parts: BufferGeometry[]; flames: number[] } | nu
 function fallback(name: string): KitPiece {
   let parts: BufferGeometry[], flames: number[] = [];
   const is = (s: string) => name.startsWith(s);
-  const set = house(name);
+  const set = house(name.replace(/^inn_/, ''));
   if (set) { parts = set.parts; flames = set.flames; }
   else if (is('floor')) parts = [box(1.98, 0.2, 1.98, 0, -0.1, 0, name === 'floor_grate' ? IRON : SLAB)];
   else if (is('wall_torch')) { parts = [box(0.08, 0.5, 0.08, 0, 1.85, 0.12, IRON), box(0.2, 0.08, 0.2, 0, 2.06, 0.2, IRON)]; flames = [0, 2.14, 0.2]; }

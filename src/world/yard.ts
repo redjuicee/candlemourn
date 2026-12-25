@@ -17,11 +17,11 @@ export const REACH = 26, TURNS = 32;
 export interface Yard { solid: YardMesh; leaves: YardMesh; /** four bytes a texel: moon, windows, water, green */ sheet: Uint8Array; x: number; z: number; w: number; h: number; per: number }
 /** `garden` 0 before anybody has paid for it, then how high it stands, 1 to 3. */
 export interface YardState { white: boolean; garden: number }
-export const KIND = { thing: 0, ground: 1, burns: 2, cloth: 3, water: 4 } as const;
+export const KIND = { thing: 0, ground: 1, burns: 2, cloth: 3, water: 4, /** no rain gets to it: it does not shine */ dry: 5 } as const;
 /** Cells of the leaves' picture (engine/yard.ts draws it): small leaves on a twig, grass, broad leaves, flowers. */
 export const LEAF = { spray: 0, grass: 1, broad: 2, bloom: 3 } as const;
 const SLAB = 0, TRIM = 2, ROUGH = 3, IRON = 5, WOOD = 6, CLOTH = 7;
-export const YARD = { x0: -10, z0: -10, x1: 23.5, z1: 21.5, per: 12 } as const;
+export const YARD = { x0: -10, z0: -10, x1: 23.5, z1: 21.5, per: 11 } as const;
 const HOUSE = { w: 12, d: 10, high: 3.1 } as const, WALL = 0.52;
 type V3 = readonly [number, number, number];
 type RGB = readonly [number, number, number];
@@ -285,7 +285,14 @@ export function makeYard({ white, garden }: YardState): Yard {
 
   // ---- by the south wall: logs with their pale ends out, the block, the axe that was left in it, what fell
   { const { x0, x1, z } = PILE; for (const x of [x0 - 0.06, x1 + 0.06]) { solid.of(WOOD, GREY); solid.box(x, 0.42, z + 0.05, 0.08, 1.2, 0.08, { seed: x }); }
-    for (let j = 0, y = -0.02; y < 0.86; j++) { const R = 0.075; for (let x = x0 + 0.05 + (j & 1) * 0.075; x < x1 - 0.02;) { const r = rng.range(0.052, 0.088), sunk = clouds(x * 0.9, j) * 0.02; if (j > 9 && rng.chance(0.35)) { x += r * 2; continue; } solid.of(WOOD, vary([0.066, 0.050, 0.036], rng, 0.35), KIND.thing, 0.55 + 0.45 * smooth(0, 0.7, y)); const deep = rng.range(-0.04, 0.05), t = rng.range(-0.02, 0.02); solid.tube([[x + r, y + R - sunk, z - 0.22], [x + r + t, y + R - sunk + t, z + 0.24 + deep]], r, 6, rng.next() * 9, true); x += r * 2 + 0.004; } y += R * 1.72; }
+    // Bark is grey and drinks the light; what the axe opened is pale. The uppermost lie as they were thrown: some split, some gone already, none quite straight.
+    for (let j = 0, y = -0.02; y < 0.86; j++) { const R = 0.075, last = y + R * 1.72 >= 0.86;
+      for (let x = x0 + 0.05 + (j & 1) * 0.075; x < x1 - 0.02;) {
+        const r = rng.range(0.052, 0.088) * (last ? 1.12 : 1), sunk = clouds(x * 0.9, j) * 0.02, open = 0.55 + 0.45 * smooth(0, 0.7, y); if (last && rng.chance(0.26)) { x += r * rng.range(1.4, 2.4); continue; }
+        const deep = rng.range(-0.04, 0.05), t = last ? rng.range(-0.055, 0.055) : rng.range(-0.02, 0.02), h = y + R - sunk, split = rng.chance(last ? 0.42 : 0.2), a: V3 = [x + r, h, z - 0.22], b: V3 = [x + r + t, h + (last ? 0 : t), z + 0.24 + deep];
+        if (split) { solid.of(WOOD, vary([0.150, 0.118, 0.080], rng, 0.22), KIND.dry, open); solid.tube([a, b], r * 1.04, 4, rng.next() * 9, true); } else { solid.of(ROUGH, vary([0.060, 0.052, 0.042], rng, 0.34), KIND.dry, open); solid.tube([a, b], r, last ? 8 : 6, rng.next() * 9, true); }
+        x += r * 2 + 0.004;
+      } y += R * 1.72; }
     const { x: bx, z: bz } = BLOCK; solid.of(WOOD, [0.085, 0.062, 0.042]); solid.tube([[bx, -0.12, bz], [bx, 0.42, bz]], [0.30, 0.265], 11, 5, true); solid.of(WOOD, [0.17, 0.115, 0.06]); solid.tube([[bx - 0.02, 0.56, bz + 0.02], [bx + 0.26, 0.74, bz + 0.34], [bx + 0.42, 0.80, bz + 0.52]], [0.018, 0.016, 0.020], 6); solid.of(IRON, [0.16, 0.17, 0.18]); solid.box(bx - 0.04, 0.50, bz, 0.055, 0.24, 0.13, { yaw: 0.6, lean: 0.35, bevel: 0.02 });
     for (let k = 0; k < 11; k++) { const w = k * 2.4, r = 0.5 + rng.next() * 0.75, x = bx + Math.cos(w) * r, q = bz + Math.sin(w) * r * 0.8; if (k < 4) { solid.of(WOOD, [0.07, 0.052, 0.038]); const a = rng.range(0, 3); solid.tube([[x - Math.cos(a) * 0.19, groundAt(x, q) + 0.05, q - Math.sin(a) * 0.19], [x + Math.cos(a) * 0.19, groundAt(x, q) + 0.055, q + Math.sin(a) * 0.19]], rng.range(0.045, 0.07), 7, k, true); } else { solid.of(WOOD, [0.26, 0.18, 0.10]); solid.box(x, groundAt(x, q) + 0.012, q, 0.09, 0.012, 0.035, { yaw: w, bevel: 0.004 }); } } }
   // The butt under the eaves, full to the brim, and a trough beside it.

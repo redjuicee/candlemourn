@@ -7,6 +7,8 @@ import { MOON_AT, REACH, TURNS, YARD, type Yard, type YardMesh, type YardState }
 import { LEAVES } from '../world/yardleaves.ts';
 import type { Quality } from './quality.ts';
 import type { Surfaces } from './surfaces.ts';
+import type { View } from './view.ts';
+import { YardRain } from './yardrain.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
@@ -30,14 +32,18 @@ export const yardCame = (): Promise<void> => coming ?? Promise.resolve();
 
 /** What the moon, the windows and the night are worth, and how bright the picture of each shared layer is on the average: so that a colour laid down in the yard is the colour one sees. */
 const MOON = [0.47, 0.65, 1.0] as const, WINDOW = [3.3, 1.42, 0.44] as const, NIGHT = [0.050, 0.076, 0.128] as const;
+/** What the windows are worth on whatever is green: a leaf under a lamp stays a leaf, only warmer. All red, it would be straw. */
+const ON_GREEN = [1.34, 1.62, 0.50] as const;
 const MEAN = [0.115, 0.085, 0.135, 0.060, 0.40, 0.040, 0.045, 0.30] as const;
 
 export class YardView {
   readonly group = new Group(); readonly textures: DataTexture[];
   private readonly clock = uniform(0) as N; private readonly fire = uniform(1) as N; private readonly at = uniform(new Vector2()) as N;
   private readonly parts: { dispose(): void }[] = [];
-  static of(d: DungeonData, q: Quality, s: Surfaces, area: number): YardView | null { return made && d.home && !d.notice && !s.generated ? new YardView(made, d, q, s, area) : null; }
-  private constructor({ yard, leaves }: Made, d: DungeonData, q: Quality, s: Surfaces, area: number) {
+  /** What comes down on it: at the Round it is snow, and the cheapest picture has none. */ private readonly rain: YardRain | null = null;
+  static of(d: DungeonData, v: View, s: Surfaces, area: number): YardView | null { return made && d.home && !d.notice && !s.generated ? new YardView(made, d, v, s, area) : null; }
+  private constructor({ yard, leaves }: Made, d: DungeonData, v: View, s: Surfaces, area: number) {
+    const q = v.quality;
     const picture = (data: Uint8Array, w: number, h: number, small: boolean) => { const t = new DataTexture(data as Uint8Array<ArrayBuffer>, w, h, RGBAFormat, UnsignedByteType); t.magFilter = LinearFilter; t.minFilter = small ? LinearMipmapLinearFilter : LinearFilter; t.generateMipmaps = small; t.needsUpdate = true; return t; };
     const sheet = picture(yard.sheet, yard.w, yard.h, false), cut = picture(leaves, LEAVES, LEAVES, true); this.textures = [sheet, cut];
     const ox = d.home!.mat.x - DOOR.x, oz = d.home!.mat.z - 1.35, white = area === AreaId.Snow; (this.at.value as Vector2).set(ox, oz);
@@ -46,17 +52,19 @@ export class YardView {
       const mesh = new Mesh(g, mat); mesh.name = name; mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = false; mesh.matrixAutoUpdate = false; mesh.position.set(ox, 0, oz); mesh.scale.setScalar(REACH); mesh.updateMatrix(); this.group.add(mesh); this.parts.push(g, mat); return mesh;
     };
     lay(yard.solid, this.stones(q, s, sheet, white), 'yard'); lay(yard.leaves, this.green(cut, white), 'yard leaves');
+    if (!white && q.tier !== 'low') { this.rain = new YardRain(v, sheet, ox, oz); v.fxScene.add(this.rain.mesh); this.parts.push(this.rain); }
   }
+  show(on: boolean) { this.group.visible = on; if (this.rain) this.rain.mesh.visible = on; }
   /** Before the picture: the time, and how the fire burns behind the windows. */
-  frame(time: number) { this.clock.value = time; this.fire.value = 1 + 0.05 * Math.sin(time * 7.3) * Math.sin(time * 3.1) + 0.03 * Math.sin(time * 13.7); }
-  dispose() { for (const p of this.parts) p.dispose(); for (const t of this.textures) t.dispose(); }
+  frame(v: View) { const time = v.time.value; this.clock.value = time; this.rain?.frame(v, time); this.fire.value = 1 + 0.05 * Math.sin(time * 7.3) * Math.sin(time * 3.1) + 0.03 * Math.sin(time * 13.7); }
+  dispose() { this.rain?.mesh.removeFromParent(); for (const p of this.parts) p.dispose(); for (const t of this.textures) t.dispose(); }
 
   /** Everything hard: setts, walls, wood, the washing. Three readings of the shared layers and one of the sheet. */
   private stones(q: Quality, { albedo, normal, orm, soft }: Surfaces, sheet: DataTexture, white: boolean): MeshBasicNodeMaterial {
     const m = new MeshBasicNodeMaterial(); m.name = 'yard'; m.side = DoubleSide; m.fog = false;
     m.outputNode = Fn(() => {
       const st: N = varying(attribute('uv', 'vec2').mul(TURNS), 'vYardUv'), tint: N = varying(attribute('tint', 'vec4'), 'vYardTint'), lit: N = varying(attribute('lit', 'vec4'), 'vYardLit'), p: N = positionWorld, layerAt: N = tint.w.mul(255), layer: N = layerAt.add(0.5).floor().toInt(), kind: N = lit.w.mul(255 / 50);
-      const is = (k: number): N => saturate(kind.sub(k).abs().mul(4).oneMinus()), ground: N = is(1).toVar(), burns: N = is(2), cloth: N = is(3).toVar();
+      const is = (k: number): N => saturate(kind.sub(k).abs().mul(4).oneMinus()), ground: N = is(1).toVar(), burns: N = is(2), cloth: N = is(3).toVar(), dry: N = is(5);
       const n: N = varying(attribute('normal', 'vec4').xyz, 'vYardWay').toVar(); n.divAssign(max(length(n), 0.01));
       const from = p.xz.sub(this.at).toVar() as N, s: N = (texture(sheet, from.sub(vec2(YARD.x0, YARD.z0)).div(vec2(YARD.x1 - YARD.x0, YARD.z1 - YARD.z0))) as N).level(0).toVar(); // shader-ok: a fixed size
       const read: N = (texture(albedo, st) as N).depth(layer).rgb.toVar(), rough: N = (texture(orm, st) as N).depth(layer).bias(soft).toVar(), lum: N = dot(read, vec3(0.3, 0.55, 0.15)).toVar();
@@ -72,7 +80,7 @@ export class YardView {
         const t: N = (texture(normal, st) as N).depth(layer).bias(soft).xyz.mul(2).sub(1).toVar(), q0: N = dFdx(p).toVar(), q1: N = dFdy(p).toVar(), s0: N = dFdx(st).toVar(), s1: N = dFdy(st).toVar(), a: N = cross(q1, n).toVar(), b: N = cross(n, q0).toVar(), T: N = a.mul(s0.x).add(b.mul(s1.x)).toVar(), B: N = a.mul(s0.y).add(b.mul(s1.y)).toVar(), det: N = max(dot(T, T), dot(B, B)), l: N = select(det.greaterThan(1e-20), float(1).div(sqrt(max(det, 1e-20))), float(0)), flat: N = water.add(cloth.mul(0.6)).add(max(green, bare).mul(0.9)).min(1).oneMinus().toVar();
         n.addAssign(T.mul(t.x.mul(l)).add(B.mul(t.y.mul(l))).mul(flat).mul(0.85)); n.divAssign(max(length(n), 0.05));
       }
-      const wet: N = float(white ? 0.25 : 0.75).mul(cloth.oneMinus()).toVar(), gloss: N = saturate(float(1.05).sub(rough.g)).mul(0.7).add(wet.mul(0.35)).mul(green.mul(0.7).oneMinus()).toVar();
+      const wet: N = float(white ? 0.25 : 0.75).mul(max(cloth, dry).oneMinus()).toVar(), gloss: N = saturate(float(1.05).sub(rough.g)).mul(0.7).add(wet.mul(0.35)).mul(max(green.mul(0.7), dry.mul(0.85)).oneMinus()).toVar();
       c.mulAssign(wet.mul(0.28).oneMinus());
       const pool: N = max(smoothstep(0.30, 0.62, water.add(rough.r.oneMinus().mul(0.35)).sub(n.y.oneMinus().mul(0.5))).mul(water.greaterThan(0.02).select(float(1), float(0))), is(4)).toVar(), stands: N = vec3(0, 1, 0).toVar();
       if (white) { // Snow lies on whatever looks up, thin where people go and thick on the grass; the puddles are ice.
@@ -93,7 +101,7 @@ export class YardView {
       const shine = (l: N, floor_: N): N => { const k: N = dot(n, l); return mix(saturate(k.mul(floor_.oneMinus()).add(floor_)), k.abs().mul(0.35).add(0.50), cloth); }, power: N = mix(float(9), float(260), gloss.mul(gloss)).toVar();
       const glint = (l: N): N => { const h: N = l.add(V).toVar(); return pow(saturate(dot(n, h.div(max(length(h), 0.05)))).max(1e-3), power).mul(power.mul(0.045).add(0.10)).mul(gloss.mul(gloss).mul(0.6).add(0.02)).min(mix(float(1.6), float(0.34), pool)); };
       const up: N = n.y.mul(0.5).add(0.5), night: N = vec3(...NIGHT).mul(up.mul(up).mul(1.1).add(saturate(n.x.add(n.z)).mul(2.0)).add(0.12)).toVar(), glow: N = vec3(...WINDOW).mul(this.fire).toVar();
-      const out: N = c.mul(open).mul(vec3(...MOON).mul(moon.mul(shine(L, float(0.0))).mul(1.45)).add(glow.mul(warm.mul(shine(house, float(0.45))).mul(1.5))).add(night.mul(1.5))).toVar();
+      const out: N = c.mul(open).mul(vec3(...MOON).mul(moon.mul(shine(L, float(0.0))).mul(1.45)).add(mix(glow, vec3(...ON_GREEN).mul(this.fire), green.mul(0.9)).mul(warm.mul(shine(house, float(0.45))).mul(1.5))).add(night.mul(1.5))).toVar();
       out.addAssign(vec3(...MOON).mul(glint(L).mul(moon).mul(open).mul(0.42))); out.addAssign(glow.mul(glint(house).mul(warm).mul(open).mul(0.30)));
       // Standing water has the sky in it, more of it the flatter one looks.
       const face: N = dot(n, V).clamp(0, 1).oneMinus().toVar(), sky: N = face.mul(face).mul(face).mul(0.9).add(0.055); out.addAssign(vec3(0.10, 0.155, 0.26).mul(sky).mul(pool).mul(smoothstep(-0.3, 0.6, sin(from.x.mul(1.3).add(from.y.mul(0.7)).add(n.x.mul(9))).mul(0.5).add(0.3)).mul(0.7).add(0.5)));
@@ -118,7 +126,7 @@ export class YardView {
       const L: N = vec3(...MOON_AT), house: N = vec3(from.x.clamp(0, 12).sub(from.x), float(1.7).sub(p.y), from.y.clamp(0, 10).sub(from.y)).toVar(); house.divAssign(max(length(house), 0.1));
       const up: N = n.y.mul(0.5).add(0.5), thin: N = s.r.sub(0.3).max(0).mul(0.5);
       const V: N = cameraPosition.sub(p).toVar(); V.divAssign(max(length(V), 0.1)); const h: N = L.add(V).toVar(), wet: N = pow(saturate(dot(n, h.div(max(length(h), 0.05)))).max(1e-3), 14).mul(white ? 0.02 : 0.10).mul(s.r);
-      const out: N = c.mul(vec3(...MOON).mul(lit.x.mul(saturate(dot(n, L)).mul(0.8).add(0.2).add(thin)).mul(1.7)).add(vec3(...WINDOW).mul(this.fire).mul(lit.y.mul(255 / 128).mul(saturate(dot(n, house).mul(0.5).add(0.5)).add(thin)).mul(1.5))).add(vec3(...NIGHT).mul(up.mul(1.7).add(0.2)))).mul(lit.z).toVar();
+      const out: N = c.mul(vec3(...MOON).mul(lit.x.mul(saturate(dot(n, L)).mul(0.8).add(0.2).add(thin)).mul(1.7)).add(mix(vec3(...ON_GREEN), vec3(...WINDOW), s.b).mul(this.fire).mul(lit.y.mul(255 / 128).mul(saturate(dot(n, house).mul(0.5).add(0.5)).add(thin)).mul(1.5))).add(vec3(...NIGHT).mul(up.mul(1.7).add(0.2)))).mul(lit.z).toVar();
       out.addAssign(vec3(...MOON).mul(wet.mul(lit.x).mul(lit.z))); return vec4(out.mul(this.away(from, white ? 0.78 : 1)).max(0), 1);
     })();
     m.maskNode = (texture(cut, varying(attribute('uv', 'vec2').mul(TURNS), 'vLeafUv')) as N).a.greaterThan(0.47);

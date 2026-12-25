@@ -16,7 +16,7 @@ import { damp, lerp } from '../core/math.ts';
 import { Transform } from '../game/components.ts';
 import { LightFlag } from './lights.ts';
 import { allTriangles, lightTriangles, solid } from './cheap.ts';
-import { loadKit, type KitPiece } from './kit.ts';
+import { loadKit, STILL, type KitPiece } from './kit.ts';
 import { loadSurfaces, type Surfaces } from './surfaces.ts';
 import type { Presenter, View } from './view.ts';
 import type { Quality } from './quality.ts';
@@ -81,8 +81,6 @@ const PILLAR = /^pillar(_broken)?$/;
 const BOUNCE = 0.045;
 /** Sky.night while the candle burns. */
 const NIGHT = 1.8;
-/** Too flat or too small to throw a shadow anybody would miss. */
-const STILL = /^(floor|tread|candles|drip|shoes|bones|door_light|house|rug|beam|kettle|coat_pegs|notice_board|bundle|hanging_lamp|deck|cobble|shingle|bed|kerb|boy_cap|oars|hatch|reeds|wall_lantern|quay_rope|net_floats|stubble|track|thresh|poppies|grass_tuft|wall_lamp|plates|cider|straw_hat|straw_heap|grain_heap|board|sett|stage|hopscotch|quay_rail|pegs|school_cap|slate_pile|dinner|dog_dish|rest_mat|rushes|landing_stage|far_|hook_lamp|mitten_line|snowbed|lane_|yard_|ice_|brook|snow_lip|snow_heap|snowfield|last_lamp|eave_lamp|broom|far_cottage|litter|stubs|moulds|rope|bucket|hoop|cap_wax)/;
 /** The walls of the school: its light comes in through their windows (dawn_school.ts), so they stand in its way nowhere. */
 const SCHOOL_WALL = /^(lime_wall|window_wall|shed_wall|doorway|corner_post|stub_post|low_wall)/;
 /** Flat on the ground, drawn after everything that may hide it, and never dissolved. */
@@ -126,6 +124,15 @@ function standing(d: DungeonData): Float32Array {
     else if (n === 'form_desk') for (const u of [-0.5, 0, 0.5]) out.push(x + c * u * k, z - s * u * k, 0.2); else if (n === 'stove') out.push(x, z, 0.42); else if (n === 'cupboard' || n === 'high_desk') out.push(x, z, 0.45);
   }
   return new Float32Array(out);
+}
+
+/** What the Late House has a better one of than the place it lies beside (tools/art/kit_joiner.py). The plan says bench and barrel as everywhere; in that one room these are drawn. */
+const AT_HOME: Readonly<Record<string, string>> = { bench: 'inn_bench', barrel: 'inn_barrel', crate: 'inn_crate', lectern: 'inn_register', candles_a: 'candles_b' };
+function atHome({ pieces: P, pieceNames }: Pick<DungeonData, 'pieces' | 'pieceNames'>, d: DungeonData): { names: string[]; piece: ArrayLike<number> } {
+  const r = d.home && !d.notice ? d.rooms[d.home.room] : undefined; if (!r) return { names: pieceNames, piece: P.piece };
+  const names = [...pieceNames], piece = Uint16Array.from(P.piece);
+  for (let i = 0; i < P.count; i++) { const own = AT_HOME[pieceNames[piece[i]!]!]; if (!own || P.x[i]! < r.x || P.z[i]! < r.z || P.x[i]! > r.x + r.w || P.z[i]! > r.z + r.d) continue; let at = names.indexOf(own); if (at < 0) at = names.push(own) - 1; piece[i] = at; }
+  return { names, piece };
 }
 
 export class Dungeon implements Presenter {
@@ -372,13 +379,13 @@ export class Dungeon implements Presenter {
     const tilled = isTilled(d, this.area) && !this.surfaces.generated, paved = isPaved(d, this.area) && !this.surfaces.generated ? takePaving(d) ?? paveAll(d) : null, more = paved || (tilled || isWhite(d)) && d.job ? (d.job || d.notice ? jobClutter(d) : this.area === AreaId.Weir ? weirClutter(d) : this.area === AreaId.Abbey ? clutter(d) : null) : null;
     if (this.boards) { v.scene.remove(this.boards.mesh); this.boards.dispose(); this.boards = null; }
     const oak = this.surfaces.generated ? null : paveHouse(d); if (oak) this.boards = new HouseFloor(oak, v.quality, this.surfaces, this.feet);
-    if (this.yard) { v.scene.remove(this.yard.group); this.yard.dispose(); } this.yard = YardView.of(d, v.quality, this.surfaces, this.area);
+    if (this.yard) { v.scene.remove(this.yard.group); this.yard.dispose(); } this.yard = YardView.of(d, v, this.surfaces, this.area);
     if (paved) this.floor = new (this.area === AreaId.School ? SchoolFloor : HallFloor)(paved, v.quality, this.surfaces, this.sky, this.feet, this.weather);
     // The Round's is one net over all of it, and what the plan laid there is not drawn.
     const W = this.winter; if (W?.ground) { v.scene.remove(W.ground.mesh); W.ground.dispose(); W.ground = null; } if (this.houses) { v.scene.remove(this.houses); this.houses.geometry.dispose(); this.houses = null; }
     const white = W && this.white && isWhite(d); W?.stood(null); if (white) { const s = takeWhite(d); W.stood(s); W.ground = new Snowground(s, this.white!, v.quality, W, this.feet); }
-    const { pieces: P, pieceNames } = more ?? d, per = pieceNames.map(() => 0), slotOf = new Int32Array(P.count);
-    for (let i = 0; i < P.count; i++) slotOf[i] = per[P.piece[i]!]!++;
+    const { pieces: P } = more ?? d, { names: pieceNames, piece: kind } = atHome(more ?? d, d), per = pieceNames.map(() => 0), slotOf = new Int32Array(P.count);
+    for (let i = 0; i < P.count; i++) slotOf[i] = per[kind[i]!]!++;
     const batchOf: Batch[] = pieceNames.map((name, id) => {
       const n = Math.max(1, per[id]!), piece = this.kit(name), burns = new Float32Array(n * 2), burn = new InstancedBufferAttribute(new Float32Array(n * 2), 2);
       // Hot wax and the like glow by themselves; whatever holds a flame glows only while that burns.
@@ -397,7 +404,7 @@ export class Dungeon implements Presenter {
     const roomBy = (x: number, z: number) => { for (let k = 0; k < 9; k++) { const r = hallRoomAt(d, x + (k % 3 - 1) * 0.7, z + (((k / 3) | 0) - 1) * 0.7); if (r >= 0) return r; } return -1; };
     this.eveningLights.length = 0;
     for (let i = 0; i < P.count; i++) {
-      const b = batchOf[P.piece[i]!]!, k = slotOf[i]!, x = P.x[i]!, y = P.y[i]!, z = P.z[i]!, rot = P.rot[i]!, sc = P.scale[i] || 1;
+      const b = batchOf[kind[i]!]!, k = slotOf[i]!, x = P.x[i]!, y = P.y[i]!, z = P.z[i]!, rot = P.rot[i]!, sc = P.scale[i] || 1;
       m.compose(pos.set(x, y, z), q.setFromAxisAngle(up, rot), s.set(sc, sc, sc)).toArray(b.matrices, k * 16);
       b.x[k] = x; b.y[k] = y; b.z[k] = z; if (paved && i < d.pieces.count && paved.some((q) => q.instead[i])) b.shown[k] = 0; if (tilled && TILLED.test(b.name)) b.shown[k] = 0; if (white && UNDER.test(b.name) && !onTheHill(d, y)) b.shown[k] = 0; if (oak && b.name === 'house_floor' || this.yard && TILLED_HERE.test(b.name)) b.shown[k] = 0;
       for (let f = 0; f + 2 < b.piece.flames.length; f += 3) {
@@ -506,7 +513,7 @@ export class Dungeon implements Presenter {
     const { level } = g, lampCount = level.lamps.length;
     const who = g.player;
     if (who >= 0) this.eye.value.set(lerp(Transform.px[who]!, Transform.x[who]!, alpha), 1, lerp(Transform.pz[who]!, Transform.z[who]!, alpha)); else this.eye.value.set(v.focusX, 1, v.focusZ);
-    this.sky.focus.value.set(v.focusX, v.focusZ); this.home.value = g.home.inside ? 1 : 0; if (this.boards && !this.showing) this.boards.mesh.visible = g.home.inside; if (this.yard) { if (!this.showing) this.yard.group.visible = g.home.inside; if (g.home.inside) this.yard.frame(v.time.value); } if (this.deep) this.deep.visible = !g.home.inside;
+    this.sky.focus.value.set(v.focusX, v.focusZ); this.home.value = g.home.inside ? 1 : 0; if (this.boards && !this.showing) this.boards.mesh.visible = g.home.inside; if (this.yard) { if (!this.showing) this.yard.show(g.home.inside); if (g.home.inside) this.yard.frame(v); } if (this.deep) this.deep.visible = !g.home.inside;
     for (let i = 0; i < this.lampLevel.length; i++) {
       const s = i < lampCount ? level.lamps[i]! : level.arenaLamps[i - lampCount]!;
       this.lampLevel[i] = damp(this.lampLevel[i]!, s.lit ? 1 : s.progress * 0.3, s.lit ? 4 : 7, dt);
@@ -672,5 +679,5 @@ export class Dungeon implements Presenter {
   }
   /** Shows at least one of everything, so the loading screen can compile and upload it all. */
   private showing = false;
-  showAll() { this.showing = true; if (this.yard) this.yard.group.visible = true; if (this.boards) { this.boards.mesh.visible = true; this.boards.mesh.frustumCulled = false; } for (const b of this.batches) { (b.mesh.instanceMatrix.array as Float32Array).set(b.matrices.subarray(0, 16)); b.mesh.count = b.casters = 1; b.mesh.castShadow = !STILL.test(b.name) && !(this.area === AreaId.School && SCHOOL_WALL.test(b.name)); b.mesh.visible = true; b.mesh.instanceMatrix.needsUpdate = true; } this.crop?.showAll(); this.land?.showAll(); this.floor?.show(true); this.dirty = true; }
+  showAll() { this.showing = true; this.yard?.show(true); if (this.boards) { this.boards.mesh.visible = true; this.boards.mesh.frustumCulled = false; } for (const b of this.batches) { (b.mesh.instanceMatrix.array as Float32Array).set(b.matrices.subarray(0, 16)); b.mesh.count = b.casters = 1; b.mesh.castShadow = !STILL.test(b.name) && !(this.area === AreaId.School && SCHOOL_WALL.test(b.name)); b.mesh.visible = true; b.mesh.instanceMatrix.needsUpdate = true; } this.crop?.showAll(); this.land?.showAll(); this.floor?.show(true); this.dirty = true; }
 }

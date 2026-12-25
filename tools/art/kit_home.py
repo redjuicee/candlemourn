@@ -15,12 +15,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import mesh  # noqa: E402
 from kit_house import (CHARCOAL, GREEN, INDIGO, LINEN, MADDER, MUSTARD, PLUM, boot, cloth, coins, jar, leather, rack, sheet)  # noqa: E402
-from kit_props import wood  # noqa: E402
 from kit_stone import orient, quad  # noqa: E402
-from mesh import A, PI, Field, Part, Piece, lathe, rng_of, stone, tube, xf  # noqa: E402
+from mesh import A, PI, Field, Part, Piece, rng_of, stone, xf  # noqa: E402
 
-BRASS = dict(layer='iron', dye=MUSTARD, tint=1.0, wear=1.0)
-COPPER = dict(layer='iron', dye=MUSTARD, tint=0.55, wear=0.8)
+from kit_joiner import BRASS, GOOD_IRON, JOINER, lathe, near_by, spare, tube, wood  # noqa: E402
+
+import kit_house  # noqa: E402
+
+kit_house.wood, kit_house.lathe, kit_house.tube = wood, lathe, tube      # its racks and coats out of the same hands
+COPPER = dict(layer='iron', dye=MUSTARD, tint=0.55, wear=0.8, **GOOD_IRON)
 
 
 def ring(R, y, n, turn=0.0):
@@ -326,7 +329,7 @@ def counter():
     p.add(sheet(lambda s, t: (-0.44 + 0.98 * t + 0.006 * math.sin(s * 5), y + 0.004 + 0.002 * math.sin(t * 21 + s * 6), -0.24 + 0.46 * s), 3, 8, (0, 1, 0), dye=GREEN, tint=0.5, soot=lambda v: 0.06 + 0.35 * np.exp(-((v[:, 0] - 0.05) / 0.22) ** 2 - ((v[:, 2] - 0.08) / 0.13) ** 2)))
     p.add(stone((1.96, 0.012, 0.014), r, bevel=0.0, chips=0, drop=('-y', '-z', '+x', '-x'), **BRASS), m=xf((0, y - 0.006, 0.352)))
     # scales of brass on a turned foot
-    s = xf((-0.70, y, -0.04), ry=14)
+    s = xf((-0.40, y, -0.02), ry=74)  # clear of the candles, which stand at one end here and at the other end there
     p.add(lathe([(0.085, 0), (0.088, 0.012), (0.060, 0.026), (0.018, 0.040), (0.013, 0.16), (0.022, 0.175), (0.012, 0.19), (0.011, 0.32), (0.020, 0.335), (0.0, 0.362)], 7, angle=45, **BRASS), tube([(-0.18, 0.292, 0), (-0.09, 0.318, 0), (0, 0.322, 0), (0.09, 0.306, 0), (0.18, 0.274, 0)], 0.008, 4, **BRASS), m=s)
     for k, yy, top in ((-1, 0.095, 0.290), (1, 0.078, 0.272)):
         m = s @ xf((k * 0.18, 0, 0))
@@ -335,7 +338,7 @@ def counter():
             t = q_ * 2.1
             p.add(tube([(0.070 * math.sin(t), yy, 0.070 * math.cos(t)), (0, top, 0)], 0.0028, 3, 'iron', caps=False, tint=1.0), m=m)
     for i in range(3):
-        p.add(lathe([(0.018 - 0.004 * i, 0), (0.018 - 0.004 * i, 0.026 - 0.005 * i), (0.008, 0.030 - 0.005 * i), (0.009, 0.038 - 0.005 * i), (0, 0.040 - 0.005 * i)], 8, angle=40, **BRASS), m=xf((-0.84 + 0.05 * i, y, 0.16)))
+        p.add(lathe([(0.018 - 0.004 * i, 0), (0.018 - 0.004 * i, 0.026 - 0.005 * i), (0.008, 0.030 - 0.005 * i), (0.009, 0.038 - 0.005 * i), (0, 0.040 - 0.005 * i)], 8, angle=40, **BRASS), m=xf((-0.30 + 0.05 * i, y, 0.29)))
     # the book of who owes what, open, with the pen in it
     b = xf((0.02, y + 0.004, 0.02), ry=-9)
     p.add(leather((0.44, 0.020, 0.30), r, bevel=0.006, soot=0.45, drop=('-y',)), m=b @ xf((0, 0.010, 0)))
@@ -444,7 +447,7 @@ def rug():
     return p
 
 
-HOME = [hanging_lamp, rug, house_quilt, house_cat, house_cat_up, shelf_clothes, shelf_things, counter, coat_pegs, dress_form]
+HOME = [hanging_lamp, rug, house_quilt, house_cat, house_cat_up, shelf_clothes, shelf_things, counter, coat_pegs, dress_form, *JOINER]
 
 if __name__ == '__main__':
     want = sys.argv[1:]
@@ -454,9 +457,12 @@ if __name__ == '__main__':
     for make in HOME:
         if want and make.__name__ not in want:
             continue
-        m = make().finish()
+        m = spare(make()).finish()
         lo, hi = m['pos'].min(0), m['pos'].max(0)
         print(f"{m['name']:16s} {len(m['idx']):5d} tris {len(m['pos']):5d} verts  x {lo[0]:.2f}..{hi[0]:.2f}  y {lo[1]:.2f}..{hi[1]:.2f}  z {lo[2]:.2f}..{hi[2]:.2f}", flush=True)
+        # In this one room nobody comes nearer than three metres: its picture in steps of 8 mm and its shades in ten are plenty, and pack to two thirds.
+        near_by(m)
+        m['uv'], m['col'] = np.round(m['uv'] * 256) / 256, (np.round(m['col'] * 10) / 10).astype(np.float32)
         done.append(m)
     mesh.write_glb(f'{out}/kit_home_raw.glb', done)
-    subprocess.run(['node', os.path.join(HERE, '..', 'pack.mjs'), f'{out}/kit_home_raw.glb', f'{out}/kit_home.glb', '--kit'], check=True)
+    subprocess.run(['node', os.path.join(HERE, '..', 'pack.mjs'), f'{out}/kit_home_raw.glb', f'{out}/kit_home.glb', '--kit', '--room'], check=True)
