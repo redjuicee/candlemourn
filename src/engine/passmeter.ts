@@ -19,7 +19,7 @@ export class PassMeter {
   private readonly timers: GPUTimer[][] = []; private readonly busy: Uint8Array[] = [];
   /** This frame's answers by pass, until all of them are here: how many are missing, and which lies inside which. */
   private readonly inside = new Int8Array(MOST).fill(-1); private readonly found: Float32Array[] = []; private readonly waits = new Int16Array(FLIGHT * 2);
-  private deep = -1; private frame = 0; private slot = -1; private empty = 0;
+  private deep = -1; private frame = 0; private slot = -1; private empty = 0; private any = false;
   private readonly renderer: WebGPURenderer;
 
   constructor(renderer: WebGPURenderer, called: (target: RenderTarget | null) => string) {
@@ -49,10 +49,10 @@ export class PassMeter {
     return this.names.length - 1;
   }
   private came(id: number, k: number, ms: number) {
-    const f = this.found[k]!; if (id >= 0) { f[id] = ms; if (ms < 0) { if (++this.empty > 200 && this.count.every((n) => n === 0)) this.supported = false; } }
+    const f = this.found[k]!; if (id >= 0) { f[id] = ms; if (ms < 0) { if (++this.empty > 200 && !this.any) this.supported = false; } }
     if (--this.waits[k]! > 0) return;
     // All of the frame is here. What was drawn inside of a pass is not that pass's own.
-    for (let i = 0; i < this.names.length; i++) if (f[i]! >= 0) { let own = f[i]!; for (let j = 0; j < this.names.length; j++) if (this.inside[j] === i && f[j]! > 0) own -= f[j]!; const n = this.count[i]!; this.rows[i]![n % KEPT] = Math.max(0, own); this.count[i] = n + 1; }
+    for (let i = 0; i < this.names.length; i++) if (f[i]! >= 0) { let own = f[i]!; for (let j = 0; j < this.names.length; j++) if (this.inside[j] === i && f[j]! > 0) own -= f[j]!; const n = this.count[i]!; this.rows[i]![n % KEPT] = Math.max(0, own); this.count[i] = n + 1; this.any = true; }
   }
   /** The passes in the order they are drawn. */
   table(): PassTime[] {
