@@ -363,8 +363,8 @@ export class Characters implements Presenter {
   private ways(v: View): NodeMaterial {
     const base: N = (uniform(0, 'int') as N).onObjectUpdate((f: { object: Crowd }) => f.object.base), row: N = int(instanceIndex).add(base), told: N = textureLoad(this.tex, ivec2(int(8), row)).depth(this.layer), fresh: N = told.x.lessThan(0);
     const now = this.posing(row), was = this.posing(fresh.select(row, int(told.x)), fresh.select(this.layer, this.layer.oneMinus()), this.clockWas);
-    // The lighter shape strays from the body by a few centimetres: it is drawn that much nearer to the eye, along the ray, so its place in the picture stays.
-    const before: N = (uniform(0) as N).onObjectUpdate((f: { object: Crowd }) => f.object.before), eye: N = cameraPosition.sub(now.position).toVar(), near: N = now.position.add(eye.mul(before.div(max(eye.length(), 1))));
+    // The lighter shape strays from the body by a few centimetres: it is drawn that much nearer to the eye, along the ray, so its place in the picture stays; and a little stouter, so that no edge of the body is left without a way.
+    const before: N = (uniform(0) as N).onObjectUpdate((f: { object: Crowd }) => f.object.before), eye: N = cameraPosition.sub(now.position).toVar(), near: N = now.position.add(eye.mul(before.div(max(eye.length(), 1)))).add(now.normal.div(max(now.normal.length(), 1e-4)).mul(before.mul(0.35)));
     return v.pipeline.trail('way of bodies', now.at(int(3)).y.greaterThan(0.03).select(vec3(0, -60, 0), near), was.position, now.at(int(4)).y.equal(1), fresh);
   }
 
@@ -525,7 +525,7 @@ export class Characters implements Presenter {
       const n = counts[id]!, mesh = this.meshes[id];
       if (!mesh) continue;
       mesh.base = row; mesh.count = Math.max(1, n); mesh.visible = n > 0; mesh.casters = casters[id]!; mesh.castShadow = casters[id]! > 0; mesh.use(this.levelOf(id, n));
-      { const way = this.moving[id]!; way.base = row; way.count = mesh.count; way.visible = mesh.visible; const light = mesh.level > 0 && way.shapes > 0; way.before = light ? SHAPE.before : 0; if (light) way.geometry.setDrawRange(way.shape, way.shapes); else way.use(mesh.level); }
+      { const way = this.moving[id]!; way.base = row; way.count = mesh.count; way.visible = mesh.visible; const light = mesh.level > 0 && way.shapes > 0 && !HEROES.has(id); way.before = light ? SHAPE.before : 0; if (light) way.geometry.setDrawRange(way.shape, way.shapes); else way.use(mesh.level); }
       for (let k = 0; k < n; k++, row++) { const e = lists[id]![k]!; if (this.limbs[id] || e === g.player) { this.gaits.long[0] = clipLength[id]![Anim.clip[e]!]!; this.gaits.step(g, e); } this.write(g, e, row, alpha); if (e !== g.player && g.world.has(e, Corpse)) this.fall(e, row); }
     }
     // Then those on the floor. The longest dead make room, and fade before their place is gone.

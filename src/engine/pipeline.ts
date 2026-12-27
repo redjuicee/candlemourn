@@ -616,13 +616,13 @@ export class Pipeline {
     const plain = (k: N): N => { const t: N = k.x.sub(k.z).toVar(); return vec3(t.add(k.y), k.x.add(k.z), t.sub(k.y)).div(max(k.x.oneMinus(), 0.004)); };
     return Fn(() => {
       const p: N = uv(), here: N = p.mul(small).add(eyes.shift).toVar(), mid: N = floor(here).toVar(), off: N = mid.add(0.5).sub(here).toVar(), most: N = small.sub(1);
-      const sum: N = vec3(0).toVar(), all: N = float(0).toVar(), soft: N = vec3(0).toVar(), some: N = float(0).toVar(), m1: N = vec3(0).toVar(), m2: N = vec3(0).toVar(), lo: N = float(1e4).toVar(), hi: N = float(0).toVar(), at: N = vec2(0).toVar(), own: N = float(0).toVar(), wet: N = float(0).toVar();
+      const sum: N = vec3(0).toVar(), all: N = float(0).toVar(), soft: N = vec3(0).toVar(), some: N = float(0).toVar(), m1: N = vec3(0).toVar(), m2: N = vec3(0).toVar(), lo: N = float(1e4).toVar(), hi: N = float(0).toVar(), at: N = vec2(0).toVar(), own: N = float(0).toVar(), wet: N = float(0).toVar(), z1: N = float(0).toVar();
       const spots = NINE ? [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]] as const : [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]] as const;
       for (const [x, y] of spots) {
         const o: N = vec2(x, y), s: N = (textureLoad(this.hdr.rt.texture, ivec2(mid.add(o).clamp(vec2(0), most))) as N).toVar(), v: N = code(s.rgb).toVar(), z: N = abs(s.a).toVar(), d: N = off.add(o).toVar(), w: N = exp(dot(d, d).mul(-4)).toVar();
         if (x === 0 && y === 0) { own.assign(z); wet.assign(s.a.lessThan(0).select(1, 0)); }
         sum.addAssign(v.mul(w)); all.addAssign(w); { const wide: N = exp(dot(d, d).mul(-1.1)).toVar(); soft.addAssign(v.mul(wide)); some.addAssign(wide); } m1.addAssign(v); m2.addAssign(v.mul(v));
-        If(z.lessThan(lo), () => { lo.assign(z); at.assign(o); }); hi.assign(max(hi, z));
+        If(z.lessThan(lo), () => { lo.assign(z); at.assign(o); }); hi.assign(max(hi, z)); z1.addAssign(z);
       }
       const n = spots.length, now: N = sum.div(all).toVar(); // shader-ok: the middle one alone weighs at least an eighth
       const q: N = mid.add(at).clamp(vec2(0), most).toVar(), raw: N = (textureLoad(this.ways.rt.texture, ivec2(q)) as N).toVar(), w: N = this.wayOf(raw).toVar();
@@ -643,6 +643,8 @@ export class Pipeline {
       const h: N = code(max(old, vec3(0))).toVar();
       // Within what is about the pixel now: towards the middle of it, and no further out than most of it lies.
       const mean: N = m1.div(n).toVar(), dev: N = max(m2.div(n).sub(mean.mul(mean)), vec3(0)).sqrt().mul(NINE ? 1.25 : 1.4).add(0.002).toVar(), far: N = abs(h.sub(mean)).div(dev).toVar(); // shader-ok: at least 0.002
+      // Its depth is held by the same share: what is seen and what the effects hide behind must be one thing.
+      const zMean: N = z1.div(n).toVar(), zOff: N = middle.a.sub(zMean).toVar();
       const tight: N = max(max(far.x, max(far.y, far.z)), 1).toVar(), kept: N = mix(mean.add(h.sub(mean).div(tight)), h, eyes.held).toVar();
       const keep: N = eyes.old.toVar();
       If(eyes.held.lessThan(0.5), () => {
@@ -658,7 +660,7 @@ export class Pipeline {
       keep.mulAssign(eyes.old.greaterThan(0).select(1, 0));
       // With nothing to go by but this one picture, its own steps are smoothed instead.
       now.assign(mix(soft.div(some), now, saturate(keep.mul(2)))); // shader-ok: as above
-      const out: N = max(plain(mix(now, kept, keep)), vec3(0)).toVar(), z: N = mix(own, mix(middle.a.clamp(lo, hi), middle.a, eyes.held), keep);
+      const out: N = max(plain(mix(now, kept, keep)), vec3(0)).toVar(), z: N = mix(own, mix(zMean.add(zOff.div(tight)).clamp(lo, hi), middle.a, eyes.held), keep);
       return vec4(select(out.lessThan(400), out, vec3(0)), z);
     })();
   }
@@ -703,9 +705,10 @@ export class Pipeline {
         const raw: N = rawAt(p), me: N = this.wayOf(raw).toVar();
         // She is as sharp as ever.
         If(me.w.lessThan(0.5), () => {
-          const held = (v: N): N => { const l: N = length(v).toVar(); return v.mul(min(l, TILE).div(max(l, 1e-3))); };
+          // What only walks stays sharp: the first two pixels of a streak are not drawn.
+          const held = (v: N): N => { const l: N = length(v).toVar(); return v.mul(min(max(l.sub(2), 0), TILE).div(max(l, 1e-3))); };
           const near: N = (textureLoad(this.tiles[2]!.rt.texture, ivec2(p.mul(this.tiles[2]!.px))) as N).xy, long: N = held(near.mul(this.open_)).toVar(), way: N = length(long).toVar();
-          If(way.greaterThan(1.5), () => {
+          If(way.greaterThan(1), () => {
             const own: N = max(length(held(this.streak(raw).mul(this.open_))).mul(0.5), 0.5).toVar(), z: N = mine.a, weight: N = float(1).div(own).toVar(), sum: N = c.mul(weight).toVar(), dice: N = this.dice().sub(0.5).toVar(); // shader-ok: at least half a pixel
             Loop({ start: int(0), end: int(TAPS), type: 'int', condition: '<', name: 'streak' }, ({ streak }: N) => {
               const t: N = float(streak).add(0.5).add(dice).div(TAPS).sub(0.5).toVar(), q: N = p.add(long.mul(t).div(size)).toVar(), away: N = abs(t).mul(way).toVar(); // shader-ok: a count
@@ -733,15 +736,20 @@ export class Pipeline {
         });
       }
       If(blurred.lessThan(0.5), () => {
-        const most: N = ivec2(size.sub(1)), read = (x: number, y: number): N => this.seen.load(ivec2(at.add(vec2(x, y))).clamp(ivec2(0), most)).toVar();
+        const c0: N = c.toVar(), most: N = ivec2(size.sub(1)), read = (x: number, y: number): N => this.seen.load(ivec2(at.add(vec2(x, y))).clamp(ivec2(0), most)).toVar();
         const a4: N = read(0, -1), b4: N = read(0, 1), l4: N = read(-1, 0), r4: N = read(1, 0), a: N = a4.rgb, b: N = b4.rgb, l: N = l4.rgb, r: N = r4.rgb, lo: N = min(min(a, b), min(l, r)), hi: N = max(max(a, b), max(l, r));
         // As much as the gathering has softened it, which is more while the whole picture moves, and never past what is about it by more than a little: no pale rims.
         c.assign(c.add(c.sub(a.add(b).add(l).add(r).mul(0.25)).mul(saturate(length(this.eyes.pan).mul(0.2)).mul(0.45).add(0.5))).clamp(min(lo, c).mul(0.92), max(hi, c).mul(1.06)));
         // On an edge, how much of the pixel is what stands before and how much what lies behind is in its depth. The effects know only one or the other: the pixel gets its share of both, or a warning on the floor would end in steps at every heel.
         If(max(mine.a, max(max(a4.a, b4.a), max(l4.a, r4.a))).sub(min(mine.a, min(min(a4.a, b4.a), min(l4.a, r4.a)))).greaterThan(0.08), () => {
-          const front: N = float(1e4).toVar(), back: N = float(-1e4).toVar(), f: N = vec2(0).toVar(), k: N = vec2(0).toVar();
-          for (const [x, y] of [[0, 0], [0, -1], [0, 1], [-1, 0], [1, 0]] as const) { const z: N = (textureLoad(this.flat.rt.texture, ivec2(at.add(vec2(x, y))).clamp(ivec2(0), most)) as N).r.toVar(); If(z.lessThan(front.sub(0.01)), () => { front.assign(z); f.assign(vec2(x, y)); }); If(z.greaterThan(back.add(0.01)), () => { back.assign(z); k.assign(vec2(x, y)); }); }
-          If(back.sub(front).greaterThan(0.08), () => { fx.assign(mix(this.fxBuf.at(p.add(f.div(size))), this.fxBuf.at(p.add(k.div(size))), saturate(mine.a.sub(this.middle).sub(front).div(back.sub(front))))); }); // shader-ok: eight centimetres at least
+          const front: N = float(1e4).toVar(), back: N = float(-1e4).toVar(), f: N = vec2(0).toVar(), k: N = vec2(0).toVar(), cf: N = c0.toVar(), ck: N = c0.toVar();
+          for (const [x, y, own] of [[0, 0, c0], [0, -1, a], [0, 1, b], [-1, 0, l], [1, 0, r]] as const) { const z: N = (textureLoad(this.flat.rt.texture, ivec2(at.add(vec2(x, y))).clamp(ivec2(0), most)) as N).r.toVar(); If(z.lessThan(front.sub(0.01)), () => { front.assign(z); f.assign(vec2(x, y)); cf.assign(own); }); If(z.greaterThan(back.add(0.01)), () => { back.assign(z); k.assign(vec2(x, y)); ck.assign(own); }); }
+          If(back.sub(front).greaterThan(0.08), () => {
+            // `far`: how much of the pixel lies behind; and `share`: how much of its light comes from there. A dark mark on pale stone takes from the stone and not from whoever stands before it.
+            const far: N = saturate(mine.a.sub(this.middle).sub(front).div(back.sub(front))).toVar(), Ff: N = this.fxBuf.at(p.add(f.div(size))).toVar(), Fk: N = this.fxBuf.at(p.add(k.div(size))).toVar(); // shader-ok: eight centimetres at least
+            const fromBack: N = ck.mul(far).toVar(), share: N = fromBack.div(max(fromBack.add(cf.mul(far.oneMinus())), 1e-4)).toVar();
+            c.mulAssign(mix(vec3(saturate(Ff.a).oneMinus()), vec3(saturate(Fk.a).oneMinus()), share)); fx.assign(vec4(mix(Ff.rgb, Fk.rgb, far), 0));
+          });
         });
       });
       c.assign(c.mul(saturate(fx.a).oneMinus()).add(max(fx.rgb, vec3(0))));
