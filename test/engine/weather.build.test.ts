@@ -41,6 +41,8 @@ for (const area of [0, 1, 2, 3, 4]) for (const id of [0, 1, 2]) test(`the shader
   assert.equal(halls.reeds !== null, area === AreaId.Weir && id === 2); assert.equal(halls.weather.wet, falls === 'rain');
   const patch = new T.PlaneGeometry(); patch.setAttribute('uv1', patch.attributes.uv.clone()); patch.setAttribute('color', new T.BufferAttribute(new Float32Array(16), 4)); patch.setAttribute('burn', new T.InstancedBufferAttribute(new Float32Array(2), 2));
   for (const m of [halls.material, halls.ground, halls.reeds]) if (m) { const q = new T.InstancedMesh(patch, m, 1); q.name = m === halls.ground ? 'floor' : m === halls.reeds ? 'reeds' : 'stone'; scene.add(q); }
-  const lit = new T.Mesh(new T.PlaneGeometry(), new T.MeshBasicNodeMaterial()); lit.material.colorNode = sky.nightLight().add(sky.irradianceAt(tsl.positionWorld)); scene.add(lit);
+  const lit = new T.Mesh(new T.PlaneGeometry(), new T.MeshBasicNodeMaterial()); lit.material.colorNode = sky.irradianceAt(tsl.positionWorld); scene.add(lit);
+  // And what comes from all round, as every lighting model gets it.
+  { const got: any[] = [], context = { irradiance: { addAssign: (n: any) => got.push(n) }, lightingModel: { indirectRadiance: (f: any) => got.push(f(tsl.normalWorld, tsl.float(0.4))) } }; lit.material.colorNode = tsl.Fn(() => { sky.around.pour({ context }, sky, v.lights); return lit.colors = got[0].add(got[1]).add(sky.irradianceAt(tsl.positionWorld)); })(); }
   for (const at of [scene, fxScene]) for (const mesh of at.children) { if (mesh.name === 'adrift') continue; const code = written(mesh, at, camera); assert.ok(code.includes('fn main') && !/\bundefined\b|\bNaN\b/.test(code), mesh.name); }
 });

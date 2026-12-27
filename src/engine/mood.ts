@@ -183,10 +183,13 @@ export class Mood {
   }
   /** The air of the Night of the Notice, as it is where she stands. */
   private readonly eve: Look = { ...GOLDEN, fog: GOLDEN.fog.clone(), tint: GOLDEN.tint.clone(), moon: GOLDEN.moon.clone() }; private readonly wanted: Look = { ...GOLDEN, fog: GOLDEN.fog.clone(), tint: GOLDEN.tint.clone(), moon: GOLDEN.moon.clone() }; private stood = 0;
+  /** How far she is out of the halls, 0..1, and by which end: 1 the porch, 2 the road. */ private outdoors = 0; private way = 1;
   private evening(g: Game, dt: number): Look {
     const r = hallRoomAt(g.dungeon, Transform.x[g.player]!, Transform.z[g.player]!); if (r >= 0) this.stood = r;
     const at = this.stood; towards(this.wanted, at === HallRoom.Porch ? DUSK_BLUE : at === HallRoom.Road ? GREY : GOLDEN, 1);
     if (at !== HallRoom.Porch && at !== HallRoom.Road) towards(this.wanted, GONE, 1 - hall.now[at]!);
+    const out = at === HallRoom.Porch ? 1 : at === HallRoom.Road ? 2 : 0, fresh = g.world !== this.world; if (out && (fresh || this.outdoors === 0)) this.way = out;
+    this.outdoors = fresh ? (out ? 1 : 0) : clamp(this.outdoors + (out === this.way ? dt : -dt) * 0.6, 0, 1);
     towards(this.eve, this.wanted, g.world !== this.world ? 1 : 1 - Math.exp(-TURNS * dt)); return this.eve;
   }
   private sinking(late: number): Look {
@@ -217,6 +220,8 @@ export class Mood {
       pipeline.saturation.value *= lerp(1, H.saturation, q); pipeline.vignette.value += H.vignette * q; pipeline.exposure.value *= lerp(1, H.exposure, q);
     }
     this.morning(pipeline, sky);
+    // What is mirrored goes with the hour: night to morning, the evening of the Field to its dusk, the halls of the Notice to the porch and the road.
+    sky.around.show(this.home === true, this.lamplit < 0 ? this.outdoors : this.outside === this.dusk ? (this.late <= 1 ? this.late * 0.35 : this.late * 0.65 - 0.3) : this.dawn, this.lamplit < 0 ? this.way : 1);
   }
   /** What the morning does to all that, last: the moon goes, the shadows change sides while there are none, and the sun comes. */
   private morning(pipeline: Pipeline, sky: Sky) {

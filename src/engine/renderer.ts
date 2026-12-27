@@ -1,4 +1,4 @@
-import { AmbientLight, ColorManagement, DirectionalLight, HalfFloatType, NoToneMapping, NodeMaterial, PCFShadowMap, QuadMesh, RenderTarget, RGBAFormat, WebGPURenderer, type Scene } from 'three/webgpu';
+import { ColorManagement, DirectionalLight, HalfFloatType, NoToneMapping, NodeMaterial, PCFShadowMap, QuadMesh, RenderTarget, RGBAFormat, WebGPURenderer, type Scene } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
 import { Fn, Loop, cos, float, positionWorld, sin, uv, vec3, vec4 } from './tsl.ts';
@@ -33,7 +33,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, lights: LightGri
 }
 
 /** The one shadow-casting key light: moonlight through the holes of the vault, with cascades. */
-export function keyLight(scene: Scene, sky: Sky, q: Quality): DirectionalLight {
+export function keyLight(scene: Scene, sky: Sky, q: Quality, lights: LightGrid): DirectionalLight {
   const key = new DirectionalLight(0xffffff, 1), d = sky.direction.value;
   sky.key = key;
   key.position.copy(d).multiplyScalar(30); key.target.position.set(0, 0, 0);
@@ -53,9 +53,8 @@ export function keyLight(scene: Scene, sky: Sky, q: Quality): DirectionalLight {
   key.shadow.shadowNode = new CSMShadowNode(key, { cascades: q.cascades, maxFar: 34, mode: 'custom', lightMargin: 24, customSplitsCallback: (n: number, _near: number, _far: number, out: number[]) => { if (n === 1) out.push(1); else out.push(0.64, 1); } } as N) as N;
   (key as N).colorNode = sky.irradianceAt(positionWorld);
   scene.add(key, key.target);
-  const fill = new AmbientLight(0xffffff, 1);
-  (fill as N).colorNode = sky.nightLight();
-  scene.add(fill);
+  // And everything that is neither moon nor lamp (around.ts).
+  scene.add(sky.around.light(sky, lights, q));
   return key;
 }
 

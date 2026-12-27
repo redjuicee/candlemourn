@@ -4,6 +4,7 @@ import { ASKED } from './game/data/asked.ts';
 import { Matrix4, RenderTarget, Scene, UnsignedByteType } from 'three/webgpu';
 import { clamp } from './core/math.ts';
 import { arrived, expected, ForPlayer } from './engine/arrive.ts';
+import { placeAround } from './engine/around.ts';
 import { Benchmark, benchPlan, cardName, refreshRate } from './engine/benchmark.ts';
 import { NUDGE, nudgeOf } from './engine/bodies.ts';
 import { CameraRig } from './engine/camera.ts';
@@ -160,7 +161,7 @@ async function boot() {
   if (area === AreaId.School && !job) { sky.vault = true; sky.own = SCHOOL_SKY; }
   if (area === AreaId.Snow) sky.moonlit();
   const jobs = jobSky(job?.id ?? 0, area as AreaId); if (jobs) { sky.vault = true; sky.own = jobs; }
-  keyLight(scene, sky, quality);
+  keyLight(scene, sky, quality, lights);
   const pipeline = new Pipeline(renderer, quality, lights, sky, time);
   const flames = new Flames(fxScene, time, (d, z) => pipeline.softDepth(d, z)), crowd = new Characters(sky);
   const view: View = { renderer, quality, camera, scene, fxScene, lights, time, shake: (s, t) => rig.shake(s, t), focusX: 0, focusZ: 0, pipeline, crowd, rig, flames };
@@ -190,7 +191,7 @@ async function boot() {
   }, 400);
   // Whoever is not on the first stair comes behind the title, unless there is none.
   crowd.behind = !quick && !fromAll(g.run.job, g.run.area);
-  const [halls] = await Promise.all([Dungeon.load(view, sky, flames, area, wantsMended(dungeon)), crowd.init(view, g)]).finally(() => clearInterval(count));
+  const [halls] = await Promise.all([Dungeon.load(view, sky, flames, area, wantsMended(dungeon)), crowd.init(view, g), sky.around.load(placeAround(area, job?.id ?? 0), !!dungeon.home)]).finally(() => clearInterval(count));
   sim.init();
   halls.init(view, g);
   // Effects hide behind the world through the pipeline's depth, and sit on the real bones.

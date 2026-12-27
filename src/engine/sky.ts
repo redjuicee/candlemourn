@@ -1,11 +1,12 @@
 import { Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, RGBAFormat, RGFormat, UnsignedByteType, Vector2, Vector3, Vector4, type DirectionalLight } from 'three/webgpu';
-import { Fn, dot, float, length, mix, normalWorld, positionWorld, saturate, smoothstep, texture, uniform, vec3 } from './tsl.ts';
+import { Fn, dot, texture, uniform } from './tsl.ts';
 import type { DungeonData, SkyHole } from '../world/types.ts';
 import { smooth } from '../core/math.ts';
 import { SOIL, soil, wax } from './ground.ts';
 import { AreaId } from '../game/ids.ts';
 import { tonight } from '../game/weather.ts';
-import { cloudShadow, northern } from './weather.ts';
+import { Around } from './around.ts';
+import { cloudShadow } from './weather.ts';
 import { riverMoon, riverMorning } from './river.ts';
 import { laneAt, laneOnGround } from './sunrays.ts';
 import { EAST, grainOf, moonHoles, morningWindows, pools, type Pool } from './dawn.ts';
@@ -31,6 +32,8 @@ const MOON = new Vector3(-0.52, 1, -0.3).normalize(), LEANING = new Vector3(-0.6
 /** A place under a roof of its own: where its two lights stand, and what of them reaches the floor. */
 export interface OwnSky { first: Vector3; second: Vector3; early(d: DungeonData, plan: readonly SkyHole[]): SkyHole[]; late(d: DungeonData): SkyHole[] }
 export class Sky {
+  /** What comes from all round, in place of one colour. */
+  readonly around = new Around();
   /** Set with `vault`, before anything is built: whose light it is, if not the abbey's. */
   own: OwnSky | null = null;
   /** Unit vector towards the light. It comes from behind the scene, so shafts and edges face the camera. */
@@ -199,20 +202,6 @@ export class Sky {
   }
   /** The same for the abbey, for a place on the floor that has been slid down already, out of a coarser level of the sheet if asked. */
   falls(onFloor: N, level: N | number): N { return dot((texture(this.air!, onFloor.div(this.size)) as N).level(level).rg, this.which).mul(1.28); } // shader-ok: the size is set once and never zero
-  /**
-   * The light between the lights: cold, from above and a little from the camera's right, so floors,
-   * the two visible faces of a wall and their carving all keep their own tone in the dark. No shadow, no texture read.
-   */
-  nightLight(): N {
-    return Fn(() => {
-      const n: N = normalWorld, p: N = positionWorld;
-      const up: N = n.y.mul(0.5).add(0.5), side: N = saturate(dot(n, vec3(0.86, 0.36, 0.36)));
-      const e: N = mix(vec3(0.07, 0.08, 0.11), vec3(0.15, 0.27, 0.44), up.mul(up)).add(vec3(0.24, 0.40, 0.64).mul(side)).toVar();
-      const far: N = smoothstep(5, 19, length(p.xz.sub(this.focus)));
-      const all: N = e.mul(mix(float(1), 0.42, far)).mul(this.night).mul(this.tint);
-      return tonight.area === AreaId.Snow && tonight.id === 2 ? all.add(northern(p.xz, this.clock).mul(up.mul(0.8).add(0.2))) : all;
-    })();
-  }
   /** What the ground at a point has been through: trodden, green, pale, each 0..1. */
   ground(pos: N): N { return (texture(this.tex, pos.xz.div(this.size)) as N).level(0).gba; } // shader-ok: the size is set once and never zero
   irradianceAt(pos: N): N { return this.color.mul(this.opening(pos)); }
