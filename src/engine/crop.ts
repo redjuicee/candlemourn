@@ -89,7 +89,7 @@ export class Crop {
   private material(v: View, sky: Sky): MeshStandardNodeMaterial {
     const m = solid(v.quality), t: N = v.time;
     /** Wind in the corn (game/data/weather.ts). */ const waves = tonight.area === AreaId.Field && tonight.id === 2;
-    m.name = 'corn'; m.side = FrontSide; m.shadowSide = DoubleSide;
+    m.name = 'corn'; m.userData['blades'] = 0.65; m.side = FrontSide; m.shadowSide = DoubleSide;
     // cell: where its corner is, how high it stands, how far it has fallen (more than 1: it burned). look: two numbers of its own, and which of its sides are open: 1 the lower along x (and z), 2 the upper, 3 both.
     const at: N = attribute('position', 'vec3'), root: N = attribute('root', 'vec4'), cell: N = attribute('cell', 'vec4'), look: N = attribute('look', 'vec4');
     const kind: N = root.w, own: N = root.z, high: N = saturate(at.y.mul(1 / CORN.high));

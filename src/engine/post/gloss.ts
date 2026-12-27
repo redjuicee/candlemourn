@@ -1,4 +1,4 @@
-import { Fn, abs, dot, float, floor, interleavedGradientNoise, max, mrt, normalView, output, property, roughness, saturate, screenCoordinate, select, smoothstep, specularColorBlended, vec2, vec3, vec4 } from '../tsl.ts';
+import { Fn, abs, cross, dFdx, dFdy, dot, float, floor, interleavedGradientNoise, length, max, mrt, normalView, output, positionView, property, roughness, saturate, screenCoordinate, select, smoothstep, specularColorBlended, vec2, vec3, vec4 } from '../tsl.ts';
 import { TURN } from '../temporal.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -37,14 +37,18 @@ export function unpack(t: N): Told {
   return { n: normalOf(t).toVar(), rough: r.div(31).toVar(), mirrors: b.sub(r.mul(8)).mul(0.96 / 7).add(0.04).toVar(), around, key, lamps: select(own, 0, saturate(float(1).sub(around).sub(key))).toVar() };
 }
 
-/** For every material of the scene; those with a shader of their own from end to end (water) bring theirs. */
+/** `userData.blades`: the share of its pixels in a picture that corners and contact shadows are asked for, for corn and grass, which have their dark foot painted and would lose their gold.
+ * For every material of the scene; those with a shader of their own from end to end (water) bring theirs. */
 export const TELLS = mrt({
   gloss: Fn((builder: N) => {
     const m = builder.material;
     // What has no lamps on it (the yard, what lies under broken floors): two thirds from all sides, as far as shut-in corners go.
-    if (!m.isMeshStandardNodeMaterial) return pack(normalView.toVar(), float(1), float(0.04), float(0.67), float(0));
+    // Which way it looks is worked out from its own slope: such a material need not have normals that three.js knows of.
+    if (!m.isMeshStandardNodeMaterial) { const n: N = cross(dFdx(positionView), dFdy(positionView)).toVar(); n.mulAssign(select(dot(n, positionView).greaterThan(0), -1, 1)); return pack(select(dot(n, n).greaterThan(1e-20), n.div(max(length(n), 1e-10)), vec3(0, 0, 1)), float(1), float(0.04), float(0.67), float(0)); }
+    // What is seen through (gilt letters, a wave) writes these four bytes whole, also where it is thin: so it only says to leave it alone.
+    if (m.transparent) return pack(normalView.toVar(), float(1), float(0.04), float(0), float(2));
     const all: N = max(dot(output.rgb, LUM), 1e-5).toVar();
-    return pack(normalView.toVar(), roughness, dot(specularColorBlended, LUM), kAround.div(all), kKeyed.div(all)); // shader-ok: held above nought
+    return pack(normalView.toVar(), roughness, dot(specularColorBlended, LUM), kAround.div(all), m.userData.blades ? select(dice(43, 13).lessThan(m.userData.blades), kKeyed.div(all), 2) : kKeyed.div(all)); // shader-ok: held above nought
   })(),
 }) as N;
 /** How much of the light that is mirrored counts to that from all sides: on what is smooth the rays of ground.ts say what stands before it, and shut-in corners need not. */

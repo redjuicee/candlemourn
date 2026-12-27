@@ -28,7 +28,7 @@ const DEEP = 16;
 /** How far a mirrored ray goes, metres, and beyond which roughness none is sent: there the surroundings say it as well. */
 const FAR = 3.6, DULL = 0.74;
 /** How rough standing water is, whatever it stands on. */
-const GLASS = 0.12;
+const GLASS = 0.07;
 
 /**
  * What stands on what: three things that need to know what lies round a point of the picture, at half its size, each a little different in every picture, so that "over time" makes the whole of them.
@@ -50,7 +50,8 @@ export class Ground {
   /** Floors have a coat on them that no roughness here speaks of: wax, varnish, the damp of the river, a hundred years of boots. So a smooth floor shows as much as this of what stands on it, in place of as much
    * of itself, finer than it is rough underneath, and as if its relief were only that much of it. Everything else mirrors what the sums say. */
   readonly coat = uniform(0.4) as N; readonly fine = uniform(0.6) as N; readonly relief = uniform(0.4) as N;
-  /** Lamps here are fires a foot or a yard wide and hang low: a corner sees less of them too. */ readonly near = uniform(0.5) as N;
+  /** Lamps here are fires a foot or a yard wide and hang low: a corner sees less of them too. */ readonly near = uniform(0.9) as N;
+  /** Metres that whatever stands before a ray is taken to be thick: a leg or a robe, and not a wall. */ readonly thick = uniform(0.30) as N;
   readonly passes: { name: string; node: N; to: Sheet }[] = [];
   /** The place of the last step in `passes`, whose target changes by turns. */ readonly mirrors: boolean;
 
@@ -92,7 +93,7 @@ export class Ground {
   /** Whether something lies flat, by which way it looks; and that way with the relief of a floor filled up by what lies on it. */
   private isFloor(n: N): N { return smoothstep(0.80, 0.93, dot(n, this.up())); }
   private up(): N { return this.seenWay(vec3(0, 1, 0)); }
-  private calmed(n: N, flat: N): N { const m: N = mix(n, this.up(), flat.mul(this.relief.oneMinus())).toVar(); return m.div(max(length(m), 0.1)); }
+  private calmed(n: N, flat: N, wet: N): N { const m: N = mix(n, this.up(), flat.mul(this.relief.mul(wet.mul(0.5).oneMinus()).oneMinus())).toVar(); return m.div(max(length(m), 0.1)); }
 
   // ---- shut in, and contact shadows ------------------------------------------------------------
   /** How much of a light along `way` is hidden from `P` by something at most `far` metres off. */
@@ -103,7 +104,7 @@ export class Ground {
       If(at.x.lessThan(0).or(at.y.lessThan(0)).or(at.x.greaterThan(1)).or(at.y.greaterThan(1)), () => { Break(); });
       const under: N = Q.z.negate().sub(this.pic.metres(this.pic.depthAt(at))).toVar();
       // What lies far before the ray only hides it from the camera and not from the light.
-      If(under.greaterThan(bias).and(under.lessThan(s.mul(0.16).add(0.10))), () => { out.assign(smoothstep(0.55, 1, s).oneMinus()); Break(); });
+      If(under.greaterThan(bias).and(under.lessThan(s.mul(0.20).add(this.thick))), () => { out.assign(smoothstep(0.55, 1, s).oneMinus()); Break(); });
     });
     return out;
   }
@@ -121,7 +122,7 @@ export class Ground {
           for (const side of [1, -1] as const) {
             const low: N = cos(g.add(side * Math.PI / 2)).toVar(), high: N = low.toVar();
             for (let s = 0; s < STEPS; s++) {
-              const t: N = d2.add(s).div(STEPS).toVar(), v: N = pic.viewPos(p.add(o.mul(shape).mul(t.mul(t).mul(wide).add(float(1.5).div(pic.scene.px.y)).mul(side)))).sub(P).toVar(), far2: N = dot(v, v).toVar();
+              const t: N = d2.add(s).div(STEPS).toVar(), v: N = pic.viewPos(p.add(o.mul(shape).mul(t.mul(t).mul(wide).add(float(1.5).div(pic.scene.px.y)).mul(side)))).sub(P).toVar(), far2: N = dot(v, v).toVar(); // shader-ok: a count
               const c: N = dot(v, V).div(max(sqrt(max(far2, 0)), 1e-3)), w: N = saturate(float(1.25).sub(far2.mul(1.25 / (REACH * REACH))));
               high.assign(max(high, mix(low, c, w)));
             }
@@ -175,7 +176,7 @@ export class Ground {
       const p: N = this.spot(true).toVar(), i: N = this.pixel(p).toVar(), d: N = pic.depthAt(p).toVar(), out: N = vec4(0.5, 0.5, 0.5, 0).toVar();
       const it: Told = unpack(this.toldAt(i).toVar()), seen: N = (textureLoad(pic.scene.rt.texture, i) as N).toVar(), wet: N = saturate(seen.a.sub(1)).toVar(); it.rough.assign(mix(it.rough, GLASS, wet));
       If(d.lessThan(1).and(it.rough.lessThan(this.dull)).and(seen.a.greaterThan(0.5)), () => {
-        const P: N = pic.viewPos(p).toVar(), V: N = P.negate().div(max(length(P), 0.1)).toVar(), floor_: N = this.isFloor(it.n).toVar(), n: N = this.calmed(it.n, floor_).toVar(), a: N = it.rough.mul(mix(float(1), this.fine, floor_)).pow2().toVar(), u: N = this.dice(3, 29).toVar(), v: N = this.dice(53, 7).mul(0.8).toVar();
+        const P: N = pic.viewPos(p).toVar(), V: N = P.negate().div(max(length(P), 0.1)).toVar(), floor_: N = this.isFloor(it.n).toVar(), n: N = this.calmed(it.n, floor_, wet).toVar(), a: N = it.rough.mul(mix(float(1), this.fine, floor_)).pow2().toVar(), u: N = this.dice(3, 29).toVar(), v: N = this.dice(53, 7).mul(0.8).toVar();
         // One facet of all that the camera sees of so rough a surface (Dupuy and Benyoub's way), without the widest fifth of them.
         const T: N = select(abs(n.y).lessThan(0.99), vec3(n.z, 0, n.x.negate()), vec3(0, n.z, n.y.negate())).toVar(); T.divAssign(max(length(T), 1e-3)); const B: N = cross(n, T).toVar();
         const e: N = vec3(dot(V, T).mul(a), dot(V, B).mul(a), max(dot(V, n), 0.02)).toVar(); e.divAssign(max(length(e), 1e-3));
@@ -183,25 +184,25 @@ export class Ground {
         m.divAssign(max(length(m), 1e-3)); const H: N = T.mul(m.x).add(B.mul(m.y)).add(n.mul(m.z)).toVar(), way: N = H.mul(dot(V, H).mul(2)).sub(V).toVar();
         out.w.assign(1);
         If(dot(way, n).greaterThan(0.02), () => {
-          const roll: N = this.dice(71, 83).toVar(), far: N = mix(float(FAR), float(FAR * 0.6), it.rough.mul(1.6).min(1)).toVar(), before: N = float(-0.05).toVar(), was: N = p.toVar(), from: N = P.add(n.mul(0.012)).toVar();
+          const roll: N = this.dice(71, 83).toVar(), far: N = mix(float(FAR), float(FAR * 0.6), it.rough.mul(1.6).min(1)).toVar(), before: N = float(-0.05).toVar(), was: N = p.toVar(), from: N = P.add(n.mul(0.012)).toVar(), met: N = vec4(0).toVar();
           Loop({ start: int(0), end: int(STEPS), type: 'int', condition: '<', name: 'glass' }, ({ glass }: N) => {
             const s: N = float(glass).add(roll).div(STEPS).toVar(), t: N = s.mul(s).mul(0.75).add(s.mul(0.25)).mul(far).add(0.02).toVar(), Q: N = from.add(way.mul(t)).toVar(), at: N = this.on(Q).toVar(); // shader-ok: a count
             If(at.x.lessThan(0).or(at.y.lessThan(0)).or(at.x.greaterThan(1)).or(at.y.greaterThan(1)).or(Q.z.greaterThan(-0.2)), () => { Break(); });
             const under: N = Q.z.negate().sub(pic.metres(pic.depthAt(at))).toVar();
             If(under.greaterThan(0.02).and(under.lessThan(s.mul(0.40).add(0.10))), () => {
-              const cut: N = mix(at, was, saturate(under.div(max(under.sub(min(before, 0)), 0.01)))).toVar();
+              const spot: N = mix(at, was, saturate(under.div(max(under.sub(min(before, 0)), 0.01)))).toVar();
               // The ray comes from below, and the picture knows most things from above: a table's top is not what is mirrored under it, and the ray goes on.
-              If(dot(normalOf(this.toldAt(this.pixel(cut)).toVar()), way).lessThan(0.12), () => {
-                const its: N = pic.viewPos(cut).toVar(), then: N = this.before(its).toVar(), inside: N = min(min(cut.x, cut.y), min(cut.x.oneMinus(), cut.y.oneMinus()));
-                const light: N = select(pic.eyes.old.greaterThan(0), this.lastPicture.sample(then).level(0).rgb, pic.scene.at(cut).rgb).add(max(pic.effects.at(then).rgb, 0)).toVar();
-                light.assign(min(light, mix(float(8), float(2.5), smoothstep(0.1, 0.45, it.rough))));
-                const here: N = pic.viewInv.mul(vec4(P, 1)).xyz, rr: N = it.rough.mul(it.rough), glassy: N = n.mul(max(dot(V, n), 0).mul(2)).sub(V), had: N = sky.around.glimpse(here, this.worldWay(mix(glassy, n, rr.mul(rr))), it.rough, sky, this.q.fullLighting ? lights : null);
-                // Standing water is dark by itself, and what stands in it takes the place of what it is painted with; so it does on a floor's coat.
-                out.xyz.assign(this.code(light.sub(mix(had, seen.rgb, max(wet, floor_))).mul(smoothstep(0, 0.05, inside)).mul(smoothstep(0.75, 1, s).oneMinus()))); out.w.assign(t.div(FAR).mul(0.9).add(0.05));
-                Break();
-              });
+              If(dot(normalOf(this.toldAt(this.pixel(spot)).toVar()), way).lessThan(0.12), () => { met.assign(vec4(spot, s, t)); Break(); });
             });
             before.assign(under); was.assign(at);
+          });
+          If(met.w.greaterThan(0), () => {
+            const cut: N = met.xy, s: N = met.z, its: N = pic.viewPos(cut).toVar(), then: N = this.before(its).toVar(), inside: N = min(min(cut.x, cut.y), min(cut.x.oneMinus(), cut.y.oneMinus()));
+            const light: N = select(pic.eyes.old.greaterThan(0), this.lastPicture.sample(then).level(0).rgb, pic.scene.at(cut).rgb).add(max(pic.effects.at(then).rgb, 0)).toVar();
+            light.assign(min(light, mix(float(8), float(2.5), smoothstep(0.1, 0.45, it.rough))));
+            const here: N = pic.viewInv.mul(vec4(P, 1)).xyz, rr: N = it.rough.mul(it.rough), glassy: N = n.mul(max(dot(V, n), 0).mul(2)).sub(V), had: N = sky.around.glimpse(here, this.worldWay(mix(glassy, n, rr.mul(rr))), it.rough, sky, this.q.fullLighting ? lights : null);
+            // Standing water is dark by itself, and what stands in it takes the place of what it is painted with; so it does on a floor's coat.
+            out.xyz.assign(this.code(light.sub(mix(had, seen.rgb, max(wet, floor_))).mul(smoothstep(0, 0.05, inside)).mul(smoothstep(0.75, 1, s).oneMinus()))); out.w.assign(met.w.div(FAR).mul(0.9).add(0.05));
           });
         });
       });
@@ -240,7 +241,7 @@ export class Ground {
   /** `c`: the light of a pixel, changed here. `it`: what it told. `dim`: x shut in, y the key light, z lamps, each 1 where nothing stands. `z`: metres to it. */
   shade(c: N, it: Told, dim: N) {
     // What a corner throws back at itself: dark red wax keeps its red in there, and pale stone stays lighter (Jimenez's fit).
-    const open: N = max(dim.x, 0.02).pow(this.strength).toVar(), own: N = saturate(c.div(max(max(c.x, max(c.y, c.z)), 1e-4))).mul(0.42).toVar(), all: N = max(vec3(open), open.mul(own.mul(2.7552).add(0.6903)).add(open.mul(open).mul(own.mul(-4.7951).add(0.6417))).add(open.mul(open).mul(open).mul(own.mul(2.0404).sub(0.3324)))).min(1).toVar(); // shader-ok: strength is a fixed number above nought
+    const open: N = max(dim.x, 0.02).pow(this.strength.mul(1.45)).toVar(), own: N = saturate(c.div(max(max(c.x, max(c.y, c.z)), 1e-4))).mul(0.42).toVar(), all: N = max(vec3(open), open.mul(own.mul(2.7552).add(0.6903)).add(open.mul(open).mul(own.mul(-4.7951).add(0.6417))).add(open.mul(open).mul(open).mul(own.mul(2.0404).sub(0.3324)))).min(1).toVar(); // shader-ok: strength is a fixed number above nought
     const shut: N = open.oneMinus().toVar(), straight: N = it.key.mul(dim.y).mul(shut.mul(0.25).oneMinus()).add(it.lamps.mul(dim.z).mul(shut.mul(this.near).oneMinus())).toVar(), rest: N = float(1).sub(it.around).sub(it.key).sub(it.lamps).max(0);
     c.mulAssign(all.mul(it.around).add(straight).add(rest));
   }

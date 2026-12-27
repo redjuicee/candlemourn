@@ -1,10 +1,11 @@
 /** An Eelwife's net and the lines of the Weir: rope that is really there, in the lit scene. Two draws, and only while there is a net or a line about. */
-import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, MeshStandardNodeMaterial, Vector3, Vector4, type DataTexture, type Scene } from 'three/webgpu';
+import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, Vector3, Vector4, type DataTexture, type Scene } from 'three/webgpu';
 import { Discard, Fn, abs, attribute, cameraPosition, cameraViewMatrix, cos, cross, dFdx, dFdy, float, fract, fwidth, max, min, mix, normalFlat, positionViewDirection, positionWorld, saturate, select, sin, sqrt, step, texture, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { Instances } from '../buffer.ts';
 import { calm, relief } from '../../engine/matter.ts';
 import type { Rgb } from '../palette.ts';
 import { ramp } from '../ramp.ts';
+import { LeanMaterial } from '../../engine/shine.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
@@ -33,7 +34,7 @@ export class Net {
   }
 
   private material(noise: DataTexture) {
-    const m = new MeshStandardNodeMaterial(); m.name = 'fx net'; m.side = DoubleSide; m.metalness = 0;
+    const m = new LeanMaterial(); m.name = 'fx net'; m.side = DoubleSide; m.metalness = 0;
     const at: N = this.at, way: N = this.way, how: N = this.how, grid: N = attribute('position', 'vec3'), uv: N = varying(grid.xy, 'fnetUv');
     m.positionNode = Fn(() => {
       const r: N = grid.x, a: N = grid.y, open: N = way.w, turned: N = a.add(way.y), s: N = r.mul(LONG).toVar(), c: N = cos(turned).toVar(), q: N = sin(turned).toVar();
@@ -109,7 +110,7 @@ export class Lines {
     this.mesh.visible = warm || this.n > 0;
   }
   private material() {
-    const m = new MeshStandardNodeMaterial(); m.name = 'fx lines'; m.side = DoubleSide; m.metalness = 0;
+    const m = new LeanMaterial(); m.name = 'fx lines'; m.side = DoubleSide; m.metalness = 0;
     const a: N = attribute('l0', 'vec4'), b: N = attribute('l1', 'vec4'), c: N = attribute('l2', 'vec4'), p: N = attribute('position', 'vec3');
     const along: N = b.xyz.sub(a.xyz), len: N = max(sqrt(max(along.dot(along), 1e-6)), 1e-3), uv: N = varying(vec2(p.x.mul(len), p.y), 'flineUv'), dye: N = varying(c.xyz, 'flineDye');
     m.positionNode = Fn(() => {

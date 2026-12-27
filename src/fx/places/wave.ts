@@ -1,7 +1,8 @@
 /** The river coming over Hester's floor: one long wall of water that breaks as it runs, with a dry way through it. One draw, there only while it runs. */
-import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, MeshStandardNodeMaterial, Vector4, type DataTexture, type Scene } from 'three/webgpu';
+import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, Vector4, type DataTexture, type Scene } from 'three/webgpu';
 import { Discard, Fn, abs, attribute, cross, dot, float, max, min, mix, positionWorld, saturate, sin, sqrt, texture, transformNormalToView, uniform, varying, vec2, vec3 } from 'three/tsl';
 import { ramp } from '../ramp.ts';
+import { LeanMaterial } from '../../engine/shine.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
@@ -24,7 +25,7 @@ export class Wave {
   add(scene: Scene) { scene.add(this.mesh); }
 
   private material(noise: DataTexture) {
-    const m = new MeshStandardNodeMaterial(); m.name = 'fx wave'; m.side = DoubleSide; m.metalness = 0;
+    const m = new LeanMaterial(); m.name = 'fx wave'; m.side = DoubleSide; m.metalness = 0;
     const base: N = this.floor, how: N = this.how, ends: N = this.ends, grid: N = attribute('position', 'vec3');
     // Its shape: a long back, a crest that leans over, a hollow under it.
     const shape = Fn(([s_, q_]: N[]): N => {

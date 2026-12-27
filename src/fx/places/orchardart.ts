@@ -2,7 +2,7 @@
  * What stands in the Top Orchard and is made in code: the ground with its grass, its petals and the frost that comes over it, the apple trees in
  * blossom, their lanterns and the apples. Each is one draw, there only on that job.
  */
-import { BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, DataTexture, LinearFilter, Mesh, MeshStandardNodeMaterial, RGBAFormat, SphereGeometry, TorusGeometry, Vector3, Vector4, type Scene } from 'three/webgpu';
+import { BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, DataTexture, LinearFilter, Mesh, RGBAFormat, SphereGeometry, TorusGeometry, Vector3, Vector4, type Scene } from 'three/webgpu';
 import { Discard, Fn, atan, attribute, cameraPosition, cos, dot, float, fract, max, mix, positionWorld, saturate, screenCoordinate, select, sin, sqrt, texture, transformNormalToView, uniform, varying, vec2, vec3 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Rng } from '../../core/math.ts';
@@ -13,6 +13,7 @@ import { Instances } from '../buffer.ts';
 import { calm, relief } from '../../engine/matter.ts';
 import { part, type Stuff } from '../nights/props.ts';
 import { ramp } from '../ramp.ts';
+import { LeanMaterial } from '../../engine/shine.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
@@ -33,7 +34,7 @@ export class Frost {
     this.map = new DataTexture(this.data, MAP, MAP, RGBAFormat); this.map.magFilter = this.map.minFilter = LinearFilter; this.map.needsUpdate = true;
     const g = new BufferGeometry();
     g.setAttribute('position', new BufferAttribute(new Float32Array([-1, 0, -1, -1, 0, 1, 1, 0, 1, 1, 0, -1]), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
-    const m = new MeshStandardNodeMaterial(); m.name = 'fx frost'; m.metalness = 0;
+    const m = new LeanMaterial(); m.name = 'fx frost'; m.metalness = 0;
     const o: N = this.over, p: N = attribute('position', 'vec3');
     m.positionNode = vec3(p.x.mul(o.z).add(o.x), 0.03, p.z.mul(o.z).add(o.y));
     const at: N = positionWorld.xz, uv: N = at.sub(o.xy).div(max(o.z.mul(2), 1)).add(0.5);
@@ -155,7 +156,7 @@ export class Trees {
   readonly hero = uniform(new Vector3()) as N; readonly time = uniform(0) as N;
   constructor(noise: DataTexture, count: number) {
     this.inst = new Instances(treeGeometry(), count, ['t0', 't1']); this.inst.geometry.instanceCount = count;
-    const m = new MeshStandardNodeMaterial(); m.name = 'fx trees'; m.metalness = 0; m.side = 2;
+    const m = new LeanMaterial(); m.name = 'fx trees'; m.userData['blades'] = 0.4; m.metalness = 0; m.side = 2;
     const t0: N = attribute('t0', 'vec4'), t1: N = attribute('t1', 'vec4'), p: N = attribute('position', 'vec3'), nr: N = attribute('normal', 'vec3'), dye: N = varying(attribute('dye', 'vec3'), 'ftDye'), stuff: N = varying(attribute('stuff', 'vec4'), 'ftStuff'), how: N = varying(t1, 'ftHow');
     const s: N = sin(t0.w), c: N = cos(t0.w), t: N = this.time;
     const sway: N = ramp(0.8, 3, p.y).mul(0.05), wind: N = (vec3 as N)(sin(t.mul(0.9).add(t0.x).add(p.y)).mul(sway), sin(t.mul(2.3).add(p.x.mul(3)).add(t0.z)).mul(sway).mul(0.35), sin(t.mul(0.7).add(t0.z).add(p.y.mul(1.3))).mul(sway));

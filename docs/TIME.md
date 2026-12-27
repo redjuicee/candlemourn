@@ -2,7 +2,7 @@
 
 What the engine does over time: edges, velocity, streaks (`src/engine/temporal.ts`, "over time" in `src/engine/pipeline.ts`, `src/fx/trails.ts`). No graphics card has timed any of it.
 
-**The order.** Scene (camera shifted by part of a pixel, 16 shifts by turns) → whoever moves, once more, for their way → occlusion, haze, beams, `combine` → *over time* → *what stands* → effects → *lay on* (streaks, sharpening, effects) → bloom → grade. From "over time" on everything has its full size whatever the render scale: a smaller scene only gathers more slowly. The old last pass (FXAA, upscaling, its target of 8 MB) is gone; grade draws into the window.
+**The order.** Scene (camera shifted by part of a pixel, 16 shifts by turns) → whoever moves, once more, for their way → what stands on what (docs/GROUND.md), haze, beams, `combine` → *over time* → *what stands* → effects → *lay on* (streaks, sharpening, effects) → bloom → grade. From "over time" on everything has its full size whatever the render scale: a smaller scene only gathers more slowly. The old last pass (FXAA, upscaling, its target of 8 MB) is gone; grade draws into the window.
 
 **The way of a pixel.**
 - What stands still: from its depth and the two cameras (`Eyes.back`). No buffer.

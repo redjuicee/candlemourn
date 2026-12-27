@@ -2,13 +2,14 @@
  * Two small things made in code, not by the kit: a pewter chamber stick with an end of candle on it, and a kitchen chair
  * with somebody's coat over its back. Each is one instanced draw in the main scene, there only while one of them is.
  */
-import { BoxGeometry, BufferAttribute, LatheGeometry, Mesh, MeshStandardNodeMaterial, TorusGeometry, Vector2, BufferGeometry, type DataTexture, type Scene } from 'three/webgpu';
+import { BoxGeometry, BufferAttribute, LatheGeometry, Mesh, TorusGeometry, Vector2, BufferGeometry, type DataTexture, type Scene } from 'three/webgpu';
 import { abs, attribute, cos, float, max, mix, positionWorld, sin, smoothstep, texture, transformNormalToView, varying, vec3 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Trail } from '../trails.ts';
 import { Instances } from '../buffer.ts';
 import { bare, calm, metal, relief } from '../../engine/matter.ts';
 import type { Rgb } from '../palette.ts';
+import { LeanMaterial } from '../../engine/shine.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
@@ -145,7 +146,7 @@ const turned = (v: N, n1: N): N => { const turn: N = n1.w.floor().mul(0.001), s:
 /** Where a corner of one of them stands. */
 const stood = (p: N, n0: N, n1: N): N => turned(p, n1).mul(n0.w).add(n0.xyz);
 function material(noise: DataTexture) {
-  const m = new MeshStandardNodeMaterial(); m.name = 'fx props';
+  const m = new LeanMaterial(); m.name = 'fx props';
   const n0: N = attribute('n0', 'vec4'), n1: N = attribute('n1', 'vec4'), p: N = attribute('position', 'vec3'), nr: N = (attribute('normal', 'vec4') as N).xyz, stuff: N = varying((attribute('stuff', 'vec4') as N).mul(2), 'fnStuff'), dye: N = varying((attribute('dye', 'vec4') as N).xyz.mul(2), 'fnDye'), own: N = varying(n1.xyz, 'fnOwn');
   const glow: N = varying(n1.w.fract().mul(2), 'fnGlow');
   m.positionNode = stood(p, n0, n1);

@@ -1,4 +1,4 @@
-import { FrontSide, IcosahedronGeometry, Mesh, MeshStandardNodeMaterial, type DataTexture } from 'three/webgpu';
+import { FrontSide, IcosahedronGeometry, Mesh, type DataTexture } from 'three/webgpu';
 import { Fn, If, abs, atan, attribute, cos, cross, dot, float, max, min, mix, normalFlat, positionWorld, saturate, select, sign, sin, smoothstep, sqrt, step, texture, transformNormalToView, uniform, varying, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { blaze, ramp } from './ramp.ts';
@@ -7,6 +7,7 @@ import { Trail } from './trails.ts';
 import { calm, relief, weave } from '../engine/matter.ts';
 import type { Rgb } from './palette.ts';
 import { rnd, spread } from './particles.ts';
+import { LeanMaterial } from '../engine/shine.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
@@ -178,7 +179,7 @@ export class Solids {
   clear() { this.inst.data.fill(0); this.until = 0; this.head = 0; this.fresh = RING; this.n = this.before = 0; this.inst.upload(0, FRAME); }
 
   private material(noiseTex: DataTexture, fine: boolean) {
-    const m = new MeshStandardNodeMaterial();
+    const m = new LeanMaterial();
     m.name = 'fx solids';
     const vNormal: N = varyingProperty('vec3', 'fsNormal'), vInfo: N = varyingProperty('vec4', 'fsInfo'), vCol: N = varyingProperty('vec4', 'fsCol');
     const now: N = this.now;

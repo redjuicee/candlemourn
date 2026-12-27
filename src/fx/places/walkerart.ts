@@ -2,7 +2,7 @@
  * Whoever is walked home, and what goes across the narrow places, made in code. All twelve walkers are one geometry and one draw: each part knows whose it
  * is, and the shader folds away what does not belong to the one an instance stands for. They walk, duck and sit down in the shader too. They look along +z.
  */
-import { BoxGeometry, BufferAttribute, ConeGeometry, CylinderGeometry, IcosahedronGeometry, LatheGeometry, Mesh, MeshStandardNodeMaterial, SphereGeometry, TorusGeometry, Vector2, type BufferGeometry, type DataTexture, type Scene } from 'three/webgpu';
+import { BoxGeometry, BufferAttribute, ConeGeometry, CylinderGeometry, IcosahedronGeometry, LatheGeometry, Mesh, SphereGeometry, TorusGeometry, Vector2, type BufferGeometry, type DataTexture, type Scene } from 'three/webgpu';
 import { abs, atan, attribute, cos, float, fract, max, min, mix, sin, smoothstep, step, texture, transformNormalToView, varying, vec2, vec3 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Trail } from '../trails.ts';
@@ -10,6 +10,7 @@ import { Instances } from '../buffer.ts';
 import { bare, calm, metal, relief } from '../../engine/matter.ts';
 import { part, type Stuff } from '../nights/props.ts';
 import type { Rgb } from '../palette.ts';
+import { LeanMaterial } from '../../engine/shine.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
@@ -135,7 +136,7 @@ function strides(n0: N, n1: N, n2: N) {
   return { place: round(local).mul(mine).add(n0.xyz) as N, local, round, bend };
 }
 function walkerMaterial(noise: DataTexture) {
-  const m = new MeshStandardNodeMaterial(); m.name = 'fx walkers';
+  const m = new LeanMaterial(); m.name = 'fx walkers';
   const n0: N = attribute('n0', 'vec4'), n1: N = attribute('n1', 'vec4'), n2: N = attribute('n2', 'vec4'), p: N = attribute('position', 'vec3'), nr: N = attribute('normal', 'vec3'), whose: N = attribute('whose', 'float');
   const stuff: N = varying(attribute('stuff', 'vec4'), 'fwStuff'), dye: N = varying(attribute('dye', 'vec3'), 'fwDye'), light: N = varying(n2.xyz, 'fwLight');
   const { place, local, round, bend } = strides(n0, n1, n2);
@@ -174,7 +175,7 @@ export class Barrels {
   readonly mesh: Mesh; private readonly inst: Instances; private readonly cap: number; private n = 0;
   constructor(cap: number, noise: DataTexture) {
     this.cap = cap; this.inst = new Instances(barrelGeometry(), cap, ROLL);
-    const m = new MeshStandardNodeMaterial(); m.name = 'fx barrels'; const n0: N = attribute('n0', 'vec4'), n1: N = attribute('n1', 'vec4'), p: N = attribute('position', 'vec3'), nr: N = attribute('normal', 'vec3'), stuff: N = varying(attribute('stuff', 'vec4'), 'fbStuff'), dye: N = varying(attribute('dye', 'vec3'), 'fbDye');
+    const m = new LeanMaterial(); m.name = 'fx barrels'; const n0: N = attribute('n0', 'vec4'), n1: N = attribute('n1', 'vec4'), p: N = attribute('position', 'vec3'), nr: N = attribute('normal', 'vec3'), stuff: N = varying(attribute('stuff', 'vec4'), 'fbStuff'), dye: N = varying(attribute('dye', 'vec3'), 'fbDye');
     // Its axis (y in the drawing) lies across the way it goes; it turns about that.
     const lies = (v: N): N => laidDown(v, n1);
     m.positionNode = lies(p).mul(n0.w).add(n0.xyz); const nw: N = varying(lies(nr), 'fbNormal'), unit: N = nw.div(max(nw.length(), 1e-4)); m.normalNode = transformNormalToView(unit);
