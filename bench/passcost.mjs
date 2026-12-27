@@ -1,7 +1,7 @@
 // Every pass of a picture by what it asks for: where it is drawn, how much, and what its shaders read and sum at the most. Whatever pass somebody adds to the pipeline is in the table by itself.
 // Without a graphics card its time is the processor time of the software renderer: RELATIVE ONLY, good for before and after of the same scene on a quiet computer, and it says nothing of a card.
 // On a real card: `?bench=heavy&cost` in the address, or CHROME=/path/to/chrome here (engine/passmeter.ts).
-//   npx vite build && node bench/passcost.mjs [--dist dist] [--at 44,84] [--q "area=weir"] [--n 4: rounds, 0 only counts] [--w 1920 --h 1080] [--as 2560x1440: drawn at --w and --h, written down for that size] [--from: what each reads] [--tier high] [--webgl] [--json out.json] [--scene: the scene's materials too]
+//   npx vite build && node bench/passcost.mjs [--dist dist] [--at 44,84] [--q "area=weir"] [--n 4: rounds, 0 only counts] [--frames 24: for the page's own meter] [--w 1920 --h 1080] [--as 2560x1440: drawn at --w and --h, written down for that size] [--from: what each reads] [--tier high] [--webgl] [--json out.json] [--scene: the scene's materials too]
 import fs from 'node:fs'; import { launch, open, serve } from './browser.mjs'; import { shaderCost } from './shadercost.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, gl = a.includes('--webgl'), real = !!process.env.CHROME, n = +opt('n', 4);
 /** Processor milliseconds used so far by the browser's processes (Linux). */
@@ -12,7 +12,7 @@ try {
   await page.exposeFunction('__cpu', () => { cpu(); return real ? 0 : cpu(); });
   await page.evaluate(async ([x, z]) => { const cm = window.__cm, { g, T } = cm, p = g.player, o = new Float32Array(2); g.ps.godMode = true; g.nav.nearestFree(x, z, 0.5, o); T.x[p] = T.px[p] = o[0]; T.z[p] = T.pz[p] = o[1]; cm.rig.snap(o[0], o[1]); for (let i = 0; i < 40; i++) await cm.tick(false, false); await cm.presenters.find((q) => q.name === 'dungeon').sharpen(); }, opt('at', '44,84').split(',').map(Number));
   await page.setViewportSize({ width: W, height: H }); await page.waitForTimeout(200); await page.evaluate(async () => { window.__cm.resize(); await window.__cm.advance(0.02); });
-  const r = await page.evaluate(async ([n, real, all]) => {
+  const r = await page.evaluate(async ([n, real, all, frames]) => {
     const cm = window.__cm, { pipeline: p, view } = cm, { renderer: R, scene, fxScene, camera } = view, info = R.info, b = R.backend, glc = b.gl, turn = () => new Promise((ok) => requestAnimationFrame(ok));
     const idle = async () => { if (b.isWebGLBackend) { glc.bindFramebuffer(glc.READ_FRAMEBUFFER, null); glc.readPixels(0, 0, 1, 1, glc.RGBA, glc.UNSIGNED_BYTE, new Uint8Array(4)); } else await b.device.queue.onSubmittedWorkDone(); };
     // One picture is drawn while somebody writes down what is drawn and where to; then each of them again, alone.
@@ -30,9 +30,9 @@ try {
     const text = async (s, c, o, t) => { R.setRenderTarget(t); try { return (await R.debug.getShaderAsync(s, c, o)).fragmentShader; } catch (e) { return `// ${e}`; } };
     for (const [i, q] of list.entries()) if (q.s.isQuadMesh) rows[i].shaders.push([q.name, await text(q.s, q.s.camera ?? camera, q.s, q.t)]); else if (all) { const seen = new Set(), them = []; q.s.traverse((o) => { if (o.isMesh && o.visible && o.material && !seen.has(o.material)) { seen.add(o.material); them.push(o); } }); for (const o of them) rows[i].shaders.push([o.material.name || o.name, await text(q.s, q.c, o, q.t)]); }
     // A few frames the usual way: what the page's own meter says of them, if this browser has a clock for the card.
-    const m = cm.meter; if (m) { for (let i = 0; i < 24; i++) { m.begin(); p.render(scene, fxScene, camera); m.end(); await idle(); await turn(); } await new Promise((ok) => setTimeout(ok, 300)); }
+    const m = cm.meter; if (m) { for (let i = 0; i < frames; i++) { m.begin(); p.render(scene, fxScene, camera); m.end(); await idle(); await turn(); } await new Promise((ok) => setTimeout(ok, 300)); }
     R.setRenderTarget(null); return { rows, loops: p.loops ?? {}, MB: info.memory.total / 1048576, meter: m ? m.text() : 'no meter in this build' };
-  }, [n, real, a.includes('--scene')]);
+  }, [n, real, a.includes('--scene'), +opt('frames', 24)]);
   const out = r.rows.map((q) => ({ ...q, ms: Number.isFinite(q.ms) ? q.ms : null, shaders: q.shaders.map(([k, s]) => ({ name: k, ...shaderCost(s, r.loops) })) })), pixels = asW * asH, sum = out.reduce((s, q) => s + (q.ms ?? 0), 0);
   if (as !== 1) for (const q of out) { q.w = Math.round(q.w * Math.sqrt(as)); q.h = Math.round(q.h * Math.sqrt(as)); q.bytes *= as; q.out *= as; q.from = q.from.map(([k, n, own]) => [k, own ? n * as : n]); q.in = q.from.reduce((s, [, n]) => s + n, 0); }
   console.log(`${opt('tier', 'high')}, ${asW}x${asH}${as === 1 ? '' : ` (drawn at ${W}x${H}, so the MB held are not its own)`}, ${gl ? 'WebGL 2' : 'WebGPU'}, ${r.MB.toFixed(1)} MB. ${real ? 'Milliseconds until the card was done.' : 'Times are the software renderer\'s: relative only, no graphics card.'}`);

@@ -15,7 +15,7 @@ export const LADDER: readonly Rung[] = [
   ['reflect', 1, 0.03], ['contact', 1, 0.03], ['shadows', 1, 0.04], ['eye', 1, 0.01],
   [0.76],
   ['occlusion', 1, 0.03], ['lights', 1, 0.05], ['streaks', 2, 0.03], ['haze', 2, 0.02],
-  [0.66],
+  [0.68],
   ['reflect', 2, 0.03], ['contact', 2, 0.03], ['air', 2, 0.02], ['lights', 2, 0.05],
   [0.5],
 ];

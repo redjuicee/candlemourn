@@ -132,6 +132,8 @@ export class FieldFloor {
       const mid: N = sin(p.x.mul(1.13).add(sin(p.y.mul(0.83)).mul(1.6))).mul(sin(p.y.mul(1.31).add(sin(p.x.mul(0.71)).mul(1.8)))).toVar(), big: N = sin(p.x.mul(0.37).add(sin(p.y.mul(0.29)).mul(1.9))).mul(sin(p.y.mul(0.43).add(sin(p.x.mul(0.21).add(1)).mul(1.7)))).mul(0.5).add(0.5).toVar();
       const green: N = been.y.mul(1.15).sub(been.x.mul(0.55)).add(mid.mul(0.16)).toVar(), grass: N = green.mul(1.35).sub(0.30).greaterThan(two).toVar();
       const shown: N = s.g.mul(select(grass, float(1.05), mid.mul(0.22).add(0.86))).greaterThan(own).toVar();
+      // Nothing comes up through a dish that somebody has set down.
+      for (const q of this.set) shown.assign(shown.and(length(p.sub(q.xy)).greaterThan(0.24)).and(length(p.sub(q.zw)).greaterThan(0.24)));
       // Trodden: it leans over, and then it lies.
       const flat: N = saturate(smoothstep(0.10, 0.62, been.x.add(two.sub(0.5).mul(0.5)))).mul(select(grass, float(0.6), float(1))).toVar();
       const high: N = select(grass, own.mul(0.17).add(0.09).mul(green.mul(0.8).add(0.5)), two.mul(0.085).add(0.075)).toVar(), wide: N = select(grass, mix(float(0.0085), float(0.0010), c.y), mix(float(0.0060), float(0.0088), c.y)).toVar();
@@ -151,10 +153,12 @@ export class FieldFloor {
     return m;
   }
 
+  /** Where the dishes of this lamp stand, two to each. */ private readonly set = [uniform(new Vector4(-99, -99, -99, -99)) as N, uniform(new Vector4(-99, -99, -99, -99)) as N];
   /** Nothing here makes anything. `reach` is the camera's distance over the usual one. */
   follow(v: View, g: Game, reach: number) {
     const x = v.focusX, z = v.focusZ, step = NET * reach, a = Math.round((x - z) * S / step) * step, b = Math.round(-(x + z) * S / step) * step, inside = g.home.inside;
     this.net.visible = !inside; this.at.value.set((a - b) * S, -(a + b) * S, reach);
+    { const list = g.run.offers; for (let i = 0; i < 4; i++) { const v = this.set[i >> 1]!.value as Vector4, o = list[i], X = o ? o.x : -99, Z = o ? o.z : -99; if (i & 1) { v.z = X; v.w = Z; } else { v.x = X; v.y = Z; } } }
     const h = g.level.corn, sum = h[1]! + h[2]! * 3 + h[3]! * 7 + g.level.felled * 0.001 + (inside ? 100 : 0);
     if (Math.abs(x - this.lastX) + Math.abs(z - this.lastZ) < 1 && sum === this.sum && reach === this.lastReach) return;
     this.lastX = x; this.lastZ = z; this.sum = sum; this.lastReach = reach;

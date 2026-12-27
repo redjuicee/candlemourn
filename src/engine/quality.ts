@@ -5,7 +5,8 @@ export interface Quality {
   tier: Tier;
   /** Largest internal render size, in pixels. The canvas is upscaled from this. */
   maxPixels: number;
-  /** Lowest render scale the dynamic resolution may use. */
+  /** The smallest the picture may get. Looked at in a fight at 0.5, 0.6 and 0.7, gathered over time: at 0.7 nobody sees it, at 0.6 edges of what moves fast are coarse, at 0.5 faces are.
+   * There is more room than that: before and between, other things go (post/ladder.ts). The simplest tier has none of those to give. */
   minScale: number;
   /** Point lights evaluated per pixel. */
   lightsPerCell: number;
@@ -49,8 +50,8 @@ export interface Quality {
 
 export const QUALITY: Record<Tier, Quality> = {
   low: { tier: 'low', maxPixels: 1152 * 648, minScale: 0.55, lightsPerCell: 3, dynamicShadowLights: 1, cascades: 1, shadowSize: 1024, ao: false, fogScale: 0.25, fogSteps: 4, fogLights: 0, beamScale: 0.25, beamSteps: 6, beamShadows: false, motes: 0, fxScale: 0.75, bloomLevels: 3, bloomFrom: 0.25, particles: 0.5, anisotropy: 2, detail: false, fullLighting: false, softShadows: false, taa: 5, motionBlur: 0, lightModels: true },
-  medium: { tier: 'medium', maxPixels: 1920 * 1080, minScale: 0.55, lightsPerCell: 6, dynamicShadowLights: 3, cascades: 1, shadowSize: 2048, ao: true, fogScale: 0.25, fogSteps: 7, fogLights: 3, beamScale: 0.5, beamSteps: 9, beamShadows: true, motes: 1500, fxScale: 0.75, bloomLevels: 5, bloomFrom: 0.5, particles: 0.8, anisotropy: 4, detail: true, fullLighting: true, softShadows: true, taa: 9, motionBlur: 6, lightModels: false },
-  high: { tier: 'high', maxPixels: 2560 * 1440, minScale: 0.5, lightsPerCell: 8, dynamicShadowLights: 6, cascades: 1, shadowSize: 2048, ao: true, fogScale: 0.25, fogSteps: 9, fogLights: 4, beamScale: 0.5, beamSteps: 14, beamShadows: true, motes: 3000, fxScale: 1, bloomLevels: 6, bloomFrom: 0.5, particles: 1, anisotropy: 8, detail: true, fullLighting: true, softShadows: true, taa: 9, motionBlur: 9, lightModels: false },
+  medium: { tier: 'medium', maxPixels: 1920 * 1080, minScale: 0.6, lightsPerCell: 6, dynamicShadowLights: 3, cascades: 1, shadowSize: 2048, ao: true, fogScale: 0.25, fogSteps: 7, fogLights: 3, beamScale: 0.5, beamSteps: 9, beamShadows: true, motes: 1500, fxScale: 0.75, bloomLevels: 5, bloomFrom: 0.5, particles: 0.8, anisotropy: 4, detail: true, fullLighting: true, softShadows: true, taa: 9, motionBlur: 6, lightModels: false },
+  high: { tier: 'high', maxPixels: 2560 * 1440, minScale: 0.6, lightsPerCell: 8, dynamicShadowLights: 6, cascades: 1, shadowSize: 2048, ao: true, fogScale: 0.25, fogSteps: 9, fogLights: 4, beamScale: 0.5, beamSteps: 14, beamShadows: true, motes: 3000, fxScale: 1, bloomLevels: 6, bloomFrom: 0.5, particles: 1, anisotropy: 8, detail: true, fullLighting: true, softShadows: true, taa: 9, motionBlur: 9, lightModels: false },
 };
 
 /** Frame budget in milliseconds and the GPU time the dynamic resolution steers towards. */

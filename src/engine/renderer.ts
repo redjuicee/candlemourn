@@ -1,4 +1,4 @@
-import { ColorManagement, DirectionalLight, HalfFloatType, NoToneMapping, NodeMaterial, PCFShadowMap, QuadMesh, RenderTarget, RGBAFormat, WebGPURenderer, type Scene } from 'three/webgpu';
+import { ColorManagement, DirectionalLight, HalfFloatType, NoToneMapping, NodeMaterial, PCFShadowMap, QuadMesh, RenderTarget, RGBAFormat, ShadowNode, UnsignedShortType, WebGPURenderer, type Scene } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
 import { Fn, Loop, cos, float, positionWorld, sin, uv, vec3, vec4 } from './tsl.ts';
@@ -31,6 +31,12 @@ export async function createRenderer(canvas: HTMLCanvasElement, lights: LightGri
   if (b.isWebGLBackend) { const gl = b.gl as WebGL2RenderingContext, ext = gl.getExtension('WEBGL_debug_renderer_info'); name = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); }
   else { const i = b.device?.adapterInfo; if (i) name = [i.vendor, i.architecture, i.device, i.description].filter(Boolean).join(' '); }
   return { renderer, info: { backend: b.isWebGLBackend ? 'WebGL 2' : 'WebGPU', name, software: /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name) } };
+}
+
+// The map of the key light holds 89 metres in 16 bits, steps of 1.4 mm where the bias is 5 cm: half the memory of three.js's 32, and half of what is written and read.
+{
+  const P = (ShadowNode as N)?.prototype, make = P?.setupRenderTarget;
+  if (make) P.setupRenderTarget = function (this: unknown, shadow: N, builder: N) { const made = make.call(this, shadow, builder); made.depthTexture.type = UnsignedShortType; return made; };
 }
 
 /** The one shadow-casting key light: moonlight through the holes of the vault, with cascades. */

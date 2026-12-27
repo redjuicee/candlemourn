@@ -26,6 +26,16 @@ export function lean(renderer: WebGPURenderer): boolean {
     return d.initialized === true && d.version === texture.version ? d.generation : updateTexture(texture, options);
   };
 
+  // How a texture is read is put into a text for each of its bindings in every draw, a quarter of all the garbage there was: seven numbers say whether it is the last one again.
+  const updateSampler = textures.updateSampler?.bind(textures);
+  if (updateSampler) textures.updateSampler = (b: N) => {
+    const t = b.texture, had = b.lean;
+    if (had && had.min === t.minFilter && had.mag === t.magFilter && had.s === t.wrapS && had.t === t.wrapT && had.r === t.wrapR && had.much === t.anisotropy && had.than === t.compareFunction) return had.key;
+    const key = updateSampler(b); // alloc-ok: when it is another one, and the first time
+    b.lean = { min: t.minFilter, mag: t.magFilter, s: t.wrapS, t: t.wrapT, r: t.wrapR, much: t.anisotropy, than: t.compareFunction, key };
+    return key;
+  };
+
   // Which context a target is drawn with, by how deep in other drawing it happens (a shadow map inside a picture) and the kind of camera.
   const known = new WeakMap<RenderTarget, N[]>(), get = contexts.get.bind(contexts);
   contexts.get = (target: RenderTarget | null = null, mrt: N = null, depth = 0, camera: N = null) => {
