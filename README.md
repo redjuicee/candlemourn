@@ -40,4 +40,4 @@ npm test
 
 TypeScript and three.js (WebGPU, with WebGL 2 where there is none), no other library in the page. Every model, picture, sound and note is made by the scripts in `tools/` and `src/audio/`; see [ASSETS.md](ASSETS.md).
 
-Where to read on: [the design](docs/DESIGN.md), [the story](docs/LORE.md), [the longer nights](docs/NIGHTS.md), [the other places](docs/PLACES.md), [the house](docs/HOME.md), [the small jobs](docs/JOBS.md), [how it is built](docs/ARCHITECTURE.md), [speed](docs/PERFORMANCE.md).
+Where to read on: [the design](docs/DESIGN.md), [the story](docs/LORE.md), [the longer nights](docs/NIGHTS.md), [the other places](docs/PLACES.md), [the house](docs/HOME.md), [the small jobs](docs/JOBS.md), [how it is built](docs/ARCHITECTURE.md), [how a picture is made](docs/RENDERING.md), [speed](docs/PERFORMANCE.md).

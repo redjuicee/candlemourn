@@ -22,6 +22,6 @@ Shadows where things touch, shut-in corners, and what smooth things mirror. `src
 - **Mirrored light takes the place** of what the surroundings had there (`Around.glimpse` says it again, with the material's own sum `sharesNode`), so nothing gives back more than it gets. Where a ray meets nothing, the surroundings stay.
 - **A floor has a coat** (`COAT`, `coated`): wax, varnish, damp, on whatever is smoother than about 0.7. In the light loop a flame stands in it as a drop of light; in `mirrored` it shows up to 0.4 of what stands on it (`coat`), a little finer than it is rough. Pure sums would show four hundredths, which nobody sees. It hangs on `userData.coat` of the floors' materials; field and snow have none.
 - **Water and ice** say by the picture's alpha above one how much of what stands about is seen (`mirrored`, by place), and count as glass.
-- **When the card is behind** (`Ground.setScale`): dull things are asked for no reflection first, then the second lamp has no shadow.
+- **When the card is behind** (`post/ladder.ts`): dull things are asked for no reflection and the second lamp has no shadow; then corners are asked with one slice; then neither rays nor contact shadows.
 
 **To look at it**: `__cm.pipeline.ground` has the numbers as uniforms (`coat`, `fine`, `relief`, `near`, `thick`); `bench/views.mjs --js "cm.pipeline.ground.coat.value=0"`.
