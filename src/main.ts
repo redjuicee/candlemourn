@@ -191,7 +191,7 @@ async function boot() {
   }, 400);
   // Whoever is not on the first stair comes behind the title, unless there is none.
   crowd.behind = !quick && !fromAll(g.run.job, g.run.area);
-  const [halls] = await Promise.all([Dungeon.load(view, sky, flames, area, wantsMended(dungeon)), crowd.init(view, g), sky.around.load(placeAround(area, job?.id ?? 0), !!dungeon.home)]).finally(() => clearInterval(count));
+  const [halls] = await Promise.all([Dungeon.load(view, sky, flames, area, wantsMended(dungeon)), crowd.init(view, g), sky.around.load(placeAround(area, job?.id ?? 0), !!dungeon.home, quick)]).finally(() => clearInterval(count));
   sim.init();
   halls.init(view, g);
   // Effects hide behind the world through the pipeline's depth, and sit on the real bones.

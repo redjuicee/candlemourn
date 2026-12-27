@@ -5,7 +5,7 @@ import test from 'node:test';
 import zlib from 'node:zlib';
 import { Around, fileAround, placeAround } from '../../src/engine/around.ts';
 import { blend, dirOf, EDGE, faceDirs, harmonics, irradiance, packed, placeOf, seenAt, shares, STEPS, TEXELS, unpacked, was, WIDE } from '../../src/engine/aroundsums.ts';
-import { filesFor } from '../../src/engine/files.ts';
+import { filesBehind, filesFor } from '../../src/engine/files.ts';
 import { LightFlag, LightGrid } from '../../src/engine/lights.ts';
 import { JobId } from '../../src/game/data/jobs.ts';
 import { AREA_KEYS } from '../../src/game/ids.ts';
@@ -81,7 +81,7 @@ test('every place has its own, small enough, and is as bright as it was to someb
     }
   }
   t.diagnostic(`${(all / 1024).toFixed(0)} KB for all places`); assert.ok(all < 600e3);
-  for (let a = 0; a < AREA_KEYS.length; a++) { const mine = filesFor(a).filter((f) => f.startsWith('around/')); assert.deepEqual(mine, [fileAround(placeAround(a, 0)), 'around/home.bin']); assert.ok(mine.reduce((n, f) => n + fs.statSync(`public/assets/${f}`).size, 0) < 120e3); }
+  for (let a = 0; a < AREA_KEYS.length; a++) { const of = (l: string[]) => l.filter((f) => f.startsWith('around/')), mine = [...of(filesFor(a)), ...of(filesBehind(a))]; assert.deepEqual(of(filesFor(a, false, true)), mine); assert.deepEqual(mine, [fileAround(placeAround(a, 0)), 'around/home.bin']); assert.ok(mine.reduce((n, f) => n + fs.statSync(`public/assets/${f}`).size, 0) < 120e3); }
   for (const j of Object.values(JobId)) assert.ok(PLACES.includes(placeAround(2, j)));
 });
 

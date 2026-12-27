@@ -57,10 +57,11 @@ export class Around {
     this.plain = this.from = this.to = flat(); this.hold(this.plain, this.plain, 0);
   }
 
-  /** Fetches what tonight needs: the place's own, and the house's unless it is the Notice, where nobody goes home. */
-  async load(place: string, house: boolean) {
+  /** Fetches the place's own, and behind it the house's (unless it is the Notice, where nobody goes home), which is waited for only if `whole`: until it is here the house has one light from all sides, as it used to. */
+  async load(place: string, house: boolean, whole: boolean) {
     this.place = place;
-    await Promise.all([place, ...(house ? ['home'] : [])].map(async (p) => { const b = await arrive(`./assets/${fileAround(p)}`); if (b) this.kept.set(p, unpacked(new Uint8Array(b))); }));
+    const read = async (p: string) => { const b = await arrive(`./assets/${fileAround(p)}`); if (b) this.kept.set(p, unpacked(new Uint8Array(b))); }, own = read(place), later = house ? read('home').catch((e: unknown) => { console.warn('no surroundings for the house', e); }) : null;
+    await own; if (whole) await later;
     this.show(false, 0);
   }
   /** Once a frame. `later`: how far it is on the way from the place's first state to its `other` (dawn, dusk; in the Notice the porch and the road), 0..1. */

@@ -8,13 +8,13 @@ What comes to a surface from everywhere that is no lamp, no moon and no sun used
 
 **The pictures.** `take.mjs` stands in the game itself, in a hall or on a green of every place, and takes six pictures of 90 degrees in half floats, without bodies, effects and her lantern: twenty states of twelve places (`places.mjs`). Over the walls the game draws nothing, so `bake.mjs` hangs a sky there out of `skies.mjs`: broken vaults with windows and the night behind the holes, torn cloud, the glow a sun leaves along the edge, a boarded ceiling. The moon and the sun themselves are left out: the key light is those, and nobody gets them twice.
 
-**The mood stays.** The sky's total is worked out, colour by colour, so that floors and the two sides of a wall that the camera sees get the night light they had (`was`). `Sky.night`, `Sky.tint` and all of `mood.ts` mean what they meant. What is new is the rest: undersides take the floor's light (gold in the Field, blue on snow), and what is mirrored has windows and cloud in it.
+**The mood stays.** The sky's total is worked out, colour by colour, so that floors and the two sides of a wall that the camera sees get the night light they had (`was`), and so does the patch of sky that a wet floor shows the camera. Over the 44 fixed views (`bench/views.mjs`) brightness moves by 1.0 of 100 at most (the Weir, a little darker), colour and temperature by less than the tool calls a change of mood. `Sky.night`, `Sky.tint` and all of `mood.ts` mean what they meant. What is new is the rest: undersides take the floor's light (gold in the Field, blue on snow), and what is mirrored has windows and cloud in it.
 
 **What the game reads.**
 
 | | where | a pixel |
 | --- | --- | --- |
-| What falls on a surface, by which way it looks | nine numbers a colour, blended by the processor | 27 multiplications, no reading |
+| What falls on a surface, by which way it looks | nine numbers a colour, blended by the processor | some 27 multiplications, no reading |
 | What it mirrors, by its roughness | an octahedron unfolded, 96 across, five levels for roughness 0.10 to 1, `rgb9e5`, 48 KB | one reading, blended between two levels by the card |
 | What lamps throw back up off the floor, and how open the spot is | 28 by 28 numbers that `LightGrid.update` fills each frame, one for each tile of 2 m | one reading; none on low |
 
@@ -25,7 +25,7 @@ Night and morning are blended into the one texture by the processor whenever the
 - **Under a roof** the picture slides by a wave of 12 m as one walks, so a wet floor shows bays going by and not a picture stuck to the glass (`NEAR`).
 - **Bodies** have lights of their own (`heroKey`, `crowdKey` in `characters.ts`). On metal these are no paint any more: they are mirrored in the same picture (`userData.mirrors`), or steel under them is grey.
 - **Nothing gives back more than it gets**: `test/engine/around.test.ts` is the white furnace.
-- **To make them again**, after a place has changed: `npx vite build`, `node tools/around/take.mjs /tmp/taken` (7 minutes), `node tools/around/bake.mjs /tmp/taken` (20 s; prints for six directions what was and what is). All places together are 389 KB; a night fetches its own and the house's, 45 to 75 KB.
+- **To make them again**, after a place has changed: `npx vite build`, `node tools/around/take.mjs /tmp/taken` (7 minutes), `node tools/around/bake.mjs /tmp/taken` (20 s; prints for six directions what was and what is). All places together are 391 KB; a night fetches its own, 22 to 53 KB, before the door opens, and the house's 22 KB behind it.
 
 ## Beams
 
