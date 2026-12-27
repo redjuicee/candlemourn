@@ -84,7 +84,7 @@ function pass(name: string, node: N): QuadMesh {
 }
 
 /** A quad and where it draws to. `skip`: left out of this picture, because nobody reads it (the ladder). */
-export interface Pass { quad: QuadMesh; to: Buf | null; skip?: boolean }
+export interface Pass { quad: QuadMesh; to: { readonly rt: RenderTarget } | null; skip?: boolean }
 
 export class Pipeline {
   readonly sceneBuf: Buf;
