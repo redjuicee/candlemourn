@@ -107,7 +107,10 @@ export class Snowground {
           const shore: N = smoothstep(0.50, 0.86, vLies.y).oneMinus(), dust: N = smoothstep(0.42, 0.78, top.z.mul(0.75).add(shore.mul(0.75)).add(crumb.mul(0.4))).toVar();
           const clear: N = water.add(vec3(0.20, 0.29, 0.34).mul(light)).add(vec3(0.05, 0.085, 0.095).mul(air));
           c.assign(mix(c, mix(clear, vec3(0.46, 0.51, 0.59), dust.mul(0.92)), frozen)); rough.assign(mix(rough, mix(float(0.13).add(light.mul(0.25)), float(0.72), dust), frozen));
-          lean.assign(mix(lean, mix(top.xy.mul(2).sub(1).mul(1.1), crust.xy.mul(2).sub(1).mul(STEEP), dust), frozen)); open.assign(mix(open, 1, frozen)); kIce.assign(frozen.mul(dust.oneMinus()));
+          // Between its breaks it is as smooth as it froze: long low swells, and none of the sheet's own slopes, whose small squares a lamp showed one by one.
+          const swell: N = vec2(sin(xz.x.mul(5.3).add(sin(xz.y.mul(3.1)).mul(1.7))).add(sin(xz.y.mul(11.7).add(xz.x.mul(6.1))).mul(0.5)), sin(xz.y.mul(4.7).add(sin(xz.x.mul(3.7)).mul(1.9))).add(sin(xz.x.mul(12.9).sub(xz.y.mul(5.3))).mul(0.5))).mul(0.022);
+          const ridge: N = mix(swell, top.xy.mul(2).sub(1).mul(1.1), smoothstep(0.10, 0.45, light));
+          lean.assign(mix(lean, mix(ridge, crust.xy.mul(2).sub(1).mul(STEEP), dust), frozen)); open.assign(mix(open, 1, frozen)); kIce.assign(frozen.mul(dust.oneMinus()));
         });
       });
 

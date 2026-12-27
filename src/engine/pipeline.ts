@@ -509,9 +509,11 @@ export class Pipeline {
       } else air = this.air.at(p).toVar();
       const fog: N = air;
       // A third of what hangs before the Mourner is left out, so that a beam never hides who one is.
-      c.assign(c.mul(fog.a).add(fog.rgb.mul(seen.a.min(1).mul(0.34).add(0.66))));
+      // (Where nothing is drawn at all the scene's fourth number is nought as well, and that is not her.)
+      const off: N = far ?? this.metres(this.depthAt(p)).toVar(), hers: N = select(off.greaterThan(63), 1, seen.a.min(1));
+      c.assign(c.mul(fog.a).add(fog.rgb.mul(hers.mul(0.34).add(0.66))));
       // Stops a single bad or infinite pixel from spreading through time and bloom. With it goes how far off it is, for what comes next; below nought where water stands, which moves by itself.
-      return vec4(select(c.greaterThan(0), min(c, 200), vec3(0)), (far ?? this.metres(this.depthAt(p))).mul(seen.a.greaterThan(1.02).select(-1, 1)));
+      return vec4(select(c.greaterThan(0), min(c, 200), vec3(0)), off.mul(seen.a.greaterThan(1.02).select(-1, 1)));
     })();
   }
 

@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, Mesh, MeshBasicNodeMaterial, type Texture } from 'three/webgpu';
-import { Fn, abs, attribute, dot, exp, float, floor, fract, max, min, mix, positionWorld, saturate, select, sin, smoothstep, sqrt, texture, varying, vec2, vec3 } from './tsl.ts';
+import { Fn, abs, attribute, dot, exp, float, floor, fract, max, min, mix, positionView, positionWorld, saturate, select, sin, smoothstep, sqrt, texture, varying, vec2, vec3 } from './tsl.ts';
 import { Rng } from '../core/math.ts';
 import { Tile, type DungeonData } from '../world/types.ts';
 import { DEEP, facesOf } from './deeps.ts';
@@ -140,7 +140,9 @@ export function undercroftMaterial(albedo: Texture, sky: Sky, time: N, foot: num
     const wisp: N = sin(p.x.mul(0.31).add(p.z.mul(0.17)).add(time.mul(0.07)).add(sin(p.z.mul(0.43).sub(time.mul(0.05))).mul(1.3))).mul(0.5).add(0.5).toVar();
     const thick: N = saturate(exp(down.mul(-0.105)).oneMinus().mul(wisp.mul(0.30).add(0.72))).mul(water.mul(0.35).oneMinus()).toVar();
     const mist: N = mix(vec3(0.0075, 0.0120, 0.0175), vec3(0.0190, 0.0290, 0.0400), wisp.mul(smoothstep(2, 11, down))).mul(night);
-    return mix(seen, mist, thick).add(kept).add(vec3(1, 0.50, 0.17).mul(pane).mul(flicker(s)).mul(0.85)).add(spill).max(0);
+    // Where the picture ends (camera.ts, 64 metres) the water must not: seen from as high as the keepers are, that was a line across the sky.
+    const away: N = smoothstep(44, 62, positionView.z.negate()).oneMinus();
+    return mix(seen, mist, thick).mul(away).add(kept).add(vec3(1, 0.50, 0.17).mul(pane).mul(flicker(s)).mul(0.85)).add(spill).max(0);
   })();
   return m;
 }

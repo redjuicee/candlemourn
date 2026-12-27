@@ -27,7 +27,7 @@ export interface Ways {
  */
 export class Mist {
   /** How much thicker it gets, a metre past CLEAR, for a metre of way; how much of all lamps hangs in it; how far its colour goes with the surroundings, 0..1; and how much stands before what has no floor. */
-  readonly far = uniform(0.022) as N; readonly lamps = uniform(0.1) as N; readonly round = uniform(0.7) as N; readonly depths = uniform(0.12) as N;
+  readonly far = uniform(0.018) as N; readonly lamps = uniform(0.1) as N; readonly round = uniform(0.7) as N; readonly depths = uniform(0.1) as N;
   /** Along the floor, away from the camera. */ private readonly ahead = uniform(new Vector3(-0.7071, 0, -0.7071)) as N;
   private readonly quality: Quality; private readonly lights: LightGrid; private readonly sky: Sky;
   constructor(quality: Quality, lights: LightGrid, sky: Sky) { this.quality = quality; this.lights = lights; this.sky = sky; }
