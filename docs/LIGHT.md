@@ -31,7 +31,7 @@ Night and morning are blended into the one texture by the processor whenever the
 
 A point in the air is lit if the floor under it, slid along the light, is lit (`Sky.opening`), and if the key light's own shadow map says that nothing stands between. `Pipeline.beamNode` marches the view ray and asks both. So the pool on the floor, the beam and the lane that a pillar or a body cuts into it are one thing and cannot disagree.
 
-- **Cheap because it knows where to look.** In the abbey light only comes through holes. Nine readings of the sheet's level 4 (2 m a texel) say from where to where along the ray there may be a beam. Most pixels have none and stop. The rest put all 14 readings where the beam is.
+- **Cheap because it knows where to look.** In the abbey light only comes through holes. Nine readings of the sheet's level 4 (2 m a texel) say from where to where along the ray there may be a beam. Most pixels have none and stop. The rest put all their readings where the beam is: 11 (14 before the pictures were gathered over time, which gives them back many times over).
 - **Haze is apart.** What flames and the night light of the air has no edges, so it is a quarter of the size. Beams are half the size, one number a pixel, and get the light's colour when both are laid together (`airNode`).
 - **No light runs over an edge.** Every blur and every enlargement weighs its neighbours by how far off they are.
 - **Openings lie the way one looks** (`grainOf` in `engine/dawn.ts`). The camera never turns, so a view ray crosses the floor plan in one direction. Windows that lie along it stay apart as beams; across it they melt into a bank of fog. Turn a hole and you will see.

@@ -71,9 +71,9 @@ Counted, not timed: `node bench/passcost.mjs --n 0 --scene --from`, the Pouring 
 | ways | 1920x1080 | 0 | some 30 | 0, 16 | 0, 28 | 0, 16 | 0, 5.7 | 1.2% | yes |
 | ao | 960x540 | 15 | 444 | 7.9, 2.0 | 14, 3.5 | 7.9, 2.0 | none | 1.0% | yes |
 | ao blur | 960x540 | 9 | 108 | 2.0, 2.0 | 3.5, 3.5 | 2.0, 2.0 | none | 0.5% | yes |
-| haze | 480x270 | 82 | 1986 | 8.2, 1.0 | 15, 1.8 | 8.2, 1.0 | 2.8, 0.4 | 1.3% | yes |
+| haze | 480x270 | 64 | 1550 | 8.2, 1.0 | 15, 1.8 | 8.2, 1.0 | 2.8, 0.4 | 1.0% | yes |
 | haze blur | 480x270 | 18 | 162 | 8.9, 1.0 | 16, 1.8 | 8.9, 1.0 | 3.2, 0.4 | 0.3% | yes |
-| beams | 960x540 | 66 | 1496 | 14, 1.0 | 25, 1.8 | 14, 1.0 | 4.9, 0.1 | 2.5% | yes |
+| beams | 960x540 | 54 | 1200 | 14, 1.0 | 25, 1.8 | 14, 1.0 | 4.9, 0.1 | 2.0% | yes |
 | beams blur x | 960x540 | 10 | 93 | 8.9, 1.0 | 16, 1.8 | 8.9, 1.0 | 2.9, 0.1 | 0.4% | yes |
 | air | 960x540 | 19 | 192 | 9.9, 4.0 | 18, 7.0 | 9.9, 4.0 | 3.3, 0.4 | 0.8% | yes |
 | combine | 1920x1080 | 68 | 923 | 45, 16 | 81, 28 | 39, 16 | 8.9, 5.7 | 3.2% | yes |
@@ -104,6 +104,7 @@ In sum at 1920x1080: high 268 MB read and 140 written for a picture, medium 254 
 - The glow's eleven pictures are three small floats in 32 bits (`rg11b10ufloat`, where the card can draw into it, else as before): 5 MB, half the traffic. The beams hold one number and not two: 2 MB.
 - **Not** done: the last pictures in that format. Six bits are steps of 1.6%, and what is mixed in at a twelfth each time gets stuck in them: bands in dark haze. Their distances would need a picture of their own as well.
 - Soft shadows ask four times and not five, and look softer (docs/LIGHT.md).
+- Haze with 7 steps for 9 and beams with 11 for 14 (medium 6 and 8): the pictures before this one fill in what is left out, standing and walking looked at side by side.
 - The solid things of the effects had three.js's own material: a table to read and the long sum for every light, on low too. Now they have ours.
 - Garbage with three.js, heavy fight at the Weir, Teller: 77 KB a frame became 56. A quarter of all of it was a text that three.js makes for each sampler of each draw, to find out that it is the same as before (`engine/lean.ts`).
 
