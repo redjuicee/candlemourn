@@ -29,13 +29,15 @@ export const APART = { fine: [...FX, ...[...APART_BODIES].flatMap((n) => APART_P
   mid: ['', ...AREA_KEYS.map((_, a) => ownTextures(a)!)].flatMap((p) => [`tex/${p}normal`, `tex/${p}orm`]) } as const;
 /** What `cls` brings (ClassId): her body, and whatever only she has beside her. */
 export const filesWith = (cls: number): string[] => modelsWith(cls).flatMap(body);
+const HOUSE_AROUND = 'around/home.bin';
 /** All a night in `area` needs before the door opens, but for whoever goes in. `home`: it begins in the Late House. */
 export const filesFor = (area: number, dog = false, home = false): string[] => [
   ...kitFiles(area).map((f) => `${f}.glb`), ...modelsFirst(area, dog, home).flatMap(body), ...FX.map((f) => `${f}.ktx2`),
+  `around/${PLACE_KEYS[area]!}.bin`, ...(home ? [HOUSE_AROUND] : []), // what is all round, there and at home (around.ts); the jobs' own are 22 KB and come with the level
   ...TEX.map((t) => `tex/${t}.ktx2`), ...(ownTextures(area) ? TEX.map((t) => `tex/${ownTextures(area)!}${t}.ktx2`) : []), ...(PLACE_KEYS[area] === 'snow' ? ['tex/snow_ground.ktx2'] : []), // the last is what its ground is made of (snowground.ts)
 ];
 /** Whom she meets further in: fetched while the title is up (main.ts). */
-export const filesBehind = (area: number): string[] => [...modelsBehind(area), ...modelsLater(area)].flatMap(body);
+export const filesBehind = (area: number): string[] => [HOUSE_AROUND, ...[...modelsBehind(area), ...modelsLater(area)].flatMap(body)];
 /** The finer half of what stands on the first stair, behind the title as well: only in a built game, where it is a file of its own. */
 export const filesFiner = (area: number, cls = -1): string[] => {
   const of = [...filesFor(area), ...(cls < 0 ? [] : filesWith(cls))].map((f) => f.replace('.ktx2', ''));

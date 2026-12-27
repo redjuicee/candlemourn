@@ -1,10 +1,11 @@
-import { MeshStandardNodeMaterial, PhysicalLightingModel } from 'three/webgpu';
+import { LightingModel, MeshStandardNodeMaterial, PhysicalLightingModel } from 'three/webgpu';
 import * as TSL from 'three/tsl';
+import { EDGE_OF, SUM_OF } from './aroundsums.ts';
 import { through } from './thin.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
-const { If, diffuseContribution, dot, exp2, inverseSqrt, max, normalView, normalWorld, positionViewDirection, roughness, saturate, specularColor, specularColorBlended, specularF90, sqrt, vec3 } = TSL as N;
+const { If, cameraViewMatrix, diffuseContribution, dot, exp2, inverseSqrt, max, min, mix, normalView, normalWorld, positionViewDirection, roughness, saturate, specularColor, specularColorBlended, specularF90, sqrt, vec2, vec3, vec4 } = TSL as N;
 
 /**
  * What a surface gives back of a small light: the same sum as three.js's PhysicalLightingModel.direct (GGX, Schlick, its share for light that bounces twice), written for a
@@ -45,8 +46,29 @@ export function shine(out: { directDiffuse: N; directSpecular: N }, more: N | nu
   };
 }
 
+/** `shares` of aroundsums.ts, in the shader: how much of the light round it a surface gives back, as (times its colour, plus). */
+export function sharesNode(rough: N, facing: N): N {
+  const [a, b, c, d, e, f] = EDGE_OF, [p, q, r, s, t, u] = SUM_OF, line = (k: number, l: number): N => facing.mul(l).add(k);
+  const sum: N = rough.mul(rough.mul(rough.mul(line(t, u)).add(line(r, s))).add(line(p, q))).add(1).clamp(0.2, 1).toVar();
+  const y: N = min(sum, exp2(facing.mul(rough.mul(d).add(line(b, c))).add(rough.mul(rough.mul(f).add(e))).add(a))).toVar();
+  return vec2(sum.sub(y), y);
+}
+/** Where a surface seen by the camera has its mirror picture from, in the world: rough ones look more along themselves than a mirror would. No length asked for. */
+export function mirrorWay(): N {
+  const n: N = normalWorld, v: N = cameraViewMatrix.transpose().mul(vec4(positionViewDirection, 0)).xyz, r2: N = roughness.mul(roughness);
+  return mix(n.mul(dot(normalView, positionViewDirection).max(0).mul(2)).sub(v), n, r2.mul(r2));
+}
+
 /** three.js's own model for the moon and the sun; but nine floors in ten of the abbey get neither, and there the whole sum is left out. */
 class Lean extends (PhysicalLightingModel as N) {
+  /** What three.js reads out of a table is a sum here, and all that it does for glass, silk and lacquer is left out. */
+  start(builder: N) {
+    this.dfg = sharesNode(roughness, dot(normalView, positionViewDirection).clamp()).toVar();
+    this.multiScatteringCompensation = specularColorBlended.mul(max(this.dfg.x.add(this.dfg.y), 0.1).reciprocal().sub(1).max(0)).add(1).toVar();
+    this.totalScatteringDielectric = this.computeMultiscattering(specularF90, specularColor, null).toVar();
+    (LightingModel.prototype as N).start.call(this, builder);
+  }
+  indirectRadiance(radianceAt: (d: N, rough: N) => N, builder: N) { builder.context.radiance.addAssign(radianceAt(mirrorWay(), roughness)); }
   direct(data: N, builder: N) {
     const light: N = data.lightColor.toVar();
     If(max(light.x, max(light.y, light.z)).mul(dot(normalView, data.lightDirection)).greaterThan(0), () => { super.direct({ ...data, lightColor: light }, builder); });

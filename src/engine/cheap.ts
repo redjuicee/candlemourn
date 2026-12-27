@@ -1,7 +1,7 @@
 import { BufferAttribute, LightingModel, MeshStandardNodeMaterial, type BufferGeometry } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import type { Quality } from './quality.ts';
-import { LeanMaterial } from './shine.ts';
+import { LeanMaterial, mirrorWay, sharesNode } from './shine.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
@@ -24,7 +24,10 @@ class PlainLight extends (LightingModel as N) {
     const r2: N = roughness.mul(roughness), p: N = r2.mul(r2).max(0.002).reciprocal().mul(2).toVar();
     reflectedLight.directSpecular.addAssign(light.mul(specularColorBlended).mul(p.mul(0.04).add(0.08)).mul(nh.max(1e-4).pow(p)));
   }
+  indirectRadiance(radianceAt: (d: N, rough: N) => N, builder: N) { builder.context.radiance.addAssign(radianceAt(mirrorWay(), roughness)); }
   indirect({ context }: N) {
+    const share: N = sharesNode(roughness, normalView.dot(positionViewDirection).clamp()).toVar();
+    context.reflectedLight.indirectSpecular.addAssign(context.radiance.mul(specularColorBlended.mul(share.x).add(share.y)).mul(context.ambientOcclusion));
     context.reflectedLight.indirectDiffuse.addAssign(context.irradiance.mul(context.ambientOcclusion).mul(diffuseContribution).mul(1 / Math.PI));
   }
 }

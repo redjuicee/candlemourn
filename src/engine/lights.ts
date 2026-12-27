@@ -1,5 +1,5 @@
-import { DataTexture, LightsNode, Lighting, NearestFilter, RGBAFormat, RGBAIntegerFormat, UnsignedByteType, UnsignedIntType, Vector2, type Light, type Scene } from 'three/webgpu';
-import { Break, Fn, If, Loop, atan, float, floor, int, ivec2, max, mix, positionWorld, saturate, textureLoad, uint, uniform, unpackHalf2x16, vec3 } from './tsl.ts';
+import { DataTexture, HalfFloatType, LightsNode, Lighting, LinearFilter, NearestFilter, RGBAFormat, RGBAIntegerFormat, UnsignedByteType, UnsignedIntType, Vector2, type Light, type Scene } from 'three/webgpu';
+import { Break, Fn, If, Loop, atan, float, floor, int, ivec2, max, mix, positionWorld, saturate, texture, textureLoad, uint, uniform, unpackHalf2x16, vec3 } from './tsl.ts';
 import { TAU } from '../core/math.ts';
 import { shine } from './shine.ts';
 
@@ -38,6 +38,14 @@ const NONE = 255;
 const GONE = 0.008, GOING = 0.024;
 /** Metres that a light's place is counted in, from `BEFORE` metres before the grid's corner: a grain of 2 mm. And the same for its height, from `BELOW` under the floor, and its reach. */
 const ROOM = 128, BEFORE = 36, HIGH = 64, BELOW = 8, WORD = 65535;
+
+/**
+ * What lamps leave on the floor of each tile, on the average of it, and how open the place is: for the light that comes back up off the floor (around.ts). A light's share for each tile round it, `FOOT` each
+ * way, is worked out when it is traced and kept.
+ */
+const FOOT = 13, HALF_FOOT = 6;
+/** How high walls stand over whoever they shut in, for how much of the sky a place has. */
+const WALLS = 2.8;
 
 export const LightFlag = {
   /** Shadows are traced again every frame while the light is among the nearest few. */
@@ -115,8 +123,14 @@ export class LightGrid {
   private readonly lows = Array.from({ length: MAX_LIGHTS }, () => new Float32Array(ANGLES)); // alloc-ok: once
   private readonly tracedX = new Float32Array(MAX_LIGHTS); private readonly tracedZ = new Float32Array(MAX_LIGHTS); private readonly tracedR = new Float32Array(MAX_LIGHTS);
   private readonly rowBodies = new Float32Array(ANGLES);
+  private readonly feet = new Float32Array(MAX_LIGHTS * FOOT * FOOT);
+  private readonly shone = new Float32Array(GRID * GRID * 4); private readonly shoneBits = new Int32Array(this.shone.buffer);
+  private readonly roomTex = new DataTexture(new Uint16Array(GRID * GRID * 4), GRID, GRID, RGBAFormat, HalfFloatType);
+  /** How open each tile of the whole plan is, 0..1. */
+  private open: Float32Array = new Float32Array(1).fill(1); private openW = 1; private openH = 1;
 
   constructor() {
+    this.roomTex.minFilter = this.roomTex.magFilter = LinearFilter; this.roomTex.generateMipmaps = false; this.roomTex.needsUpdate = true;
     for (const t of [this.dataTex, this.cellTex, this.polarTex]) { t.minFilter = t.magFilter = NearestFilter; t.generateMipmaps = false; t.unpackAlignment = 1; t.needsUpdate = true; }
     this.cells.fill(NONE);
   }
@@ -128,7 +142,33 @@ export class LightGrid {
     this.props = props;
     this.solid = solid; this.solidW = w; this.solidH = h;
     this.pillars = pillars; this.pillarCount = pillars.length / 3;
-    this.dirty.fill(1);
+    this.dirty.fill(1); this.survey();
+  }
+  /** How much of the sky one sees from the middle of each tile over the walls round it, along 16 lines: a passage has a third of what a hall has. Once a level. */
+  private survey() {
+    const { solid, solidW: W, solidH: H } = this, w = this.openW = Math.max(1, Math.ceil(W / CELL)), h = this.openH = Math.max(1, Math.ceil(H / CELL)), open = this.open = new Float32Array(w * h).fill(-1); // alloc-ok: once a level
+    for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) {
+      let sum = 0, n = 0;
+      // From whichever cells of the tile one can stand on.
+      for (let b = 0; b < CELL; b++) for (let a = 0; a < CELL; a++) {
+        const cx = x * CELL + a, cz = z * CELL + b; if (cx >= W || cz >= H || solid[cz * W + cx]) continue;
+        for (let k = 0; k < ANGLES; k += ANGLES / 16) { let d = 1; while (d < 12) { const X = Math.floor(cx + 0.5 + COS[k]! * d), Z = Math.floor(cz + 0.5 + SIN[k]! * d); if (X < 0 || Z < 0 || X >= W || Z >= H) { d = 12; break; } if (solid[Z * W + X]) break; d++; } sum += (d * d) / (d * d + WALLS * WALLS); n++; }
+      }
+      if (n) open[z * w + x] = Math.min(1, sum / n * 1.12);
+    }
+    // Inside a wall it is as open as beside it, or a wall's foot would draw a dark line along the floor.
+    for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) if (open[z * w + x]! < 0) { let s = 0, n = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const o = (z + b) * w + x + a; if (x + a >= 0 && x + a < w && z + b >= 0 && z + b < h && open[o]! >= 0) { s += open[o]!; n++; } } open[z * w + x] = n ? -2 - s / n : -3; }
+    for (let i = 0; i < open.length; i++) if (open[i]! < 0) open[i] = Math.min(1, -2 - open[i]!);
+  }
+  /** What of this light reaches the floor in each tile round it, walls and pillars counted in. */
+  private step(i: number) {
+    const lx = this.x[i]!, lz = this.z[i]!, h = Math.max(0.6, this.y[i]!), r = this.radius[i]!, r2 = r * r, soft = this.soft[i]! + 1.2, row = this.rows[i]!, { feet } = this, shadows = !(this.flags[i]! & LightFlag.NoShadow);
+    const x0 = Math.floor(lx / CELL) - HALF_FOOT, z0 = Math.floor(lz / CELL) - HALF_FOOT; let o = i * FOOT * FOOT;
+    for (let z = 0; z < FOOT; z++) for (let x = 0; x < FOOT; x++, o++) {
+      const dx = (x0 + x + 0.5) * CELL - lx, dz = (z0 + z + 0.5) * CELL - lz, flat = dx * dx + dz * dz, d2 = flat + h * h; feet[o] = 0; if (d2 >= r2) continue;
+      let seen = 1; if (shadows && flat > 1.5) { const far = Math.sqrt(flat), a = Math.floor((Math.atan2(dz, dx) / TAU + 0.5) * ANGLES) & (ANGLES - 1); seen = Math.max(0, Math.min(1, (row[a]! - far + 1.3) / 1.2)); }
+      const f = d2 / r2, fall = 1 - f * f; feet[o] = seen * fall * fall * h / Math.sqrt(d2) / (d2 + soft);
+    }
   }
   /** Call after a gate opens or closes. */
   /** Marks the shadows of every light that reaches a changed spot (a gate). */
@@ -183,6 +223,8 @@ export class LightGrid {
     this.origin.value.set(ox, oz);
     this.cells.fill(NONE);
     this.score.fill(0); this.left.fill(0);
+    const { shone, feet, open, openW, openH } = this, tx = ox / CELL, tz = oz / CELL;
+    for (let z = 0, o = 0; z < GRID; z++) for (let x = 0; x < GRID; x++, o += 4) { const X = tx + x, Z = tz + z; shone[o] = shone[o + 1] = shone[o + 2] = 0; shone[o + 3] = X >= 0 && Z >= 0 && X < openW && Z < openH ? open[Z * openW + X]! : 1; }
     const { data, cells, score, left } = this;
     const per = this.perCell.value as number;
     this.pick(focusX, focusZ);
@@ -209,7 +251,9 @@ export class LightGrid {
         const live = this.chosen[i] === 1;
         // Walls and pillars only when the light, or they, have moved; the bodies in its way each frame.
         const moved = this.dirty[i] === 1 || Math.abs(this.tracedX[i]! - lx) + Math.abs(this.tracedZ[i]! - lz) > 0.02 || this.tracedR[i] !== rad;
-        if (live || this.dirty[i]) { this.trace(i, live, moved); this.dirty[i] = 0; }
+        if (live || this.dirty[i]) { this.trace(i, live, moved); if (moved) this.step(i); this.dirty[i] = 0; }
+        const fx = Math.floor(lx / CELL) - HALF_FOOT - tx, fz = Math.floor(lz / CELL) - HALF_FOOT - tz, cr = this.r[i]! * lum, cg = this.g[i]! * lum, cb = this.b[i]! * lum, z1 = Math.min(FOOT, GRID - fz), x0 = Math.max(0, -fx), x1 = Math.min(FOOT, GRID - fx);
+        for (let z = Math.max(0, -fz); z < z1; z++) for (let x = x0, f = (i * FOOT + z) * FOOT + x0, t = ((fz + z) * GRID + fx + x0) * 4; x < x1; x++, f++, t += 4) { const w = feet[f]!; shone[t] = shone[t]! + cr * w; shone[t + 1] = shone[t + 1]! + cg * w; shone[t + 2] = shone[t + 2]! + cb * w; }
       }
       const bright = (this.r[i]! + this.g[i]! + this.b[i]!) * lum;
       const x0 = Math.max(0, Math.floor((lx - rad - ox) / CELL)), x1 = Math.min(GRID - 1, Math.floor((lx + rad - ox) / CELL));
@@ -241,6 +285,8 @@ export class LightGrid {
         cells[o * 2 + 1] = out <= 0 ? faint : Math.min(faint, (s / out - 1) * 255);
       }
     }
+    { const bits = this.shoneBits, out = this.roomTex.image.data as unknown as Uint16Array; for (let k = 0; k < bits.length; k++) { const m = bits[k]!; out[k] = m < 0x38800000 ? 0 : m > 0x477fdfff ? 0x7bff : (m - 0x38000000 + 0x1000) >> 13; } } // none of them is below nought
+    this.roomTex.needsUpdate = true;
     this.dataTex.needsUpdate = true;
     this.cellTex.needsUpdate = true;
     this.polarTex.needsUpdate = true;
@@ -293,6 +339,9 @@ export class LightGrid {
     }
     for (let p = 0; p < this.pillarCount; p++) this.circle(this.pillars, p, row);
   }
+
+  /** What the lamps leave on the floor round `pos`, and in the fourth number how open it is there: one reading, blended from tile to tile. */
+  room(pos: N): N { return (texture(this.roomTex, (pos as N).xz.sub(this.origin).div(GRID * CELL)) as N).level(0); }
 
   /**
    * Shader side: visits each light that reaches `pos`. `visit` receives the vector to the light and

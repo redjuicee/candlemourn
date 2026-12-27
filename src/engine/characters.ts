@@ -470,7 +470,9 @@ export class Characters implements Presenter {
     const front: N = saturate(dot(nw, vec3(0.74, 0.60, 0.30)).mul(0.75).add(0.25));
     // What share of the School's lift is this body's (looks_school.ts); a number of its own and not a shader of its own.
     const lift: N = share ? uniform(share) : null, crowdKey: N = lift ? this.crowdKey.mul(lift) : this.crowdKey, crowdRim: N = lift ? this.crowdRim.mul(lift) : this.crowdRim;
-    const key: N = mix(crowdKey, this.heroKey.mul(this.apart).mul(paint ? smoothstep(0.35, 1.25, on.y).oneMinus().mul(1.0).add(1.55) : 1), hero).mul(front.mul(front)).mul(color.a);
+    const face: N = mix(crowdKey, this.heroKey.mul(this.apart).mul(paint ? smoothstep(0.35, 1.25, on.y).oneMinus().mul(1.0).add(1.55) : 1), hero).mul(color.a).toVar(), key: N = face.mul(front.mul(front)).mul(surface.y.oneMinus());
+    // On metal that light is no paint: it is what the metal has to mirror, and wax and wet skin have their glint of it (around.ts).
+    m.userData['mirrors'] = face.mul(0.42);
     const behind: N = saturate(dot(nw, vec3(-0.62, 0.50, -0.60)).mul(0.6).add(0.4));
     // A painted hero has edges of her own in every fold: the light behind her takes the colour of what it falls on, or red wool goes tan.
     // The light behind her is blue, and what little of it any wool gives back made madder pink, under every sky. Red gives back red and no blue. Where the night is cold there is less for it to give back (RED).
