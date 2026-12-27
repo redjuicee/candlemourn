@@ -61,10 +61,10 @@ export const FILM: Film = { dark: new Color(0.90, 0.99, 1.13), light: new Color(
  * way: flames went from sand to cream, red to salmon. Here each colour has the curve to itself, which turns orange to yellow and then to white as it gets hotter, and a share of the old hue is held against
  * that (`HUE`), or it would end in lemon. `HEAT`: what is brighter than white paper gets a little brighter still, and `CROSS` lets the hottest let go of its colour.
  */
-const HUE = 0.32, HEAT = 1.4, CROSS = [0.02, 0.12, 2] as const, /** So that `Look.saturation` means what it meant under that curve: of what is dim, and of what glows. */ LESS = [0.9, 1] as const;
+export const HUE = 0.32, HEAT = 1.4, CROSS = [0.02, 0.12, 2] as const, /** So that `Look.saturation` means what it meant under that curve: of what is dim, and of what glows. */ LESS = [0.9, 1] as const, /** And `Look.exposure`: what the clearer air round her has taken. */ LIFT = 1.035;
 const curve = (v: N): N => { const x: N = v.div(0.6).toVar(); return saturate(x.mul(x.add(0.0245786)).sub(0.000090537).div(x.mul(x.mul(0.983729).add(0.432951)).add(0.238081))); }; // shader-ok: at least 0.238
 export function tone(c: N): N {
-  const l0: N = dot(c, LUMA).toVar(), hot: N = l0.div(l0.add(1)).mul(HEAT).add(1).toVar(), l: N = l0.mul(hot).toVar(); // shader-ok: brightness is never below nought
+  const l0: N = dot(c, LUMA).toVar(), l2: N = l0.mul(l0), hot: N = l2.div(l2.add(1.5)).mul(HEAT).add(1).toVar(), l: N = l0.mul(hot).toVar(); // shader-ok: brightness is never below nought
   const x: N = mix(c.mul(hot), vec3(l), l.div(l.add(CROSS[2])).mul(CROSS[1]).add(CROSS[0])).toVar(), p: N = curve(x).toVar(); // shader-ok: as above
   const top: N = max(x.r, max(x.g, x.b)).toVar(), low: N = min(x.r, min(x.g, x.b)).toVar(), pTop: N = max(p.r, max(p.g, p.b)).toVar(), pLow: N = min(p.r, min(p.g, p.b)).toVar();
   return mix(p, x.sub(low).div(max(top.sub(low), 1e-5)).mul(pTop.sub(pLow)).add(pLow), HUE);
@@ -83,7 +83,7 @@ export function gradeNode(picture: Read, strayed: Read, k: Knobs): N {
     c.addAssign(vec3(1.0, 0.62, 0.3).mul(k.flare));
     const e: N = p.sub(0.5).mul(vec2(1.05, 1.15)), r2: N = dot(e, e).toVar();
     c.mulAssign(float(1).sub(saturate(r2.mul(k.vignette.add(k.despair.mul(1.6)).mul(2.2)))));
-    const t: N = tone(max(c.mul(k.exposure.mul(k.eye)), vec3(0)).toVar()).toVar();
+    const t: N = tone(max(c.mul(k.exposure.mul(k.eye).mul(LIFT)), vec3(0)).toVar()).toVar();
     // Cold shadows against warm light; the split is what makes the flames read as heat.
     t.mulAssign(mix(k.dark, k.light, smoothstep(0.02, 0.45, dot(t, LUMA))));
     t.assign(max(mix(vec3(dot(t, LUMA)), t, k.saturation.mul(smoothstep(0.1, 0.6, dot(t, LUMA)).mul(LESS[1] - LESS[0]).add(LESS[0])).mul(float(1).sub(k.despair.mul(0.75)))), 0));

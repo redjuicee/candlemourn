@@ -8,9 +8,9 @@ import type { Sky } from '../sky.ts';
 type N = any;
 
 /** Metres: the haze is marched from here down; nearer to her than `CLEAR` it is as clear as it ever was; and what lies towards the camera has so much of its distance taken off. */
-const TOP = 7, CLEAR = 8.5, BEFORE = 0.75;
+const TOP = 7, CLEAR = 8.5, BEFORE = 0.75, /** It thickens for so many metres and then no more. */ GROWS = 6.5, /** All of that where the camera stands as high as this; whoever looks from further up sees further. */ HIGH = 14.5;
 /** What is left of the haze where she stands. */
-const ROUND_HER = 0.65;
+const ROUND_HER = 0.8;
 
 /** What the march has to know of the pipeline. */
 export interface Ways {
@@ -32,10 +32,10 @@ export class Mist {
   private readonly quality: Quality; private readonly lights: LightGrid; private readonly sky: Sky;
   constructor(quality: Quality, lights: LightGrid, sky: Sky) { this.quality = quality; this.lights = lights; this.sky = sky; }
 
-  /** Metres past CLEAR, seen from her. */
-  private past(q: N): N {
+  /** Metres past CLEAR, seen from her, for a camera that sees `wide` times as far as usual. */
+  private past(q: N, wide: N): N {
     const v: N = q.xz.sub(this.sky.focus).toVar(), a: N = this.ahead.xz, back: N = min(dot(v, a), 0);
-    return max(length(v.sub(a.mul(back.mul(BEFORE)))).sub(CLEAR), 0);
+    return length(v.sub(a.mul(back.mul(BEFORE)))).div(wide).sub(CLEAR).clamp(0, GROWS); // shader-ok: at least 1
   }
 
   node(w: Ways): N {
@@ -46,22 +46,22 @@ export class Mist {
       const light: N = vec3(0).toVar(), through: N = float(1).toVar();
       // What the surroundings send this way: along the floor from behind what one looks at, from below near the floor, from above further up. Beside their mean, or a place would be brighter for it.
       const mean: N = around.mean().max(1e-3).toVar(), of = (y: number): N => mix(vec3(1), around.falls(vec3(dir.x.mul(0.8), y, dir.z.mul(0.8))).div(mean).min(3), this.round).mul(w.fogTint).toVar(); // shader-ok: just held above nought
-      const low: N = of(-0.45), high: N = of(0.6);
+      const low: N = of(-0.45), high: N = of(0.6), wide: N = max(w.camPos.y.div(HIGH), 1).toVar(), out: N = float(0).toVar();
       Loop({ start: int(0), end: int(fogSteps), type: 'int', condition: '<', name: 'fogStep' }, ({ fogStep }: N) => {
-        const q: N = w.camPos.add(dir.mul(t0.add(float(fogStep).add(jitter).mul(stepLen)))).toVar(), y: N = max(q.y, 0).toVar(), past: N = this.past(q).toVar();
+        const q: N = w.camPos.add(dir.mul(t0.add(float(fogStep).add(jitter).mul(stepLen)))).toVar(), y: N = max(q.y, 0).toVar(), past: N = this.past(q, wide).toVar(); out.assign(past);
         // It lies in heaps and drifts: two readings of one small sheet that slide over each other, taller the higher.
         const a: N = (texture(w.smoke, q.xz.mul(0.043).add(vec2(w.time.mul(0.0065).add(y.mul(0.03)), w.time.mul(-0.004)))) as N).level(0).r, b: N = (texture(w.smoke, q.xz.mul(0.105).add(vec2(y.mul(-0.07).sub(w.time.mul(0.009)), w.time.mul(0.007).add(y.mul(0.05))))) as N).level(0).r;
         const heaps: N = a.mul(b).mul(4).toVar();
         const off: N = length(q.xz.sub(sky.focus)).toVar();
         const near: N = exp(y.mul(w.fall).negate()).mul(heaps.mul(0.62).add(0.14)).add(0.10).mul(w.density).mul(smoothstep(0, 7, off.sub(w.from)).mul(w.wall).add(1)).mul(smoothstep(1.5, 9, off).mul(1 - ROUND_HER).add(ROUND_HER));
-        const veil: N = past.mul(this.far).mul(exp(y.mul(-0.32))).mul(heaps.mul(0.5).add(0.5));
+        const veil: N = past.mul(this.far).div(wide).mul(exp(y.mul(-0.32))).mul(heaps.mul(0.5).add(0.5)); // shader-ok: at least 1
         const amount: N = near.add(veil).mul(stepLen).toVar(), inLight: N = mix(low, high, saturate(y.mul(0.36))).toVar();
         if (fogLights > 0) inLight.addAssign(lights.irradianceAt(q, fogLights).mul(w.fogLight));
         light.addAssign(inLight.mul(amount).add(lights.room(q).rgb.mul(this.lamps).mul(veil).mul(stepLen)).mul(through));
         through.mulAssign(exp(amount.negate()));
       });
       // Beyond the walls there is no floor: what one sees instead of black is the air over it.
-      If(dist.greaterThan(t1.add(0.6)), () => { const much: N = this.depths.mul(sin(dir.x.mul(9)).mul(sin(dir.z.mul(11))).mul(0.15).add(0.85)).toVar(); light.addAssign(low.mul(much).mul(through)); through.mulAssign(much.oneMinus()); });
+      If(dist.greaterThan(t1.add(0.6)), () => { const much: N = this.depths.mul(out.mul(3 / GROWS).add(1)).mul(sin(dir.x.mul(9)).mul(sin(dir.z.mul(11))).mul(0.15).add(0.85)).toVar(); light.addAssign(low.mul(much).mul(through)); through.mulAssign(much.oneMinus()); });
       return vec4(light, through);
     })();
   }
