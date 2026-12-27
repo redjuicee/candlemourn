@@ -5,7 +5,7 @@ What happens to a picture between "it is lit" and "it is on the screen": `src/en
 ## Air (`mist.ts`, "haze", a quarter of the size)
 
 - **Its colour is the place's** (`Look.fog`), turned by the surroundings (docs/LIGHT.md): near the floor by what the floor sends up, higher by the sky, beside their mean, so that no place gets brighter or darker for it. The brightest four lamps are in it with their shadows, as before.
-- **Far things fall back.** From 8.5 m round her (`CLEAR`) it thickens with every metre for another 6.5, by `Look.far`; what lies towards the camera counts a quarter. There every lamp hangs in it too, out of the 28 by 28 numbers of `LightGrid.room`: one reading a step, walls counted in. Where the camera stands higher (whoever keeps a candle) all of that is wider and thinner by the same share.
+- **Far things fall back.** From 8.5 m round her (`CLEAR`) it thickens with every metre for another 6.5, by `Look.far`; what lies towards the camera counts a quarter. There every lamp hangs in it too, out of the 28 by 28 numbers of `LightGrid.room`: one reading a step, walls counted in. Where the camera stands higher (whoever keeps a candle) all of that is wider by the same share, and thinner by its square.
 - **Round her it is thinner** than it was (`ROUND_HER`): she and whoever she fights have more contrast than before, not less.
 - **It lies in heaps**: two readings of the smoke's sheet, sliding over each other, in place of three sines.
 - **Before the dark beyond the walls** hangs a little of it (`depths`).

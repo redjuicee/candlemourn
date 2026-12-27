@@ -54,7 +54,7 @@ export class Mist {
         const heaps: N = a.mul(b).mul(4).toVar();
         const off: N = length(q.xz.sub(sky.focus)).toVar();
         const near: N = exp(y.mul(w.fall).negate()).mul(heaps.mul(0.62).add(0.14)).add(0.10).mul(w.density).mul(smoothstep(0, 7, off.sub(w.from)).mul(w.wall).add(1)).mul(smoothstep(1.5, 9, off).mul(1 - ROUND_HER).add(ROUND_HER));
-        const veil: N = past.mul(this.far).div(wide).mul(exp(y.mul(-0.32))).mul(heaps.mul(0.5).add(0.5)); // shader-ok: at least 1
+        const veil: N = past.mul(this.far).div(wide.mul(wide)).mul(exp(y.mul(-0.32))).mul(heaps.mul(0.5).add(0.5)); // shader-ok: at least 1
         const amount: N = near.add(veil).mul(stepLen).toVar(), inLight: N = mix(low, high, saturate(y.mul(0.36))).toVar();
         if (fogLights > 0) inLight.addAssign(lights.irradianceAt(q, fogLights).mul(w.fogLight));
         light.addAssign(inLight.mul(amount).add(lights.room(q).rgb.mul(this.lamps).mul(veil).mul(stepLen)).mul(through));

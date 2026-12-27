@@ -22,7 +22,7 @@ const WIDER = [0.90, 0.82, 0.70, 0.56, 0.45] as const, RED = [1.05, 1, 0.94] as 
 /** Nothing brighter than that scatters: one glint is no lamp. */
 const MOST = 9;
 /** A flame is a few pixels here and hundreds of times as bright as it can be written: from so much on, light strays as if there were `MORE` times as much of it again, and that in a flame's colour. It is what one sees of a candle from far off. */
-const FIRE = [3.5, 8.5] as const, MORE = [3.6, 2.8, 2] as const;
+const FIRE = [3.5, 8.5] as const, MORE = [2.8, 2.2, 1.55] as const;
 
 /** Half the size, by 13 readings. The first level takes only what strays; the fourth number is the root of how bright the place is, for the eye (eye.ts). */
 export function downNode(from: Read, first: boolean): N {
