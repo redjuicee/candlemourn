@@ -1,8 +1,8 @@
 // Some thirty views of the whole game, always the same, from any build: for judging a change of the light or of the surfaces.   npx vite build first
-//   node bench/views.mjs OUT [--dist DIR] [--only abbey,weir-fight] [--w 1920 --h 1080] [--tier high] [--webgl] [--png] [--again] [--settle 2] [--list] [--js "code with cm"] [--q "more=1"]
+//   node bench/views.mjs OUT [--dist DIR] [--only abbey,weir-fight] [--w 1920 --h 1080] [--tier high] [--webgl] [--png] [--again] [--settle 1] [--list] [--js "code with cm"] [--q "more=1"]
 //   node bench/views.mjs --compare A B [--out DIR] [--only ...]     two folders side by side, and brightness, saturation and colour temperature of each view as numbers
 // Pictures that are there already are left out, unless --again. `--only` takes the beginning of a name. The page's own chance is seeded, time goes by steps, so two runs of one build are the same picture.
-// A pipeline that gathers several frames into one (temporal anti-aliasing) says how many it needs as `pipeline.settles`; or --settle N.
+// A build that gathers several frames into one draws as many as it needs in `advance` (main.ts); `--q turns=4` for a quick look, --settle N to do it N times.
 import fs from 'node:fs'; import path from 'node:path'; import { launch, open, serve } from './browser.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, only = opt('only', '').split(',').filter(Boolean), wants = (n) => !only.length || only.some((o) => n.startsWith(o));
 
@@ -70,7 +70,7 @@ const HELP = () => {
     g.input.aimX = x + 1.6; g.input.aimZ = z + 1.2; for (let i = 0; i < 74; i++) { g.input.held = 257; if (i === 0) g.input.pressed = 257; await cm.tick(false, false); if (i % 20 === 0) await rest(); } g.input.held = 0;
   };
   /** Nothing moves any more; frames are drawn until the picture stands. */
-  window.settleDown = async (n) => { const { pipeline, view } = cm, R = view.renderer.info; await cm.advance(0.004); for (let i = 2; i < (n || pipeline.settles || 2); i++) await cm.advance(0); R.reset(); pipeline.render(view.scene, view.fxScene, cm.rig.camera); return `draws ${R.render.drawCalls} tris ${R.render.triangles} MB ${Math.round(R.memory.total / 1048576)}`; };
+  window.settleDown = async (n) => { const { pipeline, view } = cm, R = view.renderer.info; await cm.advance(0.004); for (let i = 1; i < n; i++) await cm.advance(0); R.reset(); pipeline.render(view.scene, view.fxScene, cm.rig.camera); return `draws ${R.render.drawCalls} tris ${R.render.triangles} MB ${Math.round(R.memory.total / 1048576)}`; };
 };
 
 async function take(out) {
