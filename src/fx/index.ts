@@ -1172,7 +1172,7 @@ export class Fx implements Presenter {
     this.time += this.dt;
     this.frames++;
     const warm = this.frames <= 4, t = this.time, { parts, decals, arcs, solids, numbers, lights } = this;
-    parts.room = roomFor(v.pipeline.scale); parts.begin(this.dt); decals.begin(t); this.over.begin(t); arcs.begin(t); solids.begin(t); numbers.begin(t); lights.step(this.dt);
+    parts.room = roomFor(v.pipeline.room); parts.begin(this.dt); decals.begin(t); this.over.begin(t); arcs.begin(t); solids.begin(t); numbers.begin(t); lights.step(this.dt);
     this.room(g);
     this.events(v, g);
     for (let i = 0; i < moments.fell; i++) this.goodnight(moments.x[i]!, moments.y[i]!, moments.z[i]!);

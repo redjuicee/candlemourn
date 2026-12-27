@@ -8,6 +8,7 @@ import {
 import type { Quality } from './quality.ts';
 import { DRAWN, Eyes, HERO, MOST_PIXELS, NEW, shutter, TURN } from './temporal.ts';
 import type { LightGrid } from './lights.ts';
+import { Ladder } from './post/ladder.ts';
 import { ripple } from './river.ts';
 import { FAR_LEVEL, type Sky } from './sky.ts';
 import { dustAt, towardsSun } from './sunrays.ts';
@@ -79,6 +80,9 @@ function pass(name: string, node: N): QuadMesh {
   return q;
 }
 
+/** A quad and where it draws to. `skip`: left out of this picture, because nobody reads it (the ladder). */
+export interface Pass { quad: QuadMesh; to: Buf | null; skip?: boolean }
+
 export class Pipeline {
   readonly sceneBuf: Buf;
   readonly fxBuf: Buf;
@@ -103,8 +107,10 @@ export class Pipeline {
   private readonly down: Buf[] = [];
   private readonly up: Buf[] = [];
   private readonly all: Buf[] = [];
-  private readonly passes: { quad: QuadMesh; to: Buf | null }[] = [];
-  /** Those after the effects are drawn. */ private readonly late: { quad: QuadMesh; to: Buf | null }[] = [];
+  private readonly passes: Pass[] = [];
+  /** Those after the effects are drawn. */ private readonly late: Pass[] = [];
+  /** What goes first when the card is behind. Whatever pass costs something and is not needed to play joins it while the pipeline is built (post/ladder.ts). */
+  readonly ladder = new Ladder();
   private over!: QuadMesh; private stands!: QuadMesh;
   /** What the effects hide behind: metres to what is seen, less `middle` of them (half a float is finest about nought). It stands as still as the picture does, and is always one thing or the other, never the mean of a shoulder and the floor. */
   private readonly flat: Buf; private readonly middle = uniform(18) as N;
@@ -159,7 +165,7 @@ export class Pipeline {
   /** Warm light in the middle of the picture, for the breath it takes to pass through a door. */
   readonly wash = uniform(0) as N;
   /** Streaks behind what moves: whether they are wanted (settings), and what a way from picture to picture is multiplied with. */
-  streaks = true; private readonly open_ = uniform(0) as N; private lastTime = 0;
+  streaks = true; private readonly open_ = uniform(0) as N; private lastTime = 0; private taps: N = null; private drawnOut = 1;
   readonly time: N;
 
   /** When set, the finished frame goes here instead of the canvas (pictures in headless browsers). */
@@ -188,7 +194,7 @@ export class Pipeline {
     this.hdr = full(buf(1)); this.flat = full(buf(1, { format: RedFormat, minFilter: NearestFilter, magFilter: NearestFilter }));
     this.past = [full(buf(1)), full(buf(1))]; this.seen = texture(this.past[0].rt.texture as Texture); this.last_ = texture(this.past[1].rt.texture as Texture);
     for (let i = 0; i < quality.bloomLevels; i++) { const share = quality.bloomFrom * 0.5 ** i; this.down.push(full(buf(share))); if (i < quality.bloomLevels - 1) this.up.push(full(buf(share))); }
-    if (quality.motionBlur > 0) { const o = { format: RGFormat, minFilter: NearestFilter, magFilter: NearestFilter } as const; for (const high of [1, 1 / TILE, 1 / TILE]) { const b = full(buf(1 / TILE, o)); b.high = high; this.tiles.push(b); } }
+    if (quality.motionBlur > 0) { this.taps = uniform(quality.motionBlur, 'int') as N; const o = { format: RGFormat, minFilter: NearestFilter, magFilter: NearestFilter } as const; for (const high of [1, 1 / TILE, 1 / TILE]) { const b = full(buf(1 / TILE, o)); b.high = high; this.tiles.push(b); } }
 
     if (quality.ao) {
       this.passes.push({ quad: pass('ao', this.aoNode()), to: this.ao });
@@ -201,11 +207,15 @@ export class Pipeline {
     this.passes.push({ quad: pass('air', this.airNode(sky)), to: this.air });
     this.passes.push({ quad: pass('combine', this.combineNode(sky)), to: this.hdr });
     this.over = pass('over time', this.overTimeNode()); this.stands = pass('what stands', this.standsNode());
-    if (this.tiles.length) { this.late.push({ quad: pass('longest way across', this.tileNode(0)), to: this.tiles[0]! }, { quad: pass('longest way', this.tileNode(1)), to: this.tiles[1]! }, { quad: pass('longest way about', this.tileNode(2)), to: this.tiles[2]! }); }
+    if (this.tiles.length) {
+      const three: Pass[] = [{ quad: pass('longest way across', this.tileNode(0)), to: this.tiles[0]! }, { quad: pass('longest way', this.tileNode(1)), to: this.tiles[1]! }, { quad: pass('longest way about', this.tileNode(2)), to: this.tiles[2]! }]; this.late.push(...three);
+      this.ladder.add('streaks', 2, (l) => { this.taps.value = l ? 5 : quality.motionBlur; for (const p of three) p.skip = l > 1; }, (k) => { this.drawnOut = k; });
+    }
     this.late.push({ quad: pass('lay on', this.layNode()), to: this.hdr });
     for (let i = 0; i < quality.bloomLevels; i++) this.late.push({ quad: pass(`bloom down ${i}`, this.downNode(i === 0 ? this.hdr : this.down[i - 1]!, i === 0)), to: this.down[i]! });
     for (let i = quality.bloomLevels - 2; i >= 0; i--) this.late.push({ quad: pass(`bloom up ${i}`, this.upNode(this.down[i]!, i === quality.bloomLevels - 2 ? this.down[i + 1]! : this.up[i + 1]!)), to: this.up[i]! });
     this.late.push({ quad: pass('grade', this.gradeNode()), to: null });
+    this.ladder.add('lights', 2, (l) => lights.setPerCell(Math.max(3, quality.lightsPerCell - 2 * l)));
   }
 
   /** Allocates every target for an internal size. Only on start and when the window changes. */
@@ -217,15 +227,17 @@ export class Pipeline {
     for (const b of [this.sceneBuf, this.ways]) { this.renderer.setRenderTarget(b.rt); this.renderer.clear(); }
     this.renderer.setRenderTarget(null);
   }
-  /** The render scale of this picture: 1, or less while the card is behind (drs.ts). */
+  /** The render scale of this picture: 1, or less while the card is behind (drs.ts, post/ladder.ts). */
   scale = 1;
+  /** How much room the card has, 1 when it has enough: what else gets less then, like the smoke that fills the air, goes by this. */
+  room = 1;
   setScale(k: number) { this.scale = k; for (let i = 0; i < this.all.length; i++) this.all[i]!.setScale(k); }
   /** Pictures drawn so far. */ get drawn() { return this.eyes.drawn; }
 
   render(scene: Scene, fxScene: Scene, camera: PerspectiveCamera) {
     const r = this.renderer, eyes = this.eyes, size = this.sceneBuf.px.value as Vector2, { width: fullW, height: fullH } = this.hdr.rt;
     this.fitShadow(camera);
-    { const now = this.time.value as number; this.open_.value = this.streaks ? shutter(now - this.lastTime) : 0; this.lastTime = now; }
+    { const now = this.time.value as number; this.open_.value = this.streaks ? shutter(now - this.lastTime) * this.drawnOut : 0; this.lastTime = now; }
     eyes.open(camera, size.x, size.y, fullW, fullH); this.middle.value = eyes.away;
     const e = camera.projectionMatrixInverse.elements, a = this.away.value as Vector2, b = this.aside.value as Vector4;
     // WebGPU's depth runs from 0 to 1, WebGL's from -1, kept as 0 to 1.
@@ -264,8 +276,8 @@ export class Pipeline {
   }
   /** Every pass over the whole picture, in its order: for bench/. */
   get list() { return [...this.passes, { quad: this.over, to: this.past[this.eyes.side as 0 | 1] }, { quad: this.stands, to: this.flat }, ...this.late]; } // alloc-ok: only a count asks
-  private go(list: readonly { quad: QuadMesh; to: Buf | null }[]) {
-    for (let i = 0; i < list.length; i++) { const p = list[i]!; this.renderer.setRenderTarget(p.to ? p.to.rt : this.mirror); p.quad.render(this.renderer); }
+  private go(list: readonly Pass[]) {
+    for (let i = 0; i < list.length; i++) { const p = list[i]!; if (p.skip) continue; this.renderer.setRenderTarget(p.to ? p.to.rt : this.mirror); p.quad.render(this.renderer); }
   }
 
   /**
@@ -713,8 +725,8 @@ export class Pipeline {
           const near: N = (textureLoad(this.tiles[2]!.rt.texture, ivec2(p.mul(this.tiles[2]!.px))) as N).xy, long: N = held(near.mul(this.open_)).toVar(), way: N = length(long).toVar();
           If(way.greaterThan(1), () => {
             const own: N = max(length(held(this.streak(raw).mul(this.open_))).mul(0.5), 0.5).toVar(), z: N = mine.a, weight: N = float(1).div(own).toVar(), sum: N = c.mul(weight).toVar(), dice: N = this.dice().sub(0.5).toVar(); // shader-ok: at least half a pixel
-            Loop({ start: int(0), end: int(TAPS), type: 'int', condition: '<', name: 'streak' }, ({ streak }: N) => {
-              const t: N = float(streak).add(0.5).add(dice).div(TAPS).sub(0.5).toVar(), q: N = p.add(long.mul(t).div(size)).toVar(), away: N = abs(t).mul(way).toVar(); // shader-ok: a count
+            Loop({ start: int(0), end: this.taps, type: 'int', condition: '<', name: 'streak' }, ({ streak }: N) => {
+              const t: N = float(streak).add(0.5).add(dice).div(this.taps).sub(0.5).toVar(), q: N = p.add(long.mul(t).div(size)).toVar(), away: N = abs(t).mul(way).toVar(); // shader-ok: a count
               const s: N = this.seen.sample(q).level(0).toVar(), its: N = max(length(held(this.streak(rawAt(q)).mul(this.open_))).mul(0.5), 0.01).toVar();
               const before: N = saturate(s.a.sub(z).div(0.35).oneMinus()), behind: N = saturate(z.sub(s.a).div(0.35).oneMinus());
               const k: N = before.mul(saturate(away.div(its).oneMinus())).add(behind.mul(saturate(away.div(own).oneMinus()))).add(smoothstep(0.95, 1.05, away.div(min(its, own))).oneMinus().mul(2)).toVar(); // shader-ok: neither is nought

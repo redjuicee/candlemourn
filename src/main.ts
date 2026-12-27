@@ -229,10 +229,11 @@ async function boot() {
 
   // ---- sizes ----------------------------------------------------------------------------------
   let inW = 0, inH = 0, spread = 1;
-  const drs = new DynamicResolution(quality.minScale);
+  const drs = new DynamicResolution(pipeline.ladder.close(quality.minScale));
   drs.enabled = settings.dynamicRes; drs.easyMs = EASY[tier];
   if (plan) drs.enabled = true;
-  if (url.has('scale')) { drs.enabled = false; drs.scale = clamp(Number(url.get('scale')), 0.25, 1); }
+  // For pictures: &scale=0.6 is the size, &rung=5 how much has gone from the ladder.
+  if (url.has('scale') || url.has('rung')) { drs.enabled = false; pipeline.ladder.hold(clamp(Number(url.get('scale') ?? 1), 0.25, 1), Math.max(0, Number(url.get('rung')) || 0)); }
   const resize = () => {
     const dpr = Math.min(devicePixelRatio || 1, 2), most = 8192 / Math.max(innerWidth * dpr, innerHeight * dpr, 8192), w = Math.max(16, Math.round(innerWidth * dpr * most)), h = Math.max(16, Math.round(innerHeight * dpr * most));
     // The speed test always draws the size the contract speaks of, whatever the window.
@@ -335,7 +336,7 @@ async function boot() {
     mood.after(pipeline, sky, rig, settings.reducedFlashes);
     motes?.frame(view.focusX, view.focusZ, !g.home.inside);
     lights.update(view.focusX, view.focusZ, seconds);
-    pipeline.setScale(drs.scale);
+    const room = photo.on ? 1 : drs.scale; pipeline.room = room; pipeline.ladder.frame(room, dt, photo.on || drs.asking); pipeline.setScale(pipeline.ladder.size);
   };
   /** In the hands what the picture does: as strong as the shaking is set to, and not at all when it is switched off. */
   const shakeHands = (heavy: number, light: number, ms: number) => { if (settings.rumble) rumble(heavy * settings.shake, light * settings.shake, ms); };
@@ -381,7 +382,6 @@ async function boot() {
     if (keeper) { keeper.frame(now); lookAhead(); }
     const simmed = performance.now();
     present(photo.on ? 0 : Math.min(ms / 1000, 0.1));
-    if (photo.on) pipeline.setScale(1);
     pipeline.eyes.still = photo.on;
     draw(); photo.drawn(canvas);
     const s = stats, r = renderer.info;
@@ -393,8 +393,8 @@ async function boot() {
     if (!chosen && !written && tier !== 'low' && drs.drowned > 10) { written = true; tooMuch(info.name, tier); }
     // And three minutes of fights that cost it next to nothing: it can have a better one the next time.
     drs.busy = crowd.visible > EASY_CROWD; if (!chosen && drs.easy > EASY_FOR) { drs.easyMs = drs.easy = 0; hasRoom(info.name, tier); }
-    if (bench.running) { bench.record(s, drs.scale, clock.answers > answers ? clock.last : -1, sim.countBodies(), inPicture(), g); answers = clock.answers; }
-    overlay.frame(s, drs, quality, info, inW, inH);
+    if (bench.running) { bench.record(s, pipeline.ladder.size, clock.answers > answers ? clock.last : -1, sim.countBodies(), inPicture(), g); answers = clock.answers; }
+    overlay.frame(s, pipeline.ladder, quality, info, inW, inH);
   };
 
   /** Headless Chromium does not show WebGPU canvases, so for pictures the frame is read back and drawn into a plain canvas on top. */

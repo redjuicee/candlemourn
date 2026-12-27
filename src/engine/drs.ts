@@ -102,6 +102,9 @@ export class DynamicResolution {
 
   constructor(min: number) { this.min = min; }
 
+  /** Whether full size is being tried only to learn something: then everything has to be there at once (post/ladder.ts). */
+  get asking() { return this.looking > 0 || this.trying; }
+
   /** Whether GPU times are coming in. */
   get timed() { return this.sinceAnswer < 90; }
 

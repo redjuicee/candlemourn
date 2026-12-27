@@ -1,4 +1,3 @@
-import type { DynamicResolution } from './drs.ts';
 import type { GpuInfo } from './renderer.ts';
 import type { Quality } from './quality.ts';
 
@@ -20,7 +19,7 @@ export class Overlay {
     this.ctx = this.canvas.getContext('2d')!;
   }
   toggle(on = !this.visible) { this.visible = on; this.root.hidden = !on; }
-  frame(s: FrameStats, drs: DynamicResolution, q: Quality, info: GpuInfo, w: number, h: number) {
+  frame(s: FrameStats, at: { size: number; rung: number }, q: Quality, info: GpuInfo, w: number, h: number) {
     if (!this.visible) return;
     const c = this.ctx, bar = Math.min(H, (s.ms / 40) * H), cpu = Math.min(H, (s.cpu / 40) * H);
     c.fillStyle = '#0b0d10'; c.fillRect(this.x, 0, 2, H);
@@ -31,7 +30,7 @@ export class Overlay {
     this.sum += s.ms; this.frames++; this.worst = Math.max(this.worst, s.ms); this.since += s.ms;
     if (this.since < 200) return;
     const avg = this.sum / this.frames;
-    this.text.textContent = `${(1000 / avg).toFixed(0)} fps  ${avg.toFixed(1)} ms  worst ${this.worst.toFixed(1)}\ncpu ${s.cpu.toFixed(2)} ms (sim ${s.sim.toFixed(2)})  gpu ${s.gpu < 0 ? 'n/a' : `${s.gpu.toFixed(2)} ms`}\ndraws ${s.calls}  tris ${(s.triangles / 1000).toFixed(0)}k  gpu mem ${(s.memory / 1048576).toFixed(0)} MB\nscale ${(drs.scale * 100).toFixed(0)}%  ${Math.round(w * drs.scale)}x${Math.round(h * drs.scale)}  tier ${q.tier}\nbodies ${s.characters}  pieces ${s.pieces}  lights ${s.lights}  entities ${s.entities}\n${info.backend}  ${info.name}`;
+    this.text.textContent = `${(1000 / avg).toFixed(0)} fps  ${avg.toFixed(1)} ms  worst ${this.worst.toFixed(1)}\ncpu ${s.cpu.toFixed(2)} ms (sim ${s.sim.toFixed(2)})  gpu ${s.gpu < 0 ? 'n/a' : `${s.gpu.toFixed(2)} ms`}\ndraws ${s.calls}  tris ${(s.triangles / 1000).toFixed(0)}k  gpu mem ${(s.memory / 1048576).toFixed(0)} MB\nscale ${(at.size * 100).toFixed(0)}%  ${Math.round(w * at.size)}x${Math.round(h * at.size)}  steps ${at.rung}  tier ${q.tier}\nbodies ${s.characters}  pieces ${s.pieces}  lights ${s.lights}  entities ${s.entities}\n${info.backend}  ${info.name}`;
     this.since = this.sum = this.frames = this.worst = 0;
   }
 }
