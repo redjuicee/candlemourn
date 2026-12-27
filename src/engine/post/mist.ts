@@ -61,7 +61,7 @@ export class Mist {
         through.mulAssign(exp(amount.negate()));
       });
       // Beyond the walls there is no floor: what one sees instead of black is the air over it.
-      If(dist.greaterThan(t1.add(0.6)), () => { const much: N = this.depths.mul(out.mul(3 / GROWS).add(1)).mul(sin(dir.x.mul(9)).mul(sin(dir.z.mul(11))).mul(0.15).add(0.85)).toVar(); light.addAssign(low.mul(much).mul(through)); through.mulAssign(much.oneMinus()); });
+      If(dist.greaterThan(t1.add(0.6)), () => { const much: N = this.depths.mul(out.mul(2 / GROWS).add(1)).mul(sin(dir.x.mul(9)).mul(sin(dir.z.mul(11))).mul(0.15).add(0.85)).toVar(); light.addAssign(low.mul(much).mul(through)); through.mulAssign(much.oneMinus()); });
       return vec4(light, through);
     })();
   }

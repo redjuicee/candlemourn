@@ -1,5 +1,5 @@
 import { Color } from 'three/webgpu';
-import { Fn, dot, float, floor, interleavedGradientNoise, log2, max, min, mix, pow, saturate, screenCoordinate, select, smoothstep, uniform, uv, vec2, vec3, vec4 } from '../tsl.ts';
+import { Fn, dot, float, floor, interleavedGradientNoise, max, min, mix, pow, saturate, screenCoordinate, select, smoothstep, uniform, uv, vec2, vec3, vec4 } from '../tsl.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
@@ -22,16 +22,16 @@ const WIDER = [0.90, 0.82, 0.70, 0.56, 0.45] as const, RED = [1.05, 1, 0.94] as 
 /** Nothing brighter than that scatters: one glint is no lamp. */
 const MOST = 9;
 /** A flame is a few pixels here and hundreds of times as bright as it can be written: from so much on, light strays as if there were `MORE` times as much of it again, and that in a flame's colour. It is what one sees of a candle from far off. */
-const FIRE = [3.5, 8.5] as const, MORE = [5, 3.9, 2.75] as const;
+const FIRE = [3.5, 8.5] as const, MORE = [3.6, 2.8, 2] as const;
 
-/** Half the size, by 13 readings. The first level takes only what strays; the fourth number is how bright the place is, in stops, for the eye (eye.ts). */
+/** Half the size, by 13 readings. The first level takes only what strays; the fourth number is the root of how bright the place is, for the eye (eye.ts). */
 export function downNode(from: Read, first: boolean): N {
   return Fn(() => {
     const p: N = uv(), px: N = vec2(1).div(from.px);
     const s = (x: number, y: number): N => {
       const c: N = from.at(p.add(px.mul(vec2(x, y)))); if (!first) return c;
       const v: N = max(c.rgb, vec3(0)).toVar(), top: N = max(v.r, max(v.g, v.b)).toVar(); v.mulAssign(min(float(MOST).div(max(top, 0.01)), 1));
-      return vec4(v.mul(strays(v)).mul(vec3(...MORE).mul(smoothstep(FIRE[0], FIRE[1], top)).add(1)), log2(dot(v, LUMA).add(1e-3))); // shader-ok: never below a thousandth
+      return vec4(v.mul(strays(v)).mul(vec3(...MORE).mul(smoothstep(FIRE[0], FIRE[1], top)).add(1)), max(dot(v, LUMA), 0).sqrt());
     };
     const inner: N = s(-1, -1).add(s(1, -1)).add(s(-1, 1)).add(s(1, 1)).mul(0.125);
     const outer: N = s(-2, -2).add(s(2, -2)).add(s(-2, 2)).add(s(2, 2)).mul(0.03125);
