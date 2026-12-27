@@ -31,14 +31,14 @@ for (const [place, states] of Object.entries(PLACES)) {
     const E = (get, n) => { let e = 0; for (let i = 0; i < M; i++) { const c = dirs[i * 3] * n[0] + dirs[i * 3 + 1] * n[1] + dirs[i * 3 + 2] * n[2]; if (c > 0) e += get(i) * c * solid[i]; } return e / Math.PI; };
     const sides = [[0, 1, 0], [1, 0, 0], [0, 0, 1]], said = [];
     for (let j = 0; j < 3; j++) {
-      const A = sides.map((n) => [E((i) => up[i * 3 + j], n), E((i) => right[i] * up[i * 3 + j], n), E((i) => front[i] * up[i * 3 + j], n)]), goal = sides.map((n) => was(...n)[j]), have = sides.map((n) => E((i) => L[i * 3 + j], n)), x = [1, 0, 0];
-      // By turns, each never under nought (the sky itself never under a third of what the floor asks).
-      for (let t = 0; t < 400; t++) for (let q = 0; q < 3; q++) { let num = 0, den = 1e-9; for (let r = 0; r < 3; r++) { const w = r === 0 ? 3 : 1, rest = goal[r] - have[r] - A[r].reduce((s, v, u) => s + (u === q ? 0 : v * x[u]), 0); num += w * A[r][q] * rest; den += w * A[r][q] * A[r][q]; } x[q] = Math.max(q ? 0 : 0.3, num / den); }
+      const A = sides.map((n) => [E((i) => up[i * 3 + j], n), E((i) => right[i] * up[i * 3 + j], n), E((i) => front[i] * up[i * 3 + j], n)]), goal = sides.map((n) => was(...n)[j]), have = sides.map((n) => E((i) => L[i * 3 + j], n)), least = 0.3 * goal[0] / A[0][0], x = [least, 0, 0];
+      // By turns, each never under nought (the sky as it is never under a third of what the floor asks).
+      for (let t = 0; t < 400; t++) for (let q = 0; q < 3; q++) { let num = 0, den = 1e-9; for (let r = 0; r < 3; r++) { const w = r === 0 ? 3 : 1, rest = goal[r] - have[r] - A[r].reduce((s, v, u) => s + (u === q ? 0 : v * x[u]), 0); num += w * A[r][q] * rest; den += w * A[r][q] * A[r][q]; } x[q] = Math.max(q ? 0 : least, num / den); }
       for (let i = 0; i < M; i++) L[i * 3 + j] += up[i * 3 + j] * (x[0] + right[i] * x[1] + front[i] * x[2]);
       said.push(x.map((v) => +v.toFixed(2)));
     }
     // Nothing brighter than twelve times what is brightest on average: a single hot point would sparkle in everything.
-    const mean = [0, 1, 2].map((j) => { let m = 0; for (let i = 0; i < M; i++) m += L[i * 3 + j] * solid[i]; return m / (4 * Math.PI); }); for (let i = 0; i < M * 3; i++) L[i] = Math.min(L[i], mean[i % 3] * 14);
+    const mean = [0, 1, 2].map((j) => { let m = 0; for (let i = 0; i < M; i++) m += L[i * 3 + j] * solid[i]; return m / (4 * Math.PI); }); for (let i = 0; i < M * 3; i++) L[i] = Math.min(L[i], mean[i % 3] * 32);
     const sh = harmonics(dirs, solid, L), e = (n) => irradiance(sh, ...n).map((v) => +v.toFixed(3)).join(' '), w = (n) => was(...n).map((v) => v.toFixed(3)).join(' ');
     // Five roughnesses. The first is nearly a mirror and only averages what falls into its texel.
     const steps = []; for (let l = 0; l < STEPS; l++) {

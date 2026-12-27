@@ -106,7 +106,8 @@ export class Around {
       // What is over a roof's floor is near, so it slides past as one walks: in bays, by the place itself and not by the camera.
       const all: N = this.mirrored(way.add(vec3(sin(p.x.mul(Math.PI * 2 / BAY)), 0, sin(p.z.mul(Math.PI * 2 / BAY))).mul(this.near).mul(hangs)), rough).toVar(), seen: N = all.mul(much).toVar();
       // The light that only bodies have (characters.ts) is mirrored in the same picture, or steel under it would be grey paint.
-      if (own) seen.addAssign(all.mul(OWN).mul(own));
+      // Of its colour it takes less: steel stays steel over stubble.
+      if (own) { const its: N = all.mul(OWN).toVar(); seen.addAssign(mix(vec3(dot(its, vec3(0.3, 0.5, 0.2))), its, 0.4).mul(own)); }
       if (open) seen.mulAssign(mix(float(1), open, hangs)); if (lights3) seen.addAssign(lights3.mul(hangs)); if (back) seen.addAssign(back.mul(saturate(way.y.mul(1.6).add(0.45)).oneMinus()));
       return seen.mul(1 / Math.PI);
     }, builder);
