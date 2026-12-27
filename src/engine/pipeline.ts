@@ -226,7 +226,7 @@ export class Pipeline {
     if (quality.softShadows) this.ladder.add('shadows', 1, (l) => { SOFT.value = l ? 2 : 4; });
     for (const p of this.list) if (p.to) p.to.rt.texture.name = p.quad.name; // for whoever measures
     this.past[1].rt.texture.name = this.past[0].rt.texture.name; this.sceneBuf.rt.texture.name = 'scene'; this.fxBuf.rt.texture.name = 'effects'; this.ways.rt.texture.name = 'ways'; this.depth.name = 'depth'; this.smoke.name = 'smoke';
-    this.ladder.add('lights', 2, (l) => lights.setPerCell(Math.max(3, quality.lightsPerCell - 2 * l)));
+    if (quality.lightsPerCell > 4) this.ladder.add('lights', 2, (l) => lights.setPerCell(Math.max(3, quality.lightsPerCell - 2 * l)));
   }
 
   /** Allocates every target for an internal size. Only on start and when the window changes. */
@@ -632,14 +632,14 @@ export class Pipeline {
   }
   /**
    * For what stands in the wind by the thousand, and is not drawn twice for that: its material says in the picture's alpha that it sways and how far up the pixel is on it, as 1 + SWAYS times a share
-   * of the way it bends (0..1), and this works out what the wind did there since the last picture. `high`: metres to where the share is 1; `gone(place, share)`: metres along x and z since then.
+   * of the way it bends (0..1), and this works out what the wind did there since the last picture. `high`: metres from its foot, which stands at `low`, to where the share is 1; `gone(place, share)`: metres along x and z since then.
    */
-  swaying(name: string, high: number, gone: (onFloor: N, share: N) => N): NodeMaterial {
+  swaying(name: string, high: number, gone: (onFloor: N, share: N) => N, low = 0): NodeMaterial {
     const m = new NodeMaterial(); m.name = name; m.blending = NoBlending; m.depthTest = m.depthWrite = false; m.vertexNode = vec4(positionGeometry.xy, 0, 1);
     m.fragmentNode = Fn(() => {
       const at: N = (screenCoordinate as N).xy, share: N = (textureLoad(this.sceneBuf.rt.texture, ivec2(at)) as N).a.sub(1).div(SWAYS).toVar(); // shader-ok: a constant
       share.lessThan(0.1).or(share.greaterThan(1.05)).discard();
-      const ray: N = this.viewInv.mul(vec4(at.div(this.sceneBuf.px).mul(this.aside.xy).add(this.aside.zw), -1, 0)).xyz.toVar(), up: N = share.min(1).sqrt().mul(high), P: N = this.camPos.add(ray.mul(this.camPos.y.sub(up).div(max(ray.y.negate(), 0.05)))).toVar(); // shader-ok: the camera looks down
+      const ray: N = this.viewInv.mul(vec4(at.div(this.sceneBuf.px).mul(this.aside.xy).add(this.aside.zw), -1, 0)).xyz.toVar(), up: N = share.min(1).sqrt().mul(high).add(low), P: N = this.camPos.add(ray.mul(this.camPos.y.sub(up).div(max(ray.y.negate(), 0.05)))).toVar(); // shader-ok: the camera looks down
       const d: N = gone(P.xz, share);
       return vec4(this.written(this.eyes.now.mul(vec4(P, 1)).xyw, this.eyes.was.mul(vec4(P.x.sub(d.x), P.y, P.z.sub(d.y), 1)).xyw), 0, 1);
     })();

@@ -13,6 +13,8 @@ Look for yourself: `?still&show=rough`, `metal`, `albedo`, `normal`, `open` lays
 - **Everybody gets the same light**: the key light and its shadow map, the grid of lamps, what the place gives back from all sides, ambient occlusion out of the depth, and the haze. All of that hangs on standing in the main scene with a lit material. Whoever adds a thing does nothing for it but give it a name and a row.
 - Small things get their relief from one picture of noise in the shader (`relief`), without a texture of their own: five readings at most, nothing to load.
 
+- A new solid thing of the effects is made with `solidThing()` (`engine/cheap.ts`) and not with three.js's own material: the same light for one reading less, and the short sum on low.
+
 ## Lit
 
 "Cast / take" is the shadow of the moon or sun. Shut-in corners: what the drawing says itself; on top of it everything here gets the picture's own ambient occlusion.
@@ -96,7 +98,7 @@ They have no row in the test: nothing here is a solid thing that a lamp could fa
 | Material | What | Why |
 | --- | --- | --- |
 | `water` | Rivers, the tide, floods | It mirrors. Its own shader asks the grid of lamps, the key light, its shadow and the haze itself (`engine/water.ts`) |
-| `yard`, `yard leaves` | What is seen out of the windows at home | Own light by the pixel: moon, windows, drawn normals, wet; the scene's lamps are indoors |
+| `yard`, `yard leaves` | What is seen out of the windows at home | Own light by the pixel: moon, windows, drawn normals, wet; the scene's lamps are indoors. What is all round comes from the same pictures as everywhere (`Around.stay`: a night in the open, or the Round's), and wet stones and puddles mirror it |
 | `undercroft`, `deeps` | What lies under broken floors | Below the floor and in mist: painted with its own light, no lamp reaches it |
 | `shades` | Whoever throws a shadow and is not in the picture | Draws in the shadow map only |
 | outline, the player behind others | Line round whoever is pointed at, and the hero through a wall | They tell something; light would take it away |

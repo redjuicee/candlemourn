@@ -40,6 +40,7 @@ A point in the air is lit if the floor under it, slid along the light, is lit (`
 - `BEAMS` in `mood.ts` has the numbers: `air` is dust that only shows in a beam, `low` what the haze on the floor is worth in it. Too much of either and whoever stands in the beam goes pale: that is the first thing to look at.
 - The pools throw light back up: one light of the grid each, without a shadow (`poolLights` in `dungeon.ts`).
 
+- **Soft edges**: four comparisons on a disc that turns from picture to picture (`post/soft.ts`), where three.js asks five that lie the same for ever; gathered over a dozen pictures that is some fifty. The map holds 16 bits a texel.
 - **One shadow map** (`cascades: 1`) that reaches as far as the picture does and no further (`Pipeline.fitShadow`), instead of two of which the second mostly lay behind it: 16 to 20 draws less in the staged fight and every body drawn into it once. In the abbey the floor only asks it where the sky's sheet has light at all (`keyLight`).
 
 - The plan's holes are few and square: `moonHoles` (`engine/dawn.ts`) makes chinks of all of them, the way one looks, and gives each hall some more; the belfry has louvres, five narrow lights beside each other. The Keeping has them along its walls only.

@@ -1,4 +1,4 @@
-import { DoubleSide, InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3, type Color, type Mesh, type MeshBasicNodeMaterial, type MeshStandardNodeMaterial, type Texture } from 'three/webgpu';
+import { DoubleSide, InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3, type Color, Mesh, PlaneGeometry, type MeshBasicNodeMaterial, type MeshStandardNodeMaterial, type Texture } from 'three/webgpu';
 import { Fn, bool, int, cameraViewMatrix, cross, dFdx, dFdy, dot, float, interleavedGradientNoise, length, max, min, mix, normalView, output, positionLocal, positionView, positionWorld, saturate, screenCoordinate, select, sin, smoothstep, sqrt, texture, uniform, attribute, uv, varying, vec2, vec3, vec4 } from './tsl.ts';
 import { TURN } from './temporal.ts';
 import type { Feet } from './feet.ts';
@@ -45,6 +45,7 @@ import { finer } from './finer.ts';
 import { Snowground, loadSnowGround } from './snowground.ts';
 import { shades } from './shades.ts';
 import { UNDER, isWhite, takeWhite, whiteCame } from '../world/paving_snow.ts';
+import { SWAYS } from './pipeline.ts';
 import { Water } from './water.ts';
 import { Turned } from './post/turned.ts';
 import { WET, WeatherAir } from './weather.ts';
@@ -100,9 +101,9 @@ const SWINGS = /^(field|school|snow)_gate$/, HINGE = [-1.95, -0.2] as const, OPE
 /** A high wind at the Weir; and how far the wind of a night leans a flame, in shares of its height. */
 const blowing = () => tonight.area === AreaId.Weir && tonight.id === 2, leans = () => (blowing() ? 0.75 : tonight.area === AreaId.Snow && tonight.id === 1 ? 0.6 : 0);
 /** Reeds, bent over from the foot up. `positionLocal` has been put in its place by then. */
+const UPRIGHT = 0.62, blows = (x: N, z: N, t: N): N => { const gust: N = sin(x.mul(0.5).add(z.mul(0.32)).sub(t.mul(2.3))).mul(0.5).add(0.5); return gust.mul(gust).mul(0.55).add(0.16).add(sin(t.mul(7).add(x.mul(3.1)).add(z.mul(2.3))).mul(0.05)); };
 const blownAbout = (t: N): N => Fn(() => {
-  const p: N = positionLocal.toVar(), up: N = saturate(p.y.sub(RIVER).mul(0.62)), gust: N = sin(p.x.mul(0.5).add(p.z.mul(0.32)).sub(t.mul(2.3))).mul(0.5).add(0.5);
-  const over: N = up.mul(up).mul(gust.mul(gust).mul(0.55).add(0.16).add(sin(t.mul(7).add(p.x.mul(3.1)).add(p.z.mul(2.3))).mul(0.05)));
+  const p: N = positionLocal.toVar(), up: N = saturate(p.y.sub(RIVER).mul(UPRIGHT)), over: N = up.mul(up).mul(blows(p.x, p.z, t));
   return vec3(p.x.add(over.mul(0.84)), p.y.sub(over.mul(over).mul(0.45)), p.z.add(over.mul(0.54)));
 })();
 /** How fast a mill wheel turns by itself, and once she has let it go, in radians a second. */
@@ -213,7 +214,7 @@ export class Dungeon implements Presenter {
   private constructor(v: View, sky: Sky, flames: Flames, surfaces: Surfaces, kit: (n: string) => KitPiece, area: number) {
     this.area = area; this.sky = sky; this.flames = flames; this.surfaces = surfaces; this.kit = kit; this.renderer = v.renderer;
     this.usesStandIns = surfaces.generated; this.winter = area === AreaId.Snow ? new Winter(v) : null; this.weather = new WeatherAir(v, sky);
-    this.material = this.makeMaterial(v.quality, false, v.time); this.feet = area === AreaId.Field ? null : v.crowd.feet; this.ground = this.makeMaterial(v.quality, true, v.time); this.reeds = blowing() ? this.makeMaterial(v.quality, false, v.time) : null; if (this.reeds) this.reeds.positionNode = blownAbout(v.time); this.leafy = area === AreaId.Field || area === AreaId.Weir || area === AreaId.Snow ? this.makeMaterial(v.quality, false, v.time, true) : null;
+    this.material = this.makeMaterial(v.quality, false, v.time); this.feet = area === AreaId.Field ? null : v.crowd.feet; this.ground = this.makeMaterial(v.quality, true, v.time); this.reeds = blowing() ? this.makeMaterial(v.quality, false, v.time) : null; if (this.reeds) this.windIn(v, this.reeds); this.leafy = area === AreaId.Field || area === AreaId.Weir || area === AreaId.Snow ? this.makeMaterial(v.quality, false, v.time, true) : null;
   }
   /** What the door did not wait for: the stone's normals and roughness as a picture shows them, and the Round's snow; and later the finest of the stone's colours (surfaces.ts). */
   settle(): Promise<void> { return (this.settling ??= Promise.all([this.surfaces.settle(), this.white ? finer(this.renderer, this.white, 'tex/snow_ground') : null]).then(() => {})); }
@@ -622,6 +623,12 @@ export class Dungeon implements Presenter {
       const since = this.over - WINDOWS.first - k * WINDOWS.each - (k === b.count - 1 ? WINDOWS.last : 0), to = Math.max(0, Math.min(1, since / 0.5));
       if (b.burns[k * 2] !== to) { b.burns[k * 2] = to; this.dirty = true; }
     }
+  }
+  /** Reeds in the wind, and one quad for their way since the last picture (`swaying` in pipeline.ts). */
+  private windIn(v: View, m: MeshStandardNodeMaterial) {
+    m.positionNode = blownAbout(v.time); if (!v.pipeline) return; const up: N = saturate(positionWorld.y.sub(RIVER).mul(UPRIGHT)); m.outputNode = vec4(output.rgb, up.mul(up).mul(SWAYS).add(1));
+    const q = new Mesh(new PlaneGeometry(2, 2), v.pipeline.swaying('way of reeds', 1 / UPRIGHT, (p, share) => vec2(0.84, 0.54).mul(blows(p.x, p.y, v.time).sub(blows(p.x, p.y, v.pipeline.timeWas))).mul(share), RIVER)), { children } = v.pipeline.moving;
+    q.name = 'way of reeds'; q.frustumCulled = false; q.matrixAutoUpdate = false; v.pipeline.moving.add(q); children.unshift(children.pop()!);
   }
   /** Turns a gate by `a` round its hinge, in the matrix at `o`. */
   private swing(M: Float32Array, o: number, x: number, z: number, rot: number, a: number) {
