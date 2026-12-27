@@ -33,7 +33,7 @@ try {
       info.reset(); await time('scene alone', () => renderer.render(scene, camera)); sum.set('triangles without shadows', info.render.triangles);
       for (const o of was) o.castShadow = true; 
       renderer.setRenderTarget(p.fxBuf.rt); await time('effects', () => renderer.render(fxScene, camera));
-      for (const q of p.passes) { renderer.setRenderTarget(q.to ? q.to.rt : null); await time(q.quad.name, () => q.quad.render(renderer)); }
+      for (const q of p.list) { renderer.setRenderTarget(q.to ? q.to.rt : null); await time(q.quad.name, () => q.quad.render(renderer)); }
     }
     return { size: [p.sceneBuf.rt.width, p.sceneBuf.rt.height], sum: [...sum], tris: [...tris].sort((x, y) => y[1] - x[1]).slice(0, 14).map(([k, v]) => `${k} ${v}${shadows.includes(k) ? ' (and in the shadow)' : ''}`) };
   }, [+opt('n', 6), real]);

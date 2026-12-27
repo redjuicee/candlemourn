@@ -1,5 +1,5 @@
 // What only shows from picture to picture: eight in a row, each a 60th of a second after the last, cut out and enlarged. Ghosts, crawling edges and streaks are looked for here, not in a still.
-//   npx vite build && node bench/overtime.mjs OUT.png [--what walk|stand|jump|swing] [--q "scene=arena&seed=3"] [--dist dist] [--tier high] [--w 1920 --h 1080] [--at 0.5,0.5] [--cut 200x150] [--lead 20] [--n 8] [--dt 1] [--zoom 3] [--blur 0] [--scale 0.6]
+//   npx vite build && node bench/overtime.mjs OUT.png [--what walk|stand|jump|swing] [--q "scene=arena&seed=3"] [--dist dist] [--tier high] [--w 1920 --h 1080] [--at 0.5,0.5] [--cut 200x150] [--lead 20] [--n 8] [--dt 1] [--zoom 3] [--blur 0] [--scale 0.6] [--js code]
 // walk: she walks to the right among the dead. stand: nothing of hers moves. jump: after the third picture she is somewhere else. swing: a blow every time. --at: the middle of what is cut out, as shares of the picture. --dt: steps between two pictures. Needs ImageMagick. WebGL 2.
 import { launch, open, serve } from './browser.mjs';
 import path from 'node:path'; import fs from 'node:fs'; import { execFileSync } from 'node:child_process';
@@ -21,6 +21,7 @@ try {
     };
     for (let i = 0; i < lead; i++) await window.go(1, -1);
   }, [what, +opt('lead', 20), opt('blur') !== '0', +opt('before', 2)]);
+  if (opt('js')) await page.evaluate((code) => { const cm = window.__cm; (0, eval)(`((cm) => { ${code} })`)(cm); }, opt('js')); // looked at from the next picture on
   const files = [];
   for (let i = 0; i < n; i++) {
     await page.evaluate(([dt, i]) => window.go(dt, i), [+opt('dt', 1), i]);

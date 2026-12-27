@@ -6,7 +6,7 @@ import {
   Break, Fn, If, Loop, abs, acesFilmicToneMapping, cos, cross, dot, exp, float, floor, int, interleavedGradientNoise, ivec2, length, max, min, mix, positionView, pow, saturate, screenCoordinate, select, sin, smoothstep, texture, textureLoad, uniform, uv, varying, vec2, vec3, vec4,
 } from './tsl.ts';
 import type { Quality } from './quality.ts';
-import { DRAWN, Eyes, HERO, MOST_PIXELS, NEW, shutter } from './temporal.ts';
+import { DRAWN, Eyes, HERO, MOST_PIXELS, NEW, shutter, TURN } from './temporal.ts';
 import type { LightGrid } from './lights.ts';
 import { ripple } from './river.ts';
 import { FAR_LEVEL, type Sky } from './sky.ts';
@@ -105,7 +105,9 @@ export class Pipeline {
   private readonly all: Buf[] = [];
   private readonly passes: { quad: QuadMesh; to: Buf | null }[] = [];
   /** Those after the effects are drawn. */ private readonly late: { quad: QuadMesh; to: Buf | null }[] = [];
-  private over!: QuadMesh;
+  private over!: QuadMesh; private stands!: QuadMesh;
+  /** What the effects hide behind: metres to what is seen, less `middle` of them (half a float is finest about nought). It stands as still as the picture does, and is always one thing or the other, never the mean of a shoulder and the floor. */
+  private readonly flat: Buf; private readonly middle = uniform(18) as N;
   private readonly depth: DepthTexture;
 
   /** Out of a depth: x and y give 1 over the distance along the camera's axis. And out of a place in the picture: how far aside a metre away. The four numbers of the camera that are not nought, in place of a whole matrix for every reading. */
@@ -183,7 +185,7 @@ export class Pipeline {
     this.fog = buf(quality.fogScale); this.fogBlur = buf(quality.fogScale);
     this.beam = buf(quality.beamScale, { format: RGFormat }); this.beamBlur = buf(quality.beamScale, { format: RGFormat }); this.air = buf(quality.beamScale); this.smoke = smokeSheet();
     this.fxBuf = buf(quality.fxScale);
-    this.hdr = full(buf(1));
+    this.hdr = full(buf(1)); this.flat = full(buf(1, { format: RedFormat, minFilter: NearestFilter, magFilter: NearestFilter }));
     this.past = [full(buf(1)), full(buf(1))]; this.seen = texture(this.past[0].rt.texture as Texture); this.last_ = texture(this.past[1].rt.texture as Texture);
     for (let i = 0; i < quality.bloomLevels; i++) { const share = quality.bloomFrom * 0.5 ** i; this.down.push(full(buf(share))); if (i < quality.bloomLevels - 1) this.up.push(full(buf(share))); }
     if (quality.motionBlur > 0) { const o = { format: RGFormat, minFilter: NearestFilter, magFilter: NearestFilter } as const; for (const high of [1, 1 / TILE, 1 / TILE]) { const b = full(buf(1 / TILE, o)); b.high = high; this.tiles.push(b); } }
@@ -198,7 +200,7 @@ export class Pipeline {
     this.passes.push({ quad: pass('beams blur x', this.beamBlurNode(this.beam, 1, 0)), to: this.beamBlur });
     this.passes.push({ quad: pass('air', this.airNode(sky)), to: this.air });
     this.passes.push({ quad: pass('combine', this.combineNode(sky)), to: this.hdr });
-    this.over = pass('over time', this.overTimeNode());
+    this.over = pass('over time', this.overTimeNode()); this.stands = pass('what stands', this.standsNode());
     if (this.tiles.length) { this.late.push({ quad: pass('longest way across', this.tileNode(0)), to: this.tiles[0]! }, { quad: pass('longest way', this.tileNode(1)), to: this.tiles[1]! }, { quad: pass('longest way about', this.tileNode(2)), to: this.tiles[2]! }); }
     this.late.push({ quad: pass('lay on', this.layNode()), to: this.hdr });
     for (let i = 0; i < quality.bloomLevels; i++) this.late.push({ quad: pass(`bloom down ${i}`, this.downNode(i === 0 ? this.hdr : this.down[i - 1]!, i === 0)), to: this.down[i]! });
@@ -221,7 +223,7 @@ export class Pipeline {
     const r = this.renderer, eyes = this.eyes, size = this.sceneBuf.px.value as Vector2, { width: fullW, height: fullH } = this.hdr.rt;
     this.fitShadow(camera);
     { const now = this.time.value as number; this.open_.value = this.streaks ? shutter(now - this.lastTime) : 0; this.lastTime = now; }
-    eyes.open(camera, size.x, size.y, fullW, fullH);
+    eyes.open(camera, size.x, size.y, fullW, fullH); this.middle.value = eyes.away;
     const e = camera.projectionMatrixInverse.elements, a = this.away.value as Vector2, b = this.aside.value as Vector4;
     // WebGPU's depth runs from 0 to 1, WebGL's from -1, kept as 0 to 1.
     if (camera.coordinateSystem === WebGPUCoordinateSystem) a.set(e[11]!, e[15]!); else a.set(e[11]! * 2, e[15]! - e[11]!);
@@ -249,12 +251,16 @@ export class Pipeline {
     this.seen.value = now.rt.texture; this.last_.value = was.rt.texture;
     r.setRenderTarget(now.rt);
     this.over.render(r);
+    r.setRenderTarget(this.flat.rt);
+    this.stands.render(r);
     // The effects come after all that: they are never blurred, never late, and hide behind a depth that stands still.
     r.setRenderTarget(this.fxBuf.rt);
     r.render(fxScene, camera);
     this.go(this.late);
     eyes.done();
   }
+  /** Every pass over the whole picture, in its order: for bench/. */
+  get list() { return [...this.passes, { quad: this.over, to: this.past[this.eyes.side as 0 | 1] }, { quad: this.stands, to: this.flat }, ...this.late]; } // alloc-ok: only a count asks
   private go(list: readonly { quad: QuadMesh; to: Buf | null }[]) {
     for (let i = 0; i < list.length; i++) { const p = list[i]!; this.renderer.setRenderTarget(p.to ? p.to.rt : this.mirror); p.quad.render(this.renderer); }
   }
@@ -276,7 +282,7 @@ export class Pipeline {
   // ---- shared lookups -------------------------------------------------------------------------
 
   /** 0..1 for each pixel, other ones in each picture, so that over a few of them they come to all of it. */
-  private dice(): N { return interleavedGradientNoise((screenCoordinate as N).xy.add(this.eyes.turn)); }
+  private dice(): N { return interleavedGradientNoise((screenCoordinate as N).xy.add(TURN)); }
   private depthAt(p: N): N { return (textureLoad(this.depth, ivec2(p.clamp(0, 0.99999).mul(this.sceneBuf.px).floor())) as N).r; }
   /** View position of the pixel under p, taken at that pixel's centre so depth and direction always agree. */
   private viewPos(p: N): N {
@@ -290,7 +296,7 @@ export class Pipeline {
     return vec3(p.mul(this.aside.xy).add(this.aside.zw), -1).mul(far);
   }
   /** Metres to what is drawn under a pixel of the effects. Asked by every one of their pixels, and they lie several deep. */
-  private behind(): N { return this.seen.load(ivec2((screenCoordinate as N).xy.div(this.fxBuf.px).clamp(0, 0.99999).mul(this.hdr.px))).a; }
+  private behind(): N { return (textureLoad(this.flat.rt.texture, ivec2((screenCoordinate as N).xy.div(this.fxBuf.px).clamp(0, 0.99999).mul(this.hdr.px))) as N).r.add(this.middle); }
 
   /**
    * For materials in `fxScene`: 0 where the fragment is behind the world, rising to 1 once it is
@@ -607,15 +613,15 @@ export class Pipeline {
     const plain = (k: N): N => { const t: N = k.x.sub(k.z).toVar(); return vec3(t.add(k.y), k.x.add(k.z), t.sub(k.y)).div(max(k.x.oneMinus(), 0.004)); };
     return Fn(() => {
       const p: N = uv(), here: N = p.mul(small).add(eyes.shift).toVar(), mid: N = floor(here).toVar(), off: N = mid.add(0.5).sub(here).toVar(), most: N = small.sub(1);
-      const sum: N = vec3(0).toVar(), all: N = float(0).toVar(), m1: N = vec3(0).toVar(), m2: N = vec3(0).toVar(), lo: N = float(1e4).toVar(), hi: N = float(0).toVar(), at: N = vec2(0).toVar(), own: N = float(0).toVar(), wet: N = float(0).toVar();
+      const sum: N = vec3(0).toVar(), all: N = float(0).toVar(), soft: N = vec3(0).toVar(), some: N = float(0).toVar(), m1: N = vec3(0).toVar(), m2: N = vec3(0).toVar(), lo: N = float(1e4).toVar(), hi: N = float(0).toVar(), at: N = vec2(0).toVar(), own: N = float(0).toVar(), wet: N = float(0).toVar();
       const spots = NINE ? [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]] as const : [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]] as const;
       for (const [x, y] of spots) {
-        const o: N = vec2(x, y), s: N = (textureLoad(this.hdr.rt.texture, ivec2(mid.add(o).clamp(vec2(0), most))) as N).toVar(), v: N = code(s.rgb).toVar(), z: N = abs(s.a).toVar(), d: N = off.add(o).toVar(), w: N = exp(dot(d, d).mul(-2.8)).toVar();
+        const o: N = vec2(x, y), s: N = (textureLoad(this.hdr.rt.texture, ivec2(mid.add(o).clamp(vec2(0), most))) as N).toVar(), v: N = code(s.rgb).toVar(), z: N = abs(s.a).toVar(), d: N = off.add(o).toVar(), w: N = exp(dot(d, d).mul(-4)).toVar();
         if (x === 0 && y === 0) { own.assign(z); wet.assign(s.a.lessThan(0).select(1, 0)); }
-        sum.addAssign(v.mul(w)); all.addAssign(w); m1.addAssign(v); m2.addAssign(v.mul(v));
+        sum.addAssign(v.mul(w)); all.addAssign(w); { const wide: N = exp(dot(d, d).mul(-1.1)).toVar(); soft.addAssign(v.mul(wide)); some.addAssign(wide); } m1.addAssign(v); m2.addAssign(v.mul(v));
         If(z.lessThan(lo), () => { lo.assign(z); at.assign(o); }); hi.assign(max(hi, z));
       }
-      const n = spots.length, now: N = sum.div(all).toVar(); // shader-ok: the middle one alone weighs at least a fifth
+      const n = spots.length, now: N = sum.div(all).toVar(); // shader-ok: the middle one alone weighs at least an eighth
       const q: N = mid.add(at).clamp(vec2(0), most).toVar(), raw: N = (textureLoad(this.ways.rt.texture, ivec2(q)) as N).toVar(), w: N = this.wayOf(raw).toVar();
       // Where it stood in the last picture, and how far off.
       const then: N = p.toVar(), was: N = lo.toVar();
@@ -642,13 +648,27 @@ export class Pipeline {
         // Each reading of a moved picture softens it a little, so what moves holds on to fewer of them; and water goes its own ways.
         keep.assign(min(keep, mix(float(0.92), float(0.84), saturate(fast.mul(0.12))).sub(wet.mul(0.1))));
         // A pixel of this picture that lies far from the place says less of it.
-        keep.assign(keep.oneMinus().mul(mix(float(0.45), float(1), exp(dot(off, off).mul(-2.8)))).oneMinus());
+        keep.assign(keep.oneMinus().mul(mix(float(0.45), float(1), exp(dot(off, off).mul(-4)))).oneMinus());
         keep.mulAssign(raw.y.lessThan(NEW / 2).select(1, 0));
       });
       If(then.x.lessThan(0).or(then.y.lessThan(0)).or(then.x.greaterThan(1)).or(then.y.greaterThan(1)), () => { keep.assign(0); });
       keep.mulAssign(eyes.old.greaterThan(0).select(1, 0));
+      // With nothing to go by but this one picture, its own steps are smoothed instead.
+      now.assign(mix(soft.div(some), now, saturate(keep.mul(2)))); // shader-ok: as above
       const out: N = max(plain(mix(now, kept, keep)), vec3(0)).toVar(), z: N = mix(own, mix(middle.a.clamp(lo, hi), middle.a, eyes.held), keep);
       return vec4(select(out.lessThan(400), out, vec3(0)), z);
+    })();
+  }
+
+  /** Where the gathered depth lies between two things, the one of them it is nearer to, as this picture has it. */
+  private standsNode(): N {
+    return Fn(() => {
+      const mean: N = this.seen.load(ivec2((screenCoordinate as N).xy)).a.toVar(), mid: N = floor(uv().mul(this.sceneBuf.px).add(this.eyes.shift)).toVar(), lo: N = float(1e4).toVar(), hi: N = float(0).toVar(), best: N = mean.toVar(), near: N = float(1e4).toVar();
+      for (const [x, y] of [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]] as const) {
+        const z: N = abs((textureLoad(this.hdr.rt.texture, ivec2(mid.add(vec2(x, y)).clamp(vec2(0), this.sceneBuf.px.sub(1)))) as N).a).toVar(), d: N = abs(z.sub(mean)).toVar();
+        lo.assign(min(lo, z)); hi.assign(max(hi, z)); If(d.lessThan(near), () => { near.assign(d); best.assign(z); });
+      }
+      return vec4(select(hi.sub(lo).lessThan(0.1), mean, best).sub(this.middle), 0, 0, 1);
     })();
   }
 
@@ -696,14 +716,30 @@ export class Pipeline {
         });
       });
       const fx: N = this.fxBuf.at(p).toVar();
+      // Effects are drawn once and not gathered, so their edges are smoothed as they were before there was any gathering (FXAA, in the style of its console version), and nothing but theirs.
+      {
+        const px: N = vec2(1).div(this.fxBuf.px).toVar(), under: N = min(dot(c, vec3(0.3, 0.59, 0.11)), 4).toVar(), bright = (f: N): N => { const l: N = under.mul(saturate(f.a).oneMinus()).add(max(dot(f.rgb, vec3(0.3, 0.59, 0.11)), 0)).toVar(); return l.div(l.add(0.25)).toVar(); };
+        const off = (x: number, y: number): N => bright(this.fxBuf.at(p.add(px.mul(vec2(x, y))))), m: N = bright(fx), nw: N = off(-0.5, -0.5), ne: N = off(0.5, -0.5), sw: N = off(-0.5, 0.5), se: N = off(0.5, 0.5);
+        const lo: N = min(m, min(min(nw, ne), min(sw, se))).toVar(), hi: N = max(m, max(max(nw, ne), max(sw, se))).toVar();
+        If(hi.sub(lo).greaterThan(max(hi.mul(0.1), 0.03)), () => {
+          const d: N = vec2(sw.add(se).sub(nw.add(ne)), nw.add(sw).sub(ne.add(se))).toVar(); d.divAssign(min(abs(d.x), abs(d.y)).add(max(nw.add(ne).add(sw).add(se).mul(0.03125), 0.0078125))); d.assign(d.clamp(-8, 8).mul(px)); // shader-ok: at least 0.0078
+          // Mixed as the eye would mix them, or the brightest of the four has it all.
+          const tame = (f: N): N => vec4(f.rgb.div(max(f.r, max(f.g, f.b)).max(0).add(1)), f.a), wild = (f: N): N => vec4(f.rgb.div(max(max(f.r, max(f.g, f.b)).oneMinus(), 0.004)), f.a), read = (k: number): N => tame(this.fxBuf.at(p.add(d.mul(k))));
+          const a4: N = read(-1 / 6).add(read(1 / 6)).mul(0.5).toVar(), a: N = wild(a4).toVar(), b: N = wild(a4.mul(0.5).add(read(-0.5).add(read(0.5)).mul(0.25))).toVar(), l: N = bright(b);
+          fx.assign(select(l.lessThan(lo).or(l.greaterThan(hi)), a, b));
+        });
+      }
       If(blurred.lessThan(0.5), () => {
+        const most: N = ivec2(size.sub(1)), read = (x: number, y: number): N => this.seen.load(ivec2(at.add(vec2(x, y))).clamp(ivec2(0), most)).toVar();
+        const a4: N = read(0, -1), b4: N = read(0, 1), l4: N = read(-1, 0), r4: N = read(1, 0), a: N = a4.rgb, b: N = b4.rgb, l: N = l4.rgb, r: N = r4.rgb, lo: N = min(min(a, b), min(l, r)), hi: N = max(max(a, b), max(l, r));
+        // As much as the gathering has softened it, which is more while the whole picture moves, and never past what is about it by more than a little: no pale rims.
+        c.assign(c.add(c.sub(a.add(b).add(l).add(r).mul(0.25)).mul(saturate(length(this.eyes.pan).mul(0.2)).mul(0.45).add(0.5))).clamp(min(lo, c).mul(0.92), max(hi, c).mul(1.06)));
         // On an edge, how much of the pixel is what stands before and how much what lies behind is in its depth. The effects know only one or the other: the pixel gets its share of both, or a warning on the floor would end in steps at every heel.
-        const front: N = mine.a.toVar(), back: N = mine.a.toVar(), f: N = vec2(0).toVar(), b_: N = vec2(0).toVar();
-        const most: N = ivec2(size.sub(1)), read = (x: number, y: number): N => { const s: N = this.seen.load(ivec2(at.add(vec2(x, y))).clamp(ivec2(0), most)).toVar(); If(s.a.lessThan(front.sub(0.1)), () => { front.assign(s.a); f.assign(vec2(x, y)); }); If(s.a.greaterThan(back.add(0.1)), () => { back.assign(s.a); b_.assign(vec2(x, y)); }); return s.rgb; };
-        const a: N = read(0, -1), b: N = read(0, 1), l: N = read(-1, 0), r: N = read(1, 0), lo: N = min(min(a, b), min(l, r)), hi: N = max(max(a, b), max(l, r));
-        // As much as the gathering has softened it, and never past what is about it by more than a little: no pale rims.
-        c.assign(c.add(c.sub(a.add(b).add(l).add(r).mul(0.25)).mul(0.45)).clamp(min(lo, c).mul(0.92), max(hi, c).mul(1.06)));
-        If(back.sub(front).greaterThan(0.25).and(dot(f, f).greaterThan(0)).and(dot(b_, b_).greaterThan(0)), () => { fx.assign(mix(this.fxBuf.at(p.add(f.div(size))), this.fxBuf.at(p.add(b_.div(size))), saturate(mine.a.sub(front).div(back.sub(front))))); }); // shader-ok: a quarter of a metre at least
+        If(max(mine.a, max(max(a4.a, b4.a), max(l4.a, r4.a))).sub(min(mine.a, min(min(a4.a, b4.a), min(l4.a, r4.a)))).greaterThan(0.08), () => {
+          const front: N = float(1e4).toVar(), back: N = float(-1e4).toVar(), f: N = vec2(0).toVar(), k: N = vec2(0).toVar();
+          for (const [x, y] of [[0, 0], [0, -1], [0, 1], [-1, 0], [1, 0]] as const) { const z: N = (textureLoad(this.flat.rt.texture, ivec2(at.add(vec2(x, y))).clamp(ivec2(0), most)) as N).r.toVar(); If(z.lessThan(front.sub(0.01)), () => { front.assign(z); f.assign(vec2(x, y)); }); If(z.greaterThan(back.add(0.01)), () => { back.assign(z); k.assign(vec2(x, y)); }); }
+          If(back.sub(front).greaterThan(0.08), () => { fx.assign(mix(this.fxBuf.at(p.add(f.div(size))), this.fxBuf.at(p.add(k.div(size))), saturate(mine.a.sub(this.middle).sub(front).div(back.sub(front))))); }); // shader-ok: eight centimetres at least
+        });
       });
       c.assign(c.mul(saturate(fx.a).oneMinus()).add(max(fx.rgb, vec3(0))));
       return vec4(select(c.greaterThan(0), min(c, 200), vec3(0)), 1);
@@ -766,5 +802,5 @@ export class Pipeline {
     })();
   }
 
-  dispose() { this.smoke.dispose(); (this.over.material as NodeMaterial).dispose(); for (const b of this.all) b.rt.dispose(); for (const p of [...this.passes, ...this.late]) (p.quad.material as NodeMaterial).dispose(); }
+  dispose() { this.smoke.dispose(); (this.over.material as NodeMaterial).dispose(); (this.stands.material as NodeMaterial).dispose(); for (const b of this.all) b.rt.dispose(); for (const p of [...this.passes, ...this.late]) (p.quad.material as NodeMaterial).dispose(); }
 }

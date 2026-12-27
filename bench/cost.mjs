@@ -48,7 +48,7 @@ try {
         for (const [k, list] of Object.entries(parts)) if (named(k) && (out.tris[k] > 20000 || k === 'hall floor')) { await time(out.who, `without ${k}`, scenic, () => { for (const o of list) o.visible = false; for (const o of casting) o.castShadow = false; }); for (const o of list) o.visible = true; for (const o of casting) o.castShadow = true; }
         await time(out.times, 'effects', dusty);
         for (const [k, list] of Object.entries(fxParts)) if (named(k) && /^fx (floor|warnings|particles)|^flames/.test(k)) { await time(out.who, `without ${k}`, dusty, () => { for (const o of list) o.visible = false; }); for (const o of list) o.visible = true; }
-        for (const q of p.passes) if (!some || some.includes(q.quad.name)) await time(out.times, q.quad.name, () => { renderer.setRenderTarget(q.to ? q.to.rt : null); q.quad.render(renderer); });
+        for (const q of p.list) if (!some || some.includes(q.quad.name)) await time(out.times, q.quad.name, () => { renderer.setRenderTarget(q.to ? q.to.rt : null); q.quad.render(renderer); });
       }
       p.render(scene, fxScene, camera); await idle();
       // The main thread: the shortest of eight runs of thirty.
@@ -60,7 +60,7 @@ try {
         const seen = new Set(), code = async (s, o, rt) => { if (!o.material || seen.has(o.material)) return; seen.add(o.material); renderer.setRenderTarget(rt); try { const c = await renderer.debug.getShaderAsync(s, camera, o); out.shaders[o.material.name || o.name || o.material.type] = [c.fragmentShader, c.vertexShader]; } catch (e) { out.shaders[o.material.name || o.name] = [String(e), '']; } };
         const list = []; scene.traverse((o) => { if (o.isMesh && o.visible) list.push(o); }); for (const o of list) await code(scene, o, p.sceneBuf.rt);
         const fx = []; fxScene.traverse((o) => { if (o.isMesh && o.visible) fx.push(o); }); for (const o of fx) await code(fxScene, o, p.fxBuf.rt);
-        for (const q of p.passes) { renderer.setRenderTarget(q.to ? q.to.rt : null); const c = await renderer.debug.getShaderAsync(q.quad, q.quad.camera ?? camera, q.quad).catch((e) => ({ fragmentShader: String(e), vertexShader: '' })); out.shaders[q.quad.name] = [c.fragmentShader, c.vertexShader]; }
+        for (const q of p.list) { renderer.setRenderTarget(q.to ? q.to.rt : null); const c = await renderer.debug.getShaderAsync(q.quad, q.quad.camera ?? camera, q.quad).catch((e) => ({ fragmentShader: String(e), vertexShader: '' })); out.shaders[q.quad.name] = [c.fragmentShader, c.vertexShader]; }
         renderer.setRenderTarget(null);
       }
       return out;

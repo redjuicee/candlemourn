@@ -1,5 +1,6 @@
 import { DoubleSide, InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3, type Color, type Mesh, type MeshBasicNodeMaterial, type MeshStandardNodeMaterial, type Texture } from 'three/webgpu';
 import { Fn, bool, int, cameraViewMatrix, cross, dFdx, dFdy, dot, float, interleavedGradientNoise, length, max, min, mix, normalView, output, positionLocal, positionView, positionWorld, saturate, screenCoordinate, select, sin, smoothstep, sqrt, texture, uniform, attribute, uv, varying, vec2, vec3, vec4 } from './tsl.ts';
+import { TURN } from './temporal.ts';
 import type { Feet } from './feet.ts';
 import { LEAFY, leafOf, sprays } from './spray.ts';
 import { KNITTED, STRAWY, bristleOf, cordOf } from './knit.ts';
@@ -308,7 +309,7 @@ export class Dungeon implements Presenter {
       const turn: N = max(dot(dFdx(normalView), dFdx(normalView)), dot(dFdy(normalView), dFdy(normalView))) as N, r: N = (m.roughnessNode as N).toVar();
       m.roughnessNode = sqrt(sqrt(r.mul(r).mul(r).mul(r).add(min(turn.mul(0.5), 0.12)))).min(1); // shader-ok: a sum of fourth powers and squares
     }
-    if (!floor) m.maskNode = interleavedGradientNoise(screenCoordinate.xy).greaterThanEqual(smoothstep(0.3, 0.7, gone).mul(1.02));
+    if (!floor) m.maskNode = interleavedGradientNoise(screenCoordinate.xy.add(TURN)).greaterThanEqual(smoothstep(0.3, 0.7, gone).mul(1.02));
     m.maskShadowNode = bool(true);
     if (leafy) {
       m.shadowSide = DoubleSide; // a card has no thickness

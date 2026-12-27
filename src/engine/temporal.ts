@@ -48,13 +48,16 @@ export const LEAP = 1.6;
 /** Where a body's last pose lies: the row it had, or -1 for whoever was not in the last picture, is somebody else by now, or was set down here. `far2`: how far it has come, squared. */
 export function rowBefore(row: number, refWas: number, ref: number, far2: number): number { return row >= 0 && refWas === ref && far2 <= LEAP * LEAP ? row : -1; }
 
+/** Added to a pixel's place for its dice, so that they fall differently in each picture and a few of them make a true mean. */
+export const TURN = uniform(0) as N;
+
 export class Eyes {
   /** From a place as the camera of this picture sees it to where the last picture had it (clip space). */ readonly back = uniform(new Matrix4()) as N;
   /** From the world to this picture and to the last one, neither of them shifted. */ readonly now = uniform(new Matrix4()) as N; readonly was = uniform(new Matrix4()) as N;
   /** The shift of this picture, in its own pixels, x to the right and y down. */ readonly shift = uniform(new Vector2()) as N;
   /** How far the floor in the middle of the picture has moved, in pixels of the full size. */ readonly pan = uniform(new Vector2()) as N;
+  /** Metres along the camera's axis to the floor. */ away = 18;
   /** `trust` of this picture; and 1 while nothing moves at all, when it is added up and never cut. */ readonly old = uniform(0) as N; readonly held = uniform(0) as N;
-  /** Added to a pixel's place for its dice, so that they fall differently in each picture. */ readonly turn = uniform(0) as N;
   /** Which of the two histories is written this time. */ side = 0;
   /** Pictures since the last cut, and ever. */ n = 0; drawn = 0;
   /** Nothing moves: a photograph, or a picture for the bench. */ still = false;
@@ -78,9 +81,9 @@ export class Eyes {
     (this.back.value as Matrix4).multiplyMatrices(was, camera.matrixWorld);
     this.old.value = trust(this.n, held); this.held.value = held ? 1 : 0;
     // Where the camera's axis meets the floor, or 18 m off.
-    { const away = m[9]! > 0.15 ? Math.min(40, m[13]! / m[9]!) : 18, e = (this.back.value as Matrix4).elements, cw = -e[11]! * away + e[15]!; (this.pan.value as Vector2).set((e[8]! * away - e[12]!) / cw * 0.5 * fullW, (e[13]! - e[9]! * away) / cw * 0.5 * fullH); }
+    { const away = m[9]! > 0.15 ? Math.min(40, m[13]! / m[9]!) : 18, e = (this.back.value as Matrix4).elements, cw = -e[11]! * away + e[15]!; (this.pan.value as Vector2).set((e[8]! * away - e[12]!) / cw * 0.5 * fullW, (e[13]! - e[9]! * away) / cw * 0.5 * fullH); this.away = away; }
     const i = (held || (this.still && this.n === 0) ? this.n : this.next) % TURNS, jx = SHIFTS[i * 2]!, jy = SHIFTS[i * 2 + 1]!; this.next = (this.next + 1) % TURNS;
-    (this.shift.value as Vector2).set(jx, jy); this.turn.value = i * 5.588238;
+    (this.shift.value as Vector2).set(jx, jy); TURN.value = i * 5.588238;
     const e = camera.projectionMatrix.elements; this.keptX = e[8]!; this.keptY = e[9]!;
     e[8] = this.keptX - (2 * jx) / w; e[9] = this.keptY + (2 * jy) / h;
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
