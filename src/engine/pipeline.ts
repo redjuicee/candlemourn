@@ -3,13 +3,16 @@ import {
   type MRTNode, type PerspectiveCamera, type Side, type Texture, type WebGPURenderer,
 } from 'three/webgpu';
 import {
-  Fn, If, Loop, abs, acesFilmicToneMapping, dot, exp, float, floor, int, interleavedGradientNoise, ivec2, length, max, min, mix, positionGeometry, positionView, pow, saturate, screenCoordinate, select, sin, smoothstep, texture, textureLoad, uniform, uv, varying, vec2, vec3, vec4,
+  Fn, If, Loop, abs, dot, exp, float, floor, int, interleavedGradientNoise, ivec2, length, max, min, mix, positionGeometry, positionView, pow, saturate, screenCoordinate, select, sin, smoothstep, texture, textureLoad, uniform, uv, varying, vec2, vec3, vec4,
 } from './tsl.ts';
 import type { Quality } from './quality.ts';
 import { DRAWN, Eyes, HERO, MOST_PIXELS, NEW, shutter, TURN } from './temporal.ts';
 import type { LightGrid } from './lights.ts';
 import { Ladder } from './post/ladder.ts';
 import { SOFT } from './post/soft.ts';
+import { Eye } from './post/eye.ts';
+import { FILM, downNode, film, gradeNode, upNode } from './post/finish.ts';
+import { Mist } from './post/mist.ts';
 import { FAR_LEVEL, type Sky } from './sky.ts';
 import { dustAt, towardsSun } from './sunrays.ts';
 import { TELLS, unpack } from './post/gloss.ts';
@@ -135,7 +138,8 @@ export class Pipeline {
 
   // Art direction knobs.
   readonly exposure = uniform(1.0) as N;
-  readonly bloomStrength = uniform(0.07) as N;
+  /** What its darks and its lights are multiplied with: the place's film. */ readonly filmDark = film(FILM.dark); readonly filmLight = film(FILM.light);
+  /** Gets used to the light (post/eye.ts). */ readonly eye = new Eye();
   readonly vignette = uniform(0.32) as N;
   readonly saturation = uniform(0.94) as N;
   readonly fogDensity = uniform(0.02) as N;
@@ -155,6 +159,7 @@ export class Pipeline {
   readonly beamSmoke = uniform(0.85) as N;
   /** How much darker a beam gets for every metre it has come down. */
   readonly beamFade = uniform(0.05) as N;
+  /** The low haze and what hangs in the distance (post/mist.ts). */ readonly mist: Mist;
   /** How far what stands about cuts lanes into the light of a low sun out of doors, 0..1. 0: none, and the picture is as it was before there were any. */
   readonly beamLanes = uniform(0) as N;
   readonly aoStrength = uniform(1.15) as N;
@@ -201,14 +206,15 @@ export class Pipeline {
     this.past = [full(buf(1)), full(buf(1))]; this.seen = texture(this.past[0].rt.texture as Texture); this.last_ = texture(this.past[1].rt.texture as Texture);
     // A glow has no alpha and no fine steps: three small floats in 32 bits, half of what four halves take, where the card can draw into them.
     const b = renderer.backend as N, thrifty = (b.isWebGLBackend ? b.extensions?.has('EXT_color_buffer_float') : renderer.hasFeature('rg11b10ufloat-renderable')) ? { format: RGBFormat, type: UnsignedInt101111Type } : {};
-    for (let i = 0; i < quality.bloomLevels; i++) { const share = quality.bloomFrom * 0.5 ** i; this.down.push(full(buf(share, thrifty))); if (i < quality.bloomLevels - 1) this.up.push(full(buf(share, thrifty))); }
+    for (let i = 0; i < quality.bloomLevels; i++) { const share = quality.bloomFrom * 0.5 ** i; this.down.push(full(buf(share))); /* its fourth number is for the eye */ if (i < quality.bloomLevels - 1) this.up.push(full(buf(share, thrifty))); }
     if (quality.motionBlur > 0) { this.taps = uniform(quality.motionBlur, 'int') as N; const o = { format: RGFormat, minFilter: NearestFilter, magFilter: NearestFilter } as const; for (const high of [1, 1 / TILE, 1 / TILE]) { const b = full(buf(1 / TILE, o)); b.high = high; this.tiles.push(b); } }
 
     this.ground = quality.ao ? new Ground({ scene: this.sceneBuf, told: this.sceneBuf.rt.textures[1]!, effects: this.fxBuf, eyes: this.eyes, viewInv: this.viewInv, projScale: this.projScale, middle: this.middle, aside: this.aside,
       depthAt: (p) => this.depthAt(p), viewPos: (p) => this.viewPos(p), metres: (d) => this.metres(d) }, quality, sky, lights, buf, this.aoStrength, this.mirrored) : null;
     if (this.ground) { for (const { name, node, to } of this.ground.passes) { const step: Pass = { quad: pass(name, node), to: to as Buf }; this.passes.push(step); if (name === 'mirrored over time') this.kept = step; } this.ground.joins(this.ladder, this.passes.filter((p) => p.quad.name.startsWith('mirrored'))); }
     { const steps = (l: number) => { this.hazeSteps.value = Math.max(3, Math.round(quality.fogSteps * (1 - l * 0.28))); this.beamSteps.value = Math.max(4, Math.round(quality.beamSteps * (1 - l * 0.25))); }; steps(0); this.ladder.add('haze', 2, steps); }
-    this.passes.push({ quad: pass('haze', this.fogNode(lights, sky)), to: this.fog });
+    this.mist = new Mist(quality, lights, sky);
+    this.passes.push({ quad: pass('haze', this.mist.node({ way: (top) => this.way(uv(), top), dice: () => this.dice(), camPos: this.camPos, time, smoke: this.smoke, fogTint: this.fogTint, fogLight: this.fogLightStrength, density: this.fogDensity, fall: this.fogFall, wall: this.fogWall, from: this.fogFrom, steps: this.hazeSteps })), to: this.fog });
     this.passes.push({ quad: pass('haze blur', this.fogBlurNode()), to: this.fogBlur });
     this.passes.push({ quad: pass('beams', this.beamNode(sky)), to: this.beam });
     this.passes.push({ quad: pass('beams blur x', this.beamBlurNode(this.beam, 1, 0)), to: this.beamBlur });
@@ -220,9 +226,10 @@ export class Pipeline {
       this.ladder.add('streaks', 2, (l) => { this.taps.value = l ? 5 : quality.motionBlur; for (const p of three) p.skip = l > 1; }, (k) => { this.drawnOut = k; });
     }
     this.late.push({ quad: pass('lay on', this.layNode()), to: this.hdr });
-    for (let i = 0; i < quality.bloomLevels; i++) this.late.push({ quad: pass(`bloom down ${i}`, this.downNode(i === 0 ? this.hdr : this.down[i - 1]!, i === 0)), to: this.down[i]! });
-    for (let i = quality.bloomLevels - 2; i >= 0; i--) this.late.push({ quad: pass(`bloom up ${i}`, this.upNode(this.down[i]!, i === quality.bloomLevels - 2 ? this.down[i + 1]! : this.up[i + 1]!)), to: this.up[i]! });
-    this.late.push({ quad: pass('grade', this.gradeNode()), to: null });
+    for (let i = 0; i < quality.bloomLevels; i++) this.late.push({ quad: pass(`bloom down ${i}`, downNode(i === 0 ? this.hdr : this.down[i - 1]!, i === 0)), to: this.down[i]! });
+    this.late.push({ quad: pass('eye', this.eye.node(this.down[quality.bloomLevels - 1]!)), to: this.eye.to });
+    for (let i = quality.bloomLevels - 2; i >= 0; i--) this.late.push({ quad: pass(`bloom up ${i}`, upNode(this.down[i]!, i === quality.bloomLevels - 2 ? this.down[i + 1]! : this.up[i + 1]!, i)), to: this.up[i]! });
+    this.late.push({ quad: pass('grade', gradeNode(this.hdr, this.up[0]!, { exposure: this.exposure, eye: this.eye.sees, vignette: this.vignette, saturation: this.saturation, contrast: this.contrast, despair: this.despair, flare: this.flare, wash: this.wash, time, dark: this.filmDark, light: this.filmLight })), to: null });
     if (quality.softShadows) this.ladder.add('shadows', 1, (l) => { SOFT.value = l ? 2 : 4; });
     for (const p of this.list) if (p.to) p.to.rt.texture.name = p.quad.name; // for whoever measures
     this.past[1].rt.texture.name = this.past[0].rt.texture.name; this.sceneBuf.rt.texture.name = 'scene'; this.fxBuf.rt.texture.name = 'effects'; this.ways.rt.texture.name = 'ways'; this.depth.name = 'depth'; this.smoke.name = 'smoke';
@@ -248,8 +255,8 @@ export class Pipeline {
   render(scene: Scene, fxScene: Scene, camera: PerspectiveCamera) {
     const r = this.renderer, eyes = this.eyes, size = this.sceneBuf.px.value as Vector2, { width: fullW, height: fullH } = this.hdr.rt;
     this.fitShadow(camera);
-    { const now = this.time.value as number; this.open_.value = this.streaks ? shutter(now - this.lastTime) * this.drawnOut : 0; this.timeWas.value = this.lastTime; this.lastTime = now; }
-    eyes.open(camera, size.x, size.y, fullW, fullH); this.middle.value = eyes.away;
+    const passed = (this.time.value as number) - this.lastTime; this.open_.value = this.streaks ? shutter(passed) * this.drawnOut : 0; this.timeWas.value = this.lastTime; this.lastTime = this.time.value;
+    eyes.open(camera, size.x, size.y, fullW, fullH); this.middle.value = eyes.away; if (eyes.n === 0) this.eye.cut(); this.eye.before(passed);
     const e = camera.projectionMatrixInverse.elements, a = this.away.value as Vector2, b = this.aside.value as Vector4;
     // WebGPU's depth runs from 0 to 1, WebGL's from -1, kept as 0 to 1.
     if (camera.coordinateSystem === WebGPUCoordinateSystem) a.set(e[11]!, e[15]!); else a.set(e[11]! * 2, e[15]! - e[11]!);
@@ -345,13 +352,13 @@ export class Pipeline {
   // ---- passes ---------------------------------------------------------------------------------
 
   /** Where a view ray runs through the air: its start, its direction, and how far along it the air begins and ends. */
-  private way(p: N, top: number): { dir: N; t0: N; t1: N } {
+  private way(p: N, top: number): { dir: N; t0: N; t1: N; dist: N } {
     const view: N = this.viewPos(p).toVar();
     const ray: N = this.viewInv.mul(vec4(view, 1)).xyz.sub(this.camPos).toVar();
     const dist: N = max(length(ray), 0.001).toVar(), dir: N = ray.div(dist).toVar();
     // The camera is always above the haze and looks down, so dir.y is safely negative.
     const down: N = max(dir.y.negate(), 0.05);
-    return { dir, t0: max(this.camPos.y.sub(top).div(down), 0).toVar(), t1: min(dist, this.camPos.y.add(0.5).div(down)).toVar() };
+    return { dir, dist, t0: max(this.camPos.y.sub(top).div(down), 0).toVar(), t1: min(dist, this.camPos.y.add(0.5).div(down)).toVar() };
   }
   /** How thick the haze is at a point: it lies low and drifts. */
   private hazeAt(q: N, sky: Sky): N {
@@ -359,25 +366,6 @@ export class Pipeline {
     return exp(max(q.y, 0).mul(this.fogFall).negate()).mul(drift).add(0.10).mul(this.fogDensity).mul(smoothstep(0, 7, length(q.xz.sub(sky.focus)).sub(this.fogFrom)).mul(this.fogWall).add(1));
   }
 
-  /** Marches the view ray through a low layer of haze, collecting what the night and the flames light of it. Neither has an edge anywhere, so few and large pixels will do. */
-  private fogNode(lights: LightGrid, sky: Sky): N {
-    const { fogLights } = this.quality, fogSteps = this.hazeSteps, TOP = 7;
-    return Fn(() => {
-      const { dir, t0, t1 } = this.way(uv(), TOP);
-      const stepLen: N = max(t1.sub(t0), 0).div(fogSteps).toVar();
-      const jitter: N = this.dice().toVar();
-      const light: N = vec3(0).toVar(), through: N = float(1).toVar();
-      Loop({ start: int(0), end: fogSteps, type: 'int', condition: '<', name: 'fogStep' }, ({ fogStep }: N) => {
-        const q: N = this.camPos.add(dir.mul(t0.add(float(fogStep).add(jitter).mul(stepLen)))).toVar();
-        const inLight: N = this.fogTint.toVar();
-        if (fogLights > 0) inLight.addAssign(lights.irradianceAt(q, fogLights).mul(this.fogLightStrength));
-        const amount: N = this.hazeAt(q, sky).mul(stepLen).toVar();
-        light.addAssign(inLight.mul(amount).mul(through));
-        through.mulAssign(exp(amount.negate()));
-      });
-      return vec4(light, through);
-    })();
-  }
   /** Eight neighbours on a turned ring. Whoever stands well before or behind this pixel has no say. */
   private fogBlurNode(): N {
     return Fn(() => {
@@ -708,7 +696,10 @@ export class Pipeline {
         const c0: N = c.toVar(), most: N = ivec2(size.sub(1)), read = (x: number, y: number): N => this.seen.load(ivec2(at.add(vec2(x, y))).clamp(ivec2(0), most)).toVar();
         const a4: N = read(0, -1), b4: N = read(0, 1), l4: N = read(-1, 0), r4: N = read(1, 0), a: N = a4.rgb, b: N = b4.rgb, l: N = l4.rgb, r: N = r4.rgb, lo: N = min(min(a, b), min(l, r)), hi: N = max(max(a, b), max(l, r));
         // As much as the gathering has softened it, which is more while the whole picture moves, and never past what is about it by more than a little: no pale rims.
-        c.assign(c.add(c.sub(a.add(b).add(l).add(r).mul(0.25)).mul(saturate(length(this.eyes.pan).mul(0.2)).mul(0.45).add(0.5))).clamp(min(lo, c).mul(0.92), max(hi, c).mul(1.06)));
+        // And the most where little is going on: the grain of stone and cloth, and hardly an edge, which is sharp as it is (after AMD's CAS). A smaller scene drawn out large gets more.
+        const least: N = min(lo.g, c.g).max(0).toVar(), edge: N = max(hi.g, c.g).sub(least).div(max(hi.g, c.g).add(least).max(0.01)).toVar(), little: N = saturate(edge).oneMinus().toVar();
+        const much: N = saturate(length(this.eyes.pan).mul(0.2)).mul(0.45).add(0.5).add(saturate(this.sceneBuf.px.x.div(size.x).oneMinus().mul(2)).mul(0.35)).mul(little.mul(0.9).add(0.45)); // shader-ok: a size of the picture
+        c.assign(c.add(c.sub(a.add(b).add(l).add(r).mul(0.25)).mul(much)).clamp(min(lo, c).mul(0.92), max(hi, c).mul(1.06)));
         // On an edge, how much of the pixel is what stands before and how much what lies behind is in its depth. The effects know only one or the other: the pixel gets its share of both, or a warning on the floor would end in steps at every heel.
         If(max(mine.a, max(max(a4.a, b4.a), max(l4.a, r4.a))).sub(min(mine.a, min(min(a4.a, b4.a), min(l4.a, r4.a)))).greaterThan(0.08), () => {
           const front: N = float(1e4).toVar(), back: N = float(-1e4).toVar(), f: N = vec2(0).toVar(), k: N = vec2(0).toVar(), cf: N = c0.toVar(), ck: N = c0.toVar();
@@ -726,61 +717,5 @@ export class Pipeline {
     })();
   }
 
-  /** 13-tap downsample. The first level weighs down fireflies and keeps mostly what is bright. */
-  private downNode(from: Buf, first: boolean): N {
-    return Fn(() => {
-      const p: N = uv(), px: N = vec2(1).div(from.px);
-      const s = (x: number, y: number): N => {
-        const c: N = from.at(p.add(px.mul(vec2(x, y)))).rgb;
-        if (!first) return c;
-        const v: N = c.toVar();
-        return v.div(max(v.r, max(v.g, v.b)).mul(0.12).add(1));
-      };
-      const inner: N = s(-1, -1).add(s(1, -1)).add(s(-1, 1)).add(s(1, 1)).mul(0.125);
-      const outer: N = s(-2, -2).add(s(2, -2)).add(s(-2, 2)).add(s(2, 2)).mul(0.03125);
-      const cross_: N = s(0, -2).add(s(-2, 0)).add(s(2, 0)).add(s(0, 2)).mul(0.0625);
-      const c: N = inner.add(outer).add(cross_).add(s(0, 0).mul(0.125)).toVar();
-      if (first) { const b: N = max(c.r, max(c.g, c.b)); c.mulAssign(smoothstep(0.25, 1.4, b).mul(0.92).add(0.08)); }
-      return vec4(c, 1);
-    })();
-  }
-
-  private upNode(same: Buf, below: Buf): N {
-    return Fn(() => {
-      const p: N = uv(), px: N = vec2(1).div(below.px);
-      const s = (x: number, y: number): N => below.at(p.add(px.mul(vec2(x, y)))).rgb;
-      const wide: N = s(0, 0).mul(4).add(s(-1, 0).add(s(1, 0)).add(s(0, -1)).add(s(0, 1)).mul(2)).add(s(-1, -1)).add(s(1, -1)).add(s(-1, 1)).add(s(1, 1)).div(16);
-      return vec4(same.at(p).rgb.add(wide), 1);
-    })();
-  }
-
-  private gradeNode(): N {
-    return Fn(() => {
-      // The window may be larger than the picture: this is where it is drawn out.
-      const p: N = uv();
-      const c: N = this.hdr.at(p).rgb.toVar();
-      c.addAssign(this.up[0]!.at(p).rgb.mul(this.bloomStrength));
-      c.addAssign(vec3(1.0, 0.62, 0.3).mul(this.flare));
-      const e: N = p.sub(0.5).mul(vec2(1.05, 1.15)), r2: N = dot(e, e);
-      c.mulAssign(float(1).sub(saturate(r2.mul(this.vignette.add(this.despair.mul(1.6)).mul(2.2)))));
-      const t: N = (acesFilmicToneMapping as N)(c, this.exposure).toVar();
-      // Cold shadows against warm light; the split is what makes the flames read as heat.
-      const y: N = dot(t, vec3(0.2126, 0.7152, 0.0722)).toVar();
-      t.assign(t.mul(mix(vec3(0.90, 0.99, 1.13), vec3(1.05, 1.0, 0.93), smoothstep(0.02, 0.45, y))));
-      t.assign(max(mix(vec3(y), t, this.saturation.mul(float(1).sub(this.despair.mul(0.75)))), 0));
-      // A film's curve: a toe that lets go of the blacks, and the middle steeper.
-      { const u: N = saturate(t).toVar(); t.assign(mix(t, u.mul(u).mul(float(3).sub(u.mul(2))).mul(0.72).add(u.mul(u).mul(0.28)), this.contrast)); }
-      // Lamplight on the sill of a door, soft all the way out.
-      const sill: N = saturate(r2.mul(2.4).oneMinus());
-      t.addAssign(vec3(1.0, 0.5, 0.18).mul(sill.mul(sill)).mul(this.wash));
-      // sRGB encoding by hand: the canvas is written as is.
-      const lo: N = t.mul(12.92), hi: N = pow(max(t, 0.0031308), 1 / 2.4).mul(1.055).sub(0.055);
-      const s: N = saturate(select(t.lessThanEqual(0.0031308), lo, hi)).toVar();
-      const grain: N = interleavedGradientNoise((screenCoordinate as N).xy.add(floor(this.time.mul(24).mod(16)).mul(5.588))).sub(0.5);
-      s.addAssign(grain.mul(1.6 / 255));
-      return vec4(s, 1);
-    })();
-  }
-
-  dispose() { this.smoke.dispose(); (this.over.material as NodeMaterial).dispose(); (this.stands.material as NodeMaterial).dispose(); for (const b of this.all) b.rt.dispose(); for (const p of [...this.passes, ...this.late]) (p.quad.material as NodeMaterial).dispose(); }
+  dispose() { this.smoke.dispose(); this.eye.dispose(); (this.over.material as NodeMaterial).dispose(); (this.stands.material as NodeMaterial).dispose(); for (const b of this.all) b.rt.dispose(); for (const p of [...this.passes, ...this.late]) (p.quad.material as NodeMaterial).dispose(); }
 }
