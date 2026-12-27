@@ -79,7 +79,9 @@ export interface Knobs { exposure: N; /** What the eye makes of it (eye.ts). */ 
 export function gradeNode(picture: Read, strayed: Read, k: Knobs): N {
   return Fn(() => {
     const p: N = uv(), c: N = picture.at(p).rgb.toVar();
-    c.assign(c.mul(strays(c).oneMinus()).add(strayed.at(p).rgb));
+    // What strays back into the fire it came from is held back, or a hearth is one white blot and has no tongues; a candle's halo is far below that.
+    const back: N = strayed.at(p).rgb.toVar(), own: N = smoothstep(DIM, HOT, max(c.r, max(c.g, c.b))).toVar();
+    c.assign(c.mul(own.mul(FLAME - TRACE).add(TRACE).oneMinus()).add(back.div(max(back.r, max(back.g, back.b)).max(0).mul(1.2).add(1)).mul(own.mul(0.7).oneMinus())));
     c.addAssign(vec3(1.0, 0.62, 0.3).mul(k.flare));
     const e: N = p.sub(0.5).mul(vec2(1.05, 1.15)), r2: N = dot(e, e).toVar();
     c.mulAssign(float(1).sub(saturate(r2.mul(k.vignette.add(k.despair.mul(1.6)).mul(2.2)))));

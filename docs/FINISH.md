@@ -13,7 +13,7 @@ What happens to a picture between "it is lit" and "it is on the screen": `src/en
 
 ## Light that strays (`downNode`, `upNode`)
 
-No threshold and nothing added: each pixel gives a share of its light away (`strays`: 3% of what is dim, 45% of what burns), and what is given is what the others get. So a dark hall has no veil, and a bright wall loses what its surroundings win. Levels are mixed in shares that come to one, red a little further out than blue. Only a flame gives more than it has (`FIRE`, `MORE`): it is a few pixels here, and hundreds of times as bright as we write it. A glint of 60 on the rim of a vat is held at 9, colour and all, or it would be a lamp.
+No threshold and nothing added: each pixel gives a share of its light away (`strays`: 3% of what is dim, 45% of what burns), and what is given is what the others get. So a dark hall has no veil, and a bright wall loses what its surroundings win. Levels are mixed in shares that come to one, red a little further out than blue. Only a flame gives more than it has (`FIRE`, `MORE`): it is a few pixels here, and hundreds of times as bright as we write it. What strays back into a large fire is held back (`gradeNode`), or a hearth is one white blot without tongues. A glint of 60 on the rim of a vat is held at 9, colour and all, or it would be a lamp.
 
 The fourth number of the same levels is the root of the brightness, for the eye. No pass and no reading more.
 
