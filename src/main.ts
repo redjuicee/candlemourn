@@ -27,6 +27,7 @@ import { asMended, roomOf } from './game/mending.ts';
 import { LightFlag, LightGrid } from './engine/lights.ts';
 import { Overlay, type FrameStats } from './engine/overlay.ts';
 import { Motes } from './engine/motes.ts';
+import { PassMeter } from './engine/passmeter.ts';
 import { Pipeline } from './engine/pipeline.ts';
 import { EASY, EASY_CROWD, EASY_FOR, hasRoom, QUALITY, remembered, tierFromProbe, tooMuch, lostCard, type Tier } from './engine/quality.ts';
 import { GpuClock } from './engine/gpuclock.ts';
@@ -254,6 +255,8 @@ async function boot() {
   // ---- frame ----------------------------------------------------------------------------------
   const input = new Input(canvas), overlay = new Overlay(), bench = new Benchmark(), clock = new GpuClock(renderer, (ms, scale) => drs.onGpuTime(ms, scale));
   if (benching) clock.every = 1;
+  /** ?cost: every pass by its time on the card, under the result of the speed test and as `__cm.meter` (engine/passmeter.ts). */
+  const meter = url.has('cost') ? new PassMeter(renderer, (t) => (t === pipeline.sceneBuf.rt ? 'scene' : t === pipeline.fxBuf.rt ? 'effects' : t?.texture.name || 'another')) : null;
   input.blocked = quick;
   input.onWheel = (d) => rig.zoom(d * 1.2);
   shell.photo = () => { if (!shell.page && !shell.paused && !g.ps.dead) { photo.enter(rig); shell.paused = true; } };
@@ -331,7 +334,7 @@ async function boot() {
   };
   /** In the hands what the picture does: as strong as the shaking is set to, and not at all when it is switched off. */
   const shakeHands = (heavy: number, light: number, ms: number) => { if (settings.rumble) rumble(heavy * settings.shake, light * settings.shake, ms); };
-  const draw = () => { clock.begin(drs.scale); pipeline.render(scene, fxScene, camera); clock.end(); };
+  const draw = () => { clock.begin(drs.scale); meter?.begin(); pipeline.render(scene, fxScene, camera); meter?.end(); clock.end(); };
 
   // ---- warm-up --------------------------------------------------------------------------------
   // Draw every material once, at full size, behind the loading screen: pipelines compile and
@@ -404,7 +407,7 @@ async function boot() {
   const sounding = () => audioParts.stage?.mixer.ctx.state === 'running';
   const about = (adapter: string, hz: number) => ({ place: PLACE_KEYS[area]!, who: CLASS_KEYS[g.ps.cls]!, sound: sounding(), probe, tier, adapter, backend: info.backend, software: info.software, width: canvas.width, height: canvas.height, inW, inH, hz });
   const api = {
-    about, info, tier, probe, stats, drs, g, view, pipeline, sky, mood, rig, lights, bench, crowd, T: Transform, H: Health,
+    about, info, tier, probe, stats, meter, drs, g, view, pipeline, sky, mood, rig, lights, bench, crowd, T: Transform, H: Health,
     ready: !still, weather: overhead, slam: SkillId.TollSlam, inPicture, dead: deadAt(area), keeper: () => boss(g), more: moreMind, spawnEnemy, presenters, spawnOsmer, spawnHester, dropLoot, wake, crown, give, offer, aside: things, moments, farthing, along, damage, candle, chooseAtWake, road, hall: burning, notice, F: components.Fighter, longway: { chooseArm, atBench, buy },
     /** One step by hand, with the script of the speed test playing if asked, and a frame drawn if asked. */
     async tick(scripted: boolean, drawn: boolean) {
@@ -486,7 +489,7 @@ async function boot() {
   if (still) { await api.advance(0.1); api.ready = true; return; }
   if (plan) {
     const adapter = cardName(info), hz = await refreshRate();
-    bench.page(plan, g, () => about(adapter, hz), () => { void renderer.setAnimationLoop(null); });
+    bench.page(plan, g, () => about(adapter, hz), () => { void renderer.setAnimationLoop(null); }, meter);
   }
   walker.running = true;
   await renderer.setAnimationLoop(frame);

@@ -125,7 +125,7 @@ export class Benchmark {
    * then the measured fight, then a card with the numbers and a copy button. `stop` halts the game
    * once everything is measured.
    */
-  page(plan: Plan, g: Game, about: () => Parameters<Benchmark['raw']>[0], stop: () => void) {
+  page(plan: Plan, g: Game, about: () => Parameters<Benchmark['raw']>[0], stop: () => void, meter: { clear(): void; text(): string } | null = null) {
     const card = document.createElement('div'), text = document.createElement('pre'), foot = document.createElement('div'), step = plan.of > 1 ? `${plan.done.length + 1} of ${plan.of}, ` : '', here = about();
     card.id = 'bench';
     card.style.cssText = 'position:fixed;left:16px;top:16px;z-index:50;max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);overflow:auto;box-sizing:border-box;background:#0b0907f2;color:#e8dcc0;padding:16px 18px;border:1px solid #5a4630';
@@ -137,7 +137,8 @@ export class Benchmark {
     const say = () => { text.textContent = `Speed test ${step}${plan.mode === 'hall' ? 'the Pouring Hall' : here.place} with the ${here.who}, ${plan.tier} tier: about ${Math.max(1, Math.ceil(left))} s left${plan.of > 1 ? ', then the next' : ''}.\nLeave this window in front and don't touch it.`; };
     say();
     const button = (label: string, act: (b: HTMLButtonElement) => void) => { const b = document.createElement('button'); b.textContent = label; b.style.cssText = 'font:14px ui-sans-serif,system-ui;padding:7px 14px;background:#2a2017;color:inherit;border:1px solid #8a6a40;cursor:pointer'; b.onclick = () => act(b); foot.append(b); };
-    const show = (result: string, all: Summary[]) => {
+    const show = (said: string, all: Summary[]) => {
+      const result = meter ? `${said}\n\n${meter.text()}` : said;
       stop(); foot.replaceChildren();
       text.textContent = result;
       for (const s of all) console.log(oneLine(s));
@@ -155,7 +156,7 @@ export class Benchmark {
     if (plan.done.length) button('Stop here and show what there is', () => { clearInterval(settle); this.running = false; finish(plan.done); });
     const settle = setInterval(() => {
       left = SETTLE + plan.seconds - (performance.now() - began) / 1000; say();
-      if (!this.running && this.frames === 0 && left <= plan.seconds) this.start(plan.seconds, g);
+      if (!this.running && this.frames === 0 && left <= plan.seconds) { meter?.clear(); this.start(plan.seconds, g); }
       else if (!this.running && this.frames > 0) {
         clearInterval(settle);
         const all = [...plan.done, summarise(this.raw(about()))];

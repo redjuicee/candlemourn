@@ -6,7 +6,7 @@
 import fs from 'node:fs'; import path from 'node:path'; import { launch, open, serve } from './browser.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, only = opt('only', '').split(',').filter(Boolean), wants = (n) => !only.length || only.some((o) => n.startsWith(o));
 
-/** One page each: what is asked of it, then its views by name. `at`: x, z or the name of a room, with [dx, dz] from its middle; `eye`: 1 is the game's own distance; `many`: the dead round her, `kinds` who; `keeper`: seconds after he has stood up; `near`: the same moment again from close by. */
+/** One page each: what is asked of it, then its views by name. `at`: x, z or the name of a room, `by` [dx, dz] from its middle; `eye`: 1 is the game's own distance; `many`: the dead round her, `kinds` who; `keeper`: seconds after he has stood up; `near`: the same moment again from close by. */
 const PAGES = [
   ['abbey', 'seed=1207&class=mourner', { hall: { at: [44, 84] }, belfry: { at: 'belfry' }, pouring: { at: 'pouring' }, names: { at: 'names' }, fight: { at: [44, 84], many: 12, kinds: [1, 1, 2, 1, 2, 1, 4, 1, 2, 3, 1, 5], near: true }, keeper: { keeper: 1.2 } }],
   ['abbey-dawn', 'seed=1207&class=mourner&dawn=0.6', { hall: { at: [44, 84] } }],
@@ -25,6 +25,17 @@ const PAGES = [
   ['road', 'job=home&seed=3&class=mourner', { stretch: { road: 1 } }],
   ['notice', 'notice&seed=3&class=mourner', { row: { notice: [1, 6, 2] }, plates: { notice: [2, 3, 3] }, keeping: { notice: [5, 3, 0] } }],
 ];
+/** And from close by, with --close: what is small, and what only one job has. */
+const CLOSE = [
+  ['small', 'seed=1207&class=mourner', { loot: { at: [44, 84], eye: 0.42, js: 'for (let k = 0; k < 10; k++) { const a = k * 0.63; g.ps.floorItems[k] ??= null; cm.dropLoot(g, x + Math.sin(a) * 1.7, z + Math.cos(a) * 1.7, 6, 1, 1); }' } }],
+  ['notice-small', 'notice&seed=3&class=mourner', { shelf: { notice: [1, 2, -4], eye: 0.42 }, niches: { notice: [2, 3, 4], eye: 0.42 }, belfry: { notice: [3, 0, 0], eye: 0.5 }, sinking: { notice: [5, -3, 2], eye: 0.45 } }],
+  ['orchard-small', 'job=orchard&seed=3&class=mourner', { cart: { at: 'job', eye: 0.42 }, tree: { at: 'job', by: [5, 3], eye: 0.42 } }],
+  ['gate-small', 'job=gate&seed=3&class=mourner', { capstan: { at: 'job', by: [-6, -7], eye: 0.45 }, stone: { at: 'job', eye: 0.42 } }],
+  ['wake-small', 'job=wake&seed=3&class=mourner', { bier: { at: 'job', eye: 0.42 } }],
+  ['toll-small', 'job=toll&seed=3&class=mourner', { gate: { at: 'job', by: [0, -7], eye: 0.45 } }],
+  ['road-small', 'job=home&seed=3&class=mourner', { walkers: { road: 0, eye: 0.42, js: 'cm.road.walkers?.forEach?.((w) => { w.on = 1; });' } }],
+];
+if (a.includes('--close')) PAGES.splice(0, PAGES.length, ...CLOSE);
 const all = PAGES.flatMap(([page, , views]) => Object.entries(views).flatMap(([n, v]) => (v.near ? [`${page}-${n}`, `${page}-near`] : [`${page}-${n}`])));
 if (a.includes('--list')) { console.log(all.filter(wants).join('\n')); process.exit(); }
 
@@ -54,7 +65,7 @@ const HELP = () => {
       for (let i = 0; i < 7000; i++) { cm.stepOnly(); if (i % 120 === 0) await rest(); const e = who(); if (e < 0) continue; if (g.level.bossPhase > 0) break; put(T.x[e] + 1.3, T.z[e] + 3); }
       const e = who(); if (e < 0) return 'nobody came'; put(T.x[e] + 1.5, T.z[e] + 3); for (let i = 0; i < v.keeper * 60; i++) await cm.tick(false, false); cm.rig.snap(T.x[e] + 1, T.z[e] + 1.6); return `part ${g.level.bossPhase}`;
     }
-    const [x, z] = await stand(...spot(v.at)); if (!v.many) return;
+    const m = spot(v.at), [x, z] = await stand(m[0] + (v.by?.[0] ?? 0), m[1] + (v.by?.[1] ?? 0)); if (v.js) { (0, eval)(`((cm, g, x, z) => { ${v.js} })`)(cm, g, x, z); for (let i = 0; i < 90; i++) await cm.tick(false, false); } if (!v.many) return;
     clear(); for (let i = 0; i < v.many; i++) { const k = i * 2.4 + 0.6, r = 1.9 + Math.sqrt(i) * 0.7, [X, Z] = free(x + Math.sin(k) * r, z + Math.cos(k) * r, 0.45), e = cm.spawnEnemy(g, v.kinds[i % v.kinds.length], X, Z, Math.atan2(x - X, z - Z), -1, 'idle', 3); if (e >= 0) { cm.wake(g, e, 0); C.Health.hp[e] = C.Health.max[e] = 1e4; } }
     g.input.aimX = x + 1.6; g.input.aimZ = z + 1.2; for (let i = 0; i < 74; i++) { g.input.held = 257; if (i === 0) g.input.pressed = 257; await cm.tick(false, false); if (i % 20 === 0) await rest(); } g.input.held = 0;
   };
@@ -67,7 +78,7 @@ async function take(out) {
   const site = await serve(opt('dist', 'dist')), browser = await launch(gl), left = (n) => wants(n) && (a.includes('--again') || !fs.existsSync(`${out}/${n}.${ext}`));
   try {
     for (const [page, q, views] of PAGES) {
-      const mine = Object.entries(views).filter(([n, v]) => left(`${page}-${n}`) || (v.near && left(`${page}-near`))); if (!mine.length) continue;
+      const views_ = Object.entries(views), mine = views_.filter(([n, v]) => left(`${page}-${n}`) || (v.near && left(`${page}-near`))); if (!mine.length) continue;
       // Loaded small, so that all that is drawn while loading costs little without a graphics card.
       const ctx = await browser.newContext({ viewport: { width: 480, height: 270 } }), log = [], tab = { newPage: async (o) => { const t = await ctx.newPage(); await t.addInitScript(() => { let s = 1; Math.random = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }); return t; } };
       const got = await open(tab, `${site.url}?still&ui&mute&tier=${opt('tier', 'high')}&${q}${gl ? '&webgl' : ''}${opt('q', '') && '&' + opt('q', '')}`, 480, 270), p = got.page; console.log(page, 'stands', sec());
@@ -77,7 +88,12 @@ async function take(out) {
         await p.screenshot({ path: `${out}/${n}.${ext}`, ...(ext === 'jpg' ? { type: 'jpeg', quality: 95 } : {}), timeout: 240000, style: '#loading,#ui{display:none!important}' }); console.log(n, c, sec());
         await p.setViewportSize({ width: 480, height: 270 }); await p.waitForTimeout(50); await p.evaluate(() => window.__cm.resize());
       };
-      for (const [n, v] of mine) { const said = await p.evaluate((v) => window.goTo(v), v); if (said) console.log(' ', said); await shot(`${page}-${n}`); if (v.near) { await p.evaluate(() => { window.__cm.rig.eye = 0.494; }); await shot(`${page}-near`); } }
+      // Every view of a page is gone to in its order, also those nobody asked for: a fight goes by what was before it.
+      const pass = () => p.evaluate(() => window.__cm.tick(false, false)), last = views_.findIndex(([n]) => n === mine.at(-1)[0]);
+      for (const [n, v] of views_.slice(0, last + 1)) {
+        const said = await p.evaluate((v) => window.goTo(v), v); if (said) console.log(' ', said); await (left(`${page}-${n}`) ? shot(`${page}-${n}`) : pass());
+        if (v.near) { await p.evaluate(() => { window.__cm.rig.eye = 0.494; }); await (left(`${page}-near`) ? shot(`${page}-near`) : pass()); }
+      }
       log.push(...got.log); const bad = [...new Set(log)].filter((l) => !/preload|KTX2/.test(l)); if (bad.length) console.log(bad.slice(0, 6).join('\n')); await ctx.close();
     }
   } finally { await browser.close(); site.close(); }
@@ -86,11 +102,11 @@ async function take(out) {
 /** Brightness as the eye has it (0 to 100, L*), how much colour (C*, mean over the picture), the temperature of what all its light adds up to, and how much is lost in black or white. */
 async function compare(A, B) {
   const out = opt('out', path.join(B, 'compare')), site = [await serve(A), await serve(B)], browser = await launch(true); fs.mkdirSync(out, { recursive: true });
-  const has = (d, n) => ['jpg', 'png'].map((e) => `${n}.${e}`).find((f) => fs.existsSync(path.join(d, f))), rows = [];
+  const has = (d, n) => ['jpg', 'png'].map((e) => `${n}.${e}`).find((f) => fs.existsSync(path.join(d, f))), rows = []; let lacks = 0;
   try {
     const page = await browser.newPage({ viewport: { width: 1920, height: 560 } });
     for (const n of all.filter(wants)) {
-      const f = [has(A, n), has(B, n)]; if (!f[0] || !f[1]) { console.log(n, 'is missing in', f[0] ? B : A); continue; }
+      const f = [has(A, n), has(B, n)]; if (!f[0] || !f[1]) { lacks++; continue; }
       const r = await page.evaluate(async (data) => {
         const lin = new Float64Array(256).map((_, i) => { const c = i / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }), F = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116), got = []; document.body.style.cssText = 'margin:0;background:#000;display:flex'; document.body.innerHTML = ''; let one = null, away = 0;
         for (const d of data) {
@@ -105,6 +121,7 @@ async function compare(A, B) {
       const [p, q] = r.got, d = (i, k = 1) => `${p[i].toFixed(k).padStart(6)} ${q[i].toFixed(k).padStart(6)}`, mood = Math.abs(q[0] - p[0]) > Math.max(1.5, p[0] * 0.07) || Math.abs(q[1] - p[1]) > Math.max(1.2, p[1] * 0.12) || Math.abs(q[2] / p[2] - 1) > 0.06;
       if (rows.length === 1) console.log(`${'view'.padEnd(20)} brightness L*  colour C*      kelvin         black %        white %        apart (of 255)`); console.log(n.padEnd(20), d(0), ' ', d(1), ' ', d(2, 0), ' ', d(3), ' ', d(4), ' ', r.away.toFixed(1).padStart(5), mood ? '  MOOD' : '');
     }
+    if (lacks) console.log(`${lacks} views are not in both`);
   } finally { await browser.close(); site.forEach((s) => s.close()); }
 }
 if (a.includes('--compare')) { const i = a.indexOf('--compare'); await compare(a[i + 1], a[i + 2]); } else await take(a[0]);
