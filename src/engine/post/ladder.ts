@@ -10,13 +10,13 @@ export type Rung = readonly [name: string, level: number, /** Share of all that 
 
 /** From what goes first to what goes last. One number alone: how small the picture may get before the next one goes. */
 export const LADDER: readonly Rung[] = [
-  ['streaks', 1, 0.02], ['haze', 1, 0.02], ['air', 1, 0.02],
+  ['streaks', 1, 0.01], ['haze', 1, 0.01], ['air', 1, 0.01],
   [0.86],
-  ['reflect', 1, 0.03], ['contact', 1, 0.03], ['shadows', 1, 0.04], ['eye', 1, 0.01],
+  ['reflect', 1, 0.02], ['contact', 1, 0.02], ['shadows', 1, 0.02], ['eye', 1, 0.005],
   [0.76],
-  ['occlusion', 1, 0.03], ['lights', 1, 0.05], ['streaks', 2, 0.03], ['haze', 2, 0.02],
+  ['occlusion', 1, 0.015], ['lights', 1, 0.03], ['streaks', 2, 0.02], ['haze', 2, 0.01],
   [0.68],
-  ['reflect', 2, 0.03], ['contact', 2, 0.03], ['air', 2, 0.02], ['lights', 2, 0.05],
+  ['reflect', 2, 0.02], ['contact', 2, 0.02], ['air', 2, 0.01], ['lights', 2, 0.04],
   [0.5],
 ];
 

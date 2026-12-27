@@ -44,6 +44,8 @@ const played = await page.evaluate(async ([every, part, short]) => {
     go(house.mat); g.home.passing = 0.01; await run('going out', 2, false);
     visited = visited && !g.home.inside;
   };
+  /** The card falls behind and catches up again: every step of the ladder (engine/post/ladder.ts), each drawn. */
+  const ladder = async () => { const L = cm.pipeline.ladder; if (!L) return; window.__scene = 'the ladder'; seen.push('the ladder'); for (let i = 0; i < 48; i++) { const r = i < 24 ? i : 47 - i; L.hold(1 - r * 0.017, r); await cm.tick(true, true); } L.hold(1, -1); };
   /** Everything of docs/NIGHTS.md that shows: dishes, every kindness, every trait, a stub burning down, a night without a moon and one in fog. */
   const oddities = async () => {
     const p = near(), E = g.events, led = [];
@@ -59,7 +61,7 @@ const played = await page.evaluate(async ([every, part, short]) => {
   // Whoever keeps a candle has met her before, and does what he only does then (enemies/again.ts).
   for (const k of ['abbey', 'weir', 'field', 'school', 'snow']) g.home.register.counts[`candles.${k}`] = 1;
   if (part === 'job') {
-    g.ps.godMode = true; await run('the first look', 1, false);
+    g.ps.godMode = true; await run('the first look', 1, false); await ladder();
     for (let i = 0; i < 3; i++) { g.commands.takeKindness(0); await run('a dish', 0.6, false); }
     await run('it begins', 6, false); const j = g.level.job, marks = g.dungeon.job.marks;
     await run('all it has news of', 8, false, (i) => { if (i % 12) return; const n = i / 12, p = marks[n % marks.length], c = [1, 4, ...Array.from({ length: 20 }, (_, k) => 10 + k)][n % 22], e = g.events.emit(62, c === 4 ? g.player : -1, n % 3, c, p.x, 0.5, p.z, 1); g.events.dx[e] = 1; g.events.w[e] = 0.8; });
@@ -74,7 +76,7 @@ const played = await page.evaluate(async ([every, part, short]) => {
   if (part === 'area') {
     const E = g.events, dead = g.run.area === 1 ? [21, 22, 23] : g.run.area === 2 ? [25, 26, 27] : g.run.area === 4 ? [35, 36, 37, 38] : [29, 30, 31], school = g.run.area === 3, Fi = C.Fighter, Mo = C.Model;
     const some = () => { const p = near(); for (const id of dead) for (let k = 0; k < 2; k++) { const e = cm.spawnEnemy(g, id, p.x + 2 + k, p.z + 1.5 - k * 2, 0, -1, 'idle', 3); if (e >= 0) cm.wake(g, e, 0); } };
-    g.ps.godMode = true; await run('the first room', 1.5, false);
+    g.ps.godMode = true; await run('the first room', 1.5, false); await ladder();
     for (const l of short ? g.dungeon.lamps.slice(0, 1) : g.dungeon.lamps) { go(l, 1.1); some(); await run('lamp', 4, false); await run('its room', 5, true); }
     for (const l of g.level.lamps) if (!l.lit) { l.lit = true; g.level.lampsLit++; }
     for (const x of g.dungeon.extras ?? []) { go(x); await run(`room ${x.kind}`, 2, false); go(x.at); await run(`room ${x.kind}`, 0.1, false); g.commands.doExtra(); await run(`done in room ${x.kind}`, 9, false); }
@@ -99,7 +101,7 @@ const played = await page.evaluate(async ([every, part, short]) => {
   }
   // The other four: only what is theirs. Two rounds of every skill among all kinds of the dead, a fall in the middle of it, and up again.
   if (part !== 'first' && part !== 'later') {
-    await run('the stair', 1, false);
+    await run('the stair', 1, false); await ladder();
     const more = () => { const p = near(); for (let id = 1; id <= 5; id++) for (let k = 0; k < 3; k++) { const e = cm.spawnEnemy(g, id, p.x + 1.5 + k, p.z + 1.5, 0, -1, 'idle', 3); if (e >= 0) cm.wake(g, e, 0); } };
     g.ps.godMode = true; more(); await run('every skill', 9, true); more();
     await run('drink', 1, false, (i) => { if (i === 5) { H.hp[g.player] = 10; g.ps.chrism = 3; g.input.pressed = 128; } });

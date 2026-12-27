@@ -32,9 +32,20 @@ A pass that needed fewer pixels says so in its first line: PASSED, BUT ONLY AT A
 
 "Not a valid measurement" is neither a pass nor a fail: software rendering, a hidden tab, a screen under 60 Hz, or fewer than all seven skills. **A pass on a faster card proves nothing about the target**, an RTX 3060 laptop, and the result says so. Rules: `src/engine/verdict.ts`, tested in `test/perf/verdict.test.ts`.
 
-### What each pass costs the card
+### What each pass costs the card, and how one run is read
 
-`?cost` beside any test (`?bench=heavy&cost`), or `?cost` alone and `__cm.meter.text()` in the console: milliseconds on the card for every pass by its name, average and worst, the pass list as the pipeline has it (`engine/passmeter.ts`). It asks the card for its own clock and takes the answer frames later, so nothing waits for it. The table is under the result and goes with **Copy result**. Without `cost` nothing of it is made. A card or browser without timestamps says so.
+`?bench=heavy` prints two more things under its result, and **Copy result** takes them along: `given up`, what the ladder had to drop and for how much of the time, and the table of the passes, milliseconds on the card for each by its name (middle and 95 in 100). `?cost` prints the table beside any other test, `?cost` alone puts it into `__cm.meter.text()`, `&cost=0` leaves it out. It asks the card for its own clock in one frame of four and takes the answer frames later, so nothing waits for it. A card or browser without timestamps says so (WebGL 2 has none to rely on: there only with `?cost`).
+
+One run on a real card is enough to say where the time goes. Read it in this order:
+
+1. **The verdict and `picture`.** "At 100% scale" and `given up nothing`: there is room, stop here. Else the rest says what the size and the ladder were spent on.
+2. **GPU against main thread.** `GPU 95%` well under 16.7 ms while frames are late: it is not the card, and nothing in this table will help.
+3. **`scene`** should be about two thirds of the sum, `shadow map` and `ways` each under a tenth of it. Is `scene` more, the lamps are the thing to look at (`lightsPerCell`); is `shadow map` more, it is triangles.
+4. **What has its full size at any scale**: `over time`, `what stands`, `lay on`, `bloom`, `grade`, and with them `shadow map`. Their sum over the sum of all at 100% scale is `FIXED` in `engine/drs.ts` (0.18 is reckoned, not measured). Further off than 0.08 to 0.32: put the real one there. A run with `&scale=1` gives it cleanly.
+5. **A pass that costs more than its row in docs/PERFORMANCE.md lets one expect**, by its share: that is memory, not arithmetic. A card short of memory speed shows it first in `lay on`, `combine` and `over time`, which read most.
+6. **What a step of the ladder is really worth**: `&rung=0` against `&rung=99&scale=1`, and any number between; the shares it was reckoned with are in `LADDER` (`engine/post/ladder.ts`).
+
+With `CHROME` set, `node bench/passcost.mjs` prints the same with readings and sums beside the milliseconds.
 
 ## On a development machine
 
@@ -74,11 +85,11 @@ node bench/roadcount.mjs --on abbey,field --round 3   # the Long Way Home: draws
 node bench/hours.mjs --nights 10        # night after night, jobs, home and out in one tab: heap, listeners, three.js's counts; nothing may grow
 node bench/strip.mjs /tmp/x/hit --n 12 --every 0.03   # a strip of pictures from one run, for looking at motion
 node bench/views.mjs /tmp/now --dist dist   # 46 fixed views of every place, job and home, two runs of one build the same; --close for small things; --compare A B: side by side, brightness, colour, kelvin, and MOOD where a place has changed
-node bench/passcost.mjs --scene         # every pass by name: size, MB, draws, what a pixel reads and reckons, and relative time in software; --scene the same by material
+node bench/passcost.mjs --scene         # every pass by name: size, MB, draws, what a pixel reads and reckons, MB read and written, and relative time in software; --scene the same by material, --from what each reads, --as 2560x1440 for another size without drawing it
 DIST=/tmp/dbg node bench/alloc.mjs presentOnly 600   # who allocates; build with --minify false --outDir /tmp/dbg
 ```
 
-With `CHROME` the timed run has the young heap every player has, so pauses for collecting garbage count; garbage is then counted in a second browser with a large one. Without `CHROME` the browser draws on the processor and frame times are neither valid nor judged. `run.mjs` also fails above 12 KB of garbage a frame from our own code. three.js adds about 39 KB, 64 before `src/engine/lean.ts`. In the game: F3 or `?debug`. URL options: `tier`, `seed`, `scene=arena`, `webgl`, `scale=0.6` (fixed render scale), `bench`, `still`.
+With `CHROME` the timed run has the young heap every player has, so pauses for collecting garbage count; garbage is then counted in a second browser with a large one. Without `CHROME` the browser draws on the processor and frame times are neither valid nor judged. `run.mjs` also fails above 12 KB of garbage a frame from our own code. three.js adds about 39 KB, 64 before `src/engine/lean.ts`. In the game: F3 or `?debug`. URL options: `tier`, `seed`, `scene=arena`, `webgl`, `scale=0.6` (fixed render scale), `rung=5` (so many steps of the ladder taken, engine/post/ladder.ts), `bench`, `still`.
 
 ## Dec 24: what the new look costs, and what was given back
 

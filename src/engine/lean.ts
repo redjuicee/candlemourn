@@ -27,12 +27,12 @@ export function lean(renderer: WebGPURenderer): boolean {
   };
 
   // How a texture is read is put into a text for each of its bindings in every draw, a quarter of all the garbage there was: seven numbers say whether it is the last one again.
-  const updateSampler = textures.updateSampler?.bind(textures);
+  const updateSampler = textures.updateSampler?.bind(textures), read = new WeakMap<object, N>(); // not on the binding itself: a clone of it would take the answer along and have no sampler
   if (updateSampler) textures.updateSampler = (b: N) => {
-    const t = b.texture, had = b.lean;
-    if (had && had.min === t.minFilter && had.mag === t.magFilter && had.s === t.wrapS && had.t === t.wrapT && had.r === t.wrapR && had.much === t.anisotropy && had.than === t.compareFunction) return had.key;
+    const t = b.texture, had = read.get(b);
+    if (had && had.min === t.minFilter && had.mag === t.magFilter && had.s === t.wrapS && had.t === t.wrapT && had.r === t.wrapR && had.much === t.anisotropy && had.than === t.compareFunction && backend.get(b).sampler !== undefined) return had.key; // a target of a new size has let go of it
     const key = updateSampler(b); // alloc-ok: when it is another one, and the first time
-    b.lean = { min: t.minFilter, mag: t.magFilter, s: t.wrapS, t: t.wrapT, r: t.wrapR, much: t.anisotropy, than: t.compareFunction, key };
+    read.set(b, { min: t.minFilter, mag: t.magFilter, s: t.wrapS, t: t.wrapT, r: t.wrapR, much: t.anisotropy, than: t.compareFunction, key });
     return key;
   };
 
