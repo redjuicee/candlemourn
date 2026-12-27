@@ -4,7 +4,7 @@
  * (game/notice/hall.ts) by the rules; here it takes its time to go out.
  */
 import { InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshStandardNodeMaterial, PlaneGeometry, Vector2, type BufferGeometry } from 'three/webgpu';
-import { attribute, float, mix, smoothstep, texture, transformNormalToView, varying, vec2, vec3 } from 'three/tsl';
+import { attribute, float, mix, normalView, smoothstep, texture, transformNormalToView, varying, vec2, vec3 } from 'three/tsl';
 import { clamp, damp, smooth } from '../../core/math.ts';
 import type { View } from '../../engine/view.ts';
 import type { Game } from '../../game/game.ts';
@@ -13,6 +13,7 @@ import { DOWN, HallRoom, HUNG, NICHE, STRIDE, type NoticeSpec } from '../../worl
 import { Instances } from '../buffer.ts';
 import type { Fx } from '../index.ts';
 import type { JobFx } from '../jobs.ts';
+import { bare, calm, metal, relief, run } from '../../engine/matter.ts';
 import { Props } from '../nights/props.ts';
 import type { Rgb } from '../palette.ts';
 import { rnd, spread } from '../particles.ts';
@@ -42,11 +43,13 @@ class Wax {
     const c0: N = attribute('c0', 'vec4'), c1: N = attribute('c1', 'vec4'), p: N = attribute('position', 'vec3'), nr: N = attribute('normal', 'vec3');
     m.positionNode = vec3(p.x.mul(c1.x), p.y.mul(c0.w), p.z.mul(c1.x)).add(c0.xyz);
     const nw: N = varying(nr, 'hwNormal'), up: N = varying(p.y, 'hwUp'), burns: N = varying(c1.y, 'hwBurns'), own: N = varying(c1.z, 'hwOwn');
-    m.normalNode = transformNormalToView(nw.div(nw.length().max(1e-4)));
-    m.colorNode = mix(vec3(0.66, 0.50, 0.29), vec3(0.80, 0.70, 0.52), own); m.roughnessNode = float(0.42); m.metalnessNode = float(0);
+    // Each has run in its own way, and is dull where nobody has warmed it since.
+    const at: N = varying(p, 'hwAt'), wide: N = varying(c1.x, 'hwWide'), ran: { high: N; rough: N; tone: N } = run(makeNoise(), vec2(at.x.add(at.z.mul(0.8)).mul(wide).mul(3).add(own.mul(5)), up.mul(0.5).add(own.mul(3))));
+    m.normalNode = relief(transformNormalToView(nw.div(nw.length().max(1e-4))), ran.high.mul(0.30));
+    m.colorNode = mix(vec3(0.66, 0.50, 0.29), vec3(0.80, 0.70, 0.52), own).mul(ran.tone).min(0.8); m.roughnessNode = calm(ran.rough); m.metalnessNode = float(0);
     // Its own light goes a good way down into it.
     m.emissiveNode = vec3(1.0, 0.36, 0.075).mul(up.mul(up).mul(1.0).add(0.10)).mul(burns);
-    this.mesh = new Mesh(this.inst.geometry, m); this.mesh.name = m.name; this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; this.mesh.receiveShadow = false;
+    this.mesh = new Mesh(this.inst.geometry, m); this.mesh.name = m.name; this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; this.mesh.receiveShadow = true;
     this.inst.geometry.instanceCount = this.n; this.inst.upload(0, this.n); this.inst.flush();
   }
 }
@@ -61,7 +64,8 @@ class Names {
     m.positionNode = vec3(p.x.mul(m1.w), p.y, p.x.mul(m1.z).negate()).add(m0.xyz);
     const nw: N = varying(vec3(m1.z, 0, m1.w), 'hnNormal'); m.normalNode = transformNormalToView(nw.div(nw.length().max(1e-4)));
     const cell: N = varying(vec2(at.x.add(m1.x).div(NAME_COLUMNS), at.y.oneMinus().add(m1.y).div(NAME_ROWS)), 'hnCell'), there: N = varying(m0.w, 'hnThere'), t: N = smoothstep(0.28, 0.62, texture(namesTexture(), cell).r); // shader-ok: two numbers that are never zero
-    m.colorNode = vec3(0.95, 0.60, 0.19); m.roughnessNode = float(0.36); m.metalnessNode = float(0.5); m.emissiveNode = vec3(1.0, 0.50, 0.12).mul(there.mul(there)).mul(2.1);
+    // Leaf laid into a cut letter: it is gold and nothing else, and its edges are where the light catches.
+    m.normalNode = relief(m.normalNode as N, t.mul(-0.004)); m.colorNode = vec3(0.95, 0.60, 0.19); m.roughnessNode = calm(float(0.34)); m.metalnessNode = float(1); m.emissiveNode = vec3(1.0, 0.50, 0.12).mul(there.mul(there)).mul(2.1);
     m.opacityNode = t.mul(there);
     this.mesh = new Mesh(this.inst.geometry, m); this.mesh.name = m.name; this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false;
     this.inst.geometry.instanceCount = Math.max(1, this.n); this.inst.upload(0, this.n); this.inst.flush();
@@ -69,7 +73,9 @@ class Names {
 }
 /** Bronze as Props would have it, but turned about any axis. */
 function plain(g: BufferGeometry, name: string, n: number): InstancedMesh {
-  const m = new MeshStandardNodeMaterial(); m.name = name; const stuff: N = varying(attribute('stuff', 'vec4'), 'hbStuff'); m.colorNode = varying(attribute('dye', 'vec3'), 'hbDye'); m.roughnessNode = stuff.x; m.metalnessNode = stuff.y;
+  const m = new MeshStandardNodeMaterial(); m.name = name; const stuff: N = varying(attribute('stuff', 'vec4'), 'hbStuff'); const at: N = varying(attribute('position', 'vec3'), 'hbAt'), read: N = texture(makeNoise(), vec2(at.x.add(at.z.mul(0.7)), at.y).mul(1.3)).toVar(), green: N = smoothstep(0.52, 0.72, read.x).mul(0.7).toVar();
+  // Cast, turned and never polished since: brown where hands have been, green where rain gets in.
+  m.colorNode = mix(bare(varying(attribute('dye', 'vec3'), 'hbDye'), stuff.y).mul(read.y.mul(0.5).add(0.72)), vec3(0.055, 0.125, 0.095), green); m.normalNode = relief(normalView, read.y.mul(0.003).add(green.mul(0.002))); m.roughnessNode = calm(stuff.x.add(green.mul(0.35)).add(read.y.sub(0.5).mul(0.2)).clamp(0.2, 1)); m.metalnessNode = metal(stuff.y).mul(green.oneMinus());
   const mesh = new InstancedMesh(g, m, n); mesh.name = name; mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; return mesh;
 }
 export class HallFx implements JobFx {

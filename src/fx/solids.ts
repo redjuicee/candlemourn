@@ -1,8 +1,9 @@
 import { IcosahedronGeometry, Mesh, MeshStandardNodeMaterial, type DataTexture } from 'three/webgpu';
-import { Fn, If, abs, attribute, cos, cross, dot, float, max, min, mix, normalFlat, positionWorld, saturate, select, sign, sin, sqrt, step, texture, transformNormalToView, uniform, varyingProperty, vec3, vec4 } from 'three/tsl';
+import { Fn, If, abs, atan, attribute, cos, cross, dot, float, max, min, mix, normalFlat, positionWorld, saturate, select, sign, sin, smoothstep, sqrt, step, texture, transformNormalToView, uniform, varying, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { blaze, ramp } from './ramp.ts';
 import { Instances } from './buffer.ts';
+import { calm, relief, weave } from '../engine/matter.ts';
 import type { Rgb } from './palette.ts';
 import { rnd, spread } from './particles.ts';
 
@@ -31,6 +32,7 @@ const NAMES = ['s0', 's1', 's2', 's3', 's4', 's5'] as const, F = NAMES.length * 
 export class Solids {
   readonly mesh: Mesh;
   share = 1;
+  private readonly fine: boolean;
   private readonly inst: Instances;
   private readonly now: { value: number } = uniform(0) as N;
   private n = 0; private before = 0;
@@ -41,7 +43,9 @@ export class Solids {
     ball.deleteAttribute('uv'); ball.deleteAttribute('normal');
     this.inst = new Instances(mergeVertices(ball, 1e-4), TOTAL, NAMES);
     this.mesh = new Mesh(this.inst.geometry, this.material(noise, fine));
-    this.mesh.name = 'fx solids'; this.mesh.frustumCulled = false; this.mesh.castShadow = false; this.mesh.receiveShadow = true; this.mesh.matrixAutoUpdate = false;
+    this.mesh.name = 'fx solids'; this.mesh.frustumCulled = false; this.mesh.castShadow = fine; this.mesh.receiveShadow = true; this.mesh.matrixAutoUpdate = false; this.fine = fine;
+    // What stands or lies throws a shadow. Chips in the air are too small and too many for it.
+    let all = 0; this.mesh.onBeforeShadow = () => { all = this.inst.geometry.instanceCount; this.inst.geometry.instanceCount = Math.max(1, this.n); }; this.mesh.onAfterShadow = () => { this.inst.geometry.instanceCount = all; };
   }
 
   begin(time: number) { this.now.value = time; this.before = this.n; this.n = 0; }
@@ -54,8 +58,8 @@ export class Solids {
     q[0] = x; q[1] = y; q[2] = z; q[3] = sx; q[4] = sy; q[5] = sz; q[6] = ax; q[7] = ay; q[8] = az; q[9] = gain; q[10] = glow; q[11] = rot; q[12] = seed;
     this.put(kind, color);
   }
-  /** `show` with its numbers in `q`: place, size, axis, gain, glow, turn, seed. */
-  put(kind: S, color: Rgb) {
+  /** `show` with its numbers in `q`: place, size, axis, gain, glow, turn, seed. `sealed`: a parcel with a cord round it and somebody's seal on the knot. */
+  put(kind: S, color: Rgb, sealed = false) {
     if (this.n >= FRAME) return;
     const q = this.q, d = this.inst.data, o = this.n++ * F, gain = q[9]!;
     d[o] = q[0]!; d[o + 1] = q[1]!; d[o + 2] = q[2]!; d[o + 3] = 0;
@@ -63,7 +67,7 @@ export class Solids {
     d[o + 8] = q[3]!; d[o + 9] = q[4]!; d[o + 10] = q[5]!; d[o + 11] = kind + 0.1 + (q[12]! % 0.999) * 0.4;
     d[o + 12] = q[6]!; d[o + 13] = q[7]!; d[o + 14] = q[8]!; d[o + 15] = 0;
     d[o + 16] = color[0] * gain; d[o + 17] = color[1] * gain; d[o + 18] = color[2] * gain; d[o + 19] = q[10]!;
-    d[o + 20] = q[11]!; d[o + 21] = 0; d[o + 22] = 0; d[o + 23] = 0;
+    d[o + 20] = q[11]!; d[o + 21] = 0; d[o + 22] = 0; d[o + 23] = sealed ? 1 : 0;
   }
 
   /** Chips flying off a blow. `size` in metres. */
@@ -107,14 +111,14 @@ export class Solids {
     inst.flush();
     const flying = this.now.value < this.until;
     inst.geometry.instanceCount = Math.max(1, flying ? TOTAL : this.n);
-    this.mesh.visible = warm || flying || this.n > 0;
+    this.mesh.visible = warm || flying || this.n > 0; this.mesh.castShadow = this.fine && (warm || this.n > 0);
   }
 
   clear() { this.inst.data.fill(0); this.until = 0; this.head = 0; this.fresh = RING; this.n = this.before = 0; this.inst.upload(0, FRAME); }
 
   private material(noiseTex: DataTexture, fine: boolean) {
     const m = new MeshStandardNodeMaterial();
-    m.name = 'fx solids'; m.metalness = 0;
+    m.name = 'fx solids';
     const vNormal: N = varyingProperty('vec3', 'fsNormal'), vInfo: N = varyingProperty('vec4', 'fsInfo'), vCol: N = varyingProperty('vec4', 'fsCol');
     const now: N = this.now;
 
@@ -176,12 +180,25 @@ export class Solids {
       return select(alive, at.add(turned), vec3(0, -500, 0));
     })();
 
-    const grain: N = texture(noiseTex, positionWorld.xz.add(positionWorld.yy.mul(0.7)).mul(0.9));
-    const smoothKind: N = vInfo.y.greaterThanEqual(1).and(vInfo.y.lessThan(3)).or(vInfo.y.greaterThanEqual(4).and(vInfo.y.lessThan(5))).or(vInfo.y.greaterThanEqual(6));
-    const len: N = max(sqrt(max(dot(vNormal, vNormal), 1e-6)), 1e-3);
-    m.normalNode = select(smoothKind, transformNormalToView(vNormal.div(len)), normalFlat);
-    m.colorNode = vCol.xyz.mul(grain.x.mul(0.5).add(0.72));
-    m.roughnessNode = select(smoothKind, float(0.38), float(0.62));
+    // What it is made of goes by its shape and its colour: cloth with a cord and a seal, planks out of a tree, paper, pewter and glaze, snow, wax that has run. `on` is the ball it was pulled out of.
+    const on: N = varying(attribute('position', 'vec3'), 'fsOn'), sealed: N = varying((attribute('s5', 'vec4') as N).w, 'fsSealed'), kind: N = vInfo.y, is = (from: number, to: number): N => kind.greaterThanEqual(from).and(kind.lessThan(to)).select(float(1), float(0));
+    const grain: N = texture(noiseTex, positionWorld.xz.add(positionWorld.yy.mul(0.7)).mul(0.9)).toVar(), smoothKind: N = kind.greaterThanEqual(1).and(kind.lessThan(3)).or(kind.greaterThanEqual(4).and(kind.lessThan(5))).or(kind.greaterThanEqual(6));
+    const len: N = max(sqrt(max(dot(vNormal, vNormal), 1e-6)), 1e-3), light: N = dot(vCol.xyz, vec3(0.3, 0.55, 0.15)).toVar(), brown: N = smoothstep(1.35, 1.7, vCol.x.div(max(vCol.z, 1e-3))).mul(ramp(0.55, 0.4, light) as N).toVar();
+    const parcel: N = is(3, 4).toVar(), oak: N = is(5, 6).mul(brown).toVar(), ware: N = is(4, 5).toVar(), snow: N = is(1, 2).mul(smoothstep(0.7, 0.78, light)).toVar(), wax: N = max(is(1, 2), is(2, 3)).mul(snow.oneMinus()).toVar();
+    const wood: N = texture(noiseTex, vec2(on.x.add(on.z.mul(0.7)).mul(0.33).add(vInfo.z), on.y.mul(0.05).add(vInfo.z.mul(3)))).toVar();
+    // A keepsake: homespun drawn in to a knot, two turns of cord, and the seal where they cross.
+    const across: N = min(abs(on.x), abs(on.z)).toVar(), out: N = sqrt(max(on.x.mul(on.x).add(on.z.mul(on.z)), 1e-6)).toVar(), cord: N = ramp(0.075, 0.045, across).mul(sealed).mul(parcel).toVar(), round: N = atan(on.z, on.x.add(1e-5)).toVar(); // shader-ok: never both nought
+    const seal: N = ramp(0.30, 0.25, out.add(sin(round.mul(5).add(vInfo.z.mul(20))).mul(0.018))).mul(step(0, on.y)).mul(sealed).mul(parcel).toVar(), press: N = ramp(0.17, 0.14, out).mul(seal).toVar();
+    const pulled: N = sin(round.mul(9).add(grain.x.mul(5))).mul(ramp(1.0, 0.25, out)).mul(smoothstep(0.05, 0.25, out)), cloth: N = parcel.mul(max(cord, seal).oneMinus()).toVar();
+    const high: N = cloth.mul(pulled.mul(0.0075).add(grain.x.mul(0.012)).add(weave(on.xz, 26).mul(0.0012))).add(cord.mul(0.010)).add(seal.mul(0.016)).sub(press.mul(0.007)).add(oak.mul(wood.w.mul(0.006))).add(wax.mul(grain.x.mul(0.006).add(grain.y.mul(0.002)))).add(snow.mul(grain.y.mul(0.010))).add(is(0, 1).mul(grain.x.mul(0.010).add(grain.y.mul(0.004)))).toVar();
+    m.normalNode = relief(select(smoothKind, transformNormalToView(vNormal.div(len)), normalFlat), high);
+    const own: N = vCol.xyz.mul(mix(grain.x.mul(0.5).add(0.72), wood.w.mul(1.1).add(0.40), oak)).mul(cloth.mul(pulled.mul(0.10).add(weave(on.xz, 26).mul(0.10))).add(1)).toVar();
+    own.assign(mix(own, vec3(0.115, 0.066, 0.030).mul(sin(on.x.add(on.z).mul(60)).mul(0.25).add(0.85)), cord)); own.assign(mix(own, vec3(0.250, 0.014, 0.012).mul(grain.x.mul(0.4).add(0.8)), seal));
+    m.colorNode = own;
+    // Pewter, and what else is grey and laid flat; everything else here is no metal.
+    const pewter: N = ware.mul(ramp(0.10, 0.03, abs(vCol.x.sub(vCol.z)).div(max(light, 0.05)).mul(0.5))).mul(smoothstep(0.18, 0.28, light)).mul(ramp(0.62, 0.5, light)).toVar(), felt: N = max(is(4, 5), is(2, 3)).mul(ramp(0.17, 0.10, light)).toVar();
+    const dull: N = float(0.62).add(cloth.mul(0.28)).add(cord.mul(0.25)).sub(seal.mul(0.30)).add(oak.mul(float(0.55).sub(wood.w)).mul(0.5)).sub(ware.mul(0.30)).sub(wax.mul(0.26)).add(snow.mul(0.22)).add(felt.mul(0.45)).add(grain.y.sub(0.5).mul(0.22)).clamp(0.2, 1);
+    m.roughnessNode = calm(dull); m.metalnessNode = pewter;
     // Fresh breaks and molten wax glow, hottest in the seams.
     if (fine) {
       const crust: N = texture(noiseTex, vNormal.xy.mul(0.31).add(vNormal.zx.mul(0.17)).add(vInfo.z.mul(3.7)).add(now.mul(0.35)));

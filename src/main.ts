@@ -339,6 +339,7 @@ async function boot() {
   // ---- warm-up --------------------------------------------------------------------------------
   // Draw every material once, at full size, behind the loading screen: pipelines compile and
   // textures upload now instead of in the middle of a fight.
+  const bared = still && url.has('show') ? await import('./engine/laidbare.ts') : null; if (bared && url.get('show') !== 'layers') bared.layBare(url.get('show')!, scene, pipeline, renderer);
   await progress(0.6, keeps && !had ? 'Warming the wax. The first time takes longest.' : 'Warming the wax');
   for (const t of halls.textures) renderer.initTexture(t);
   lights.update(dungeon.start.x, dungeon.start.z, 0);
@@ -434,7 +435,7 @@ async function boot() {
       if (info.backend === 'WebGPU') await mirror();
     },
   };
-  (window as unknown as { __cm: typeof api }).__cm = api;
+  (window as unknown as { __cm: typeof api }).__cm = api; if (bared) Object.assign(api, { layers: bared.layersOf(renderer, (halls as unknown as { surfaces: Parameters<typeof bared.layersOf>[1] }).surfaces) });
   (window as unknown as { candlemourn: object }).candlemourn = { g, view, components, stats, drs };
   if (benching) window.dispatchEvent(new Event('pointerdown'));
   /** Set once she has gone in: until then nothing is in anybody's way. */

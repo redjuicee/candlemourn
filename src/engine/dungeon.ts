@@ -79,6 +79,8 @@ const STUMP = 1.45;
 const PILLAR = /^pillar(_broken)?$/;
 /** How much of what falls on a square metre of floor comes back up from it. */
 const BOUNCE = 0.045;
+/** Black iron as it comes from the forge gives back a fifth of the light, not the fourteenth it is painted with. */
+const IRON = 1.7;
 /** Sky.night while the candle burns. */
 const NIGHT = 1.8;
 /** The walls of the school: its light comes in through their windows (dawn_school.ts), so they stand in its way nowhere. */
@@ -228,7 +230,7 @@ export class Dungeon implements Presenter {
   get textures() { return [...(this.leafy && this.area !== AreaId.Weir ? [sprays()] : []), this.surfaces.albedo, this.surfaces.normal, this.surfaces.orm, ...(this.floor ? [this.floor.sheet, this.floor.near] : []), ...(this.boards ? [this.boards.sheet] : []), ...(this.yard ? this.yard.textures : []), ...(this.water ? this.water.textures : []), ...(this.crop ? this.crop.textures : []), ...(this.land ? [this.land.sheet] : []), ...(this.winter ? [this.winter.tex, ...(this.winter.ground?.textures ?? [])] : []), ...(this.weather.wet ? [this.weather.cover] : []), ...(this.feet ? [this.feet.tex] : [])]; }
 
   private makeMaterial(quality: Quality, floor: boolean, time: N, leafy = false): MeshStandardNodeMaterial {
-    const m = solid(quality), { detail } = quality;
+    const m = solid(quality), { detail } = quality; m.name = floor ? 'kit floor' : leafy ? 'kit leaves and nets' : 'kit';
     const { albedo, normal, orm, soft } = this.surfaces;
     const st: N = uv(), extra: N = attribute('uv1', 'vec2'), paint: N = attribute('color', 'vec4');
     const layer: N = extra.x.add(0.5).floor().toInt();
@@ -267,10 +269,11 @@ export class Dungeon implements Presenter {
     // Rain on it: darker, and it shines, where the rain gets to.
     const wet: N = floor && this.weather.wet ? this.weather.reaches(p).toVar() : null;
     const dim: N = gone.mul(0.8).oneMinus(), fire: N = attribute('burn', 'vec2'), burn: N = vec2(max(fire.x, 0), fire.y), iron: N = saturate(extra.x.sub(5).abs().mul(4).oneMinus());
-    m.colorNode = base.mul(iron.mul(0.9).add(1)).mul(tone).mul(wear.mul(0.9).add(1)).mul(soot.mul(0.62).oneMinus()).mul(dim).mul(stood.mul(0.6).add(0.4));
+    m.colorNode = base.mul(iron.mul(IRON).add(1)).mul(tone).mul(wear.mul(0.9).add(1)).mul(soot.mul(0.62).oneMinus()).mul(dim).mul(stood.mul(0.6).add(0.4));
     m.roughnessNode = mix(rough.g.mul(mix(float(0.62), float(1.08), stain)).sub(wear.mul(0.18)).add(soot.mul(0.25)), rough.g.mul(0.5).add(0.16), floor && this.area === AreaId.Abbey ? this.poured(rough, been) : wax).clamp(0.1, 1);
     if (wet) { m.colorNode = (m.colorNode as N).mul(wet.mul(WET.dark).oneMinus()); m.roughnessNode = (m.roughnessNode as N).mul(wet.mul(smoothstep(0.2, 0.75, stain).mul(0.6).add(0.4)).mul(WET.smooth).oneMinus()).clamp(0.12, 1); }
-    m.metalnessNode = (this.area === AreaId.Abbey ? rough.b.mul(saturate(extra.x.sub(7.5).mul(4)).oneMinus()) : this.area === AreaId.School ? rough.b.mul(saturate(extra.x.sub(11.5).mul(4)).oneMinus()) : rough.b).mul(soot.mul(0.5).oneMinus()).mul(iron.mul(0.55).oneMinus());
+    // Metal is told by the eight layers that all places share. In a place's own the third number is how high the relief stands, and planks and river stone are none.
+    m.metalnessNode = rough.b.mul(saturate(extra.x.sub(7.5).mul(4)).oneMinus()).mul(soot.mul(0.5).oneMinus());
     m.aoNode = min(rough.r, paint.r).mul(stood);
     // Molten wax: a skin that has begun to set lies on it in rafts, and between them it is white hot. It turns slowly in its kettle.
     const hot: N = this.area === AreaId.Abbey ? saturate(extra.x.sub(10).abs().mul(4).oneMinus()).mul(smoothstep(0.35, 0.8, extra.y)).toVar() : null; let melt: N = null;

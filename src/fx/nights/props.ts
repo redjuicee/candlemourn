@@ -3,9 +3,10 @@
  * with somebody's coat over its back. Each is one instanced draw in the main scene, there only while one of them is.
  */
 import { BoxGeometry, BufferAttribute, LatheGeometry, Mesh, MeshStandardNodeMaterial, TorusGeometry, Vector2, BufferGeometry, type DataTexture, type Scene } from 'three/webgpu';
-import { attribute, cos, cross, dFdx, dFdy, float, max, mix, positionView, positionWorld, sin, texture, transformNormalToView, varying, vec3 } from 'three/tsl';
+import { abs, attribute, cos, float, max, mix, positionWorld, sin, smoothstep, texture, transformNormalToView, varying, vec3 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Instances } from '../buffer.ts';
+import { bare, calm, metal, relief } from '../../engine/matter.ts';
 import type { Rgb } from '../palette.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -136,11 +137,7 @@ export class Props {
   }
 }
 
-/** A surface with a relief on it: how much higher the next pixel is, to the right and up (Mikkelsen's way, without a tangent). `high` in metres. */
-export function relief(flat: N, high: N): N {
-  const q0: N = dFdx(positionView).toVar(), q1: N = dFdy(positionView).toVar(), r0: N = cross(q1, flat).toVar(), r1: N = cross(flat, q0).toVar(), det: N = q0.dot(r0).toVar(), lean: N = r0.mul(dFdx(high)).add(r1.mul(dFdy(high))).mul(det.sign()), bent: N = flat.mul(max(det.abs(), 1e-9)).sub(lean).toVar();
-  return bent.div(max(bent.length(), 1e-9));
-}
+export { relief } from '../../engine/matter.ts';
 function material(noise: DataTexture) {
   const m = new MeshStandardNodeMaterial(); m.name = 'fx props';
   const n0: N = attribute('n0', 'vec4'), n1: N = attribute('n1', 'vec4'), p: N = attribute('position', 'vec3'), nr: N = (attribute('normal', 'vec4') as N).xyz, stuff: N = varying((attribute('stuff', 'vec4') as N).mul(2), 'fnStuff'), dye: N = varying((attribute('dye', 'vec4') as N).xyz.mul(2), 'fnDye'), own: N = varying(n1.xyz, 'fnOwn');
@@ -151,12 +148,14 @@ function material(noise: DataTexture) {
   m.normalNode = transformNormalToView(nw.div(max(nw.length(), 1e-4)));
   // Timber has its grain along it, stone its cracks and stains, iron its rust: read from the one small picture of noise, drawn out along the part.
   const way: N = varying((attribute('way', 'vec4') as N).xyz.mul(vec3(32767 / 200, 32767 / 200, 32767 / 8000)), 'fnWay'), is = (k: number): N => way.z.sub(k).abs().lessThan(0.5).select(float(1), float(0)), oak: N = is(1), rock: N = is(2), iron: N = is(3), soil: N = is(4);
-  const at: N = mix(positionWorld.xz.add(positionWorld.yy.mul(vec3(0.8, 1.3, 0).xy)).mul(1.1), way.xy.mul(mix(mix(vec3(0.9, 0.9, 0), vec3(1.35, 0.8, 0), soil), vec3(0.34, 4.6, 0), oak).xy), max(max(oak, rock), max(iron, soil))), grain: N = texture(noise, at).toVar();
-  const vein: N = grain.w.mul(0.6).add(grain.y.mul(0.4)).toVar(), high: N = oak.mul(vein.mul(0.006)).add(rock.mul(grain.y.mul(0.010).add(grain.x.mul(0.016)).sub(grain.z.mul(0.014)))).add(iron.mul(grain.y.mul(0.0025))).add(soil.mul(grain.y.mul(0.022).add(grain.w.mul(0.012)))).toVar();
-  const rust: N = iron.mul(grain.x.sub(0.46).mul(4).clamp(0, 1)).mul(stuff.y.mul(-1.6).add(1.5).clamp(0, 1)).toVar(), base: N = mix(dye.mul(mix(vec3(1), own, stuff.z)), vec3(0.115, 0.050, 0.022), rust.mul(0.6))
+  // Whatever is none of these is cloth, or wax and glazed ware: soft folds and worn patches, or dents that a hand would find.
+  const plain: N = max(max(oak, rock), max(iron, soil)).oneMinus(), cloth: N = plain.mul(smoothstep(0.78, 0.9, stuff.x)).toVar(), glaze: N = plain.sub(cloth).mul(stuff.w.oneMinus().clamp(0, 1)).toVar(), known: N = abs(way.x).add(abs(way.y)).greaterThan(0.001).select(plain, float(0));
+  const at: N = mix(positionWorld.xz.add(positionWorld.yy.mul(vec3(0.8, 1.3, 0).xy)).mul(1.1), way.xy.mul(mix(mix(vec3(0.9, 0.9, 0), vec3(1.35, 0.8, 0), soil), vec3(0.34, 4.6, 0), oak).xy), max(max(oak, rock), max(max(iron, soil), known))), grain: N = texture(noise, at).toVar();
+  const vein: N = grain.w.mul(0.6).add(grain.y.mul(0.4)).toVar(), high: N = oak.mul(vein.mul(0.006)).add(rock.mul(grain.y.mul(0.010).add(grain.x.mul(0.016)).sub(grain.z.mul(0.014)))).add(iron.mul(grain.y.mul(0.0025))).add(soil.mul(grain.y.mul(0.022).add(grain.w.mul(0.012)))).add(cloth.mul(grain.x.mul(0.020).add(grain.y.mul(0.007)))).add(glaze.mul(grain.x.mul(0.008).add(grain.y.mul(0.0015)))).toVar();
+  const rust: N = iron.mul(grain.x.sub(0.46).mul(4).clamp(0, 1)).mul(stuff.y.mul(-1.6).add(1.5).clamp(0, 1)).toVar(), base: N = mix(bare(dye, stuff.y).mul(mix(vec3(1), own, stuff.z)), vec3(0.115, 0.050, 0.022), rust.mul(0.6))
     .mul(mix(mix(mix(grain.x.mul(0.45).add(0.75), vein.mul(1.35).add(0.36), oak), grain.x.mul(0.75).add(grain.y.mul(0.35)).add(0.42).mul(grain.z.mul(-0.55).add(1)), rock), mix(grain.y.mul(0.7).add(0.65), grain.y.mul(0.95).add(grain.w.mul(0.55)).add(0.22), soil), max(iron, soil))).toVar();
   m.normalNode = relief(m.normalNode as N, high);
-  m.colorNode = base; m.roughnessNode = stuff.x.add(grain.y.sub(0.5).mul(0.2)).add(oak.mul(float(0.5).sub(vein)).mul(0.55)).add(rust.mul(0.3)).clamp(0.2, 1); m.metalnessNode = stuff.y.mul(rust.mul(0.7).oneMinus());
+  m.colorNode = base; m.roughnessNode = calm(stuff.x.add(grain.y.sub(0.5).mul(0.2)).add(oak.mul(float(0.5).sub(vein)).mul(0.55)).add(rust.mul(0.3)).add(glaze.mul(grain.x.sub(0.45)).mul(0.35)).clamp(0.2, 1)); m.metalnessNode = metal(stuff.y).mul(rust.mul(0.85).oneMinus());
   // Wax is lit from inside by its own flame. And a little of the camera's own light, as everybody in the crowd gets, so that it reads in the dark.
   m.emissiveNode = vec3(1.1, 0.5, 0.16).mul(stuff.w.mul(stuff.w)).mul(glow).add(base.mul(vec3(0.2, 0.22, 0.27)).mul(nw.y.mul(0.35).add(0.65).max(float(0))));
   return m;

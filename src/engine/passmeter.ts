@@ -60,7 +60,7 @@ export class PassMeter {
   }
   text(): string {
     const t = this.table().filter((p) => p.n > 0); if (!t.length) return 'Passes: this browser gives no times for them.';
-    const f = (x: number) => x.toFixed(3).padStart(9), all = (k: 'mid' | 'high') => t.reduce((s, p) => s + p[k], 0);
-    return [`${'pass, ms on the card'.padEnd(24)}${'middle'.padStart(9)}${'95%'.padStart(9)}  drawn at`, ...t.map((p) => `${p.name.padEnd(24)}${f(p.mid)}${f(p.high)}  ${p.w}x${p.h}`), `${'all of them'.padEnd(24)}${f(all('mid'))}${f(all('high'))}`].join('\n');
+    const f = (x: number) => x.toFixed(3).padStart(11), all = (k: 'mid' | 'high') => t.reduce((s, p) => s + p[k], 0);
+    return [`${'pass, ms on the card'.padEnd(24)}${'middle'.padStart(11)}${'95%'.padStart(11)}  drawn at`, ...t.map((p) => `${p.name.padEnd(24)}${f(p.mid)}${f(p.high)}  ${p.w}x${p.h}`), `${'all of them'.padEnd(24)}${f(all('mid'))}${f(all('high'))}`].join('\n');
   }
 }

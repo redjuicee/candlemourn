@@ -3,10 +3,11 @@
  * is, and the shader folds away what does not belong to the one an instance stands for. They walk, duck and sit down in the shader too. They look along +z.
  */
 import { BoxGeometry, BufferAttribute, ConeGeometry, CylinderGeometry, IcosahedronGeometry, LatheGeometry, Mesh, MeshStandardNodeMaterial, SphereGeometry, TorusGeometry, Vector2, type BufferGeometry, type DataTexture, type Scene } from 'three/webgpu';
-import { abs, attribute, cos, float, max, mix, sin, step, texture, transformNormalToView, varying, vec2, vec3 } from 'three/tsl';
+import { abs, atan, attribute, cos, float, fract, max, min, mix, sin, smoothstep, step, texture, transformNormalToView, varying, vec2, vec3 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Instances } from '../buffer.ts';
-import { part, relief, type Stuff } from '../nights/props.ts';
+import { bare, calm, metal, relief } from '../../engine/matter.ts';
+import { part, type Stuff } from '../nights/props.ts';
 import type { Rgb } from '../palette.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -134,7 +135,7 @@ function walkerMaterial(noise: DataTexture) {
   const nw: N = varying(round(bend(nr)), 'fwNormal'), at: N = varying(local, 'fwLocal'), rest: N = varying(p, 'fwRest'), whose_: N = varying(whose, 'fwWhose'), unit: N = nw.div(max(nw.length(), 1e-4)); m.normalNode = transformNormalToView(unit);
   // Wool: folds that run down it, a weave that only shows close by, and mud from the hem up.
   const fall: N = texture(noise, vec2(rest.x.add(rest.z.mul(0.8)).mul(2.3).add(whose_.mul(0.37)), rest.y.mul(0.34))).toVar(), grain: N = texture(noise, vec2(rest.x.add(rest.z), rest.y).mul(3.1)).toVar(), mud: N = grain.x.mul(0.35).add(0.12).sub(rest.y).mul(3.2).clamp(0, 1).mul(stuff.w.oneMinus());
-  const base: N = mix(dye.mul(fall.w.mul(0.75).add(0.55)).mul(grain.y.mul(0.5).add(0.72)), vec3(0.050, 0.038, 0.026), mud.mul(0.6)).toVar(); m.normalNode = relief(m.normalNode as N, fall.w.mul(0.020).add(grain.y.mul(0.006))); m.colorNode = base; m.roughnessNode = stuff.x.add(mud.mul(0.2)).clamp(0.2, 1); m.metalnessNode = stuff.y;
+  const base: N = mix(bare(dye, stuff.y).mul(fall.w.mul(0.75).add(0.55)).mul(grain.y.mul(0.5).add(0.72)), vec3(0.050, 0.038, 0.026), mud.mul(0.6)).toVar(); m.normalNode = relief(m.normalNode as N, fall.w.mul(0.020).add(grain.y.mul(0.006))); m.colorNode = base; m.roughnessNode = calm(stuff.x.add(mud.mul(0.2)).add(grain.y.sub(0.5).mul(0.18)).clamp(0.2, 1)); m.metalnessNode = metal(stuff.y).mul(mud.oneMinus());
   // Their own lantern on them, worked out here: it is near, and costs nothing. And a little of the night, so that the shape reads.
   const to: N = vec3(LANTERN[0], LANTERN[1], LANTERN[2] + 0.06).sub(at), d2: N = to.dot(to), face: N = round(to).div(max(to.length(), 1e-3)).dot(unit).mul(0.5).add(0.5).max(0), near: N = face.mul(face).div(d2.mul(3.2).add(0.12)).min(3);
   m.emissiveNode = light.mul(stuff.w).mul(1.7).add(base.mul(light).mul(near).mul(0.62).mul(stuff.w.oneMinus())).add(base.mul(vec3(0.24, 0.27, 0.34)).mul(unit.y.mul(0.35).add(0.65).max(0)));
@@ -168,7 +169,10 @@ export class Barrels {
     // Its axis (y in the drawing) lies across the way it goes; it turns about that.
     const lies = (v: N): N => { const f: N = v.x.mul(c).add(v.z.mul(s)), u: N = v.z.mul(c).sub(v.x.mul(s)); return vec3(n1.x.mul(f).add(n1.y.mul(v.y)), u, n1.y.mul(f).sub(n1.x.mul(v.y))); };
     m.positionNode = lies(p).mul(n0.w).add(n0.xyz); const nw: N = varying(lies(nr), 'fbNormal'), unit: N = nw.div(max(nw.length(), 1e-4)); m.normalNode = transformNormalToView(unit);
-    const rest: N = varying(p, 'fbRest'), base: N = dye.mul(texture(noise, vec2(rest.x.add(rest.z).mul(2), rest.y.mul(0.5))).x.mul(0.5).add(0.72)); m.colorNode = base; m.roughnessNode = stuff.x; m.metalnessNode = stuff.y; m.emissiveNode = base.mul(vec3(0.24, 0.27, 0.34)).mul(unit.y.mul(0.35).add(0.65).max(0));
+    const rest: N = varying(p, 'fbRest'), oak: N = metal(stuff.y).oneMinus().toVar(), round_: N = atan(rest.z, rest.x.add(1e-5)).mul(2.5465).toVar(), stave: N = fract(round_).toVar(), g: N = texture(noise, vec2(round_.floor().mul(0.37).add(stave.mul(0.14)), rest.y.mul(0.42))).toVar(), rust: N = texture(noise, vec2(round_.mul(0.25), rest.y.mul(3))).x.sub(0.46).mul(4).clamp(0, 1).mul(oak.oneMinus()).toVar(); // shader-ok: never both nought
+    // Sixteen staves, the seam between two dark and a little open, the grain along them; hoops of black iron with rust on them.
+    const seam: N = smoothstep(0.0, 0.07, min(stave, stave.oneMinus())), base: N = mix(bare(dye, stuff.y).mul(mix(g.y.mul(0.4).add(0.8), g.w.mul(0.95).add(0.42).mul(seam.mul(0.7).add(0.3)), oak)), vec3(0.115, 0.050, 0.022), rust.mul(0.6)).toVar();
+    m.normalNode = relief(m.normalNode as N, oak.mul(seam.mul(0.008).add(g.w.mul(0.007))).add(rust.mul(0.002))); m.colorNode = base; m.roughnessNode = calm(stuff.x.add(oak.mul(g.w.sub(0.5)).mul(-0.25)).add(rust.mul(0.3)).clamp(0.2, 1)); m.metalnessNode = metal(stuff.y).mul(rust.mul(0.85).oneMinus()); m.emissiveNode = base.mul(vec3(0.24, 0.27, 0.34)).mul(unit.y.mul(0.35).add(0.65).max(0));
     this.mesh = new Mesh(this.inst.geometry, m); this.mesh.name = 'fx barrels'; this.mesh.frustumCulled = false; this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.matrixAutoUpdate = false;
   }
   add(s: Scene) { s.add(this.mesh); }

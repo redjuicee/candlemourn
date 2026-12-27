@@ -27,13 +27,13 @@ const PAGES = [
 ];
 /** And from close by, with --close: what is small, and what only one job has. */
 const CLOSE = [
-  ['small', 'seed=1207&class=mourner', { loot: { at: [44, 84], eye: 0.42, js: 'for (let k = 0; k < 10; k++) { const a = k * 0.63; g.ps.floorItems[k] ??= null; cm.dropLoot(g, x + Math.sin(a) * 1.7, z + Math.cos(a) * 1.7, 6, 1, 1); }' } }],
+  ['small', 'seed=1207&class=mourner', { loot: { at: [44, 84], eye: 0.42, js: 'for (let k = 0; k < 10; k++) { const a = k * 0.63; cm.dropLoot(g, x + Math.sin(a) * 1.7, z + Math.cos(a) * 1.7, 6, 1, 1); }' } }],
   ['notice-small', 'notice&seed=3&class=mourner', { shelf: { notice: [1, 2, -4], eye: 0.42 }, niches: { notice: [2, 3, 4], eye: 0.42 }, belfry: { notice: [3, 0, 0], eye: 0.5 }, sinking: { notice: [5, -3, 2], eye: 0.45 } }],
   ['orchard-small', 'job=orchard&seed=3&class=mourner', { cart: { at: 'job', eye: 0.42 }, tree: { at: 'job', by: [5, 3], eye: 0.42 } }],
   ['gate-small', 'job=gate&seed=3&class=mourner', { capstan: { at: 'job', by: [-6, -7], eye: 0.45 }, stone: { at: 'job', eye: 0.42 } }],
   ['wake-small', 'job=wake&seed=3&class=mourner', { bier: { at: 'job', eye: 0.42 } }],
   ['toll-small', 'job=toll&seed=3&class=mourner', { gate: { at: 'job', by: [0, -7], eye: 0.45 } }],
-  ['road-small', 'job=home&seed=3&class=mourner', { walkers: { road: 0, eye: 0.42, js: 'cm.road.walkers?.forEach?.((w) => { w.on = 1; });' } }],
+  ['road-small', 'job=home&seed=3&class=mourner', { walkers: { road: 0, eye: 0.42, js: 'const { walkers: W, steps: S } = cm.road; S.head = 0; S.count = S.x.length; for (let i = 0; i < S.x.length; i++) { const a = i * 0.045; S.x[i] = x + Math.sin(a) * 1.9 - 0.4; S.z[i] = z + Math.cos(a) * 1.9 - 0.4; } for (let i = 0; i < 5; i++) { W.who[i] = [0, 3, 5, 8, 10][i]; W.lit[i] = 1; W.x[i] = W.px[i] = x + Math.sin(i * 1.25) * 1.6; W.z[i] = W.pz[i] = z + Math.cos(i * 1.25) * 1.6; }' } }],
 ];
 if (a.includes('--close')) PAGES.splice(0, PAGES.length, ...CLOSE);
 const all = PAGES.flatMap(([page, , views]) => Object.entries(views).flatMap(([n, v]) => (v.near ? [`${page}-${n}`, `${page}-near`] : [`${page}-${n}`])));
@@ -54,7 +54,7 @@ const HELP = () => {
   window.goTo = async (v) => {
     cm.rig.eye = v.eye ?? 1; g.input.held = 0;
     if (v.home) { const h = g.dungeon.home, at = free(h.mat.x - 11 + v.home[0], h.mat.z - 1.35 + v.home[1], 0.4); g.home.inside = true; for (let i = 0; i < 1500; i++) { cm.stepOnly(); if (i % 90 === 0) await rest(); } put(...at); cm.rig.snap(...at); for (let i = 0; i < 100; i++) { await cm.tick(false, false); if (i % 30 === 0) await rest(); } put(...at); cm.rig.snap(...at); return; }
-    if (v.road !== undefined) { const r = g.dungeon.road.rooms[v.road]; await stand(r.x, r.z); return; }
+    if (v.road !== undefined) { const r = g.dungeon.road.rooms[v.road], [x, z] = await stand(r.x, r.z); if (v.js) { (0, eval)(`((cm, g, x, z) => { ${v.js} })`)(cm, g, x, z); for (let i = 0; i < 20; i++) await cm.tick(false, false); } return; }
     if (v.notice) {
       const [room, along, side] = v.notice, { hall } = cm, N = g.dungeon.notice, r = N.rooms[room], o = room === 5 ? N.rooms[4] : r, e = room === 5 ? r : N.rooms[room + 1], l = Math.hypot(e.x - o.x, e.z - o.z) || 1, ax = (e.x - o.x) / l, az = (e.z - o.z) / l;
       for (let i = 0; i < 6; i++) { g.level.gatesOpen[i] = 1; g.nav.setGate(i, true); } hall.reset(); hall.now.set(hall.light); const at = free(r.x + ax * along - az * side, r.z + az * along + ax * side, 0.45); put(...at); cm.rig.snap(...at); for (let i = 0; i < 90; i++) await cm.tick(false, false); return;

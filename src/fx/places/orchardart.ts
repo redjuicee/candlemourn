@@ -10,6 +10,7 @@ import type { Game } from '../../game/game.ts';
 import { coldAt, picking } from '../../game/jobs/orchard.ts';
 import { Tile } from '../../world/types.ts';
 import { Instances } from '../buffer.ts';
+import { calm, relief } from '../../engine/matter.ts';
 import { part, type Stuff } from '../nights/props.ts';
 import { ramp } from '../ramp.ts';
 
@@ -181,7 +182,10 @@ export class Trees {
       const lit: N = select(bloom.and(leaf.not()), dye.mul(mix(vec3(1.06), vec3(0.95, 0.52, 0.30), ramp(0.42, 0.10, far))).mul(ramp(0, 0.18, rim).mul(0.22).add(0.80)), dye);
       return mix(mix(lit.mul(grain.x.mul(0.4).add(0.78)), inner, stuff.y), vec3(0.62, 0.70, 0.78), cold.mul(stuff.z.mul(0.35).add(0.35)));
     })();
-    m.roughnessNode = stuff.x;
+    // Bark stands in plates with deep cracks between them; a petal is dull, a leaf has a little wax on it.
+    const bark: N = face.y.greaterThan(2).select(float(1), float(0)).mul(stuff.y.oneMinus()).toVar(), up: N = varying(p, 'ftUp'), plate: N = texture(noise, vec2(up.x.sub(up.z.mul(0.7)).mul(1.5), up.y.mul(0.42))).toVar();
+    m.colorNode = (m.colorNode as N).mul(mix(float(1), plate.w.mul(1.0).add(0.45).mul(plate.z.mul(-0.5).add(1)), bark)); m.normalNode = relief(m.normalNode as N, bark.mul(plate.w.mul(0.020).add(plate.y.mul(0.008)).sub(plate.z.mul(0.014))));
+    m.roughnessNode = calm(stuff.x.add(bark.mul(plate.w.sub(0.5)).mul(-0.2)).add(grain.y.sub(0.5).mul(0.2)).clamp(0.3, 1)); m.metalnessNode = float(0);
     // Its lantern through the petals, and otherwise the little that the night has.
     const near: N = (varying as N)(p.sub(vec3(0, HANGS, 0)), 'ftNear'), glow: N = float(1).div(dot(near, near).mul(1.1).add(0.45));
     m.emissiveNode = dye.mul(vec3(1.5, 0.62, 0.22).mul(glow).mul(how.x).add(vec3(0.15, 0.13, 0.15).mul(nw.y.mul(0.4).add(0.6).max(0)))).mul(stuff.z.mul(0.8).add(0.2));
