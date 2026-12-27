@@ -105,7 +105,7 @@ class Crowd extends Mesh { base = 0; tall = 1; casters = 0; /** How many tiles o
 /** Lighter triangles: what share of them each level keeps, and how far they may lie from where they were, in shares of the body's size. */
 const LIGHTER = [0.45, 0.2] as const, STRAY = [0.03, 0.06] as const;
 /** For a body's way from picture to picture, where it is drawn small: what share of all its triangles, how far off that may lie in shares of its size, and how far it is drawn before the body so that no knee of it hides behind it: metres. */
-const SHAPE = { keep: 0.085, stray: 0.025, before: 0.05 } as const;
+const SHAPE = { keep: 0.085, stray: 0.025, before: 0.03 } as const;
 /** A body taller than `near` pixels is drawn as it was made; one under `far`, or one of a kind of which there are more than `many`, with the fewest triangles. */
 const LEVEL = { near: 440, far: 105, many: 16 } as const;
 
@@ -335,7 +335,12 @@ export class Characters implements Presenter {
         o.name = `outline ${MODEL_FILES[id]}`; o.frustumCulled = false; o.matrixAutoUpdate = false; o.renderOrder = 28; v.fxScene.add(o);
       }
     }
+    this.inOrder(v);
   }
+
+  /** Whoever is played comes last: the lighter shapes stand a little before their bodies, and in a press that is before her too. */
+  private inOrder(v: View) { v.pipeline.moving.children.sort((a, b) => Number(this.isHero(a)) - Number(this.isHero(b))); }
+  private isHero(o: unknown) { for (const id of HEROES) if (this.moving[id] === o) return true; return false; }
 
   /** Reads one row of the texture: where a point of the model is now, and which way a direction points. */
   private posing(row: N, layer: N = this.layer, clock: N = this.clock) {
@@ -364,8 +369,8 @@ export class Characters implements Presenter {
     const base: N = (uniform(0, 'int') as N).onObjectUpdate((f: { object: Crowd }) => f.object.base), row: N = int(instanceIndex).add(base), told: N = textureLoad(this.tex, ivec2(int(8), row)).depth(this.layer), fresh: N = told.x.lessThan(0);
     const now = this.posing(row), was = this.posing(fresh.select(row, int(told.x)), fresh.select(this.layer, this.layer.oneMinus()), this.clockWas);
     // The lighter shape strays from the body by a few centimetres: it is drawn that much nearer to the eye, along the ray, so its place in the picture stays; and a little stouter, so that no edge of the body is left without a way.
-    const before: N = (uniform(0) as N).onObjectUpdate((f: { object: Crowd }) => f.object.before), eye: N = cameraPosition.sub(now.position).toVar(), near: N = now.position.add(eye.mul(before.div(max(eye.length(), 1)))).add(now.normal.div(max(now.normal.length(), 1e-4)).mul(before.mul(0.35)));
-    return v.pipeline.trail('way of bodies', now.at(int(3)).y.greaterThan(0.03).select(vec3(0, -60, 0), near), was.position, now.at(int(4)).y.equal(1), fresh);
+    const before: N = (uniform(0) as N).onObjectUpdate((f: { object: Crowd }) => f.object.before), eye: N = cameraPosition.sub(now.position).toVar(), near: N = now.position.add(eye.mul(before.div(max(eye.length(), 1)))).add(now.normal.div(max(now.normal.length(), 1e-4)).mul(before.mul(0.5)));
+    return v.pipeline.trail('way of bodies', now.position, was.position, now.at(int(4)).y.equal(1), fresh, undefined, now.at(int(3)).y.greaterThan(0.03).select(vec3(0, -60, 0), near));
   }
 
   /** Laid over the finished picture. `light` gives colour, already multiplied, and how much of what is there it covers. */

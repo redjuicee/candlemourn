@@ -585,24 +585,25 @@ export class Pipeline {
 
   /**
    * A material for `moving`: where a point is now and where the last picture had it, both in the world, as its own vertices work it out. `now` has to be the very sum that places it in the
-   * scene, or its depth is another one. `hero`: whoever is played. `fresh`: it was not in the last picture.
+   * scene, or its depth is another one, unless `drawn` says where to draw it instead. `hero`: whoever is played. `fresh`: it was not in the last picture.
    */
-  trail(name: string, now: N, was: N, hero: N = float(0).greaterThan(1), fresh: N = float(0).greaterThan(1), side: Side = FrontSide): NodeMaterial {
+  trail(name: string, now: N, was: N, hero: N = float(0).greaterThan(1), fresh: N = float(0).greaterThan(1), side: Side = FrontSide, drawn: N = now): NodeMaterial {
     const m = new NodeMaterial(); m.name = name; m.side = side; m.blending = NoBlending; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4;
-    m.positionNode = now;
+    m.positionNode = drawn;
     const here: N = varying(this.eyes.now.mul(vec4(now, 1)).xyw, 'vWayNow'), there: N = varying(this.eyes.was.mul(vec4(was, 1)).xyw, 'vWayWas'), who: N = varying(vec2(select(hero, HERO, 0), select(fresh, 1, 0)), 'vWayWho');
     m.fragmentNode = Fn(() => {
       const way: N = here.xy.div(max(here.z, 0.1)).sub(there.xy.div(max(there.z, 0.1))).mul(this.hdr.px).mul(vec2(0.5, -0.5)).toVar(), far: N = length(way).toVar();
       // One that has gone further than the numbers reach has no last picture worth the name, but still its streak.
       way.mulAssign(min(far, MOST_PIXELS).div(max(far, 1e-3)));
-      return select(who.y.greaterThan(0.5), vec4(DRAWN, NEW * 1.5, 0, 1), vec4(way.x.add(DRAWN), way.y.add(who.x), 0, 1));
+      const root: N = way.sign().mul(abs(way).div(MOST_PIXELS).sqrt()).add(DRAWN); // shader-ok: a constant
+      return select(who.y.greaterThan(0.5), vec4(DRAWN, NEW, 0, 1), vec4(root.x, root.y.add(who.x), 0, 1));
     })();
     return m;
   }
   /** What a pixel of the ways says: x and y its way since the last picture, in pixels of the full size, z 1 where somebody wrote, w 1 for the hero. New ones have come no way. */
   private wayOf(w: N): N {
-    const drawn: N = w.x.greaterThan(DRAWN / 4), hero: N = w.y.greaterThan(HERO / 2).and(w.y.lessThan(NEW / 2)), fresh: N = w.y.greaterThan(NEW / 2);
-    return vec4(select(drawn.and(fresh.not()), vec2(w.x.sub(DRAWN), w.y.sub(hero.select(HERO, 0))), vec2(0)), drawn.select(1, 0), hero.select(1, 0));
+    const drawn: N = w.x.greaterThan(DRAWN / 4), hero: N = w.y.greaterThan(HERO).and(w.y.lessThan(NEW / 2)), fresh: N = w.y.greaterThan(NEW / 2), root: N = vec2(w.x.sub(DRAWN), w.y.sub(DRAWN).sub(hero.select(HERO, 0)));
+    return vec4(select(drawn.and(fresh.not()), root.mul(abs(root)).mul(MOST_PIXELS), vec2(0)), drawn.select(1, 0), hero.select(1, 0));
   }
 
   /**
@@ -616,10 +617,12 @@ export class Pipeline {
     const plain = (k: N): N => { const t: N = k.x.sub(k.z).toVar(); return vec3(t.add(k.y), k.x.add(k.z), t.sub(k.y)).div(max(k.x.oneMinus(), 0.004)); };
     return Fn(() => {
       const p: N = uv(), here: N = p.mul(small).add(eyes.shift).toVar(), mid: N = floor(here).toVar(), off: N = mid.add(0.5).sub(here).toVar(), most: N = small.sub(1);
+      // A smaller scene has fewer pixels to tell: each reaches further, and more pictures are kept.
+      const less: N = saturate(float(1).sub(small.x.div(size.x)).mul(2.2)).toVar(), narrow: N = mix(float(-4), float(-2.2), less).toVar();
       const sum: N = vec3(0).toVar(), all: N = float(0).toVar(), soft: N = vec3(0).toVar(), some: N = float(0).toVar(), m1: N = vec3(0).toVar(), m2: N = vec3(0).toVar(), lo: N = float(1e4).toVar(), hi: N = float(0).toVar(), at: N = vec2(0).toVar(), own: N = float(0).toVar(), wet: N = float(0).toVar(), z1: N = float(0).toVar();
       const spots = NINE ? [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]] as const : [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]] as const;
       for (const [x, y] of spots) {
-        const o: N = vec2(x, y), s: N = (textureLoad(this.hdr.rt.texture, ivec2(mid.add(o).clamp(vec2(0), most))) as N).toVar(), v: N = code(s.rgb).toVar(), z: N = abs(s.a).toVar(), d: N = off.add(o).toVar(), w: N = exp(dot(d, d).mul(-4)).toVar();
+        const o: N = vec2(x, y), s: N = (textureLoad(this.hdr.rt.texture, ivec2(mid.add(o).clamp(vec2(0), most))) as N).toVar(), v: N = code(s.rgb).toVar(), z: N = abs(s.a).toVar(), d: N = off.add(o).toVar(), w: N = exp(dot(d, d).mul(narrow)).toVar();
         if (x === 0 && y === 0) { own.assign(z); wet.assign(s.a.lessThan(0).select(1, 0)); }
         sum.addAssign(v.mul(w)); all.addAssign(w); { const wide: N = exp(dot(d, d).mul(-1.1)).toVar(); soft.addAssign(v.mul(wide)); some.addAssign(wide); } m1.addAssign(v); m2.addAssign(v.mul(v));
         If(z.lessThan(lo), () => { lo.assign(z); at.assign(o); }); hi.assign(max(hi, z)); z1.addAssign(z);
@@ -651,9 +654,9 @@ export class Pipeline {
         // Somebody who stood before it has gone, or it was not in the picture.
         keep.mulAssign(smoothstep(0.5, 1.4, was.sub(middle.a)).oneMinus());
         // Each reading of a moved picture softens it a little, so what moves holds on to fewer of them; and water goes its own ways.
-        keep.assign(min(keep, mix(float(0.92), float(0.84), saturate(fast.mul(0.12))).sub(wet.mul(0.1))));
+        keep.assign(min(keep, mix(float(0.92), mix(float(0.84), float(0.91), less), saturate(fast.mul(0.12))).sub(wet.mul(0.1))));
         // A pixel of this picture that lies far from the place says less of it.
-        keep.assign(keep.oneMinus().mul(mix(float(0.45), float(1), exp(dot(off, off).mul(-4)))).oneMinus());
+        keep.assign(keep.oneMinus().mul(mix(float(0.45), float(1), exp(dot(off, off).mul(narrow)))).oneMinus());
         keep.mulAssign(raw.y.lessThan(NEW / 2).select(1, 0));
       });
       If(then.x.lessThan(0).or(then.y.lessThan(0)).or(then.x.greaterThan(1)).or(then.y.greaterThan(1)), () => { keep.assign(0); });

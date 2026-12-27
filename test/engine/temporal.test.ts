@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Matrix4, PerspectiveCamera, Vector4 } from 'three/webgpu';
-import { CUT, Eyes, LEAP, MOST, rowBefore, SHIFTS, shutter, trust, TURNS } from '../../src/engine/temporal.ts';
+import { CUT, Eyes, LEAP, MOST, DRAWN, HERO, MOST_PIXELS, NEW, packWay, rowBefore, SHIFTS, shutter, trust, TURNS, unpackWay } from '../../src/engine/temporal.ts';
 
 const W = 1920, H = 1080;
 const looking = (x = 0, z = 0) => { const c = new PerspectiveCamera(32, W / H, 4.5, 64); c.position.set(x + 7.4, 14.3, z + 7.4); c.lookAt(x, 0.9, z); c.updateMatrixWorld(); return c; };
@@ -73,4 +73,11 @@ test('whose last pose is asked for', () => {
   assert.equal(rowBefore(-1, 1234, 1234, 0), -1, 'not in the last picture');
   assert.equal(rowBefore(7, 1234, 3282, 0), -1, 'somebody else with the same number');
   assert.equal(rowBefore(7, 1234, 1234, (LEAP * 1.1) ** 2), -1, 'set down somewhere else');
+});
+
+test('a way is right to a small part of a pixel after two half floats, and says who it is', () => {
+  const half = (x: number) => { const e = Math.floor(Math.log2(Math.abs(x))), s = 2 ** (e - 10); return Math.round(x / s) * s; };
+  assert.equal(unpackWay(half(packWay(0))), 0, 'standing still is exactly nought');
+  for (const v of [0.05, 0.4, 1, 3.7, 8, 20, 59]) for (const s of [1, -1]) { close(unpackWay(half(packWay(v * s))), v * s, 0.005 + 0.03 * Math.sqrt(v), `${v * s}`); const hers = half(packWay(v * s) + HERO); assert.ok(hers > HERO && hers < NEW / 2); assert.ok(packWay(v * s) <= HERO, 'nobody else is taken for her'); }
+  assert.ok(packWay(-MOST_PIXELS * 9) >= DRAWN / 2, 'and whoever is drawn at all is seen to be');
 });

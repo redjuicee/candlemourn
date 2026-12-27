@@ -38,10 +38,14 @@ export const SHUTTER = 0.35;
 export function shutter(seconds: number): number { return seconds > 0 ? Math.min(2, SHUTTER / (60 * seconds)) : 0; }
 
 /**
- * What a moving body writes for each of its pixels: its way since the last picture, in pixels of the full size, and who it is. Where nobody wrote, it is 0, and the way
- * follows from the depth. x is moved by DRAWN; y by HERO for whoever is played, who is never blurred; NEW says that it was not there before.
+ * What a moving body writes for each of its pixels: its way since the last picture and who it is, in two half floats. Each way goes in as its root, -1 to 1 for MOST_PIXELS of the full
+ * size, because a short one has to be right to a thirtieth of a pixel: what is wrong with it adds up over a dozen pictures. Where nobody wrote, x is 0, and the way follows from the
+ * depth. x is moved by DRAWN; y as well, and by HERO for whoever is played, who is never blurred; NEW in its place says that it was not there before.
  */
-export const DRAWN = 128, HERO = 128, NEW = 1024, MOST_PIXELS = 60;
+export const DRAWN = 2, HERO = 4, NEW = 32, MOST_PIXELS = 60;
+/** The two halves of that, for a test: the shader says the same (Pipeline.trail, Pipeline.wayOf). */
+export const packWay = (v: number): number => Math.sign(v) * Math.sqrt(Math.min(1, Math.abs(v) / MOST_PIXELS)) + DRAWN;
+export const unpackWay = (x: number): number => (x - DRAWN) * Math.abs(x - DRAWN) * MOST_PIXELS;
 
 /** Metres between two pictures that nobody walks, runs or is thrown: whoever is that much further on was set down there. */
 export const LEAP = 1.6;

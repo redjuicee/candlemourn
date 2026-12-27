@@ -1,5 +1,5 @@
 // What only shows from picture to picture: eight in a row, each a 60th of a second after the last, cut out and enlarged. Ghosts, crawling edges and streaks are looked for here, not in a still.
-//   npx vite build && node bench/overtime.mjs OUT.png [--what walk|stand|jump|swing] [--q "scene=arena&seed=3"] [--dist dist] [--tier high] [--w 1920 --h 1080] [--at 0.5,0.5] [--cut 200x150] [--lead 20] [--n 8] [--dt 1] [--zoom 3] [--blur 0] [--scale 0.6] [--js code]
+//   npx vite build && node bench/overtime.mjs OUT.png [--what walk|stand|jump|swing] [--q "scene=arena&seed=3"] [--dist dist] [--tier high] [--w 1920 --h 1080] [--at 0.5,0.5] [--cut 200x150] [--lead 20] [--n 8] [--dt 1] [--zoom 3] [--blur 0] [--scale 0.6] [--truth] [--js code]
 // walk: she walks to the right among the dead. stand: nothing of hers moves. jump: after the third picture she is somewhere else. swing: a blow every time. --at: the middle of what is cut out, as shares of the picture. --dt: steps between two pictures. Needs ImageMagick. WebGL 2.
 import { launch, open, serve } from './browser.mjs';
 import path from 'node:path'; import fs from 'node:fs'; import { execFileSync } from 'node:child_process';
@@ -27,9 +27,11 @@ try {
     await page.evaluate(([dt, i]) => window.go(dt, i), [+opt('dt', 1), i]);
     const f = `${out}.${i}.png`; await page.screenshot({ path: f, timeout: 120000, style: '#loading,#ui{display:none!important}' }); files.push(f);
   }
+  // And the last of them once more, gathered while it stands still: what it ought to look like.
+  if (a.includes('--truth')) { await page.evaluate(() => window.__cm.advance(0, 16)); const f = `${out}.${n}.png`; await page.screenshot({ path: f, timeout: 120000, style: '#loading,#ui{display:none!important}' }); files.push(f); }
   spots.forEach(([x, y], k) => {
     const cuts = files.map((f, i) => { const c = `${out}.${i}.cut.png`; execFileSync('convert', [f, '-crop', `${cw}x${ch}+${Math.round(w * x - cw / 2)}+${Math.round(h * y - ch / 2)}`, '+repage', '-filter', 'point', '-resize', `${+opt('zoom', 3) * 100}%`, c]); return c; });
-    execFileSync('montage', [...cuts, '-tile', '4x', '-geometry', '+3+3', '-background', '#222', spots.length > 1 ? out.replace(/\.png$/, `-${k}.png`) : out]); cuts.forEach((c) => fs.unlinkSync(c));
+    execFileSync('montage', [...cuts, '-tile', opt('tile', '4x'), '-geometry', '+3+3', '-background', '#222', spots.length > 1 ? out.replace(/\.png$/, `-${k}.png`) : out]); cuts.forEach((c) => fs.unlinkSync(c));
   });
   fs.renameSync(files[files.length - 1], out.replace(/\.png$/, '-whole.png')); files.slice(0, -1).forEach((f) => fs.unlinkSync(f));
   if (log.length) console.log([...new Set(log)].filter((l) => !/preload/.test(l)).slice(0, 8).join('\n'));
