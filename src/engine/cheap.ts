@@ -54,6 +54,16 @@ export async function fewer(g: BufferGeometry, keep = 0.4, far = 0.03): Promise<
   const [less] = S.simplifyWithAttributes(new Uint32Array(index.array), at, 3, more, A, [0.25, 0.25, 0.25, 0.5, 0.5, 0.5, 0.5, 0.5], null, Math.floor((n * keep) / 3) * 3, far, []);
   return less.length > n * 0.85 ? null : new Uint16Array(less);
 }
+/** Only the shape, for its way from picture to picture: neither colours nor seams count. Corners that lie in the same place are one for it. */
+export async function shapeOnly(g: BufferGeometry, index: Uint16Array | Uint32Array, keep: number, far: number): Promise<Uint16Array | null> {
+  const position = g.getAttribute('position'), V = position.count; if (V > 65535 || index.length < 900) return null;
+  const { MeshoptSimplifier: S } = await import('meshoptimizer/simplifier'), at = new Float32Array(V * 3); await S.ready;
+  for (let i = 0; i < V; i++) for (let k = 0; k < 3; k++) at[i * 3 + k] = position.getComponent(i, k);
+  const first = S.generatePositionRemap(at, 3), whole: number[] = [];
+  for (let i = 0; i < index.length; i += 3) { const a = first[index[i]!]!, b = first[index[i + 1]!]!, c = first[index[i + 2]!]!; if (a !== b && b !== c && c !== a) whole.push(a, b, c); }
+  const [less] = S.simplify(Uint32Array.from(whole), at, 3, Math.floor((index.length * keep) / 3) * 3, far, ['Prune', 'Permissive']);
+  return new Uint16Array(less);
+}
 /** Puts the lighter triangles behind the real ones in one index: shadows draw those, and with `everywhere` the picture does too. */
 export async function lighten(g: BufferGeometry, everywhere: boolean) {
   const less = await fewer(g), n = g.index?.count ?? 0;

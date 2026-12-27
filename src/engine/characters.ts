@@ -12,7 +12,7 @@ import { AreaId, BODY_OF, CLASS_COUNT, ClassId, MODEL_FILES, ModelId, Side, mode
 import { fromAll, JobId } from '../game/data/jobs.ts';
 import { STEP, type Game } from '../game/game.ts';
 import { ForPlayer, arrive } from './arrive.ts';
-import { fewer, solid } from './cheap.ts';
+import { fewer, shapeOnly, solid } from './cheap.ts';
 import { APART_BODIES } from './files.ts';
 import { dyeing, redress } from './dresses.ts';
 import { PARTS, lightOf, lookOf } from './worn.ts';
@@ -96,6 +96,7 @@ class Crowd extends Mesh { base = 0; tall = 1; casters = 0; /** How many tiles o
   /** Which triangles are drawn, by Rig.levels: 0 as it was made, 1, 2; and 3 for the shadow. One for everybody of a kind, so that a kind stays one draw. */
   level = 0; levels!: Uint32Array;
   /** From the points of the file to metres (Rig.metres), and where its wick stands, in metres. */
+  /** Only for its way: how far it is drawn before the body, 0 where it has the body's own triangles. */ before = 0; shape = 0; shapes = 0;
   readonly metres = new Vector4(1, 0, 0, 0); readonly wick = new Vector3(0, 9, 0);
   use(level: number) { this.level = level; this.geometry.setDrawRange(this.levels[level * 2]!, this.levels[level * 2 + 1]!); }
   override onBeforeShadow = () => { this.all = this.count; this.count = this.casters; this.geometry.setDrawRange(this.levels[6]!, this.levels[7]!); };
@@ -103,6 +104,8 @@ class Crowd extends Mesh { base = 0; tall = 1; casters = 0; /** How many tiles o
 }
 /** Lighter triangles: what share of them each level keeps, and how far they may lie from where they were, in shares of the body's size. */
 const LIGHTER = [0.45, 0.2] as const, STRAY = [0.03, 0.06] as const;
+/** For a body's way from picture to picture, where it is drawn small: what share of all its triangles, how far off that may lie in shares of its size, and how far it is drawn before the body so that no knee of it hides behind it: metres. */
+const SHAPE = { keep: 0.085, stray: 0.025, before: 0.05 } as const;
 /** A body taller than `near` pixels is drawn as it was made; one under `far`, or one of a kind of which there are more than `many`, with the fewest triangles. */
 const LEVEL = { near: 440, far: 105, many: 16 } as const;
 
@@ -271,7 +274,7 @@ export class Characters implements Presenter {
   private readonly stands = new Uint8Array(CLASS_COUNT);
 
   private async fetch(v: View, who: readonly number[]) {
-    const thin: (Uint16Array | null)[] = [], light: (Uint16Array | null)[][] = [];
+    const thin: (Uint16Array | null)[] = [], bare: (Uint16Array | null)[] = [], light: (Uint16Array | null)[][] = [];
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     await Promise.all(who.map(async (id) => {
       const file = MODEL_FILES[id];
@@ -296,7 +299,7 @@ export class Characters implements Presenter {
       dye(rig.geometry, id); this.bodies.lies[id] = liesOf(rig);
       if (id === ModelId.FerryDog && rig.socket.has('bowl')) this.dog = new DogParts(rig);
       if (HEROES.has(id) && rig.socket.has('foreL')) this.petting[id] = new Petting(rig);
-      if (rig.painted) { light[id] = [await fewer(rig.geometry, LIGHTER[0], STRAY[0]), await fewer(rig.geometry, LIGHTER[1], STRAY[1])]; if (Limbs.fits(rig) && HABITS[id]) this.limbs[id] = new Limbs(rig); }
+      if (rig.painted) { light[id] = [await fewer(rig.geometry, LIGHTER[0], STRAY[0]), await fewer(rig.geometry, LIGHTER[1], STRAY[1])]; bare[id] = await shapeOnly(rig.geometry, rig.geometry.index!.array as Uint16Array, SHAPE.keep, SHAPE.stray); if (Limbs.fits(rig) && HABITS[id]) this.limbs[id] = new Limbs(rig); }
       else if (v.quality.lightModels) { const less = await fewer(rig.geometry); if (less) rig.geometry.setIndex(new BufferAttribute(less, 1)); } else thin[id] = await fewer(rig.geometry, FALLEN_SHARE);
     }));
     const { wax, line } = this;
@@ -306,9 +309,9 @@ export class Characters implements Presenter {
       for (let c = 0; c < rig.clips.length; c++) clipLength[id]![c] = rig.clips[c]!.seconds;
       const g = rig.geometry, whole = g.index!, less = thin[id] ? new BufferAttribute(thin[id]!, 1) : null, less1 = light[id]?.[0] ?? null, less2 = light[id]?.[1] ?? less1;
       // Everything lies one after the other in one index: as it was made, the lighter ones, and the coarse triangles for the shadow.
-      const start = less2 ? new BufferAttribute(less2, 1) : less ?? whole, few = coarser(g, SHADOW_CELL, false, start), one = less1?.length ?? 0, two = less2 && less2 !== less1 ? less2.length : 0, all = whole.count + one + two + few.length;
+      const start = less2 ? new BufferAttribute(less2, 1) : less ?? whole, few = coarser(g, SHADOW_CELL, false, start), one = less1?.length ?? 0, two = less2 && less2 !== less1 ? less2.length : 0, shape = bare[id], first = whole.count + one + two + few.length, all = first + (shape?.length ?? 0);
       const both = whole.array instanceof Uint32Array ? new Uint32Array(all) : new Uint16Array(all);
-      both.set(whole.array); if (less1) both.set(less1, whole.count); if (two) both.set(less2!, whole.count + one); both.set(few, whole.count + one + two);
+      both.set(whole.array); if (less1) both.set(less1, whole.count); if (two) both.set(less2!, whole.count + one); both.set(few, whole.count + one + two); if (shape) both.set(shape, first);
       const at1 = one ? whole.count : 0, many1 = one || whole.count, at2 = two ? whole.count + one : at1, many2 = two || many1;
       const levels = (rig.levels = Uint32Array.of(0, whole.count, at1, many1, at2, many2, whole.count + one + two, few.length)), index = new BufferAttribute(both, 1);
       g.setIndex(index); g.setDrawRange(0, whole.count);
@@ -325,7 +328,8 @@ export class Characters implements Presenter {
       for (const m of [mesh, low]) { m.across = across; m.metres.set(m0[0], m0[1], m0[2], m0[3]); if (wick) m.wick.set(wick.x * m0[0] + m0[1], wick.y * m0[0] + m0[2], wick.z * m0[0] + m0[3]); }
       for (const m of [mesh, low]) { m.tall = rig.height; m.clean = id === ModelId.Osmer ? 0.92 : 1; m.frustumCulled = false; m.receiveShadow = true; m.count = m.casters = 1; m.matrixAutoUpdate = false; v.scene.add(m); }
       // The same body once more, for its way since the last picture.
-      const way = (this.moving[id] = new Crowd(g, this.trail)); way.name = `way of ${MODEL_FILES[id]}`; way.frustumCulled = false; way.matrixAutoUpdate = false; way.count = 1; v.pipeline.moving.add(way);
+      const own = new BufferGeometry(); for (const k of Object.keys(g.attributes)) own.setAttribute(k, g.attributes[k]!); own.setIndex(index); own.setDrawRange(0, whole.count);
+      const way = (this.moving[id] = new Crowd(own, this.trail)); way.levels = levels; if (shape) { way.shape = first; way.shapes = shape.length; } way.name = `way of ${MODEL_FILES[id]}`; way.frustumCulled = false; way.matrixAutoUpdate = false; way.count = 1; v.pipeline.moving.add(way);
       if (!HEROES.has(id)) {
         const o = (this.outlines[id] = new Mesh(g, line));
         o.name = `outline ${MODEL_FILES[id]}`; o.frustumCulled = false; o.matrixAutoUpdate = false; o.renderOrder = 28; v.fxScene.add(o);
@@ -359,7 +363,9 @@ export class Characters implements Presenter {
   private ways(v: View): NodeMaterial {
     const base: N = (uniform(0, 'int') as N).onObjectUpdate((f: { object: Crowd }) => f.object.base), row: N = int(instanceIndex).add(base), told: N = textureLoad(this.tex, ivec2(int(8), row)).depth(this.layer), fresh: N = told.x.lessThan(0);
     const now = this.posing(row), was = this.posing(fresh.select(row, int(told.x)), fresh.select(this.layer, this.layer.oneMinus()), this.clockWas);
-    return v.pipeline.trail('way of bodies', now.at(int(3)).y.greaterThan(0.03).select(vec3(0, -60, 0), now.position), was.position, now.at(int(4)).y.equal(1), fresh);
+    // The lighter shape strays from the body by a few centimetres: it is drawn that much nearer to the eye, along the ray, so its place in the picture stays.
+    const before: N = (uniform(0) as N).onObjectUpdate((f: { object: Crowd }) => f.object.before), eye: N = cameraPosition.sub(now.position).toVar(), near: N = now.position.add(eye.mul(before.div(max(eye.length(), 1))));
+    return v.pipeline.trail('way of bodies', now.at(int(3)).y.greaterThan(0.03).select(vec3(0, -60, 0), near), was.position, now.at(int(4)).y.equal(1), fresh);
   }
 
   /** Laid over the finished picture. `light` gives colour, already multiplied, and how much of what is there it covers. */
@@ -519,7 +525,7 @@ export class Characters implements Presenter {
       const n = counts[id]!, mesh = this.meshes[id];
       if (!mesh) continue;
       mesh.base = row; mesh.count = Math.max(1, n); mesh.visible = n > 0; mesh.casters = casters[id]!; mesh.castShadow = casters[id]! > 0; mesh.use(this.levelOf(id, n));
-      { const way = this.moving[id]!; way.base = row; way.count = mesh.count; way.visible = mesh.visible; }
+      { const way = this.moving[id]!; way.base = row; way.count = mesh.count; way.visible = mesh.visible; const light = mesh.level > 0 && way.shapes > 0; way.before = light ? SHAPE.before : 0; if (light) way.geometry.setDrawRange(way.shape, way.shapes); else way.use(mesh.level); }
       for (let k = 0; k < n; k++, row++) { const e = lists[id]![k]!; if (this.limbs[id] || e === g.player) { this.gaits.long[0] = clipLength[id]![Anim.clip[e]!]!; this.gaits.step(g, e); } this.write(g, e, row, alpha); if (e !== g.player && g.world.has(e, Corpse)) this.fall(e, row); }
     }
     // Then those on the floor. The longest dead make room, and fade before their place is gone.

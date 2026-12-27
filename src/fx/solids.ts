@@ -168,7 +168,7 @@ export class Solids {
     const flying = this.now.value < this.until;
     inst.geometry.instanceCount = Math.max(1, flying ? TOTAL : this.n);
     this.mesh.visible = warm || flying || this.n > 0;
-    this.trail.end(this.n, this.mesh.visible, flying);
+    this.trail.end(this.n, this.mesh.visible);
   }
 
   clear() { this.inst.data.fill(0); this.until = 0; this.head = 0; this.fresh = RING; this.n = this.before = 0; this.inst.upload(0, FRAME); }
