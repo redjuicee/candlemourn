@@ -266,7 +266,7 @@ async function boot() {
   input.onAct = (what) => shell.act?.(what) ?? false;
   input.onKey = (code) => { if (code === 'F3') overlay.toggle(); };
   if (url.has('debug') || settings.frameGraph) overlay.toggle(true);
-  pipeline.streaks = settings.motionBlur;
+  pipeline.streaks = settings.motionBlur; pipeline.eye.off = still;
   onSetting((k) => {
     if (k === 'motionBlur') pipeline.streaks = settings.motionBlur;
     if (k === 'dynamicRes') { drs.enabled = settings.dynamicRes; if (!drs.enabled) drs.scale = 1; }

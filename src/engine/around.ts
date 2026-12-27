@@ -84,6 +84,8 @@ export class Around {
     const [r, g, b, r2, g2, b2, c] = this.sh, one: N = vec4(n, 1).toVar(), two: N = vec4(n.x.mul(n.y), n.y.mul(n.z), n.z.mul(n.z), n.z.mul(n.x)).toVar();
     return vec3(dot(r, one), dot(g, one), dot(b, one)).add(vec3(dot(r2, two), dot(g2, two), dot(b2, two))).add(c.xyz.mul(n.x.mul(n.x).sub(n.y.mul(n.y)))).max(0);
   }
+  /** The same on the average of all ways a surface can look. */
+  mean(): N { const [r, g, b, r2, g2, b2] = this.sh; return vec3(r.w, g.w, b.w).add(vec3(r2.z, g2.z, b2.z).div(3)); }
   /** What comes from around `d`, a direction of any length, as wide as a surface of this roughness sees it: the same as `placeOf` in aroundsums.ts, and one reading. */
   mirrored(d: N, rough: N): N {
     const q: N = d.div(abs(d.x).add(abs(d.y)).add(abs(d.z)).max(1e-4)).toVar(), fold: N = vec2(abs(q.z).oneMinus().mul(select(q.x.lessThan(0), -1, 1)), abs(q.x).oneMinus().mul(select(q.z.lessThan(0), -1, 1)));

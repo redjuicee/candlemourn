@@ -3,11 +3,14 @@ import {
   type PerspectiveCamera, type Side, type Texture, type WebGPURenderer,
 } from 'three/webgpu';
 import {
-  Break, Fn, If, Loop, abs, acesFilmicToneMapping, cos, cross, dot, exp, float, floor, int, interleavedGradientNoise, ivec2, length, max, min, mix, positionView, pow, saturate, screenCoordinate, select, sin, smoothstep, texture, textureLoad, uniform, uv, varying, vec2, vec3, vec4,
+  Break, Fn, If, Loop, abs, cos, cross, dot, exp, float, floor, int, interleavedGradientNoise, ivec2, length, max, min, mix, positionView, pow, saturate, screenCoordinate, select, sin, smoothstep, texture, textureLoad, uniform, uv, varying, vec2, vec3, vec4,
 } from './tsl.ts';
 import type { Quality } from './quality.ts';
 import { DRAWN, Eyes, HERO, MOST_PIXELS, NEW, shutter, TURN } from './temporal.ts';
 import type { LightGrid } from './lights.ts';
+import { Eye } from './post/eye.ts';
+import { FILM, downNode, film, gradeNode, upNode } from './post/finish.ts';
+import { Mist } from './post/mist.ts';
 import { ripple } from './river.ts';
 import { FAR_LEVEL, type Sky } from './sky.ts';
 import { dustAt, towardsSun } from './sunrays.ts';
@@ -103,8 +106,8 @@ export class Pipeline {
   private readonly down: Buf[] = [];
   private readonly up: Buf[] = [];
   private readonly all: Buf[] = [];
-  private readonly passes: { quad: QuadMesh; to: Buf | null }[] = [];
-  /** Those after the effects are drawn. */ private readonly late: { quad: QuadMesh; to: Buf | null }[] = [];
+  private readonly passes: { quad: QuadMesh; to: { readonly rt: RenderTarget } | null }[] = [];
+  /** Those after the effects are drawn. */ private readonly late: { quad: QuadMesh; to: { readonly rt: RenderTarget } | null }[] = [];
   private over!: QuadMesh; private stands!: QuadMesh;
   /** What the effects hide behind: metres to what is seen, less `middle` of them (half a float is finest about nought). It stands as still as the picture does, and is always one thing or the other, never the mean of a shoulder and the floor. */
   private readonly flat: Buf; private readonly middle = uniform(18) as N;
@@ -123,7 +126,8 @@ export class Pipeline {
 
   // Art direction knobs.
   readonly exposure = uniform(1.0) as N;
-  readonly bloomStrength = uniform(0.07) as N;
+  /** What its darks and its lights are multiplied with: the place's film. */ readonly filmDark = film(FILM.dark); readonly filmLight = film(FILM.light);
+  /** Gets used to the light (post/eye.ts). */ readonly eye = new Eye();
   readonly vignette = uniform(0.32) as N;
   readonly saturation = uniform(0.94) as N;
   readonly fogDensity = uniform(0.02) as N;
@@ -143,6 +147,7 @@ export class Pipeline {
   readonly beamSmoke = uniform(0.85) as N;
   /** How much darker a beam gets for every metre it has come down. */
   readonly beamFade = uniform(0.05) as N;
+  /** The low haze and what hangs in the distance (post/mist.ts). */ readonly mist: Mist;
   /** How far what stands about cuts lanes into the light of a low sun out of doors, 0..1. 0: none, and the picture is as it was before there were any. */
   readonly beamLanes = uniform(0) as N;
   readonly aoStrength = uniform(1.15) as N;
@@ -194,7 +199,8 @@ export class Pipeline {
       this.passes.push({ quad: pass('ao', this.aoNode()), to: this.ao });
       this.passes.push({ quad: pass('ao blur', this.aoBlurNode()), to: this.aoBlur });
     }
-    this.passes.push({ quad: pass('haze', this.fogNode(lights, sky)), to: this.fog });
+    this.mist = new Mist(quality, lights, sky);
+    this.passes.push({ quad: pass('haze', this.mist.node({ way: (top) => this.way(uv(), top), dice: () => this.dice(), camPos: this.camPos, time, smoke: this.smoke, fogTint: this.fogTint, fogLight: this.fogLightStrength, density: this.fogDensity, fall: this.fogFall, wall: this.fogWall, from: this.fogFrom })), to: this.fog });
     this.passes.push({ quad: pass('haze blur', this.fogBlurNode()), to: this.fogBlur });
     this.passes.push({ quad: pass('beams', this.beamNode(sky)), to: this.beam });
     this.passes.push({ quad: pass('beams blur x', this.beamBlurNode(this.beam, 1, 0)), to: this.beamBlur });
@@ -203,9 +209,10 @@ export class Pipeline {
     this.over = pass('over time', this.overTimeNode()); this.stands = pass('what stands', this.standsNode());
     if (this.tiles.length) { this.late.push({ quad: pass('longest way across', this.tileNode(0)), to: this.tiles[0]! }, { quad: pass('longest way', this.tileNode(1)), to: this.tiles[1]! }, { quad: pass('longest way about', this.tileNode(2)), to: this.tiles[2]! }); }
     this.late.push({ quad: pass('lay on', this.layNode()), to: this.hdr });
-    for (let i = 0; i < quality.bloomLevels; i++) this.late.push({ quad: pass(`bloom down ${i}`, this.downNode(i === 0 ? this.hdr : this.down[i - 1]!, i === 0)), to: this.down[i]! });
-    for (let i = quality.bloomLevels - 2; i >= 0; i--) this.late.push({ quad: pass(`bloom up ${i}`, this.upNode(this.down[i]!, i === quality.bloomLevels - 2 ? this.down[i + 1]! : this.up[i + 1]!)), to: this.up[i]! });
-    this.late.push({ quad: pass('grade', this.gradeNode()), to: null });
+    for (let i = 0; i < quality.bloomLevels; i++) this.late.push({ quad: pass(`bloom down ${i}`, downNode(i === 0 ? this.hdr : this.down[i - 1]!, i === 0)), to: this.down[i]! });
+    this.late.push({ quad: pass('eye', this.eye.node(this.down[quality.bloomLevels - 1]!)), to: this.eye.to });
+    for (let i = quality.bloomLevels - 2; i >= 0; i--) this.late.push({ quad: pass(`bloom up ${i}`, upNode(this.down[i]!, i === quality.bloomLevels - 2 ? this.down[i + 1]! : this.up[i + 1]!, i)), to: this.up[i]! });
+    this.late.push({ quad: pass('grade', gradeNode(this.hdr, this.up[0]!, { exposure: this.exposure, eye: this.eye.sees, vignette: this.vignette, saturation: this.saturation, contrast: this.contrast, despair: this.despair, flare: this.flare, wash: this.wash, time, dark: this.filmDark, light: this.filmLight })), to: null });
   }
 
   /** Allocates every target for an internal size. Only on start and when the window changes. */
@@ -225,8 +232,8 @@ export class Pipeline {
   render(scene: Scene, fxScene: Scene, camera: PerspectiveCamera) {
     const r = this.renderer, eyes = this.eyes, size = this.sceneBuf.px.value as Vector2, { width: fullW, height: fullH } = this.hdr.rt;
     this.fitShadow(camera);
-    { const now = this.time.value as number; this.open_.value = this.streaks ? shutter(now - this.lastTime) : 0; this.lastTime = now; }
-    eyes.open(camera, size.x, size.y, fullW, fullH); this.middle.value = eyes.away;
+    const passed = (this.time.value as number) - this.lastTime; this.lastTime = this.time.value; this.open_.value = this.streaks ? shutter(passed) : 0;
+    eyes.open(camera, size.x, size.y, fullW, fullH); this.middle.value = eyes.away; if (eyes.n === 0) this.eye.cut(); this.eye.before(passed);
     const e = camera.projectionMatrixInverse.elements, a = this.away.value as Vector2, b = this.aside.value as Vector4;
     // WebGPU's depth runs from 0 to 1, WebGL's from -1, kept as 0 to 1.
     if (camera.coordinateSystem === WebGPUCoordinateSystem) a.set(e[11]!, e[15]!); else a.set(e[11]! * 2, e[15]! - e[11]!);
@@ -264,7 +271,7 @@ export class Pipeline {
   }
   /** Every pass over the whole picture, in its order: for bench/. */
   get list() { return [...this.passes, { quad: this.over, to: this.past[this.eyes.side as 0 | 1] }, { quad: this.stands, to: this.flat }, ...this.late]; } // alloc-ok: only a count asks
-  private go(list: readonly { quad: QuadMesh; to: Buf | null }[]) {
+  private go(list: readonly { quad: QuadMesh; to: { readonly rt: RenderTarget } | null }[]) {
     for (let i = 0; i < list.length; i++) { const p = list[i]!; this.renderer.setRenderTarget(p.to ? p.to.rt : this.mirror); p.quad.render(this.renderer); }
   }
 
@@ -370,13 +377,13 @@ export class Pipeline {
   }
 
   /** Where a view ray runs through the air: its start, its direction, and how far along it the air begins and ends. */
-  private way(p: N, top: number): { dir: N; t0: N; t1: N } {
+  private way(p: N, top: number): { dir: N; t0: N; t1: N; dist: N } {
     const view: N = this.viewPos(p).toVar();
     const ray: N = this.viewInv.mul(vec4(view, 1)).xyz.sub(this.camPos).toVar();
     const dist: N = max(length(ray), 0.001).toVar(), dir: N = ray.div(dist).toVar();
     // The camera is always above the haze and looks down, so dir.y is safely negative.
     const down: N = max(dir.y.negate(), 0.05);
-    return { dir, t0: max(this.camPos.y.sub(top).div(down), 0).toVar(), t1: min(dist, this.camPos.y.add(0.5).div(down)).toVar() };
+    return { dir, dist, t0: max(this.camPos.y.sub(top).div(down), 0).toVar(), t1: min(dist, this.camPos.y.add(0.5).div(down)).toVar() };
   }
   /** How thick the haze is at a point: it lies low and drifts. */
   private hazeAt(q: N, sky: Sky): N {
@@ -384,25 +391,6 @@ export class Pipeline {
     return exp(max(q.y, 0).mul(this.fogFall).negate()).mul(drift).add(0.10).mul(this.fogDensity).mul(smoothstep(0, 7, length(q.xz.sub(sky.focus)).sub(this.fogFrom)).mul(this.fogWall).add(1));
   }
 
-  /** Marches the view ray through a low layer of haze, collecting what the night and the flames light of it. Neither has an edge anywhere, so few and large pixels will do. */
-  private fogNode(lights: LightGrid, sky: Sky): N {
-    const { fogSteps, fogLights } = this.quality, TOP = 7;
-    return Fn(() => {
-      const { dir, t0, t1 } = this.way(uv(), TOP);
-      const stepLen: N = max(t1.sub(t0), 0).div(fogSteps).toVar();
-      const jitter: N = this.dice().toVar();
-      const light: N = vec3(0).toVar(), through: N = float(1).toVar();
-      Loop({ start: int(0), end: int(fogSteps), type: 'int', condition: '<', name: 'fogStep' }, ({ fogStep }: N) => {
-        const q: N = this.camPos.add(dir.mul(t0.add(float(fogStep).add(jitter).mul(stepLen)))).toVar();
-        const inLight: N = this.fogTint.toVar();
-        if (fogLights > 0) inLight.addAssign(lights.irradianceAt(q, fogLights).mul(this.fogLightStrength));
-        const amount: N = this.hazeAt(q, sky).mul(stepLen).toVar();
-        light.addAssign(inLight.mul(amount).mul(through));
-        through.mulAssign(exp(amount.negate()));
-      });
-      return vec4(light, through);
-    })();
-  }
   /** Eight neighbours on a turned ring. Whoever stands well before or behind this pixel has no say. */
   private fogBlurNode(): N {
     return Fn(() => {
@@ -760,61 +748,5 @@ export class Pipeline {
     })();
   }
 
-  /** 13-tap downsample. The first level weighs down fireflies and keeps mostly what is bright. */
-  private downNode(from: Buf, first: boolean): N {
-    return Fn(() => {
-      const p: N = uv(), px: N = vec2(1).div(from.px);
-      const s = (x: number, y: number): N => {
-        const c: N = from.at(p.add(px.mul(vec2(x, y)))).rgb;
-        if (!first) return c;
-        const v: N = c.toVar();
-        return v.div(max(v.r, max(v.g, v.b)).mul(0.12).add(1));
-      };
-      const inner: N = s(-1, -1).add(s(1, -1)).add(s(-1, 1)).add(s(1, 1)).mul(0.125);
-      const outer: N = s(-2, -2).add(s(2, -2)).add(s(-2, 2)).add(s(2, 2)).mul(0.03125);
-      const cross_: N = s(0, -2).add(s(-2, 0)).add(s(2, 0)).add(s(0, 2)).mul(0.0625);
-      const c: N = inner.add(outer).add(cross_).add(s(0, 0).mul(0.125)).toVar();
-      if (first) { const b: N = max(c.r, max(c.g, c.b)); c.mulAssign(smoothstep(0.25, 1.4, b).mul(0.92).add(0.08)); }
-      return vec4(c, 1);
-    })();
-  }
-
-  private upNode(same: Buf, below: Buf): N {
-    return Fn(() => {
-      const p: N = uv(), px: N = vec2(1).div(below.px);
-      const s = (x: number, y: number): N => below.at(p.add(px.mul(vec2(x, y)))).rgb;
-      const wide: N = s(0, 0).mul(4).add(s(-1, 0).add(s(1, 0)).add(s(0, -1)).add(s(0, 1)).mul(2)).add(s(-1, -1)).add(s(1, -1)).add(s(-1, 1)).add(s(1, 1)).div(16);
-      return vec4(same.at(p).rgb.add(wide), 1);
-    })();
-  }
-
-  private gradeNode(): N {
-    return Fn(() => {
-      // The window may be larger than the picture: this is where it is drawn out.
-      const p: N = uv();
-      const c: N = this.hdr.at(p).rgb.toVar();
-      c.addAssign(this.up[0]!.at(p).rgb.mul(this.bloomStrength));
-      c.addAssign(vec3(1.0, 0.62, 0.3).mul(this.flare));
-      const e: N = p.sub(0.5).mul(vec2(1.05, 1.15)), r2: N = dot(e, e);
-      c.mulAssign(float(1).sub(saturate(r2.mul(this.vignette.add(this.despair.mul(1.6)).mul(2.2)))));
-      const t: N = (acesFilmicToneMapping as N)(c, this.exposure).toVar();
-      // Cold shadows against warm light; the split is what makes the flames read as heat.
-      const y: N = dot(t, vec3(0.2126, 0.7152, 0.0722)).toVar();
-      t.assign(t.mul(mix(vec3(0.90, 0.99, 1.13), vec3(1.05, 1.0, 0.93), smoothstep(0.02, 0.45, y))));
-      t.assign(max(mix(vec3(y), t, this.saturation.mul(float(1).sub(this.despair.mul(0.75)))), 0));
-      // A film's curve: a toe that lets go of the blacks, and the middle steeper.
-      { const u: N = saturate(t).toVar(); t.assign(mix(t, u.mul(u).mul(float(3).sub(u.mul(2))).mul(0.72).add(u.mul(u).mul(0.28)), this.contrast)); }
-      // Lamplight on the sill of a door, soft all the way out.
-      const sill: N = saturate(r2.mul(2.4).oneMinus());
-      t.addAssign(vec3(1.0, 0.5, 0.18).mul(sill.mul(sill)).mul(this.wash));
-      // sRGB encoding by hand: the canvas is written as is.
-      const lo: N = t.mul(12.92), hi: N = pow(max(t, 0.0031308), 1 / 2.4).mul(1.055).sub(0.055);
-      const s: N = saturate(select(t.lessThanEqual(0.0031308), lo, hi)).toVar();
-      const grain: N = interleavedGradientNoise((screenCoordinate as N).xy.add(floor(this.time.mul(24).mod(16)).mul(5.588))).sub(0.5);
-      s.addAssign(grain.mul(1.6 / 255));
-      return vec4(s, 1);
-    })();
-  }
-
-  dispose() { this.smoke.dispose(); (this.over.material as NodeMaterial).dispose(); (this.stands.material as NodeMaterial).dispose(); for (const b of this.all) b.rt.dispose(); for (const p of [...this.passes, ...this.late]) (p.quad.material as NodeMaterial).dispose(); }
+  dispose() { this.smoke.dispose(); this.eye.dispose(); (this.over.material as NodeMaterial).dispose(); (this.stands.material as NodeMaterial).dispose(); for (const b of this.all) b.rt.dispose(); for (const p of [...this.passes, ...this.late]) (p.quad.material as NodeMaterial).dispose(); }
 }
