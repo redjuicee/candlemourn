@@ -24,7 +24,7 @@ try {
       const hid = view.scene.children.filter((o) => o.visible && /^(crowd|fallen|fx) /.test(o.name)); for (const o of hid) o.visible = false;
       // Her own lantern is not part of the place.
       cm.lights.level[cm.lights.carried] = 0; cm.lights.update(at[0], at[1], 0);
-      const R = view.renderer, src = cm.pipeline.sceneBuf.rt, rt = new src.constructor(N, N, { type: src.texture.type, format: src.texture.format, depthBuffer: true }), cam = view.camera.clone(), faces = [];
+      const R = view.renderer, src = cm.pipeline.sceneBuf.rt, rt = new src.constructor(N, N, { type: src.texture.type, format: src.texture.format, depthBuffer: true }), cam = view.camera.clone(), faces = []; rt.texture.name = src.texture.name; // water writes by name
       cam.fov = 90; cam.aspect = 1; cam.near = 0.05; cam.updateProjectionMatrix();
       for (const [dir, up] of [[[1, 0, 0], [0, 1, 0]], [[-1, 0, 0], [0, 1, 0]], [[0, 1, 0], [0, 0, 1]], [[0, -1, 0], [0, 0, -1]], [[0, 0, 1], [0, 1, 0]], [[0, 0, -1], [0, 1, 0]]]) {
         cam.up.set(...up); cam.position.set(at[0], 1.3, at[1]); cam.lookAt(at[0] + dir[0], 1.3 + dir[1], at[1] + dir[2]); cam.updateMatrixWorld(); R.setRenderTarget(rt); R.sortObjects = false; R.render(view.scene, cam); R.sortObjects = true;

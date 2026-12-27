@@ -5,6 +5,7 @@ import * as three from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { Dungeon } from '../../src/engine/dungeon.ts';
 import { LightGrid } from '../../src/engine/lights.ts';
+import { TELLS } from '../../src/engine/post/gloss.ts';
 import { QUALITY } from '../../src/engine/quality.ts';
 import { Sky } from '../../src/engine/sky.ts';
 import { Winter } from '../../src/engine/snow.ts';
@@ -21,6 +22,8 @@ const T = three as any, tsl = TSL as any;
 const renderer: any = new T.WebGPURenderer({ canvas: { width: 64, height: 64, style: {}, addEventListener() {}, removeEventListener() {}, getContext: () => null, setAttribute() {} } });
 renderer._initialized = true; renderer.hasFeature = () => false; renderer._bindings = { getSharedBindGroup: (g: unknown) => g };
 renderer.backend.device = { limits: {}, features: new Set() }; renderer.backend.hasFeature = () => false;
+/** The two pictures that the scene is drawn into at once (Pipeline.sceneBuf). */
+const both = new T.RenderTarget(4, 4, { count: 2 }); both.textures[0].name = 'output'; both.textures[1].name = 'gloss';
 function written(mesh: any, scene: any, camera: any): string {
   const b = renderer.backend.createNodeBuilder(mesh, renderer);
   b.scene = scene; b.material = mesh.material; b.camera = camera; b.context.material = mesh.material; b.lightsNode = b.environmentNode = b.fogNode = b.clippingContext = null;
@@ -44,5 +47,5 @@ for (const area of [0, 1, 2, 3, 4]) for (const id of [0, 1, 2]) test(`the shader
   const lit = new T.Mesh(new T.PlaneGeometry(), new T.MeshBasicNodeMaterial()); lit.material.colorNode = sky.irradianceAt(tsl.positionWorld); scene.add(lit);
   // And what comes from all round, as every lighting model gets it.
   { const got: any[] = [], context = { irradiance: { addAssign: (n: any) => got.push(n) }, lightingModel: { indirectRadiance: (f: any) => got.push(f(tsl.normalWorld, tsl.float(0.4))) } }; lit.material.colorNode = tsl.Fn(() => { sky.around.pour({ context }, sky, v.lights); return lit.colors = got[0].add(got[1]).add(sky.irradianceAt(tsl.positionWorld)); })(); }
-  for (const at of [scene, fxScene]) for (const mesh of at.children) { if (mesh.name === 'adrift') continue; const code = written(mesh, at, camera); assert.ok(code.includes('fn main') && !/\bundefined\b|\bNaN\b/.test(code), mesh.name); }
+  for (const at of [scene, fxScene]) { renderer.setRenderTarget(at === scene ? both : null); renderer.setMRT(at === scene ? TELLS : null); for (const mesh of at.children) { if (mesh.name === 'adrift') continue; const code = written(mesh, at, camera); assert.ok(code.includes('fn main') && !/\bundefined\b|\bNaN\b/.test(code), mesh.name); if (at === scene) assert.match(code, /m1/, `${mesh.name} tells nothing`); } }
 });
