@@ -4,7 +4,7 @@
  * (game/notice/hall.ts) by the rules; here it takes its time to go out.
  */
 import { InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshStandardNodeMaterial, PlaneGeometry, Vector2, type BufferGeometry } from 'three/webgpu';
-import { attribute, float, mix, normalView, smoothstep, texture, transformNormalToView, varying, vec2, vec3 } from 'three/tsl';
+import { atan, attribute, float, mix, normalView, sin, smoothstep, texture, transformNormalToView, varying, vec2, vec3 } from 'three/tsl';
 import { clamp, damp, smooth } from '../../core/math.ts';
 import type { View } from '../../engine/view.ts';
 import type { Game } from '../../game/game.ts';
@@ -37,11 +37,13 @@ class Wax {
   readonly mesh: Mesh; readonly inst: Instances; readonly n: number;
   constructor(from: Float32Array) {
     const pts = [1.9, 0, 1.75, 0.012, 1.15, 0.03, 1, 0.09, 0.97, 0.9, 0.9, 1, 0.55, 0.985, 0.0001, 0.94], l: Vector2[] = []; for (let i = 0; i < pts.length; i += 2) l.push(new Vector2(pts[i]!, pts[i + 1]!));
-    this.n = from.length / STRIDE; this.inst = new Instances(new LatheGeometry(l, 7), this.n, ['c0', 'c1']);
+    this.n = from.length / STRIDE; this.inst = new Instances(new LatheGeometry(l, 10), this.n, ['c0', 'c1']);
     const d = this.inst.data; for (let i = 0; i < this.n; i++) { const o = i * F, q = i * STRIDE, tall = from[q + 3]!; d[o] = from[q]!; d[o + 1] = from[q + 1]!; d[o + 2] = from[q + 2]!; d[o + 3] = tall; d[o + 4] = 0.026 + 0.045 * Math.min(0.5, tall) + (i * 0.618 % 1) * 0.014; d[o + 5] = 1; d[o + 6] = i * 0.377 % 1; }
     const m = new MeshStandardNodeMaterial(); m.name = 'fx hall wax';
     const c0: N = attribute('c0', 'vec4'), c1: N = attribute('c1', 'vec4'), p: N = attribute('position', 'vec3'), nr: N = attribute('normal', 'vec3');
-    m.positionNode = vec3(p.x.mul(c1.x), p.y.mul(c0.w), p.z.mul(c1.x)).add(c0.xyz);
+    // What it stands in has run where the board or the stone let it, and no two alike.
+    const out: N = p.x.mul(p.x).add(p.z.mul(p.z)).sqrt(), turn: N = atan(p.z, p.x.add(1e-4)), spilt: N = smoothstep(1.05, 1.9, out).mul(sin(turn.mul(2).add(c1.z.mul(41))).mul(0.17).add(sin(turn.mul(3).add(c1.z.mul(23))).mul(0.08)).sub(0.10)).add(1).mul(c1.x); // shader-ok: a ring of points round an axis, the two on it are moved a hair
+    m.positionNode = vec3(p.x.mul(spilt), p.y.mul(c0.w), p.z.mul(spilt)).add(c0.xyz);
     const nw: N = varying(nr, 'hwNormal'), up: N = varying(p.y, 'hwUp'), burns: N = varying(c1.y, 'hwBurns'), own: N = varying(c1.z, 'hwOwn');
     // Each has run in its own way, and is dull where nobody has warmed it since.
     const at: N = varying(p, 'hwAt'), wide: N = varying(c1.x, 'hwWide'), ran: { high: N; rough: N; tone: N } = run(makeNoise(), vec2(at.x.add(at.z.mul(0.8)).mul(wide).mul(3).add(own.mul(5)), up.mul(0.5).add(own.mul(3))));

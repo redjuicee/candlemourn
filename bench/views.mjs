@@ -28,7 +28,7 @@ const PAGES = [
 /** And from close by, with --close: what is small, and what only one job has. */
 const CLOSE = [
   ['small', 'seed=1207&class=mourner', { loot: { at: [44, 84], eye: 0.42, js: 'for (let k = 0; k < 10; k++) { const a = k * 0.63; cm.dropLoot(g, x + Math.sin(a) * 1.7, z + Math.cos(a) * 1.7, 6, 1, 1); }' } }],
-  ['notice-small', 'notice&seed=3&class=mourner', { shelf: { notice: [1, 2, -4], eye: 0.42 }, niches: { notice: [2, 3, 4], eye: 0.42 }, belfry: { notice: [3, 0, 0], eye: 0.5 }, sinking: { notice: [5, -3, 2], eye: 0.45 } }],
+  ['notice-small', 'notice&seed=3&class=mourner', { shelf: { notice: [1, 0, 0], shelf: true, eye: 0.42 }, niches: { notice: [2, 3, 4], eye: 0.42 }, belfry: { notice: [3, 0, 0], eye: 0.5 }, sinking: { notice: [5, -3, 2], eye: 0.45 } }],
   ['orchard-small', 'job=orchard&seed=3&class=mourner', { cart: { at: 'job', eye: 0.42 }, tree: { at: 'job', by: [5, 3], eye: 0.42 } }],
   ['gate-small', 'job=gate&seed=3&class=mourner', { capstan: { at: 'job', by: [-6, -7], eye: 0.45 }, stone: { at: 'job', eye: 0.42 } }],
   ['wake-small', 'job=wake&seed=3&class=mourner', { bier: { at: 'job', eye: 0.42 } }],
@@ -57,7 +57,7 @@ const HELP = () => {
     if (v.road !== undefined) { const r = g.dungeon.road.rooms[v.road], [x, z] = await stand(r.x, r.z); if (v.js) { (0, eval)(`((cm, g, x, z) => { ${v.js} })`)(cm, g, x, z); for (let i = 0; i < 20; i++) await cm.tick(false, false); } return; }
     if (v.notice) {
       const [room, along, side] = v.notice, { hall } = cm, N = g.dungeon.notice, r = N.rooms[room], o = room === 5 ? N.rooms[4] : r, e = room === 5 ? r : N.rooms[room + 1], l = Math.hypot(e.x - o.x, e.z - o.z) || 1, ax = (e.x - o.x) / l, az = (e.z - o.z) / l;
-      for (let i = 0; i < 6; i++) { g.level.gatesOpen[i] = 1; g.nav.setGate(i, true); } hall.reset(); hall.now.set(hall.light); const at = free(r.x + ax * along - az * side, r.z + az * along + ax * side, 0.45); put(...at); cm.rig.snap(...at); for (let i = 0; i < 90; i++) await cm.tick(false, false); return;
+      for (let i = 0; i < 6; i++) { g.level.gatesOpen[i] = 1; g.nav.setGate(i, true); } hall.reset(); hall.now.set(hall.light); const S = N.shelves[0], at = v.shelf ? free(S.x + Math.sin(S.rot) * 1.5, S.z + Math.cos(S.rot) * 1.5, 0.45) : free(r.x + ax * along - az * side, r.z + az * along + ax * side, 0.45); put(...at); cm.rig.snap(...at); for (let i = 0; i < 90; i++) await cm.tick(false, false); return;
     }
     if (v.keeper) {
       const l = g.dungeon.arenaLamps, b = l.length ? { x: l.reduce((s, q) => s + q.x, 0) / l.length, z: l.reduce((s, q) => s + q.z, 0) / l.length } : g.dungeon.boss, who = () => g.world.deref(g.level.boss);

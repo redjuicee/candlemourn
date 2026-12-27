@@ -44,7 +44,7 @@ export const WICK = 0.31;
 export function dishGeometry(): BufferGeometry {
   const pewter: Stuff = { c: [0.34, 0.35, 0.37], rough: 0.36, metal: 0.55 }, old = (y: number): Stuff => ({ ...pewter, c: y < 0.03 ? [0.2, 0.205, 0.22] : pewter.c });
   const v = (...p: number[]) => { const l: Vector2[] = []; for (let i = 0; i < p.length; i += 2) l.push(new Vector2(p[i]!, p[i + 1]!)); return l; };
-  const plate = part(new LatheGeometry(v(0.0001, 0.018, 0.1, 0.02, 0.2, 0.024, 0.25, 0.05, 0.285, 0.085, 0.3, 0.083, 0.29, 0.064, 0.255, 0.028, 0.2, 0.002, 0.0001, 0.002), 28), (_x, y) => old(y));
+  const plate = part(new LatheGeometry(v(0.0001, 0.018, 0.1, 0.02, 0.2, 0.024, 0.25, 0.05, 0.285, 0.085, 0.3, 0.083, 0.29, 0.064, 0.255, 0.028, 0.2, 0.002, 0.0001, 0.002), 28), (x, y, z) => { const r = Math.hypot(x, z), s = old(y), k = (r < 0.15 ? 0.42 : r < 0.22 ? 0.85 : r < 0.27 ? 0.72 : 1.12); return { ...s, c: [s.c[0] * k, s.c[1] * k, s.c[2] * k] }; }); // dull under the cup and in its turn, where no thumb gets to it
   const cup = part(new LatheGeometry(v(0.09, 0.02, 0.09, 0.078, 0.108, 0.088, 0.103, 0.096, 0.08, 0.09), 16), pewter);
   const loop = part(new TorusGeometry(0.062, 0.013, 6, 14).rotateX(Math.PI / 2).rotateZ(-0.25).translate(0.312, 0.07, 0), pewter);
   // An end of candle that has run down one side and stands in what it has lost.
@@ -54,7 +54,7 @@ export function dishGeometry(): BufferGeometry {
     const x = sp.getX(i), y = sp.getY(i), z = sp.getZ(i), a = Math.atan2(z, x), r = Math.hypot(x, z), low = Math.max(0, Math.cos(a - 0.9)), run = y < 0.1 ? 1 + 0.22 * Math.sin(a * 3 + 0.6) + 0.14 * Math.sin(a * 5) : 1 + 0.1 * low;
     sp.setXYZ(i, x * run, r > 0.02 && y > 0.12 ? y - 0.028 * low : y, z * run);
   }
-  stub.computeVertexNormals(); part(stub, (_x, y) => ({ ...wax, glow: Math.max(0, (y - 0.1) / 0.17) }));
+  stub.computeVertexNormals(); part(stub, (_x, y) => { const k = Math.min(1, 0.52 + y * 2.4); return { ...wax, c: [0.86 * k, 0.78 * k * k ** 0.25, 0.6 * k * k ** 0.6], glow: Math.max(0, (y - 0.1) / 0.17) }; });
   const wick = part(new BoxGeometry(0.012, 0.045, 0.012).translate(0, 0.28, 0), { c: [0.03, 0.025, 0.02], rough: 0.9, metal: 0 });
   return mergeGeometries([plate, cup, loop, stub, wick])!;
 }
@@ -151,7 +151,7 @@ function material(noise: DataTexture) {
   // Whatever is none of these is cloth, or wax and glazed ware: soft folds and worn patches, or dents that a hand would find.
   const plain: N = max(max(oak, rock), max(iron, soil)).oneMinus(), cloth: N = plain.mul(smoothstep(0.78, 0.9, stuff.x)).toVar(), glaze: N = plain.sub(cloth).mul(stuff.w.oneMinus().clamp(0, 1)).toVar(), known: N = abs(way.x).add(abs(way.y)).greaterThan(0.001).select(plain, float(0));
   const at: N = mix(positionWorld.xz.add(positionWorld.yy.mul(vec3(0.8, 1.3, 0).xy)).mul(1.1), way.xy.mul(mix(mix(vec3(0.9, 0.9, 0), vec3(1.35, 0.8, 0), soil), vec3(0.34, 4.6, 0), oak).xy), max(max(oak, rock), max(max(iron, soil), known))), grain: N = texture(noise, at).toVar();
-  const vein: N = grain.w.mul(0.6).add(grain.y.mul(0.4)).toVar(), high: N = oak.mul(vein.mul(0.006)).add(rock.mul(grain.y.mul(0.010).add(grain.x.mul(0.016)).sub(grain.z.mul(0.014)))).add(iron.mul(grain.y.mul(0.0025))).add(soil.mul(grain.y.mul(0.022).add(grain.w.mul(0.012)))).add(cloth.mul(grain.x.mul(0.020).add(grain.y.mul(0.007)))).add(glaze.mul(grain.x.mul(0.008).add(grain.y.mul(0.0015)))).toVar();
+  const vein: N = grain.w.mul(0.6).add(grain.y.mul(0.4)).toVar(), high: N = oak.mul(vein.mul(0.006)).add(rock.mul(grain.y.mul(0.010).add(grain.x.mul(0.016)).sub(grain.z.mul(0.014)))).add(iron.mul(grain.x.mul(0.0030).add(grain.y.mul(0.0007)))).add(soil.mul(grain.y.mul(0.022).add(grain.w.mul(0.012)))).add(cloth.mul(grain.x.mul(0.020).add(grain.y.mul(0.007)))).add(glaze.mul(grain.x.mul(0.008).add(grain.y.mul(0.0015)))).toVar();
   const rust: N = iron.mul(grain.x.sub(0.46).mul(4).clamp(0, 1)).mul(stuff.y.mul(-1.6).add(1.5).clamp(0, 1)).toVar(), base: N = mix(bare(dye, stuff.y).mul(mix(vec3(1), own, stuff.z)), vec3(0.115, 0.050, 0.022), rust.mul(0.6))
     .mul(mix(mix(mix(grain.x.mul(0.45).add(0.75), vein.mul(1.35).add(0.36), oak), grain.x.mul(0.75).add(grain.y.mul(0.35)).add(0.42).mul(grain.z.mul(-0.55).add(1)), rock), mix(grain.y.mul(0.7).add(0.65), grain.y.mul(0.95).add(grain.w.mul(0.55)).add(0.22), soil), max(iron, soil))).toVar();
   m.normalNode = relief(m.normalNode as N, high);
