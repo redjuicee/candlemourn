@@ -232,7 +232,7 @@ export class Pipeline {
     this.late.push({ quad: pass('grade', gradeNode(this.hdr, this.up[0]!, { exposure: this.exposure, eye: this.eye.sees, vignette: this.vignette, saturation: this.saturation, contrast: this.contrast, despair: this.despair, flare: this.flare, wash: this.wash, time, dark: this.filmDark, light: this.filmLight })), to: null });
     if (quality.softShadows) this.ladder.add('shadows', 1, (l) => { SOFT.value = l ? 2 : 4; });
     for (const p of this.list) if (p.to) p.to.rt.texture.name = p.quad.name; // for whoever measures
-    this.past[1].rt.texture.name = this.past[0].rt.texture.name; this.sceneBuf.rt.texture.name = 'scene'; this.fxBuf.rt.texture.name = 'effects'; this.ways.rt.texture.name = 'ways'; this.depth.name = 'depth'; this.smoke.name = 'smoke';
+    this.past[1].rt.texture.name = this.past[0].rt.texture.name; /* the scene's first stays 'output': the water looks for it by that name */ this.fxBuf.rt.texture.name = 'effects'; this.ways.rt.texture.name = 'ways'; this.depth.name = 'depth'; this.smoke.name = 'smoke';
     if (quality.lightsPerCell > 4) this.ladder.add('lights', 2, (l) => lights.setPerCell(Math.max(3, quality.lightsPerCell - 2 * l)));
   }
 
