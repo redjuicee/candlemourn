@@ -6,7 +6,7 @@ import { CROWN, DOWN, NICHE, SHELF } from '../../world/hallnet.ts';
 import { part, type Stuff } from '../nights/props.ts';
 
 const OAK: Stuff = { c: [0.170, 0.108, 0.060], rough: 0.62, metal: 0 }, WORN: Stuff = { c: [0.225, 0.150, 0.085], rough: 0.5, metal: 0 }, IRON: Stuff = { c: [0.080, 0.070, 0.062], rough: 0.5, metal: 0.5 }, GOLD: Stuff = { c: [0.78, 0.50, 0.17], rough: 0.34, metal: 0.75 };
-const STONE: Stuff = { c: [0.20, 0.182, 0.150], rough: 0.86, metal: 0 }, PALE: Stuff = { c: [0.27, 0.243, 0.196], rough: 0.8, metal: 0 }, DEEP: Stuff = { c: [0.15, 0.115, 0.080], rough: 0.95, metal: 0, glow: 0.62 }, CLAY: Stuff = { c: [0.46, 0.34, 0.24], rough: 0.55, metal: 0, glow: 0.22 }, BRONZE: Stuff = { c: [0.62, 0.36, 0.135], rough: 0.32, metal: 0.8 };
+const STONE: Stuff = { c: [0.20, 0.182, 0.150], rough: 0.86, metal: 0 }, PALE: Stuff = { c: [0.27, 0.243, 0.196], rough: 0.8, metal: 0 }, DEEP: Stuff = { c: [0.15, 0.115, 0.080], rough: 0.95, metal: 0, glow: 0.62 }, CLAY: Stuff = { c: [0.36, 0.25, 0.17], rough: 0.76, metal: 0 }, GLAZED: Stuff = { c: [0.27, 0.165, 0.085], rough: 0.36, metal: 0 }, BRONZE: Stuff = { c: [0.62, 0.36, 0.135], rough: 0.32, metal: 0.8 };
 const all = (list: BufferGeometry[]) => mergeGeometries(list.map((g) => (g.index ? g.toNonIndexed() : g)))!;
 const box = (w: number, h: number, d: number, x: number, y: number, z: number, s: Stuff) => part(new BoxGeometry(w, h, d).translate(x, y, z), s);
 const v = (...p: number[]) => { const l: Vector2[] = []; for (let i = 0; i < p.length; i += 2) l.push(new Vector2(p[i]!, p[i + 1]!)); return l; };
@@ -26,11 +26,18 @@ export function nicheGeometry(): BufferGeometry {
   // The front, with an arch cut out of it.
   const s = new Shape(); s.moveTo(-W / 2, y0); s.lineTo(-half, y0); s.lineTo(-half, spring); s.absarc(0, spring, r, Math.PI, 0, true); s.lineTo(half, y0); s.lineTo(W / 2, y0); s.lineTo(W / 2, H); s.lineTo(-W / 2, H); s.closePath();
   list.push(part(new ExtrudeGeometry(s, { depth: D - 0.03, bevelEnabled: false, curveSegments: 8 }), STONE));
-  list.push(part(new PlaneGeometry(half * 2 + 0.02, H - y0).translate(0, (H + y0) / 2 - 0.02, 0.012), DEEP));
+  // The hollow behind it, round like an apse and clear of the wall's own stones; lit by the small flame that stands in it (hall.ts), less the further off.
+  const hollow = new PlaneGeometry(half * 2 + 0.02, H - y0, 10, 12), hp = hollow.getAttribute('position'), FLAME = [0.17, 0.43, 0.16] as const, near = (x: number, y: number, z: number) => 1 / (1 + ((x - FLAME[0]) ** 2 + (y - FLAME[1]) ** 2 + (z - FLAME[2]) ** 2) / 0.045);
+  for (let i = 0; i < hp.count; i++) hp.setXYZ(i, hp.getX(i), hp.getY(i) + (H + y0) / 2 - 0.02, 0.065 + 0.075 * (hp.getX(i) / half) ** 2);
+  hollow.computeVertexNormals(); list.push(part(hollow, (x, y, z) => ({ ...DEEP, as: 2, glow: 0.98 * Math.sqrt(near(x, y, z)) })));
   // A moulding round the arch, a shelf, and the field for the name.
   list.push(part(new TorusGeometry(r + 0.035, 0.028, 5, 14, Math.PI).translate(0, spring, D - 0.03), PALE)); for (const x of [-1, 1]) list.push(box(0.056, spring - y0, 0.056, x * (r + 0.035), (spring + y0) / 2, D - 0.03, PALE));
   list.push(box(W, 0.07, D + 0.07, 0, y0, (D + 0.07) / 2, PALE), box(W, y0 - 0.03, D - 0.02, 0, (y0 - 0.03) / 2, (D - 0.02) / 2, STONE), box(W, 0.05, D + 0.03, 0, H - 0.02, (D + 0.03) / 2, PALE));
-  list.push(part(new LatheGeometry(v(0.0001, 0, 0.09, 0.005, 0.15, 0.09, 0.155, 0.17, 0.11, 0.26, 0.075, 0.29, 0.1, 0.31, 0.06, 0.345, 0.02, 0.36, 0.0001, 0.39), 10).translate(-0.1, y0 + 0.035, D * 0.5), CLAY));
+  list.push(part(new LatheGeometry(v(0.0001, 0, 0.09, 0.005, 0.15, 0.09, 0.155, 0.17, 0.11, 0.26, 0.075, 0.29, 0.1, 0.31, 0.06, 0.345, 0.02, 0.36, 0.0001, 0.39), 16).scale(0.88, 0.94, 0.88).translate(-0.1, y0 + 0.035, 0.205), (x, y, z) => {
+    // An earthen jar, glazed as far down as the potter's hand held it, and the flame's side of it bright.
+    const k = Math.hypot(x + 0.1, z - 0.205) || 1, to = Math.hypot(FLAME[0] - x, FLAME[1] - y, FLAME[2] - z), side = Math.max(0, ((x + 0.1) / k * (FLAME[0] - x) + (z - 0.205) / k * (FLAME[2] - z)) / to * 0.7 + 0.3);
+    return { ...(y > y0 + 0.17 ? GLAZED : CLAY), as: 0, glow: 0.10 + 0.55 * side * Math.sqrt(near(x, y, z)) };
+  }));
   return all(list);
 }
 

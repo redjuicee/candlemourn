@@ -30,8 +30,3 @@ export function weave(on: N, n: number): N {
   const at: N = on.mul(n * 6.2832).toVar(), wide: N = max(max(abs(dFdx(at.x)).add(abs(dFdy(at.x))), abs(dFdx(at.y)).add(abs(dFdy(at.y)))), 0);
   return sin(at.x).mul(sin(at.y)).mul(smoothstep(0.9, 2.2, wide).oneMinus());
 }
-/** Laid rope: strands that wind round it. `along` it in metres, `side` from -1 to 1 across, `thick` its half width. Which way it looks there, across it, and how deep between two strands. */
-export function rope(along: N, side: N, thick: number): { lean: N; deep: N } {
-  const s: N = sin(along.div(thick * 2.2).add(side.mul(0.9)).mul(6.2832)); // shader-ok: a rope has a thickness
-  return { lean: side.mul(0.85).add(s.mul(0.22)), deep: s.mul(0.5).add(0.5).mul(0.5).add(0.5).mul(side.mul(side).mul(0.45).oneMinus()) };
-}
