@@ -1,4 +1,4 @@
-import { AddEquation, BufferAttribute, BufferGeometry, Color, CustomBlending, DataTexture, FloatType, Mesh, NearestFilter, NodeMaterial, OneFactor, OneMinusSrcAlphaFactor, RGBAFormat, Vector3, Vector4, type MeshStandardNodeMaterial } from 'three/webgpu';
+import { AddEquation, BufferAttribute, BufferGeometry, Color, CustomBlending, DataArrayTexture, FloatType, Mesh, NearestFilter, NodeMaterial, OneFactor, OneMinusSrcAlphaFactor, RGBAFormat, Vector3, Vector4, type MeshStandardNodeMaterial } from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, dot, exp, float, fract, instanceIndex, int, ivec2, max, min, mix, normalView, output, positionGeometry, positionWorld, saturate, sin, smoothstep, texture, textureLoad, uint, uniform, varying, varyingProperty, vec2, vec3, vec4 } from './tsl.ts';
@@ -45,13 +45,17 @@ type N = any;
  * Draws every character. Each model is one instanced draw. The main thread blends each visible
  * character's bone matrices from the baked clips and writes them, with its transform and state,
  * into one row of a shared float texture. The vertex shader reads that row, so sixty animated
- * enemies cost a handful of draw calls and one 300 KB upload.
+ * enemies cost a handful of draw calls and one 300 KB upload. The texture has two layers that are
+ * written by turns, so the last picture's poses are still on the card: that is how the shader knows
+ * which way every point of every body has gone since (`ways`).
  *
  * The living come first: whatever the crowd, nobody who can still hurt you is left out. The fallen
  * take what room is left, the freshest first, with fewer triangles and no shadow.
  */
-const MAX_VISIBLE = 128, BONES = 42, HEAD = 8, WIDTH = HEAD + BONES * 3;
+const MAX_VISIBLE = 128, BONES = 42, HEAD = 9, WIDTH = HEAD + BONES * 3;
 const CULL = 27;
+/** Metres between two pictures that nobody walks, runs or is thrown: whoever is that much further on was set down there. */
+const LEAP = 1.6;
 /** Most bodies on the floor in one picture, and how many places before that they begin to fade. */
 const MAX_FALLEN = 44, FADING = 8;
 /** Seconds after the last blow during which somebody still falls: whole, and with a shadow. */
@@ -142,11 +146,19 @@ export class Characters implements Presenter {
   readonly name = 'characters';
   /** By ModelId. Whoever is not met in tonight's place has none, is not loaded and not drawn. */
   readonly rigs: (Rig | undefined)[] = new Array(MODEL_FILES.length).fill(undefined);
-  private readonly data = new Float32Array(WIDTH * MAX_VISIBLE * 4);
-  private readonly tex = new DataTexture(this.data, WIDTH, MAX_VISIBLE, RGBAFormat, FloatType);
+  private readonly both = new Float32Array(WIDTH * MAX_VISIBLE * 4 * 2);
+  private readonly layers = [this.both.subarray(0, WIDTH * MAX_VISIBLE * 4), this.both.subarray(WIDTH * MAX_VISIBLE * 4)] as const;
+  /** The layer that is written now, and the other one, with what the last picture showed. */
+  private data = this.layers[0]; private last = this.layers[1];
+  private readonly tex = new DataArrayTexture(this.both, WIDTH, MAX_VISIBLE, 2);
+  private readonly layer = uniform(0, 'int') as N; private side = 0; private drawn = -1;
+  /** Seconds of the picture when the last one was drawn. */ private readonly clockWas = uniform(0) as N;
+  /** By entity: its row in the last picture, and whose row that was. */
+  private rowWas = new Int16Array(MAX_ENTITIES).fill(-1); private readonly refs = new Float64Array(MAX_ENTITIES); private readonly refsWas = new Float64Array(MAX_ENTITIES);
+  private readonly moving: (Crowd | undefined)[] = [];
   private readonly meshes: (Crowd | undefined)[] = [];
   private readonly lying: (Crowd | undefined)[] = [];
-  private readonly rowOf = new Int16Array(MAX_ENTITIES).fill(-1);
+  private rowOf = new Int16Array(MAX_ENTITIES).fill(-1);
   private readonly lists = MODEL_FILES.map(() => new Int32Array(MAX_VISIBLE));
   private readonly counts = new Int32Array(MODEL_FILES.length);
   private readonly casters = new Int32Array(MODEL_FILES.length);
@@ -189,13 +201,13 @@ export class Characters implements Presenter {
   /** What she does with herself when nobody wants anything of her. */
   readonly manners = new Manners(this.bodies);
 
-  constructor(sky: Sky) { this.sky = sky; this.tex.minFilter = this.tex.magFilter = NearestFilter; this.tex.needsUpdate = true; }
+  constructor(sky: Sky) { this.sky = sky; this.tex.format = RGBAFormat; this.tex.type = FloatType; this.tex.minFilter = this.tex.magFilter = NearestFilter; this.tex.needsUpdate = true; }
 
   private readonly painted: (MeshStandardNodeMaterial | undefined)[] = [];
   private readonly dyes: (Dyes | undefined)[] = []; private readonly dyed = new Float32Array((PARTS.length + 4) * 4);
   /** Seconds of the picture, for what is never quite still. */
   private clock!: N;
-  private wax!: MeshStandardNodeMaterial; private line!: NodeMaterial;
+  private wax!: MeshStandardNodeMaterial; private line!: NodeMaterial; private trail!: NodeMaterial;
   /** By ClassId: whose body is here, or on its way. */
   private readonly here: (Promise<void> | undefined)[] = [];
 
@@ -234,7 +246,7 @@ export class Characters implements Presenter {
   private readonly rough: { file: string; paint: Paint; hero: boolean }[] = [];
   async init(v: View, g: Game) {
     this.query = g.world.query(Transform, Model, Anim);
-    this.sheet = v.quality.detail ? stuffSheet(v.quality.anisotropy) : null; this.clock = v.time; this.wax = this.material(solid(v.quality)); this.line = this.outline(v);
+    this.sheet = v.quality.detail ? stuffSheet(v.quality.anisotropy) : null; this.clock = v.time; this.wax = this.material(solid(v.quality)); this.line = this.outline(v); this.trail = this.ways(v);
     this.hers = isHers(g.home.candles); this.home = g.home.night > 1 || g.run.leaf !== null;
     if (this.behind) for (const list of this.later(g)) for (const id of list) { this.awaited[id] = 1; this.still++; }
     [this.redKey.value, this.redRim.value] = RED[g.run.area as AreaId] ?? RED[AreaId.Field]!;
@@ -313,6 +325,8 @@ export class Characters implements Presenter {
       const across = rig.painted ? tilesAcross(g, m0[0]) : 8;
       for (const m of [mesh, low]) { m.across = across; m.metres.set(m0[0], m0[1], m0[2], m0[3]); if (wick) m.wick.set(wick.x * m0[0] + m0[1], wick.y * m0[0] + m0[2], wick.z * m0[0] + m0[3]); }
       for (const m of [mesh, low]) { m.tall = rig.height; m.clean = id === ModelId.Osmer ? 0.92 : 1; m.frustumCulled = false; m.receiveShadow = true; m.count = m.casters = 1; m.matrixAutoUpdate = false; v.scene.add(m); }
+      // The same body once more, for its way since the last picture.
+      const way = (this.moving[id] = new Crowd(g, this.trail)); way.name = `way of ${MODEL_FILES[id]}`; way.frustumCulled = false; way.matrixAutoUpdate = false; way.count = 1; v.pipeline.moving.add(way);
       if (!HEROES.has(id)) {
         const o = (this.outlines[id] = new Mesh(g, line));
         o.name = `outline ${MODEL_FILES[id]}`; o.frustumCulled = false; o.matrixAutoUpdate = false; o.renderOrder = 28; v.fxScene.add(o);
@@ -321,8 +335,8 @@ export class Characters implements Presenter {
   }
 
   /** Reads one row of the texture: where a point of the model is now, and which way a direction points. */
-  private posing(row: N) {
-    const at = (x: N): N => textureLoad(this.tex, ivec2(x, row));
+  private posing(row: N, layer: N = this.layer, clock: N = this.clock) {
+    const at = (x: N): N => textureLoad(this.tex, ivec2(x, row)).depth(layer);
     const skin: N = attribute('skin', 'vec4'), more: N = attribute('more', 'vec4');
     // Where it lies by its two bones, and then where it stands in the world: three rows, read once for the place and for every direction. Nine readings; one bone after the other for each of them were 36.
     const of = (index: N, k: number): N => at(int(index).mul(3).add(HEAD + k)), by = (k: number): N => of(skin.x, k).mul(skin.z).add(of(skin.y, k).mul(skin.w)).toVar(), b0: N = by(0), b1: N = by(1), b2: N = by(2);
@@ -332,7 +346,7 @@ export class Characters implements Presenter {
     const position: N = Fn(() => {
       const on: N = vec4(positionGeometry, 1), p: N = vec3(dot(r0, on), dot(r1, on), dot(r2, on)).toVar(), hang: N = at(int(7)).toVar(), loose: N = more.y.toVar();
       // What hangs trails behind the body (gait.ts), its end furthest, and is never quite still.
-      const stir: N = vec2(sin(this.clock.mul(2.3).add(hang.w).add(p.y.mul(6))), sin(this.clock.mul(1.7).add(hang.w.mul(1.7)).add(p.y.mul(5)))).mul(hang.z), far: N = hang.xy.add(stir).mul(loose.mul(loose)).toVar();
+      const stir: N = vec2(sin(clock.mul(2.3).add(hang.w).add(p.y.mul(6))), sin(clock.mul(1.7).add(hang.w.mul(1.7)).add(p.y.mul(5)))).mul(hang.z), far: N = hang.xy.add(stir).mul(loose.mul(loose)).toVar();
       p.assign(p.add(vec3(far.x, dot(far, far).mul(0.9), far.y)));
       // A part this one has not got: all its corners in one place far under the floor, where a triangle has no size and nothing is drawn.
       const there: N = float(uint(at(int(5)).w).shiftRight(uint(more.x.mul(255).add(0.5))).bitAnd(uint(1)));
@@ -340,6 +354,13 @@ export class Characters implements Presenter {
     })();
     const n: N = vec4(attribute('normal', 'vec3'), 0);
     return { at, axis, position, normal: vec3(dot(r0, n), dot(r1, n), dot(r2, n)) };
+  }
+
+  /** Every point of a body where it is now, and how far that is from where the last picture had it (temporal.ts). Whoever melts leaves it to the floor behind them. */
+  private ways(v: View): NodeMaterial {
+    const base: N = (uniform(0, 'int') as N).onObjectUpdate((f: { object: Crowd }) => f.object.base), row: N = int(instanceIndex).add(base), told: N = textureLoad(this.tex, ivec2(int(8), row)).depth(this.layer), fresh: N = told.x.lessThan(0);
+    const now = this.posing(row), was = this.posing(fresh.select(row, int(told.x)), fresh.select(this.layer, this.layer.oneMinus()), this.clockWas);
+    return v.pipeline.trail('way of bodies', now.at(int(3)).y.greaterThan(0.03).select(vec3(0, -60, 0), now.position), was.position, now.at(int(4)).y.equal(1), fresh);
   }
 
   /** Laid over the finished picture. `light` gives colour, already multiplied, and how much of what is there it covers. */
@@ -463,6 +484,7 @@ export class Characters implements Presenter {
     const q = this.query, { counts, casters, lists, fallen, gone, rigs } = this;
     this.hush = v.lights.hush;
     this.bodies.frame(g, dt); this.manners.frame(g, dt);
+    this.turn(v);
     counts.fill(0); casters.fill(0); this.rowOf.fill(-1); this.feet.begin(v.focusX, v.focusZ);
     let total = 0, bodies = 0, down = 0, living = 0, near = 0;
     this.gaits.begin(g, alpha); this.look(v);
@@ -498,6 +520,7 @@ export class Characters implements Presenter {
       const n = counts[id]!, mesh = this.meshes[id];
       if (!mesh) continue;
       mesh.base = row; mesh.count = Math.max(1, n); mesh.visible = n > 0; mesh.casters = casters[id]!; mesh.castShadow = casters[id]! > 0; mesh.use(this.levelOf(id, n));
+      { const way = this.moving[id]!; way.base = row; way.count = mesh.count; way.visible = mesh.visible; }
       for (let k = 0; k < n; k++, row++) { const e = lists[id]![k]!; if (this.limbs[id] || e === g.player) { this.gaits.long[0] = clipLength[id]![Anim.clip[e]!]!; this.gaits.step(g, e); } this.write(g, e, row, alpha); if (e !== g.player && g.world.has(e, Corpse)) this.fall(e, row); }
     }
     // Then those on the floor. The longest dead make room, and fade before their place is gone.
@@ -514,8 +537,18 @@ export class Characters implements Presenter {
     this.visible = row;
     this.feet.end();
     this.marks(g, dt);
+    this.tex.addLayerUpdate(this.side);
     this.tex.needsUpdate = true;
   }
+  /** What was drawn is the last picture now, and the other layer is free. If it was never drawn it is only written again. */
+  private turn(v: View) {
+    if (v.pipeline.drawn === this.drawn) return;
+    this.drawn = v.pipeline.drawn; this.side ^= 1; this.layer.value = this.side;
+    this.last = this.data; this.data = this.layers[this.side as 0 | 1]; this.refsWas.set(this.refs);
+    const r = this.rowWas; this.rowWas = this.rowOf; this.rowOf = r;
+    this.clockWas.value = this.shown; this.shown = v.time.value;
+  }
+  private shown = 0;
 
   /** What the camera sees this frame: its matrix' first three rows' numbers, the slope of the picture's edges, and how many pixels a metre is, a metre away. */
   private readonly eye = new Float64Array(16); private pixels = 1; private readonly nearest = new Float32Array(MODEL_FILES.length);
@@ -539,12 +572,12 @@ export class Characters implements Presenter {
   }
 
   /** For the loading screen: one of everybody, in the shadows too, or what a kind of body needs there is made when the first of them steps into the light. */
-  showAll() { for (const m of this.meshes) if (m) { m.count = m.casters = Math.max(1, m.count); m.castShadow = true; } }
+  showAll() { for (const m of this.moving) if (m) m.visible = true; for (const m of this.meshes) if (m) { m.count = m.casters = Math.max(1, m.count); m.castShadow = true; } }
 
   /** The same for one of the six alone, or for whoever else has just come: what has been drawn before need not be drawn again for it. */
   showOf(cls: number) { this.showThese(modelsWith(cls)); }
   showThese(who: readonly number[]) {
-    for (const id of who) for (const m of [this.meshes[id], this.lying[id], this.outlines[id]]) { if (!m) continue; m.visible = true; if (m instanceof Crowd) { m.count = Math.max(1, m.count); if (m !== this.lying[id]) { m.casters = m.count; m.castShadow = true; } } }
+    for (const id of who) for (const m of [this.meshes[id], this.lying[id], this.outlines[id], this.moving[id]]) { if (!m) continue; m.visible = true; if (m instanceof Crowd) { m.count = Math.max(1, m.count); if (m === this.meshes[id]) { m.casters = m.count; m.castShadow = true; } } }
   }
 
   /** The two overlays: whoever the pointer is on, and the hero behind others. */
@@ -614,6 +647,10 @@ export class Characters implements Presenter {
     const io = this.pose; io[0] = 0;
     if (e !== p && p >= 0 && Fighter.side[e] === Side.Dead) { const dx = data[o + 3]! - Transform.x[p]!, dz = data[o + 11]! - Transform.z[p]!; io[0] = clamp01((3.4 - Math.sqrt(dx * dx + dz * dz)) / 1.8); }
     this.gaits.dim(e, io); data[o + 19] = io[0]!;
+    // Which row it had in the last picture; none for whoever was not in it, or has not walked here.
+    const ref = g.world.ref(e), had = this.rowWas[e]! >= 0 && this.refsWas[e] === ref ? this.rowWas[e]! : -1; this.refs[e] = ref;
+    data[o + 32] = had; data[o + 33] = data[o + 34] = data[o + 35] = 0;
+    if (had >= 0) { const l = this.last, w = had * WIDTH * 4, dx = l[w + 3]! - data[o + 3]!, dy = l[w + 7]! - data[o + 7]!, dz = l[w + 11]! - data[o + 11]!; if (dx * dx + dy * dy + dz * dz > LEAP * LEAP) data[o + 32] = -1; }
     this.wears(g, e, o);
     // The wax goes flat as it melts.
     if (data[o + 13]! > 0 && g.world.has(e, Corpse)) { const flat = 1 - 0.75 * data[o + 13]!; data[o + 5] = high * flat; }

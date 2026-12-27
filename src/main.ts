@@ -32,6 +32,7 @@ import { EASY, EASY_CROWD, EASY_FOR, hasRoom, QUALITY, remembered, tierFromProbe
 import { GpuClock } from './engine/gpuclock.ts';
 import { createRenderer, gpuIdle, gpuProbe, keyLight } from './engine/renderer.ts';
 import { Sky } from './engine/sky.ts';
+import { TURNS } from './engine/temporal.ts';
 import { SCHOOL_SKY } from './engine/dawn_school.ts';
 import { jobMoon, jobSky } from './engine/jobsky.ts';
 import { trouble } from './engine/trouble.ts';
@@ -341,13 +342,14 @@ async function boot() {
   lights.update(dungeon.start.x, dungeon.start.z, 0);
   rig.frame(view, g, 0, 0, 0);
   // `present` hides whatever is not on screen, so this has to come after it each time.
-  const showAll = () => { halls.showAll(); crowd.showAll(); for (const o of scene.children) o.visible = true; for (const o of fxScene.children) o.visible = true; };
+  const showAll = () => { halls.showAll(); crowd.showAll(); for (const o of scene.children) o.visible = true; for (const o of fxScene.children) o.visible = true; for (const o of pipeline.moving.children) o.visible = true; };
   showAll();
   // A pipeline belongs to the format it draws into, so compile for the targets the frame really uses.
   // What `compileAsync` makes has a depth buffer or none as the window has (three 0.188), not as the target has: without this the largest
   // pipelines came out wrong, were never used, and were all made a second time by the first picture, where nothing else can go on meanwhile.
   renderer.depth = true;
   renderer.setRenderTarget(pipeline.sceneBuf.rt); await renderer.compileAsync(scene, camera);
+  renderer.setRenderTarget(pipeline.waysTarget); await renderer.compileAsync(pipeline.moving, camera);
   renderer.depth = false;
   renderer.setRenderTarget(pipeline.fxBuf.rt); await renderer.compileAsync(fxScene, camera);
   renderer.setRenderTarget(null);
@@ -372,6 +374,7 @@ async function boot() {
     const simmed = performance.now();
     present(photo.on ? 0 : Math.min(ms / 1000, 0.1));
     if (photo.on) pipeline.setScale(1);
+    pipeline.eyes.still = photo.on;
     draw(); photo.drawn(canvas);
     const s = stats, r = renderer.info;
     s.ms = ms; s.cpu = performance.now() - began; s.sim = simmed - began; s.gpu = clock.supported ? clock.last : -1;
@@ -410,7 +413,7 @@ async function boot() {
     async tick(scripted: boolean, drawn: boolean) {
       if (scripted) bench.drive(g);
       sim.step(STEP); clockwork[T_BANK] = 0; present(STEP);
-      if (drawn) { pipeline.render(scene, fxScene, camera); await gpuIdle(renderer); }
+      if (drawn) { pipeline.eyes.still = false; pipeline.render(scene, fxScene, camera); await gpuIdle(renderer); }
     },
     /** The window has another size and nothing runs that would notice: for bench/places.mjs. */
     resize,
@@ -423,11 +426,12 @@ async function boot() {
     playOnly(n: number, between = false) { const t = performance.now(); for (let i = 0; i < n; i++) { bench.drive(g); sim.step(STEP); if (between) clockwork[T_BANK] = STEP * ((i * 0.381966) % 1); present(STEP); } clockwork[T_BANK] = 0; return (performance.now() - t) / n; },
     presentOnly(n: number) { const t = performance.now(); for (let i = 0; i < n; i++) present(STEP); return (performance.now() - t) / n; },
     async drawOnly(n: number) { let sum = 0; for (let i = 0; i < n; i++) { present(STEP); const t = performance.now(); pipeline.render(scene, fxScene, camera); sum += performance.now() - t; await gpuIdle(renderer); } return sum / n; },
-    /** For pictures (?still): plays `s` seconds without drawing, then draws one frame. */
-    async advance(s: number) {
+    /** For pictures (?still): plays `s` seconds without drawing, then draws the same moment until nothing of it changes any more: 16 times, or as often as asked (?turns=4 is quicker and rougher). */
+    async advance(s: number, turns = clamp(Number(url.get('turns') ?? TURNS), 2, TURNS)) {
       for (let t = 0; t < s; t += STEP) { if (benching) bench.drive(g); sim.step(STEP); clockwork[T_BANK] = 0; present(STEP); }
-      // Two frames: the shadow cascades of the first may still use the old camera.
-      for (let i = 0; i < 2; i++) { present(0); pipeline.render(scene, fxScene, camera); await gpuIdle(renderer); }
+      // At least two frames: the shadow cascades of the first may still use the old camera.
+      pipeline.eyes.still = true; pipeline.eyes.cut();
+      for (let i = 0; i < turns; i++) { present(0); pipeline.render(scene, fxScene, camera); await gpuIdle(renderer); }
       if (info.backend === 'WebGPU') await mirror();
     },
   };
@@ -483,7 +487,7 @@ async function boot() {
     if ((keeper?.enter() ?? true) && ask) { if (!first) void paintRest(g, true); if (tells) await tellOpening(); await askWho(g); }
     crowd.only = g.ps.cls; await stone; await bring(g.ps.cls); clearTimeout(eyed); shell.eyes = null; out = true;
   }
-  if (still) { await api.advance(0.1); api.ready = true; return; }
+  if (still) { await api.advance(0.1, 2); api.ready = true; return; }
   if (plan) {
     const adapter = cardName(info), hz = await refreshRate();
     bench.page(plan, g, () => about(adapter, hz), () => { void renderer.setAnimationLoop(null); });

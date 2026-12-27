@@ -1,11 +1,12 @@
 import {
-  Color, DataTexture, DepthTexture, FloatType, HalfFloatType, LinearFilter, Matrix4, NearestFilter, NodeMaterial, QuadMesh, RenderTarget, RGBAFormat, RedFormat, RepeatWrapping, RGFormat, UnsignedByteType, Vector2, Vector3, Vector4, WebGPUCoordinateSystem,
-  type PerspectiveCamera, type Scene, type Texture, type WebGPURenderer,
+  Color, DataTexture, DepthTexture, FloatType, FrontSide, HalfFloatType, LinearFilter, Matrix4, NearestFilter, NoBlending, NodeMaterial, QuadMesh, RenderTarget, RGBAFormat, RedFormat, RepeatWrapping, RGFormat, UnsignedByteType, Scene, Vector2, Vector3, Vector4, WebGPUCoordinateSystem,
+  type PerspectiveCamera, type Side, type Texture, type WebGPURenderer,
 } from 'three/webgpu';
 import {
-  Break, Fn, If, Loop, abs, acesFilmicToneMapping, cos, cross, dot, exp, float, floor, int, interleavedGradientNoise, ivec2, length, max, min, mix, positionView, pow, saturate, screenCoordinate, select, sin, smoothstep, texture, textureLoad, uniform, uv, vec2, vec3, vec4,
+  Break, Fn, If, Loop, abs, acesFilmicToneMapping, cos, cross, dot, exp, float, floor, int, interleavedGradientNoise, ivec2, length, max, min, mix, positionView, pow, saturate, screenCoordinate, select, sin, smoothstep, texture, textureLoad, uniform, uv, varying, vec2, vec3, vec4,
 } from './tsl.ts';
 import type { Quality } from './quality.ts';
+import { DRAWN, Eyes, HERO, MOST_PIXELS, NEW, shutter } from './temporal.ts';
 import type { LightGrid } from './lights.ts';
 import { ripple } from './river.ts';
 import { FAR_LEVEL, type Sky } from './sky.ts';
@@ -16,10 +17,12 @@ type N = any;
 
 /**
  * The frame, pass by pass:
- *   scene (HDR colour + depth) → ambient occlusion → haze (small) → beams of light (half size) → both together → effects → combine → bloom → grade → FXAA, upscale, sharpen.
+ *   scene (HDR colour + depth), each time shifted by part of a pixel → whoever moves in it, once more, for the way of each of their pixels → ambient occlusion → haze (small) →
+ *   beams of light (half size) → both together → combine → over time (with the last pictures, at full size) → effects → streaks, sharpening, effects laid on → bloom → grade.
  *
  * Every target is allocated once at its largest size. Dynamic resolution only moves the viewport
- * inside them, so changing the render scale never allocates, recompiles or stalls.
+ * inside them, so changing the render scale never allocates, recompiles or stalls. From "over time" on
+ * everything has its full size: a smaller scene only takes longer to gather the same sharpness.
  */
 class Buf {
   readonly rt: RenderTarget;
@@ -28,12 +31,15 @@ class Buf {
   /** Used size in pixels. */
   readonly px = uniform(new Vector2(1, 1)) as N;
   readonly share: number;
+  /** Keeps its full size whatever the render scale. */ fixed = false;
+  /** Its share of the height, where that is another one. */ high = 0;
   constructor(share: number, options: ConstructorParameters<typeof RenderTarget>[2] = {}) {
     this.share = share;
     this.rt = new RenderTarget(4, 4, { type: HalfFloatType, format: RGBAFormat, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false, generateMipmaps: false, ...options });
   }
-  allocate(w: number, h: number) { this.rt.setSize(Math.max(2, Math.ceil(w * this.share)), Math.max(2, Math.ceil(h * this.share))); }
-  setScale(k: number) {
+  allocate(w: number, h: number) { this.rt.setSize(Math.max(2, Math.ceil(w * this.share)), Math.max(2, Math.ceil(h * (this.high || this.share)))); }
+  setScale(scale: number) {
+    const k = this.fixed ? 1 : scale;
     const { width: w, height: h } = this.rt, vw = Math.max(1, Math.floor(w * k)), vh = Math.max(1, Math.floor(h * k));
     this.rt.viewport.set(0, 0, vw, vh);
     this.used.value.set(vw / w, vh / h, (vw - 0.5) / w, (vh - 0.5) / h);
@@ -62,6 +68,9 @@ function smokeSheet(): DataTexture {
   return t;
 }
 
+/** Pixels of a tile: no streak is longer. */
+const TILE = 20;
+
 function pass(name: string, node: N): QuadMesh {
   const m = new NodeMaterial();
   m.name = name; m.fragmentNode = node; m.depthTest = false; m.depthWrite = false;
@@ -82,12 +91,21 @@ export class Pipeline {
   /** Haze and beams together: light that is added, and what is left of the picture behind. */
   private readonly air: Buf;
   private readonly smoke: DataTexture;
+  /** Written twice: at the scene's size by `combine`, and at full size with the effects on it. */
   private readonly hdr: Buf;
+  /** What the pictures so far come to, by turns: colour, and in alpha the metres to what is seen, which stand still where the shifted depth flickers. */
+  private readonly past: [Buf, Buf]; private readonly seen: N; private readonly last_: N;
+  /** The way of whoever moves by themselves since the last picture (temporal.ts), and the longest of it by tiles. */
+  private readonly ways: Buf; private readonly tiles: Buf[] = [];
+  /** Whoever moves by themselves, a second time: `moves()` makes their material. */
+  readonly moving = new Scene(); get waysTarget() { return this.ways.rt; }
+  readonly eyes = new Eyes();
   private readonly down: Buf[] = [];
   private readonly up: Buf[] = [];
-  private readonly ldr: Buf;
   private readonly all: Buf[] = [];
   private readonly passes: { quad: QuadMesh; to: Buf | null }[] = [];
+  /** Those after the effects are drawn. */ private readonly late: { quad: QuadMesh; to: Buf | null }[] = [];
+  private over!: QuadMesh;
   private readonly depth: DepthTexture;
 
   /** Out of a depth: x and y give 1 over the distance along the camera's axis. And out of a place in the picture: how far aside a metre away. The four numbers of the camera that are not nought, in place of a whole matrix for every reading. */
@@ -138,6 +156,8 @@ export class Pipeline {
   readonly flare = uniform(0) as N;
   /** Warm light in the middle of the picture, for the breath it takes to pass through a door. */
   readonly wash = uniform(0) as N;
+  /** Streaks behind what moves: whether they are wanted (settings), and what a way from picture to picture is multiplied with. */
+  streaks = true; private readonly open_ = uniform(0) as N; private lastTime = 0;
   readonly time: N;
 
   /** When set, the finished frame goes here instead of the canvas (pictures in headless browsers). */
@@ -154,15 +174,19 @@ export class Pipeline {
     this.depth = new DepthTexture(4, 4, FloatType);
     this.depth.minFilter = this.depth.magFilter = NearestFilter;
     const buf = (share: number, o = {}) => { const b = new Buf(share, o); this.all.push(b); return b; };
+    this.ways = buf(1, { format: RGFormat, minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: true });
     this.sceneBuf = buf(1, { depthBuffer: true, depthTexture: this.depth });
+    this.ways.rt.depthTexture = this.depth; // and the scene's target stays its owner
+    const full = (b: Buf) => { b.fixed = true; return b; };
     const half = quality.ao ? 0.5 : 0; // a tier without it keeps two pixels
     this.ao = buf(half, { format: RGFormat }); this.aoBlur = buf(half, { format: RGFormat });
     this.fog = buf(quality.fogScale); this.fogBlur = buf(quality.fogScale);
     this.beam = buf(quality.beamScale, { format: RGFormat }); this.beamBlur = buf(quality.beamScale, { format: RGFormat }); this.air = buf(quality.beamScale); this.smoke = smokeSheet();
     this.fxBuf = buf(quality.fxScale);
-    this.hdr = buf(1);
-    for (let i = 0; i < quality.bloomLevels; i++) { const share = quality.bloomFrom * 0.5 ** i; this.down.push(buf(share)); if (i < quality.bloomLevels - 1) this.up.push(buf(share)); }
-    this.ldr = buf(1, { type: UnsignedByteType });
+    this.hdr = full(buf(1));
+    this.past = [full(buf(1)), full(buf(1))]; this.seen = texture(this.past[0].rt.texture as Texture); this.last_ = texture(this.past[1].rt.texture as Texture);
+    for (let i = 0; i < quality.bloomLevels; i++) { const share = quality.bloomFrom * 0.5 ** i; this.down.push(full(buf(share))); if (i < quality.bloomLevels - 1) this.up.push(full(buf(share))); }
+    if (quality.motionBlur > 0) { const o = { format: RGFormat, minFilter: NearestFilter, magFilter: NearestFilter } as const; for (const high of [1, 1 / TILE, 1 / TILE]) { const b = full(buf(1 / TILE, o)); b.high = high; this.tiles.push(b); } }
 
     if (quality.ao) {
       this.passes.push({ quad: pass('ao', this.aoNode()), to: this.ao });
@@ -174,24 +198,30 @@ export class Pipeline {
     this.passes.push({ quad: pass('beams blur x', this.beamBlurNode(this.beam, 1, 0)), to: this.beamBlur });
     this.passes.push({ quad: pass('air', this.airNode(sky)), to: this.air });
     this.passes.push({ quad: pass('combine', this.combineNode(sky)), to: this.hdr });
-    for (let i = 0; i < quality.bloomLevels; i++) this.passes.push({ quad: pass(`bloom down ${i}`, this.downNode(i === 0 ? this.hdr : this.down[i - 1]!, i === 0)), to: this.down[i]! });
-    for (let i = quality.bloomLevels - 2; i >= 0; i--) this.passes.push({ quad: pass(`bloom up ${i}`, this.upNode(this.down[i]!, i === quality.bloomLevels - 2 ? this.down[i + 1]! : this.up[i + 1]!)), to: this.up[i]! });
-    this.passes.push({ quad: pass('grade', this.gradeNode()), to: this.ldr });
-    this.passes.push({ quad: pass('output', this.outputNode()), to: null });
+    this.over = pass('over time', this.overTimeNode());
+    if (this.tiles.length) { this.late.push({ quad: pass('longest way across', this.tileNode(0)), to: this.tiles[0]! }, { quad: pass('longest way', this.tileNode(1)), to: this.tiles[1]! }, { quad: pass('longest way about', this.tileNode(2)), to: this.tiles[2]! }); }
+    this.late.push({ quad: pass('lay on', this.layNode()), to: this.hdr });
+    for (let i = 0; i < quality.bloomLevels; i++) this.late.push({ quad: pass(`bloom down ${i}`, this.downNode(i === 0 ? this.hdr : this.down[i - 1]!, i === 0)), to: this.down[i]! });
+    for (let i = quality.bloomLevels - 2; i >= 0; i--) this.late.push({ quad: pass(`bloom up ${i}`, this.upNode(this.down[i]!, i === quality.bloomLevels - 2 ? this.down[i + 1]! : this.up[i + 1]!)), to: this.up[i]! });
+    this.late.push({ quad: pass('grade', this.gradeNode()), to: null });
   }
 
   /** Allocates every target for an internal size. Only on start and when the window changes. */
   resize(w: number, h: number, outW: number, outH: number) {
     for (const b of this.all) b.allocate(w, h);
     this.outSize.value.set(outW, outH);
-    this.setScale(1);
+    this.setScale(1); this.eyes.cut();
   }
   /** The render scale of this picture: 1, or less while the card is behind (drs.ts). */
   scale = 1;
   setScale(k: number) { this.scale = k; for (let i = 0; i < this.all.length; i++) this.all[i]!.setScale(k); }
+  /** Pictures drawn so far. */ get drawn() { return this.eyes.drawn; }
 
   render(scene: Scene, fxScene: Scene, camera: PerspectiveCamera) {
-    const r = this.renderer;
+    const r = this.renderer, eyes = this.eyes, size = this.sceneBuf.px.value as Vector2, { width: fullW, height: fullH } = this.hdr.rt;
+    this.fitShadow(camera);
+    { const now = this.time.value as number; this.open_.value = this.streaks ? shutter(now - this.lastTime) : 0; this.lastTime = now; }
+    eyes.open(camera, size.x, size.y, fullW, fullH);
     const e = camera.projectionMatrixInverse.elements, a = this.away.value as Vector2, b = this.aside.value as Vector4;
     // WebGPU's depth runs from 0 to 1, WebGL's from -1, kept as 0 to 1.
     if (camera.coordinateSystem === WebGPUCoordinateSystem) a.set(e[11]!, e[15]!); else a.set(e[11]! * 2, e[15]! - e[11]!);
@@ -200,20 +230,33 @@ export class Pipeline {
     this.camPos.value.setFromMatrixPosition(camera.matrixWorld);
     { const m = camera.matrixWorld.elements; this.up_.value.set(m[1]!, m[5]!, m[9]!); this.across_.value.set(m[0]!, m[4]!, m[8]!); this.along_.value.set(m[2]!, m[6]!, m[10]!); }
     this.projScale.value = camera.projectionMatrix.elements[5]! * 0.5;
-    this.fitShadow(camera);
     r.setRenderTarget(this.sceneBuf.rt);
     // Everything here is one draw for many copies all over the picture, so there is no order by distance to find.
     // They stand in the scene as they should be drawn: bodies, walls, and last the floor, most of which is hidden by then.
     r.sortObjects = false;
     r.render(scene, camera);
-    r.sortObjects = true;
+    // Whoever moves by themselves, over the depth that is there.
+    r.autoClearDepth = false;
+    r.setRenderTarget(this.ways.rt);
+    r.render(this.moving, camera);
+    r.autoClearDepth = r.sortObjects = true;
+    eyes.shut(camera);
+    // `combine` fills only as much of its target as the scene has.
+    const whole = this.hdr.rt.viewport; whole.set(0, 0, size.x, size.y);
+    this.go(this.passes);
+    whole.set(0, 0, fullW, fullH);
+    const now = this.past[eyes.side as 0 | 1], was = this.past[(eyes.side ^ 1) as 0 | 1];
+    this.seen.value = now.rt.texture; this.last_.value = was.rt.texture;
+    r.setRenderTarget(now.rt);
+    this.over.render(r);
+    // The effects come after all that: they are never blurred, never late, and hide behind a depth that stands still.
     r.setRenderTarget(this.fxBuf.rt);
     r.render(fxScene, camera);
-    for (let i = 0; i < this.passes.length; i++) {
-      const p = this.passes[i]!;
-      r.setRenderTarget(p.to ? p.to.rt : this.mirror);
-      p.quad.render(r);
-    }
+    this.go(this.late);
+    eyes.done();
+  }
+  private go(list: readonly { quad: QuadMesh; to: Buf | null }[]) {
+    for (let i = 0; i < list.length; i++) { const p = list[i]!; this.renderer.setRenderTarget(p.to ? p.to.rt : this.mirror); p.quad.render(this.renderer); }
   }
 
   /**
@@ -232,6 +275,8 @@ export class Pipeline {
 
   // ---- shared lookups -------------------------------------------------------------------------
 
+  /** 0..1 for each pixel, other ones in each picture, so that over a few of them they come to all of it. */
+  private dice(): N { return interleavedGradientNoise((screenCoordinate as N).xy.add(this.eyes.turn)); }
   private depthAt(p: N): N { return (textureLoad(this.depth, ivec2(p.clamp(0, 0.99999).mul(this.sceneBuf.px).floor())) as N).r; }
   /** View position of the pixel under p, taken at that pixel's centre so depth and direction always agree. */
   private viewPos(p: N): N {
@@ -245,7 +290,7 @@ export class Pipeline {
     return vec3(p.mul(this.aside.xy).add(this.aside.zw), -1).mul(far);
   }
   /** Metres to what is drawn under a pixel of the effects. Asked by every one of their pixels, and they lie several deep. */
-  private behind(): N { return this.metres((textureLoad(this.depth, ivec2((screenCoordinate as N).xy.div(this.fxBuf.px).clamp(0, 0.99999).mul(this.sceneBuf.px))) as N).r); }
+  private behind(): N { return this.seen.load(ivec2((screenCoordinate as N).xy.div(this.fxBuf.px).clamp(0, 0.99999).mul(this.hdr.px))).a; }
 
   /**
    * For materials in `fxScene`: 0 where the fragment is behind the world, rising to 1 once it is
@@ -283,7 +328,7 @@ export class Pipeline {
         const n: N = c.div(max(length(c), 1e-9)).toVar();
         const rad: N = this.projScale.mul(R).div(max(P.z.negate(), 0.1)).toVar();
         const aspect: N = this.sceneBuf.px.y.div(this.sceneBuf.px.x);
-        const spin: N = interleavedGradientNoise((screenCoordinate as N).xy).mul(Math.PI * 2).toVar();
+        const spin: N = this.dice().mul(Math.PI * 2).toVar();
         const sum: N = float(0).toVar();
         Loop(TAPS, ({ i }: N) => {
           const even: N = float(i).add(0.5).div(TAPS).toVar(), k: N = mix(even, even.mul(even), this.aoNear).toVar();
@@ -336,7 +381,7 @@ export class Pipeline {
     return Fn(() => {
       const { dir, t0, t1 } = this.way(uv(), TOP);
       const stepLen: N = max(t1.sub(t0), 0).div(fogSteps).toVar();
-      const jitter: N = interleavedGradientNoise((screenCoordinate as N).xy).toVar();
+      const jitter: N = this.dice().toVar();
       const light: N = vec3(0).toVar(), through: N = float(1).toVar();
       Loop({ start: int(0), end: int(fogSteps), type: 'int', condition: '<', name: 'fogStep' }, ({ fogStep }: N) => {
         const q: N = this.camPos.add(dir.mul(t0.add(float(fogStep).add(jitter).mul(stepLen)))).toVar();
@@ -384,7 +429,7 @@ export class Pipeline {
         from.assign(t0.add(first.mul(each))); to.assign(min(t1, t0.add(last.add(1).mul(each))));
       }
       If(to.greaterThan(from), () => {
-        const stepLen: N = to.sub(from).div(STEPS).toVar(), jitter: N = interleavedGradientNoise((screenCoordinate as N).xy).toVar(); // shader-ok: a count
+        const stepLen: N = to.sub(from).div(STEPS).toVar(), jitter: N = this.dice().toVar(); // shader-ok: a count
         // Forward scattering: beams are brightest when we look towards their source.
         const phase: N = (sky.rays ? towardsSun(dot(dir, sky.direction)) : pow(max(dot(dir, sky.direction).mul(0.5).add(0.5), 0.001), 3).mul(1.4).add(0.35)).toVar();
         const lanes = beamShadows && sky.key ? this.shadowAlong(sky, dir) : null, through: N = float(1).toVar();
@@ -498,10 +543,10 @@ export class Pipeline {
       const p: N = uv(), seen: N = this.sceneBuf.at(p).toVar();
       const c: N = seen.rgb.toVar();
       if (this.quality.ao) this.mirrorNode(p, c, saturate(seen.a.sub(1)), sky);
-      let air: N;
+      let air: N, far: N = null;
       if (this.quality.ao) {
         // Both are half the size. The occlusion carries its own distances, so one set of weights does for the two of them.
-        const near: N = this.metres(this.depthAt(p)).toVar(), at: N = p.mul(this.aoBlur.px).sub(0.5).toVar(), i: N = floor(at).toVar(), f: N = at.sub(i).toVar(), all: N = float(0).toVar(), ao: N = float(0).toVar();
+        const near: N = (far = this.metres(this.depthAt(p)).toVar()), at: N = p.mul(this.aoBlur.px).sub(0.5).toVar(), i: N = floor(at).toVar(), f: N = at.sub(i).toVar(), all: N = float(0).toVar(), ao: N = float(0).toVar();
         air = this.air.at(p).toVar();
         // Nearly everywhere the four half-size pixels round this one lie as far off as it does, and one blended reading of each will do.
         const easy: N = this.aoBlur.at(p).toVar(); ao.assign(easy.r);
@@ -519,11 +564,148 @@ export class Pipeline {
         const lum: N = dot(c, vec3(0.2126, 0.7152, 0.0722));
         c.mulAssign(mix(ao, 1, saturate(lum.mul(0.7))));
       } else air = this.air.at(p).toVar();
-      const fog: N = air, fx: N = this.fxBuf.at(p).toVar();
+      const fog: N = air;
       // A third of what hangs before the Mourner is left out, so that a beam never hides who one is.
       c.assign(c.mul(fog.a).add(fog.rgb.mul(seen.a.min(1).mul(0.34).add(0.66))));
-      c.assign(c.mul(saturate(fx.a).oneMinus()).add(fx.rgb));
-      // Stops a single bad or infinite pixel from spreading through bloom.
+      // Stops a single bad or infinite pixel from spreading through time and bloom. With it goes how far off it is, for what comes next; below nought where water stands, which moves by itself.
+      return vec4(select(c.greaterThan(0), min(c, 200), vec3(0)), (far ?? this.metres(this.depthAt(p))).mul(seen.a.greaterThan(1.02).select(-1, 1)));
+    })();
+  }
+
+  // ---- over time ------------------------------------------------------------------------------
+
+  /**
+   * A material for `moving`: where a point is now and where the last picture had it, both in the world, as its own vertices work it out. `now` has to be the very sum that places it in the
+   * scene, or its depth is another one. `hero`: whoever is played. `fresh`: it was not in the last picture.
+   */
+  trail(name: string, now: N, was: N, hero: N = float(0).greaterThan(1), fresh: N = float(0).greaterThan(1), side: Side = FrontSide): NodeMaterial {
+    const m = new NodeMaterial(); m.name = name; m.side = side; m.blending = NoBlending; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4;
+    m.positionNode = now;
+    const here: N = varying(this.eyes.now.mul(vec4(now, 1)).xyw, 'vWayNow'), there: N = varying(this.eyes.was.mul(vec4(was, 1)).xyw, 'vWayWas'), who: N = varying(vec2(select(hero, HERO, 0), select(fresh, 1, 0)), 'vWayWho');
+    m.fragmentNode = Fn(() => {
+      const way: N = here.xy.div(max(here.z, 0.1)).sub(there.xy.div(max(there.z, 0.1))).mul(this.hdr.px).mul(vec2(0.5, -0.5)).toVar(), far: N = length(way).toVar();
+      // One that has gone further than the numbers reach has no last picture worth the name, but still its streak.
+      way.mulAssign(min(far, MOST_PIXELS).div(max(far, 1e-3)));
+      return select(who.y.greaterThan(0.5), vec4(DRAWN, NEW * 1.5, 0, 1), vec4(way.x.add(DRAWN), way.y.add(who.x), 0, 1));
+    })();
+    return m;
+  }
+  /** What a pixel of the ways says: x and y its way since the last picture, in pixels of the full size, z 1 where somebody wrote, w 1 for the hero. New ones have come no way. */
+  private wayOf(w: N): N {
+    const drawn: N = w.x.greaterThan(DRAWN / 4), hero: N = w.y.greaterThan(HERO / 2).and(w.y.lessThan(NEW / 2)), fresh: N = w.y.greaterThan(NEW / 2);
+    return vec4(select(drawn.and(fresh.not()), vec2(w.x.sub(DRAWN), w.y.sub(hero.select(HERO, 0))), vec2(0)), drawn.select(1, 0), hero.select(1, 0));
+  }
+
+  /**
+   * This picture and the ones before it. The nearest of the pixels about says how the place has moved: by its own way if somebody drew one, else by its depth and the two cameras.
+   * The last pictures are read there with a filter that keeps them sharp, held within what is about the pixel now, and mixed in. On the low tier five pixels are looked at and not nine.
+   */
+  private overTimeNode(): N {
+    const NINE = this.quality.taa === 9, { eyes } = this, size = this.hdr.px, small = this.sceneBuf.px;
+    // Dark and bright count by what the eye makes of them, or one spark outweighs everything round it: brightness and two differences of colour, brightness running to 1.
+    const code = (c: N): N => { const y: N = dot(c, vec3(0.25, 0.5, 0.25)).toVar(); return vec3(y, dot(c, vec3(0.5, 0, -0.5)), dot(c, vec3(-0.25, 0.5, -0.25))).div(y.add(1)); };
+    const plain = (k: N): N => { const t: N = k.x.sub(k.z).toVar(); return vec3(t.add(k.y), k.x.add(k.z), t.sub(k.y)).div(max(k.x.oneMinus(), 0.004)); };
+    return Fn(() => {
+      const p: N = uv(), here: N = p.mul(small).add(eyes.shift).toVar(), mid: N = floor(here).toVar(), off: N = mid.add(0.5).sub(here).toVar(), most: N = small.sub(1);
+      const sum: N = vec3(0).toVar(), all: N = float(0).toVar(), m1: N = vec3(0).toVar(), m2: N = vec3(0).toVar(), lo: N = float(1e4).toVar(), hi: N = float(0).toVar(), at: N = vec2(0).toVar(), own: N = float(0).toVar(), wet: N = float(0).toVar();
+      const spots = NINE ? [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]] as const : [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]] as const;
+      for (const [x, y] of spots) {
+        const o: N = vec2(x, y), s: N = (textureLoad(this.hdr.rt.texture, ivec2(mid.add(o).clamp(vec2(0), most))) as N).toVar(), v: N = code(s.rgb).toVar(), z: N = abs(s.a).toVar(), d: N = off.add(o).toVar(), w: N = exp(dot(d, d).mul(-2.8)).toVar();
+        if (x === 0 && y === 0) { own.assign(z); wet.assign(s.a.lessThan(0).select(1, 0)); }
+        sum.addAssign(v.mul(w)); all.addAssign(w); m1.addAssign(v); m2.addAssign(v.mul(v));
+        If(z.lessThan(lo), () => { lo.assign(z); at.assign(o); }); hi.assign(max(hi, z));
+      }
+      const n = spots.length, now: N = sum.div(all).toVar(); // shader-ok: the middle one alone weighs at least a fifth
+      const q: N = mid.add(at).clamp(vec2(0), most).toVar(), raw: N = (textureLoad(this.ways.rt.texture, ivec2(q)) as N).toVar(), w: N = this.wayOf(raw).toVar();
+      // Where it stood in the last picture, and how far off.
+      const then: N = p.toVar(), was: N = lo.toVar();
+      If(w.z.greaterThan(0.5), () => { then.assign(p.sub(w.xy.div(size))); }).Else(() => {
+        const view: N = vec3(q.add(0.5).div(small).mul(this.aside.xy).add(this.aside.zw), -1).mul(lo), c: N = eyes.back.mul(vec4(view, 1)).toVar(), z: N = max(c.w, 0.1).toVar();
+        then.assign(p.sub(q.add(0.5).sub(eyes.shift).div(small).sub(c.xy.div(z).mul(vec2(0.5, -0.5)).add(0.5)))); was.assign(z);
+      });
+      const way: N = p.sub(then).mul(size).toVar(), fast: N = length(way).toVar();
+      // Five readings of a cubic filter (Catmull and Rom's, without its corners): a plain one would soften the picture a little more each time.
+      const s: N = then.mul(size).toVar(), c1: N = floor(s.sub(0.5)).add(0.5).toVar(), f: N = s.sub(c1).toVar(), f2: N = f.mul(f).toVar(), f3: N = f2.mul(f).toVar();
+      const w0: N = f2.sub(f3.add(f).mul(0.5)).toVar(), w3: N = f3.sub(f2).mul(0.5).toVar(), w1: N = f3.mul(1.5).sub(f2.mul(2.5)).add(1), w12: N = float(1).sub(w0).sub(w3).toVar(), w2: N = w12.sub(w1);
+      const t12: N = c1.add(w2.div(max(w12, 0.5))).div(size).toVar(), t0: N = c1.sub(1).div(size).toVar(), t3: N = c1.add(2).div(size).toVar(); // shader-ok: w12 runs from 1 to 1.125
+      const read = (x: N, y: N): N => this.last_.sample(vec2(x, y)).level(0);
+      const middle: N = read(t12.x, t12.y).toVar(), k0: N = w12.x.mul(w12.y).toVar(), ks: N = vec4(w0.x.mul(w12.y), w3.x.mul(w12.y), w12.x.mul(w0.y), w12.x.mul(w3.y)).toVar();
+      const old: N = middle.rgb.mul(k0).add(read(t0.x, t12.y).rgb.mul(ks.x)).add(read(t3.x, t12.y).rgb.mul(ks.y)).add(read(t12.x, t0.y).rgb.mul(ks.z)).add(read(t12.x, t3.y).rgb.mul(ks.w)).div(max(k0.add(ks.x).add(ks.y).add(ks.z).add(ks.w), 0.5)); // shader-ok: they come to nearly 1
+      const h: N = code(max(old, vec3(0))).toVar();
+      // Within what is about the pixel now: towards the middle of it, and no further out than most of it lies.
+      const mean: N = m1.div(n).toVar(), dev: N = max(m2.div(n).sub(mean.mul(mean)), vec3(0)).sqrt().mul(NINE ? 1.25 : 1.4).add(0.002).toVar(), far: N = abs(h.sub(mean)).div(dev).toVar(); // shader-ok: at least 0.002
+      const tight: N = max(max(far.x, max(far.y, far.z)), 1).toVar(), kept: N = mix(mean.add(h.sub(mean).div(tight)), h, eyes.held).toVar();
+      const keep: N = eyes.old.toVar();
+      If(eyes.held.lessThan(0.5), () => {
+        // Somebody who stood before it has gone, or it was not in the picture.
+        keep.mulAssign(smoothstep(0.5, 1.4, was.sub(middle.a)).oneMinus());
+        // Each reading of a moved picture softens it a little, so what moves holds on to fewer of them; and water goes its own ways.
+        keep.assign(min(keep, mix(float(0.92), float(0.84), saturate(fast.mul(0.12))).sub(wet.mul(0.1))));
+        // A pixel of this picture that lies far from the place says less of it.
+        keep.assign(keep.oneMinus().mul(mix(float(0.45), float(1), exp(dot(off, off).mul(-2.8)))).oneMinus());
+        keep.mulAssign(raw.y.lessThan(NEW / 2).select(1, 0));
+      });
+      If(then.x.lessThan(0).or(then.y.lessThan(0)).or(then.x.greaterThan(1)).or(then.y.greaterThan(1)), () => { keep.assign(0); });
+      keep.mulAssign(eyes.old.greaterThan(0).select(1, 0));
+      const out: N = max(plain(mix(now, kept, keep)), vec3(0)).toVar(), z: N = mix(own, mix(middle.a.clamp(lo, hi), middle.a, eyes.held), keep);
+      return vec4(select(out.lessThan(400), out, vec3(0)), z);
+    })();
+  }
+
+  /** The longest way of whoever moves by themselves, by tiles: across, then down, then the longest of the nine about. Beside what the whole picture does; hers is not among them. */
+  private tileNode(step: 0 | 1 | 2): N {
+    return Fn(() => {
+      const best: N = vec2(0).toVar(), long: N = float(0).toVar(), put = (v: N) => { const l: N = dot(v, v).toVar(); If(l.greaterThan(long), () => { long.assign(l); best.assign(v); }); }, me: N = floor((screenCoordinate as N).xy).toVar();
+      if (step === 0) {
+        const row: N = me.y.add(0.5).div(this.tiles[0]!.px.y).mul(this.sceneBuf.px.y).toVar(), wide: N = this.sceneBuf.px.x.div(this.tiles[0]!.px.x).toVar();
+        for (let i = 0; i < TILE / 2; i++) put(this.streak((textureLoad(this.ways.rt.texture, ivec2(vec2(me.x.add((i + 0.5) / (TILE / 2)).mul(wide), row))) as N).toVar()).toVar());
+      } else if (step === 1) for (let i = 0; i < TILE; i++) put((textureLoad(this.tiles[0]!.rt.texture, ivec2(vec2(me.x, me.y.mul(TILE).add(i).min(this.tiles[0]!.px.y.sub(1))))) as N).xy.toVar());
+      else for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) put((textureLoad(this.tiles[1]!.rt.texture, ivec2(me.add(vec2(x, y)).clamp(vec2(0), this.tiles[1]!.px.sub(1)))) as N).xy.toVar());
+      return vec4(best, 0, 1);
+    })();
+  }
+  /** How a pixel is drawn out: its own way without half of what the whole picture does; nothing at all for her; and half of what the picture does for what stands still. */
+  private streak(raw: N): N { const w: N = this.wayOf(raw).toVar(), half: N = this.eyes.pan.mul(0.5); return select(w.z.greaterThan(0.5), select(w.w.greaterThan(0.5), vec2(0), w.xy.sub(half)), half); }
+
+  /**
+   * The picture that is seen but for its colours: streaks behind what moves (McGuire's way: along the longest way about, and each reading counts by who is before whom and whose
+   * streak is long enough to reach), a light sharpening where there are none, and the effects over all of it, which know neither.
+   */
+  private layNode(): N {
+    const TAPS = this.quality.motionBlur, size = this.hdr.px;
+    return Fn(() => {
+      const p: N = uv(), at: N = floor((screenCoordinate as N).xy).toVar(), mine: N = this.seen.load(ivec2(at)).toVar(), c: N = mine.rgb.toVar(), blurred: N = float(0).toVar();
+      if (TAPS > 0) If(this.open_.greaterThan(0), () => {
+        const rawAt = (q: N): N => (textureLoad(this.ways.rt.texture, ivec2(q.clamp(0, 0.99999).mul(this.sceneBuf.px))) as N).toVar();
+        const raw: N = rawAt(p), me: N = this.wayOf(raw).toVar();
+        // She is as sharp as ever.
+        If(me.w.lessThan(0.5), () => {
+          const held = (v: N): N => { const l: N = length(v).toVar(); return v.mul(min(l, TILE).div(max(l, 1e-3))); };
+          const near: N = (textureLoad(this.tiles[2]!.rt.texture, ivec2(p.mul(this.tiles[2]!.px))) as N).xy, long: N = held(near.mul(this.open_)).toVar(), way: N = length(long).toVar();
+          If(way.greaterThan(1.5), () => {
+            const own: N = max(length(held(this.streak(raw).mul(this.open_))).mul(0.5), 0.5).toVar(), z: N = mine.a, weight: N = float(1).div(own).toVar(), sum: N = c.mul(weight).toVar(), dice: N = this.dice().sub(0.5).toVar(); // shader-ok: at least half a pixel
+            Loop({ start: int(0), end: int(TAPS), type: 'int', condition: '<', name: 'streak' }, ({ streak }: N) => {
+              const t: N = float(streak).add(0.5).add(dice).div(TAPS).sub(0.5).toVar(), q: N = p.add(long.mul(t).div(size)).toVar(), away: N = abs(t).mul(way).toVar();
+              const s: N = this.seen.sample(q).level(0).toVar(), its: N = max(length(held(this.streak(rawAt(q)).mul(this.open_))).mul(0.5), 0.01).toVar();
+              const before: N = saturate(s.a.sub(z).div(0.35).oneMinus()), behind: N = saturate(z.sub(s.a).div(0.35).oneMinus());
+              const k: N = before.mul(saturate(away.div(its).oneMinus())).add(behind.mul(saturate(away.div(own).oneMinus()))).add(smoothstep(0.95, 1.05, away.div(min(its, own))).oneMinus().mul(2)).toVar(); // shader-ok: neither is nought
+              sum.addAssign(s.rgb.mul(k)); weight.addAssign(k);
+            });
+            c.assign(sum.div(weight)); blurred.assign(1); // shader-ok: its own weight is in it
+          });
+        });
+      });
+      const fx: N = this.fxBuf.at(p).toVar();
+      If(blurred.lessThan(0.5), () => {
+        // On an edge, how much of the pixel is what stands before and how much what lies behind is in its depth. The effects know only one or the other: the pixel gets its share of both, or a warning on the floor would end in steps at every heel.
+        const front: N = mine.a.toVar(), back: N = mine.a.toVar(), f: N = vec2(0).toVar(), b_: N = vec2(0).toVar();
+        const most: N = ivec2(size.sub(1)), read = (x: number, y: number): N => { const s: N = this.seen.load(ivec2(at.add(vec2(x, y))).clamp(ivec2(0), most)).toVar(); If(s.a.lessThan(front.sub(0.1)), () => { front.assign(s.a); f.assign(vec2(x, y)); }); If(s.a.greaterThan(back.add(0.1)), () => { back.assign(s.a); b_.assign(vec2(x, y)); }); return s.rgb; };
+        const a: N = read(0, -1), b: N = read(0, 1), l: N = read(-1, 0), r: N = read(1, 0), lo: N = min(min(a, b), min(l, r)), hi: N = max(max(a, b), max(l, r));
+        // As much as the gathering has softened it, and never past what is about it by more than a little: no pale rims.
+        c.assign(c.add(c.sub(a.add(b).add(l).add(r).mul(0.25)).mul(0.45)).clamp(min(lo, c).mul(0.92), max(hi, c).mul(1.06)));
+        If(back.sub(front).greaterThan(0.25).and(dot(f, f).greaterThan(0)).and(dot(b_, b_).greaterThan(0)), () => { fx.assign(mix(this.fxBuf.at(p.add(f.div(size))), this.fxBuf.at(p.add(b_.div(size))), saturate(mine.a.sub(front).div(back.sub(front))))); }); // shader-ok: a quarter of a metre at least
+      });
+      c.assign(c.mul(saturate(fx.a).oneMinus()).add(max(fx.rgb, vec3(0))));
       return vec4(select(c.greaterThan(0), min(c, 200), vec3(0)), 1);
     })();
   }
@@ -558,6 +740,7 @@ export class Pipeline {
 
   private gradeNode(): N {
     return Fn(() => {
+      // The window may be larger than the picture: this is where it is drawn out.
       const p: N = uv();
       const c: N = this.hdr.at(p).rgb.toVar();
       c.addAssign(this.up[0]!.at(p).rgb.mul(this.bloomStrength));
@@ -579,35 +762,9 @@ export class Pipeline {
       const s: N = saturate(select(t.lessThanEqual(0.0031308), lo, hi)).toVar();
       const grain: N = interleavedGradientNoise((screenCoordinate as N).xy.add(floor(this.time.mul(24).mod(16)).mul(5.588))).sub(0.5);
       s.addAssign(grain.mul(1.6 / 255));
-      return vec4(s, dot(s, vec3(0.299, 0.587, 0.114)));
+      return vec4(s, 1);
     })();
   }
 
-  /** FXAA in the style of its console version, then a light sharpen that follows the upscale. */
-  private outputNode(): N {
-    return Fn(() => {
-      const p: N = uv(), px: N = vec2(1).div(this.ldr.px).toVar();
-      const mid: N = this.ldr.at(p).toVar();
-      const nw: N = this.ldr.at(p.add(px.mul(vec2(-0.5, -0.5)))).a, ne: N = this.ldr.at(p.add(px.mul(vec2(0.5, -0.5)))).a;
-      const sw: N = this.ldr.at(p.add(px.mul(vec2(-0.5, 0.5)))).a, se: N = this.ldr.at(p.add(px.mul(vec2(0.5, 0.5)))).a;
-      const lo: N = min(mid.a, min(min(nw, ne), min(sw, se))).toVar(), hi: N = max(mid.a, max(max(nw, ne), max(sw, se))).toVar();
-      const out: N = mid.rgb.toVar();
-      const edge: N = If(hi.sub(lo).greaterThan(max(hi.mul(0.125), 0.025)), () => {
-        const d: N = vec2(sw.add(se).sub(nw.add(ne)), nw.add(sw).sub(ne.add(se))).toVar();
-        const reduce: N = max(nw.add(ne).add(sw).add(se).mul(0.03125), 0.0078125);
-        const k: N = float(1).div(min(abs(d.x), abs(d.y)).add(reduce));
-        d.assign(d.mul(k).clamp(-8, 8).mul(px));
-        const a: N = this.ldr.at(p.add(d.mul(-1 / 6))).add(this.ldr.at(p.add(d.mul(1 / 6)))).mul(0.5).toVar();
-        const b: N = a.mul(0.5).add(this.ldr.at(p.add(d.mul(-0.5))).add(this.ldr.at(p.add(d.mul(0.5)))).mul(0.25)).toVar();
-        out.assign(select(b.a.lessThan(lo).or(b.a.greaterThan(hi)), a.rgb, b.rgb));
-      });
-      if (this.quality.sharpen) edge.Else(() => {
-        const around: N = this.ldr.at(p.add(px.mul(vec2(0, -1)))).rgb.add(this.ldr.at(p.add(px.mul(vec2(0, 1)))).rgb).add(this.ldr.at(p.add(px.mul(vec2(-1, 0)))).rgb).add(this.ldr.at(p.add(px.mul(vec2(1, 0)))).rgb).mul(0.25);
-        out.assign(saturate(mid.rgb.add(mid.rgb.sub(around).mul(0.28))));
-      });
-      return vec4(out, 1);
-    })();
-  }
-
-  dispose() { this.smoke.dispose(); for (const b of this.all) b.rt.dispose(); for (const p of this.passes) (p.quad.material as NodeMaterial).dispose(); }
+  dispose() { this.smoke.dispose(); (this.over.material as NodeMaterial).dispose(); for (const b of this.all) b.rt.dispose(); for (const p of [...this.passes, ...this.late]) (p.quad.material as NodeMaterial).dispose(); }
 }
