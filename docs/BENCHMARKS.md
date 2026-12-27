@@ -377,7 +377,7 @@ All switches are in `src/engine/quality.ts`; nothing else decides what a tier co
 | Haze | quarter size, 5 steps, moon only | quarter size, 10 steps, 3 flames | half size, 12 steps, 4 flames |
 | Effects | three quarters of the size, half the particles | three quarters, 80% | full, all |
 | Bloom | 3 levels from a quarter of the size | 5 from half | 6 from half |
-| Last pass | FXAA | FXAA and sharpening | FXAA and sharpening |
+| Edges (docs/TIME.md) | over time, 5 pixels | over time, 9 pixels, streaks 6 | over time, 9 pixels, streaks 9 |
 
 `bench/passes.mjs` on the software renderer, processor milliseconds a pass in the 60-enemy arena. They are no graphics card's times, only shares: vertex work and texture reads weigh far more here than on a card.
 

@@ -647,7 +647,7 @@ export class Pipeline {
       // Within what is about the pixel now: towards the middle of it, and no further out than most of it lies.
       const mean: N = m1.div(n).toVar(), dev: N = max(m2.div(n).sub(mean.mul(mean)), vec3(0)).sqrt().mul(NINE ? 1.25 : 1.4).add(0.002).toVar(), far: N = abs(h.sub(mean)).div(dev).toVar(); // shader-ok: at least 0.002
       // Its depth is held by the same share: what is seen and what the effects hide behind must be one thing.
-      const zMean: N = z1.div(n).toVar(), zOff: N = middle.a.sub(zMean).toVar();
+      const zMean: N = z1.div(n).toVar(), zOff: N = middle.a.sub(zMean).toVar(); // shader-ok: a count
       const tight: N = max(max(far.x, max(far.y, far.z)), 1).toVar(), kept: N = mix(mean.add(h.sub(mean).div(tight)), h, eyes.held).toVar();
       const keep: N = eyes.old.toVar();
       If(eyes.held.lessThan(0.5), () => {
