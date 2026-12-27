@@ -213,6 +213,9 @@ export class Pipeline {
     for (const b of this.all) b.allocate(w, h);
     this.outSize.value.set(outW, outH);
     this.setScale(1); this.eyes.cut();
+    // Two targets have one depth between them, and whichever is new to a size makes it anew: both once now, or the first picture would lose its depth half way through.
+    for (const b of [this.sceneBuf, this.ways]) { this.renderer.setRenderTarget(b.rt); this.renderer.clear(); }
+    this.renderer.setRenderTarget(null);
   }
   /** The render scale of this picture: 1, or less while the card is behind (drs.ts). */
   scale = 1;
