@@ -73,10 +73,9 @@ export const GPU_TARGET_MS = 12.5;
  *   Iris Xe (96 EU)     768 x 1.3       3.1      low
  *   UHD 620             192 x 1.0      14        low
  *
- * High asks roughly twice the work of medium for a pixel (8 lights with shadows against 6, half as many
- * more readings in the beams, effects at full size) and may draw 1.8 times as
- * many. Low has 0.36 times the pixels of medium, a shorter light model, half the lights and a third of the
- * triangles. So a line at half the
+ * High asks 1.3 times the work of medium for a pixel (docs/PERFORMANCE.md, "what each pass costs": 8 lights with shadows
+ * against 6, more readings in haze and beams, effects at full size) and may draw 1.8 times as many. Low has 0.36 times the
+ * pixels of medium, a shorter light model, half the lights and a third of the triangles. So a line at half the
  * contract's card and one at about a fifth. The probe says nothing about memory speed.
  *
  * A wrong guess is not fatal: dynamic resolution covers a factor of four in pixels, and a tier that
@@ -120,7 +119,7 @@ export function tooMuch(card: string, tier: Tier, now = Date.now()) {
 
 /**
  * And the other way round: a card that was asleep when it was measured, or whose probe says too little of it, gets a picture simpler than it could have. When it has drawn three
- * minutes with a handful of the dead in the picture, at full size, and never once in between needed more than this many milliseconds, the next start gives it one tier more. Medium to high is less than twice the work
+ * minutes with a handful of the dead in the picture, at full size, and never once in between needed more than this many milliseconds, the next start gives it one tier more. Medium to high is 1.3 times the work
  * at the same size, low to medium up to seven times. If that was too much, `tooMuch` says so and has the last word.
  */
 export const EASY: Record<Tier, number> = { low: 1.7, medium: 6, high: 0 };
