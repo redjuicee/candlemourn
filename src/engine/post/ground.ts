@@ -50,7 +50,7 @@ export class Ground {
   /** Floors have a coat on them that no roughness here speaks of: wax, varnish, the damp of the river, a hundred years of boots. So a smooth floor shows as much as this of what stands on it, in place of as much
    * of itself, finer than it is rough underneath, and as if its relief were only that much of it. Everything else mirrors what the sums say. */
   readonly coat = uniform(0.4) as N; readonly fine = uniform(0.6) as N; readonly relief = uniform(0.4) as N;
-  /** Lamps here are fires a foot or a yard wide and hang low: a corner sees less of them too. */ readonly near = uniform(0.9) as N;
+  /** Lamps here are fires a foot or a yard wide and hang low: a corner sees less of them too. */ readonly near = uniform(0.75) as N;
   /** Metres that whatever stands before a ray is taken to be thick: a leg or a robe, and not a wall. */ readonly thick = uniform(0.30) as N;
   readonly passes: { name: string; node: N; to: Sheet }[] = [];
   /** The place of the last step in `passes`, whose target changes by turns. */ readonly mirrors: boolean;
@@ -142,10 +142,10 @@ export class Ground {
             const e: N = dot(light, LUM).mul(dot(l, nw)).div(max(length(l), 0.05)).toVar(); all.addAssign(e);
             If(e.greaterThan(one.w), () => { two.assign(one); one.assign(vec4(l, e)); }).ElseIf(e.greaterThan(two.w), () => { two.assign(vec4(l, e)); });
           });
-          const dark: N = float(0).toVar(), ask = (L: N, dice: N) => { const far: N = max(length(L.xyz), 0.05).toVar(); dark.addAssign(this.hidden(from, this.seenWay(L.xyz).div(far), min(float(LAMPED), far.sub(0.18).max(0.02)), dice, bias).mul(L.w)); };
+          const dark: N = float(0).toVar(), ask = (L: N, dice: N) => { const far: N = max(length(L.xyz), 0.05).toVar(); dark.addAssign(this.hidden(from, this.seenWay(L.xyz).div(far), min(float(LAMPED), far.sub(0.45).max(0.02)), dice, bias).mul(L.w)); };
           If(one.w.greaterThan(1e-4), () => { ask(one, d2); });
           If(two.w.mul(this.second).greaterThan(all.mul(0.18).add(1e-4)), () => { ask(two, d1); });
-          out.z.assign(dark.div(max(all, 1e-4)).mul(0.92).oneMinus());
+          out.z.assign(dark.div(max(all, 1e-4)).mul(0.72).oneMinus()); // a fire is wide, and some of it always looks round the edge
         });
         out.w.assign(this.deepOf(P.z.negate()));
       });
