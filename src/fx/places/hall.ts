@@ -91,7 +91,7 @@ export class HallFx implements JobFx {
 
   constructor(fx: Fx, v: View, g: Game) {
     this.fx = fx; const n = makeNoise(), S = (this.spec = g.dungeon.notice ?? null), make = (name: string, geometry: BufferGeometry, cap: number, shadow: boolean) => { const p = new Props(`fx hall ${name}`, geometry, cap, n, shadow); p.add(v.scene); this.props.push(p); return p; };
-    this.shelf = make('shelf', shelfGeometry(), 8, false); this.niche = make('niche', nicheGeometry(), 80, false); this.frame_ = make('frame', frameGeometry(), 3, false); this.banner = make('banner', bannerGeometry(), 24, true); this.coping = make('coping', copingGeometry(), 90, false); this.cap = make('cap', capGeometry(), 40, false);
+    this.shelf = make('shelf', shelfGeometry(), 8, true); this.niche = make('niche', nicheGeometry(), 80, false); this.frame_ = make('frame', frameGeometry(), 3, true); this.banner = make('banner', bannerGeometry(), 24, true); this.coping = make('coping', copingGeometry(), 90, false); this.cap = make('cap', capGeometry(), 40, false);
     this.crown = make('crown', crownGeometry(), 12, false); this.window = make('window', windowGeometry(), 6, false); this.runner = make('runner', runnerGeometry(), 40, false); this.morning = make('morning', morningGeometry(), 1, false); this.house = make('house', houseGeometry(), 1, false); this.beyond = make('heath', beyondGeometry(), 16, false);
     this.sward = new Props('fx hall sward', tuftGeometry(), TUFTS, n, false); this.sward.add(v.scene); if (S) this.sow(S);
     if (!S) return;

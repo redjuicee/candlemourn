@@ -102,7 +102,7 @@ export function stoneGeometry(): BufferGeometry {
   return all(list);
 }
 export function fishGeometry(): BufferGeometry {
-  const silver: Stuff = { c: [0.50, 0.58, 0.62], rough: 0.24, metal: 0.35 }, dark: Stuff = { c: [0.12, 0.17, 0.18], rough: 0.3, metal: 0.2 }, list: BufferGeometry[] = [];
+  const silver: Stuff = { c: [0.50, 0.58, 0.62], rough: 0.24, metal: 0 }, dark: Stuff = { c: [0.12, 0.17, 0.18], rough: 0.3, metal: 0 }, list: BufferGeometry[] = [];
   list.push(part(new SphereGeometry(0.2, 12, 8).scale(0.42, 0.62, 1.5), (_x, y) => (y > 0.05 ? dark : silver)), part(new CylinderGeometry(0.0, 0.16, 0.22, 3).rotateX(Math.PI / 2).scale(0.2, 1.2, 1).translate(0, 0, -0.36), dark), part(new SphereGeometry(0.022, 6, 5).translate(0.068, 0.04, 0.2), { c: [0.02, 0.02, 0.02], rough: 0.2, metal: 0 }));
   list.push(part(new SphereGeometry(0.022, 6, 5).translate(-0.068, 0.04, 0.2), { c: [0.02, 0.02, 0.02], rough: 0.2, metal: 0 }));
   return all(list);
