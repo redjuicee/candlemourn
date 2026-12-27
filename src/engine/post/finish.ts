@@ -14,13 +14,15 @@ const LUMA = vec3(0.2126, 0.7152, 0.0722);
 
 // ---- light that scatters ------------------------------------------------------------------------
 
-/** The share of a pixel's light that does not land where it should: a trace of what is dim, more than half of a flame. What is taken from one pixel is what the others get, so nothing is brighter for it in all, and a dark hall has no veil. */
-const TRACE = 0.03, FLAME = 0.55, DIM = 0.6, HOT = 4;
+/** The share of a pixel's light that does not land where it should: a trace of what is dim, more than half of a flame. What is taken from one pixel is what the others get, so nothing but a flame is brighter for it, and a dark hall has no veil. */
+const TRACE = 0.03, FLAME = 0.45, DIM = 0.6, HOT = 4;
 const strays = (c: N): N => smoothstep(DIM, HOT, max(c.r, max(c.g, c.b))).mul(FLAME - TRACE).add(TRACE);
 /** How much of what each level has comes from the wider ones below it, first the finest. Red goes a little further than blue, as in a film: that is the warm rim round a flame. */
 const WIDER = [0.90, 0.82, 0.70, 0.56, 0.45] as const, RED = [1.05, 1, 0.94] as const;
-/** Nothing brighter than that scatters: one spark is no lamp. */
-const MOST = 24;
+/** Nothing brighter than that scatters: one glint is no lamp. */
+const MOST = 9;
+/** A flame is a few pixels here and hundreds of times as bright as it can be written: from so much on, light strays as if there were `MORE` times as much of it again, and that in a flame's colour. It is what one sees of a candle from far off. */
+const FIRE = [3.5, 8.5] as const, MORE = [5, 3.9, 2.75] as const;
 
 /** Half the size, by 13 readings. The first level takes only what strays; the fourth number is how bright the place is, in stops, for the eye (eye.ts). */
 export function downNode(from: Read, first: boolean): N {
@@ -28,8 +30,8 @@ export function downNode(from: Read, first: boolean): N {
     const p: N = uv(), px: N = vec2(1).div(from.px);
     const s = (x: number, y: number): N => {
       const c: N = from.at(p.add(px.mul(vec2(x, y)))); if (!first) return c;
-      const v: N = min(max(c.rgb, vec3(0)), MOST).toVar();
-      return vec4(v.mul(strays(v)), log2(dot(v, LUMA).add(1e-3))); // shader-ok: never below a thousandth
+      const v: N = max(c.rgb, vec3(0)).toVar(), top: N = max(v.r, max(v.g, v.b)).toVar(); v.mulAssign(min(float(MOST).div(max(top, 0.01)), 1));
+      return vec4(v.mul(strays(v)).mul(vec3(...MORE).mul(smoothstep(FIRE[0], FIRE[1], top)).add(1)), log2(dot(v, LUMA).add(1e-3))); // shader-ok: never below a thousandth
     };
     const inner: N = s(-1, -1).add(s(1, -1)).add(s(-1, 1)).add(s(1, 1)).mul(0.125);
     const outer: N = s(-2, -2).add(s(2, -2)).add(s(-2, 2)).add(s(2, 2)).mul(0.03125);
@@ -59,7 +61,7 @@ export const FILM: Film = { dark: new Color(0.90, 0.99, 1.13), light: new Color(
  * way: flames went from sand to cream, red to salmon. Here each colour has the curve to itself, which turns orange to yellow and then to white as it gets hotter, and a share of the old hue is held against
  * that (`HUE`), or it would end in lemon. `HEAT`: what is brighter than white paper gets a little brighter still, and `CROSS` lets the hottest let go of its colour.
  */
-const HUE = 0.25, HEAT = 0.8, CROSS = [0.02, 0.12, 2] as const;
+const HUE = 0.32, HEAT = 1.4, CROSS = [0.02, 0.12, 2] as const, /** So that `Look.saturation` means what it meant under that curve: of what is dim, and of what glows. */ LESS = [0.9, 1] as const;
 const curve = (v: N): N => { const x: N = v.div(0.6).toVar(); return saturate(x.mul(x.add(0.0245786)).sub(0.000090537).div(x.mul(x.mul(0.983729).add(0.432951)).add(0.238081))); }; // shader-ok: at least 0.238
 export function tone(c: N): N {
   const l0: N = dot(c, LUMA).toVar(), hot: N = l0.div(l0.add(1)).mul(HEAT).add(1).toVar(), l: N = l0.mul(hot).toVar(); // shader-ok: brightness is never below nought
@@ -81,10 +83,10 @@ export function gradeNode(picture: Read, strayed: Read, k: Knobs): N {
     c.addAssign(vec3(1.0, 0.62, 0.3).mul(k.flare));
     const e: N = p.sub(0.5).mul(vec2(1.05, 1.15)), r2: N = dot(e, e).toVar();
     c.mulAssign(float(1).sub(saturate(r2.mul(k.vignette.add(k.despair.mul(1.6)).mul(2.2)))));
-    const t: N = tone(max(c.mul(k.exposure).mul(k.eye), vec3(0)).toVar()).toVar();
+    const t: N = tone(max(c.mul(k.exposure.mul(k.eye)), vec3(0)).toVar()).toVar();
     // Cold shadows against warm light; the split is what makes the flames read as heat.
     t.mulAssign(mix(k.dark, k.light, smoothstep(0.02, 0.45, dot(t, LUMA))));
-    t.assign(max(mix(vec3(dot(t, LUMA)), t, k.saturation.mul(float(1).sub(k.despair.mul(0.75)))), 0));
+    t.assign(max(mix(vec3(dot(t, LUMA)), t, k.saturation.mul(smoothstep(0.1, 0.6, dot(t, LUMA)).mul(LESS[1] - LESS[0]).add(LESS[0])).mul(float(1).sub(k.despair.mul(0.75)))), 0));
     // A toe that lets go of the blacks, and the middle steeper.
     { const u: N = saturate(t).toVar(); t.assign(mix(t, u.mul(u).mul(float(3).sub(u.mul(2))).mul(0.72).add(u.mul(u).mul(0.28)), k.contrast)); }
     // Lamplight on the sill of a door, soft all the way out.

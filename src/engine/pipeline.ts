@@ -730,7 +730,10 @@ export class Pipeline {
         const c0: N = c.toVar(), most: N = ivec2(size.sub(1)), read = (x: number, y: number): N => this.seen.load(ivec2(at.add(vec2(x, y))).clamp(ivec2(0), most)).toVar();
         const a4: N = read(0, -1), b4: N = read(0, 1), l4: N = read(-1, 0), r4: N = read(1, 0), a: N = a4.rgb, b: N = b4.rgb, l: N = l4.rgb, r: N = r4.rgb, lo: N = min(min(a, b), min(l, r)), hi: N = max(max(a, b), max(l, r));
         // As much as the gathering has softened it, which is more while the whole picture moves, and never past what is about it by more than a little: no pale rims.
-        c.assign(c.add(c.sub(a.add(b).add(l).add(r).mul(0.25)).mul(saturate(length(this.eyes.pan).mul(0.2)).mul(0.45).add(0.5))).clamp(min(lo, c).mul(0.92), max(hi, c).mul(1.06)));
+        // And the most where little is going on: the grain of stone and cloth, and hardly an edge, which is sharp as it is (after AMD's CAS). A smaller scene drawn out large gets more.
+        const least: N = min(lo.g, c.g).max(0).toVar(), edge: N = max(hi.g, c.g).sub(least).div(max(hi.g, c.g).add(least).max(0.01)).toVar(), little: N = saturate(edge).oneMinus().toVar();
+        const much: N = saturate(length(this.eyes.pan).mul(0.2)).mul(0.45).add(0.5).add(saturate(this.sceneBuf.px.x.div(size.x).oneMinus().mul(2)).mul(0.35)).mul(little.mul(0.9).add(0.45)); // shader-ok: a size of the picture
+        c.assign(c.add(c.sub(a.add(b).add(l).add(r).mul(0.25)).mul(much)).clamp(min(lo, c).mul(0.92), max(hi, c).mul(1.06)));
         // On an edge, how much of the pixel is what stands before and how much what lies behind is in its depth. The effects know only one or the other: the pixel gets its share of both, or a warning on the floor would end in steps at every heel.
         If(max(mine.a, max(max(a4.a, b4.a), max(l4.a, r4.a))).sub(min(mine.a, min(min(a4.a, b4.a), min(l4.a, r4.a)))).greaterThan(0.08), () => {
           const front: N = float(1e4).toVar(), back: N = float(-1e4).toVar(), f: N = vec2(0).toVar(), k: N = vec2(0).toVar(), cf: N = c0.toVar(), ck: N = c0.toVar();

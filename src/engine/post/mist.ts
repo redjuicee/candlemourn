@@ -7,8 +7,10 @@ import type { Sky } from '../sky.ts';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
 
-/** Metres: the haze is marched from here down; nearer to her than `CLEAR` it is as clear as it ever was; and what lies towards the camera counts for so much less of its distance. */
-const TOP = 7, CLEAR = 8.5, BEFORE = 0.5;
+/** Metres: the haze is marched from here down; nearer to her than `CLEAR` it is as clear as it ever was; and what lies towards the camera has so much of its distance taken off. */
+const TOP = 7, CLEAR = 8.5, BEFORE = 0.75;
+/** What is left of the haze where she stands. */
+const ROUND_HER = 0.65;
 
 /** What the march has to know of the pipeline. */
 export interface Ways {
@@ -20,12 +22,12 @@ export interface Ways {
 
 /**
  * The air (docs/FINISH.md): a low haze that is lit by what is about it. Its colour is the place's own (`Look.fog`), turned by the surroundings: what hangs high has the sky's light in it, what lies on
- * the floor has the floor's. The lamps are in it twice, the nearest few with their shadows and all of them, softly, as the floor gives them back. Round her it is thin; from `CLEAR` metres on it thickens
+ * the floor has the floor's. The nearest few lamps are in it with their shadows and, further off, all of them softly, as the floor has them. Round her it is thin; from `CLEAR` metres on it thickens
  * with every metre, so that far walls and rooms fall back, and before the darkness beyond the walls there hangs a little of it.
  */
 export class Mist {
   /** How much thicker it gets, a metre past CLEAR, for a metre of way; how much of all lamps hangs in it; how far its colour goes with the surroundings, 0..1; and how much stands before what has no floor. */
-  readonly far = uniform(0.012) as N; readonly lamps = uniform(0.05) as N; readonly round = uniform(0.7) as N; readonly depths = uniform(0.3) as N;
+  readonly far = uniform(0.022) as N; readonly lamps = uniform(0.1) as N; readonly round = uniform(0.7) as N; readonly depths = uniform(0.12) as N;
   /** Along the floor, away from the camera. */ private readonly ahead = uniform(new Vector3(-0.7071, 0, -0.7071)) as N;
   private readonly quality: Quality; private readonly lights: LightGrid; private readonly sky: Sky;
   constructor(quality: Quality, lights: LightGrid, sky: Sky) { this.quality = quality; this.lights = lights; this.sky = sky; }
@@ -50,12 +52,12 @@ export class Mist {
         // It lies in heaps and drifts: two readings of one small sheet that slide over each other, taller the higher.
         const a: N = (texture(w.smoke, q.xz.mul(0.043).add(vec2(w.time.mul(0.0065).add(y.mul(0.03)), w.time.mul(-0.004)))) as N).level(0).r, b: N = (texture(w.smoke, q.xz.mul(0.105).add(vec2(y.mul(-0.07).sub(w.time.mul(0.009)), w.time.mul(0.007).add(y.mul(0.05))))) as N).level(0).r;
         const heaps: N = a.mul(b).mul(4).toVar();
-        const near: N = exp(y.mul(w.fall).negate()).mul(heaps.mul(0.62).add(0.14)).add(0.10).mul(w.density).mul(smoothstep(0, 7, length(q.xz.sub(sky.focus)).sub(w.from)).mul(w.wall).add(1));
+        const off: N = length(q.xz.sub(sky.focus)).toVar();
+        const near: N = exp(y.mul(w.fall).negate()).mul(heaps.mul(0.62).add(0.14)).add(0.10).mul(w.density).mul(smoothstep(0, 7, off.sub(w.from)).mul(w.wall).add(1)).mul(smoothstep(1.5, 9, off).mul(1 - ROUND_HER).add(ROUND_HER));
         const veil: N = past.mul(this.far).mul(exp(y.mul(-0.32))).mul(heaps.mul(0.5).add(0.5));
         const amount: N = near.add(veil).mul(stepLen).toVar(), inLight: N = mix(low, high, saturate(y.mul(0.36))).toVar();
         if (fogLights > 0) inLight.addAssign(lights.irradianceAt(q, fogLights).mul(w.fogLight));
-        inLight.addAssign(lights.room(q).rgb.mul(this.lamps));
-        light.addAssign(inLight.mul(amount).mul(through));
+        light.addAssign(inLight.mul(amount).add(lights.room(q).rgb.mul(this.lamps).mul(veil).mul(stepLen)).mul(through));
         through.mulAssign(exp(amount.negate()));
       });
       // Beyond the walls there is no floor: what one sees instead of black is the air over it.

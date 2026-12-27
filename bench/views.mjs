@@ -1,6 +1,7 @@
 // Some thirty views of the whole game, always the same, from any build: for judging a change of the light or of the surfaces.   npx vite build first
 //   node bench/views.mjs OUT [--dist DIR] [--only abbey,weir-fight] [--w 1920 --h 1080] [--tier high] [--webgl] [--png] [--again] [--settle 1] [--list] [--js "code with cm"] [--q "more=1"]
 //   node bench/views.mjs --compare A B [--out DIR] [--only ...]     two folders side by side, and brightness, saturation and colour temperature of each view as numbers
+//   --also "name=code with cm|name=code"   each view again with something changed (`view~name`), without going there twice
 //   --hdr keeps beside each picture the light itself before bloom and grade: half floats, rgba, rows from the top, `<view>.hdr`, with its size and the grade's numbers in `<view>.json`
 // Pictures that are there already are left out, unless --again. `--only` takes the beginning of a name. The page's own chance is seeded, time goes by steps, so two runs of one build are the same picture.
 // A build that gathers several frames into one draws as many as it needs in `advance` (main.ts); `--q turns=4` for a quick look, --settle N to do it N times.
@@ -87,6 +88,7 @@ async function take(out) {
       const shot = async (n) => {
         await p.setViewportSize({ width: W, height: H }); await p.waitForTimeout(150); const c = await p.evaluate(async (n) => { window.__cm.resize(); return window.settleDown(n); }, +opt('settle', 0)); await p.waitForTimeout(100);
         await p.screenshot({ path: `${out}/${n}.${ext}`, ...(ext === 'jpg' ? { type: 'jpeg', quality: 95 } : {}), timeout: 240000, style: '#loading,#ui{display:none!important}' }); console.log(n, c, sec());
+        for (const [v, js] of opt('also', '').split('|').filter(Boolean).map((t) => [t.slice(0, t.indexOf('=')), t.slice(t.indexOf('=') + 1)])) { await p.evaluate(async (js) => { (0, eval)(`((cm) => { ${js} })`)(window.__cm); return window.settleDown(0); }, js); await p.waitForTimeout(100); await p.screenshot({ path: `${out}/${n}~${v}.${ext}`, ...(ext === 'jpg' ? { type: 'jpeg', quality: 95 } : {}), timeout: 240000, style: '#loading,#ui{display:none!important}' }); console.log(' ', v, sec()); }
         if (a.includes('--hdr')) {
           const { size, knobs, raw } = await p.evaluate(async () => {
             const { pipeline: P, view } = window.__cm, rt = P.hdr.rt, w = rt.width, h = rt.height, px = await view.renderer.readRenderTargetPixelsAsync(rt, 0, 0, w, h), b = new Uint8Array(px.buffer, px.byteOffset, px.byteLength); let raw = ''; for (let i = 0; i < b.length; i += 32768) raw += String.fromCharCode(...b.subarray(i, i + 32768));
