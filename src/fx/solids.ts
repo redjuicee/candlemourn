@@ -1,8 +1,9 @@
-import { IcosahedronGeometry, Mesh, MeshStandardNodeMaterial, type DataTexture } from 'three/webgpu';
+import { FrontSide, IcosahedronGeometry, Mesh, MeshStandardNodeMaterial, type DataTexture } from 'three/webgpu';
 import { Fn, If, abs, attribute, cos, cross, dot, float, max, min, mix, normalFlat, positionWorld, saturate, select, sign, sin, sqrt, step, texture, transformNormalToView, uniform, varyingProperty, vec3, vec4 } from 'three/tsl';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { blaze, ramp } from './ramp.ts';
 import { Instances } from './buffer.ts';
+import { Trail } from './trails.ts';
 import type { Rgb } from './palette.ts';
 import { rnd, spread } from './particles.ts';
 
@@ -23,6 +24,62 @@ export type S = (typeof S)[keyof typeof S];
 const FRAME = 72, RING = 176, TOTAL = FRAME + RING, G = 13;
 const NAMES = ['s0', 's1', 's2', 's3', 's4', 's5'] as const, F = NAMES.length * 4;
 
+/** Where a corner of a solid is at a time, its normal, and what its material wants to know. Only inside a function of the shader. */
+function thrown(read: (name: string) => N, now: N): { place: N; nt: N; info: N; color: N } {
+  const s0: N = read('s0'), s1: N = read('s1'), s2: N = read('s2'), s3: N = read('s3'), s4: N = read('s4'), s5: N = read('s5');
+  const p: N = attribute('position', 'vec3').toVar(), kind: N = s2.w, seed: N = kind.fract().sub(0.1).mul(2.5).toVar();
+  const standing: N = s1.w.lessThanEqual(0), age: N = select(standing, float(0), now.sub(s0.w)).toVar();
+  const alive: N = s2.x.greaterThan(0).and(standing.or(age.greaterThanEqual(0).and(age.lessThan(s1.w))));
+  const local: N = p.toVar(), nrm: N = p.toVar();
+  If(kind.lessThan(1), () => { // Shard: a lump with knocked-off corners
+    const bump: N = sin(dot(p, vec3(3.1, 1.7, 2.3)).mul(1.6).add(seed.mul(31))).mul(0.3).add(0.85);
+    local.assign(p.mul(bump).mul(s2.xyz));
+  }).ElseIf(kind.lessThan(2), () => { // Glob
+    const bump: N = sin(dot(p, vec3(2.1, 3.7, 1.3)).add(now.mul(11)).add(seed.mul(20))).mul(0.09).add(1);
+    local.assign(p.mul(bump).mul(s2.xyz));
+  }).ElseIf(kind.lessThan(3), () => { // Candle: the ball pulled out to a cylinder that has run
+    const rr: N = max(sqrt(max(p.x.mul(p.x).add(p.z.mul(p.z)), 1e-6)), 1e-3).toVar(), top: N = max(rr, abs(p.y)).toVar();
+    const c: N = p.div(max(top, 1e-3)).toVar();
+    const cap: N = ramp(0.85, 1.12, abs(p.y).div(rr)).toVar();
+    const down: N = saturate(c.y.mul(-0.5).add(0.5)).toVar();
+    const run: N = sin(p.x.div(rr).mul(4.3).add(seed.mul(17))).mul(sin(p.z.div(rr).mul(3.7).add(seed.mul(9)))).toVar();
+    const wide: N = down.mul(0.16).add(1).add(run.mul(0.13).mul(cap.oneMinus())).add(ramp(0.86, 1, down).mul(0.75));
+    local.assign(vec3(c.x.mul(s2.x).mul(wide), c.y.mul(s2.y).add(run.mul(0.02)).sub(step(0.5, c.y).mul(cap).mul(rr.oneMinus()).mul(0.05)), c.z.mul(s2.x).mul(wide)));
+    nrm.assign(mix(vec3(p.x.div(rr), 0.12, p.z.div(rr)), vec3(0, sign(p.y), 0), cap));
+  }).ElseIf(kind.lessThan(4), () => { // Parcel: a soft box, pinched where it is tied
+    const top: N = max(max(abs(p.x), abs(p.y)), max(abs(p.z), 0.05));
+    const box: N = mix(p, p.div(top), 0.8).toVar();
+    box.y.mulAssign(float(1).sub(ramp(0.35, 0, abs(p.x)).mul(0.16)).sub(ramp(0.35, 0, abs(p.z)).mul(0.12)));
+    local.assign(box.mul(s2.xyz));
+  }).ElseIf(kind.greaterThanEqual(6), () => { // Slung
+    const back: N = saturate(p.z.mul(-0.5).add(0.5)).toVar(), thin: N = ramp(0.0, 0.42, back.oneMinus()).mul(0.88).add(0.10);
+    const run: N = sin(p.z.mul(5).add(now.mul(23)).add(seed.mul(30))).mul(0.22).mul(back), bump: N = sin(dot(p, vec3(2.9, 3.7, 4.3)).add(now.mul(17)).add(seed.mul(20))).mul(0.16).add(1).toVar();
+    local.assign(vec3(p.x.mul(thin).mul(bump).add(run), p.y.mul(thin).mul(bump).add(run.mul(0.6)), p.z.sub(back.mul(back).mul(1.5))).mul(s2.xyz));
+    nrm.assign(vec3(p.x, p.y, p.z.mul(0.5)));
+  }).ElseIf(kind.greaterThanEqual(5), () => { // Plank
+    local.assign(p.div(max(max(abs(p.x), abs(p.y)), max(abs(p.z), 0.05))).mul(s2.xyz));
+  }).Else(() => { // Plate: flat, with a well in the middle and a turned-up edge
+    const far: N = sqrt(max(p.x.mul(p.x).add(p.y.mul(p.y)), 1e-6)).toVar(), lip: N = ramp(0.6, 0.8, far).toVar();
+    local.assign(vec3(p.x.mul(s2.x), p.y.mul(s2.y), p.z.mul(0.5).add(lip).mul(s2.z)));
+    nrm.assign(vec3(p.x.mul(lip).mul(-0.9), p.y.mul(lip).mul(-0.9), sign(p.z.add(0.01))));
+  });
+  // Turn about the axis (Rodrigues), until it has come to rest.
+  const air: N = min(age, s5.y.mul(1.45)), rot: N = s5.x.add(s3.w.mul(air)).toVar();
+  const co: N = cos(rot).toVar(), si: N = sin(rot).toVar(), k: N = s3.xyz;
+  const turned: N = local.mul(co).add(cross(k, local).mul(si)).add(k.mul(dot(k, local).mul(co.oneMinus()))).toVar();
+  const nt: N = nrm.mul(co).add(cross(k, nrm).mul(si)).add(k.mul(dot(k, nrm).mul(co.oneMinus())));
+  const at: N = s0.xyz.toVar();
+  If(standing.not(), () => {
+    const t1: N = min(age, s5.y), t2: N = saturate(age.sub(s5.y).div(max(s5.y.mul(0.45), 1e-3))).mul(s5.y).mul(0.45).toVar();
+    at.addAssign(vec3(s1.x, 0, s1.z).mul(t1.add(t2.mul(0.45))));
+    const hop: N = s5.y.mul(0.45 * G * 0.5); // speed of a hop that lasts 0.45 of the flight
+    const flying: N = s0.y.add(s1.y.mul(t1)).sub(t1.mul(t1).mul(G * 0.5));
+    at.y.assign(select(age.lessThan(s5.y), flying, s5.z.add(max(hop.mul(t2).sub(t2.mul(t2).mul(G * 0.5)), 0))));
+    turned.mulAssign(ramp(1, 0.8, age.div(max(s1.w, 1e-3))));
+  });
+  return { place: select(alive, at.add(turned), vec3(0, -500, 0)), nt, info: vec4(select(standing, float(1), saturate(age.mul(1.6).oneMinus())), kind, seed, 0), color: s4 };
+}
+
 /**
  * Small opaque things that belong to effects: chips knocked off the dead, wax in flight, the planted
  * candle, keepsakes. One lit draw call in the main scene, so they take real light and shadow.
@@ -32,7 +89,7 @@ export class Solids {
   readonly mesh: Mesh;
   share = 1;
   private readonly inst: Instances;
-  private readonly now: { value: number } = uniform(0) as N;
+  private readonly now: { value: number } = uniform(0) as N; private readonly ago: { value: number } = uniform(0) as N; private readonly trail: Trail;
   private n = 0; private before = 0;
   private head = 0; private fresh = 0; private until = 0;
 
@@ -42,9 +99,12 @@ export class Solids {
     this.inst = new Instances(mergeVertices(ball, 1e-4), TOTAL, NAMES);
     this.mesh = new Mesh(this.inst.geometry, this.material(noise, fine));
     this.mesh.name = 'fx solids'; this.mesh.frustumCulled = false; this.mesh.castShadow = false; this.mesh.receiveShadow = true; this.mesh.matrixAutoUpdate = false;
+    // What stands is where it was put the last time; what flies is where its throw had it then. One in another shape than the last in its place is a new one.
+    this.trail = new Trail('solids', this.inst, FRAME, NAMES, (read, was) => Fn(() => thrown(was ? (n) => select(attribute('s1', 'vec4').w.lessThanEqual(0), read(n), attribute(n, 'vec4')) : read, was ? this.ago : this.now).place)(),
+      FrontSide, (was) => { const a: N = attribute('s0', 'vec4'), d: N = a.xyz.sub(was('s0').xyz); return (attribute('s1', 'vec4') as N).w.lessThanEqual(0).and(dot(d, d).greaterThan(2.6).or(was('s2').x.lessThanEqual(0)).or(abs((attribute('s2', 'vec4') as N).w.sub(was('s2').w)).greaterThan(0.001))); });
   }
 
-  begin(time: number) { this.now.value = time; this.before = this.n; this.n = 0; }
+  begin(time: number) { this.ago.value = this.now.value; this.now.value = time; this.before = this.n; this.n = 0; }
 
   /** What `put` writes: place, size, axis, gain, glow, turn, seed. See `Particles.spawn` for why. */
   readonly q = new Float32Array(13);
@@ -108,6 +168,7 @@ export class Solids {
     const flying = this.now.value < this.until;
     inst.geometry.instanceCount = Math.max(1, flying ? TOTAL : this.n);
     this.mesh.visible = warm || flying || this.n > 0;
+    this.trail.end(this.n, this.mesh.visible, flying);
   }
 
   clear() { this.inst.data.fill(0); this.until = 0; this.head = 0; this.fresh = RING; this.n = this.before = 0; this.inst.upload(0, FRAME); }
@@ -119,61 +180,9 @@ export class Solids {
     const now: N = this.now;
 
     m.positionNode = Fn(() => {
-      const s0: N = attribute('s0', 'vec4'), s1: N = attribute('s1', 'vec4'), s2: N = attribute('s2', 'vec4'), s3: N = attribute('s3', 'vec4'), s4: N = attribute('s4', 'vec4'), s5: N = attribute('s5', 'vec4');
-      const p: N = attribute('position', 'vec3').toVar(), kind: N = s2.w, seed: N = kind.fract().sub(0.1).mul(2.5).toVar();
-      const standing: N = s1.w.lessThanEqual(0), age: N = select(standing, float(0), now.sub(s0.w)).toVar();
-      const alive: N = s2.x.greaterThan(0).and(standing.or(age.greaterThanEqual(0).and(age.lessThan(s1.w))));
-      const local: N = p.toVar(), nrm: N = p.toVar();
-      If(kind.lessThan(1), () => { // Shard: a lump with knocked-off corners
-        const bump: N = sin(dot(p, vec3(3.1, 1.7, 2.3)).mul(1.6).add(seed.mul(31))).mul(0.3).add(0.85);
-        local.assign(p.mul(bump).mul(s2.xyz));
-      }).ElseIf(kind.lessThan(2), () => { // Glob
-        const bump: N = sin(dot(p, vec3(2.1, 3.7, 1.3)).add(now.mul(11)).add(seed.mul(20))).mul(0.09).add(1);
-        local.assign(p.mul(bump).mul(s2.xyz));
-      }).ElseIf(kind.lessThan(3), () => { // Candle: the ball pulled out to a cylinder that has run
-        const rr: N = max(sqrt(max(p.x.mul(p.x).add(p.z.mul(p.z)), 1e-6)), 1e-3).toVar(), top: N = max(rr, abs(p.y)).toVar();
-        const c: N = p.div(max(top, 1e-3)).toVar();
-        const cap: N = ramp(0.85, 1.12, abs(p.y).div(rr)).toVar();
-        const down: N = saturate(c.y.mul(-0.5).add(0.5)).toVar();
-        const run: N = sin(p.x.div(rr).mul(4.3).add(seed.mul(17))).mul(sin(p.z.div(rr).mul(3.7).add(seed.mul(9)))).toVar();
-        const wide: N = down.mul(0.16).add(1).add(run.mul(0.13).mul(cap.oneMinus())).add(ramp(0.86, 1, down).mul(0.75));
-        local.assign(vec3(c.x.mul(s2.x).mul(wide), c.y.mul(s2.y).add(run.mul(0.02)).sub(step(0.5, c.y).mul(cap).mul(rr.oneMinus()).mul(0.05)), c.z.mul(s2.x).mul(wide)));
-        nrm.assign(mix(vec3(p.x.div(rr), 0.12, p.z.div(rr)), vec3(0, sign(p.y), 0), cap));
-      }).ElseIf(kind.lessThan(4), () => { // Parcel: a soft box, pinched where it is tied
-        const top: N = max(max(abs(p.x), abs(p.y)), max(abs(p.z), 0.05));
-        const box: N = mix(p, p.div(top), 0.8).toVar();
-        box.y.mulAssign(float(1).sub(ramp(0.35, 0, abs(p.x)).mul(0.16)).sub(ramp(0.35, 0, abs(p.z)).mul(0.12)));
-        local.assign(box.mul(s2.xyz));
-      }).ElseIf(kind.greaterThanEqual(6), () => { // Slung
-        const back: N = saturate(p.z.mul(-0.5).add(0.5)).toVar(), thin: N = ramp(0.0, 0.42, back.oneMinus()).mul(0.88).add(0.10);
-        const run: N = sin(p.z.mul(5).add(now.mul(23)).add(seed.mul(30))).mul(0.22).mul(back), bump: N = sin(dot(p, vec3(2.9, 3.7, 4.3)).add(now.mul(17)).add(seed.mul(20))).mul(0.16).add(1).toVar();
-        local.assign(vec3(p.x.mul(thin).mul(bump).add(run), p.y.mul(thin).mul(bump).add(run.mul(0.6)), p.z.sub(back.mul(back).mul(1.5))).mul(s2.xyz));
-        nrm.assign(vec3(p.x, p.y, p.z.mul(0.5)));
-      }).ElseIf(kind.greaterThanEqual(5), () => { // Plank
-        local.assign(p.div(max(max(abs(p.x), abs(p.y)), max(abs(p.z), 0.05))).mul(s2.xyz));
-      }).Else(() => { // Plate: flat, with a well in the middle and a turned-up edge
-        const far: N = sqrt(max(p.x.mul(p.x).add(p.y.mul(p.y)), 1e-6)).toVar(), lip: N = ramp(0.6, 0.8, far).toVar();
-        local.assign(vec3(p.x.mul(s2.x), p.y.mul(s2.y), p.z.mul(0.5).add(lip).mul(s2.z)));
-        nrm.assign(vec3(p.x.mul(lip).mul(-0.9), p.y.mul(lip).mul(-0.9), sign(p.z.add(0.01))));
-      });
-      // Turn about the axis (Rodrigues), until it has come to rest.
-      const air: N = min(age, s5.y.mul(1.45)), rot: N = s5.x.add(s3.w.mul(air)).toVar();
-      const co: N = cos(rot).toVar(), si: N = sin(rot).toVar(), k: N = s3.xyz;
-      const turned: N = local.mul(co).add(cross(k, local).mul(si)).add(k.mul(dot(k, local).mul(co.oneMinus()))).toVar();
-      const nt: N = nrm.mul(co).add(cross(k, nrm).mul(si)).add(k.mul(dot(k, nrm).mul(co.oneMinus())));
-      vNormal.assign(nt);
-      const at: N = s0.xyz.toVar();
-      If(standing.not(), () => {
-        const t1: N = min(age, s5.y), t2: N = saturate(age.sub(s5.y).div(max(s5.y.mul(0.45), 1e-3))).mul(s5.y).mul(0.45).toVar();
-        at.addAssign(vec3(s1.x, 0, s1.z).mul(t1.add(t2.mul(0.45))));
-        const hop: N = s5.y.mul(0.45 * G * 0.5); // speed of a hop that lasts 0.45 of the flight
-        const flying: N = s0.y.add(s1.y.mul(t1)).sub(t1.mul(t1).mul(G * 0.5));
-        at.y.assign(select(age.lessThan(s5.y), flying, s5.z.add(max(hop.mul(t2).sub(t2.mul(t2).mul(G * 0.5)), 0))));
-        turned.mulAssign(ramp(1, 0.8, age.div(max(s1.w, 1e-3))));
-      });
-      vInfo.assign(vec4(select(standing, float(1), saturate(age.mul(1.6).oneMinus())), kind, seed, 0));
-      vCol.assign(s4);
-      return select(alive, at.add(turned), vec3(0, -500, 0));
+      const { place, nt, info, color } = thrown((n) => attribute(n, 'vec4'), now);
+      vNormal.assign(nt); vInfo.assign(info); vCol.assign(color);
+      return place;
     })();
 
     const grain: N = texture(noiseTex, positionWorld.xz.add(positionWorld.yy.mul(0.7)).mul(0.9));

@@ -10,6 +10,8 @@ export interface Settings {
   quality: 'auto' | 'low' | 'medium' | 'high';
   /** Let the game lower the render size to hold 60 fps. */
   dynamicRes: boolean;
+  /** Streaks behind what moves fast. The low picture has none. */
+  motionBlur: boolean;
   damageNumbers: boolean;
   /** Names over everything on the floor; off, only the best things and what is under the pointer. */
   lootNames: boolean;
@@ -32,7 +34,7 @@ export interface Settings {
 
 export const DEFAULTS: Readonly<Settings> = {
   volMaster: 0.8, volSound: 0.8, volMusic: 0.7, volRoom: 0.7, volVoice: 0.8, muted: false,
-  quality: 'auto', dynamicRes: true, damageNumbers: true, lootNames: true, deedLines: true, shake: 1, reducedFlashes: false, textSize: 1, frameGraph: false, minimap: true, mapSize: 1, rumble: true, keys: '',
+  quality: 'auto', dynamicRes: true, motionBlur: true, damageNumbers: true, lootNames: true, deedLines: true, shake: 1, reducedFlashes: false, textSize: 1, frameGraph: false, minimap: true, mapSize: 1, rumble: true, keys: '',
 };
 
 const KEY = 'candlemourn.settings.1';
@@ -66,7 +68,12 @@ function tidy(s: Settings): Settings {
 export const settings: Settings = tidy(readStored(KEY, { ...DEFAULTS }));
 // A system-wide wish for less motion is a good first guess, until the player says otherwise.
 try {
-  if (localStorage.getItem(KEY) === null && matchMedia('(prefers-reduced-motion: reduce)').matches) { settings.reducedFlashes = true; settings.shake = 0.3; }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const kept = localStorage.getItem(KEY);
+    if (kept === null) { settings.reducedFlashes = true; settings.shake = 0.3; }
+    // Whoever chose their settings before there were streaks has not been asked about them.
+    if (kept === null || !kept.includes('"motionBlur"')) settings.motionBlur = false;
+  }
 } catch { /* fine */ }
 
 /** `?mute` in the address, and the speed test in the Pouring Hall: silent from the first moment, whatever is saved, and nothing is saved about it. */

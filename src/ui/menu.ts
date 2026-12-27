@@ -20,7 +20,7 @@ import { tellOpening } from './story/story.ts';
 import { sitDown } from './story/supper.ts';
 
 type NumberKey = 'volMaster' | 'volSound' | 'volMusic' | 'volRoom' | 'volVoice' | 'shake';
-type SwitchKey = 'deedLines' | 'muted' | 'minimap' | 'dynamicRes' | 'damageNumbers' | 'lootNames' | 'reducedFlashes' | 'frameGraph' | 'rumble';
+type SwitchKey = 'deedLines' | 'muted' | 'minimap' | 'dynamicRes' | 'motionBlur' | 'damageNumbers' | 'lootNames' | 'reducedFlashes' | 'frameGraph' | 'rumble';
 
 /** Pause (with the keys beside it) and settings: one sheet of paper each. */
 /** "Q  W  E  R" as four caps, "Hold F" as a word and a cap; a click stays words. */
@@ -53,7 +53,7 @@ export class Menu {
       h('div', 'halves',
         h('section', '',
           heading(UI.sound), this.toggleRow(MUTED, 'muted', MUTED_NOTE), this.slider(UI.volume, 'volMaster'), this.slider(UI.effects, 'volSound'), this.slider(UI.music, 'volMusic'), this.slider(UI.room, 'volRoom'), this.slider(UI.voices, 'volVoice'),
-          heading(UI.quality), this.choice(UI.quality, 'quality', [['auto', UI.qualityAuto], ['low', UI.qualityLow], ['medium', UI.qualityMedium], ['high', UI.qualityHigh]], QUALITY_NOTE), this.toggleRow(UI.scaling, 'dynamicRes', UI.scalingNote), this.toggleRow(UI.frameGraph, 'frameGraph')),
+          heading(UI.quality), this.choice(UI.quality, 'quality', [['auto', UI.qualityAuto], ['low', UI.qualityLow], ['medium', UI.qualityMedium], ['high', UI.qualityHigh]], QUALITY_NOTE), this.toggleRow(UI.scaling, 'dynamicRes', UI.scalingNote), this.toggleRow(UI.motionBlur, 'motionBlur', UI.motionBlurNote), this.toggleRow(UI.frameGraph, 'frameGraph')),
         h('section', '',
           heading(READING), this.choice(UI.textSize, 'textSize', [[0.85, 'A'], [1, 'A'], [1.15, 'A'], [1.3, 'A']]), this.toggleRow(UI.damageNumbers, 'damageNumbers'), this.toggleRow(LOOT_NAMES, 'lootNames', LOOT_NAMES_NOTE), this.toggleRow(DEED_LINES, 'deedLines', DEED_LINES_NOTE), this.toggleRow(MINIMAP, 'minimap', MINIMAP_NOTE), this.choice(MAP_SIZE, 'mapSize', [[0.85, MAP_SIZES[0]], [1, MAP_SIZES[1]], [1.25, MAP_SIZES[2]]]),
           heading(COMFORT), this.slider(UI.shake, 'shake'), this.toggleRow(UI.lessFlash, 'reducedFlashes'), this.forget)),

@@ -43,6 +43,11 @@ export function shutter(seconds: number): number { return seconds > 0 ? Math.min
  */
 export const DRAWN = 128, HERO = 128, NEW = 1024, MOST_PIXELS = 60;
 
+/** Metres between two pictures that nobody walks, runs or is thrown: whoever is that much further on was set down there. */
+export const LEAP = 1.6;
+/** Where a body's last pose lies: the row it had, or -1 for whoever was not in the last picture, is somebody else by now, or was set down here. `far2`: how far it has come, squared. */
+export function rowBefore(row: number, refWas: number, ref: number, far2: number): number { return row >= 0 && refWas === ref && far2 <= LEAP * LEAP ? row : -1; }
+
 export class Eyes {
   /** From a place as the camera of this picture sees it to where the last picture had it (clip space). */ readonly back = uniform(new Matrix4()) as N;
   /** From the world to this picture and to the last one, neither of them shifted. */ readonly now = uniform(new Matrix4()) as N; readonly was = uniform(new Matrix4()) as N;

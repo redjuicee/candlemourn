@@ -1326,6 +1326,8 @@ export const UI = {
   room: 'The rooms',
   scaling: 'Draw smaller when busy',
   scalingNote: 'Keeps it smooth, a little softer.',
+  motionBlur: 'Motion blur',
+  motionBlurNote: 'Behind what moves fast, on medium and high. You stay sharp.',
   qualityNote: 'Takes hold next time you start.',
   lessFlash: 'Fewer flashes',
   bag: 'In the bag',

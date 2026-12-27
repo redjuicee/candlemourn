@@ -16,6 +16,7 @@ import { fewer, solid } from './cheap.ts';
 import { APART_BODIES } from './files.ts';
 import { dyeing, redress } from './dresses.ts';
 import { PARTS, lightOf, lookOf } from './worn.ts';
+import { rowBefore } from './temporal.ts';
 import { letsThrough, sunThrough } from './thin.ts';
 import { clothOf, hemOf, ownCloth, ownPlum } from './owncloth.ts';
 import { finish, loadPaint, type Paint } from './paint.ts';
@@ -54,8 +55,6 @@ type N = any;
  */
 const MAX_VISIBLE = 128, BONES = 42, HEAD = 9, WIDTH = HEAD + BONES * 3;
 const CULL = 27;
-/** Metres between two pictures that nobody walks, runs or is thrown: whoever is that much further on was set down there. */
-const LEAP = 1.6;
 /** Most bodies on the floor in one picture, and how many places before that they begin to fade. */
 const MAX_FALLEN = 44, FADING = 8;
 /** Seconds after the last blow during which somebody still falls: whole, and with a shadow. */
@@ -648,9 +647,8 @@ export class Characters implements Presenter {
     if (e !== p && p >= 0 && Fighter.side[e] === Side.Dead) { const dx = data[o + 3]! - Transform.x[p]!, dz = data[o + 11]! - Transform.z[p]!; io[0] = clamp01((3.4 - Math.sqrt(dx * dx + dz * dz)) / 1.8); }
     this.gaits.dim(e, io); data[o + 19] = io[0]!;
     // Which row it had in the last picture; none for whoever was not in it, or has not walked here.
-    const ref = g.world.ref(e), had = this.rowWas[e]! >= 0 && this.refsWas[e] === ref ? this.rowWas[e]! : -1; this.refs[e] = ref;
-    data[o + 32] = had; data[o + 33] = data[o + 34] = data[o + 35] = 0;
-    if (had >= 0) { const l = this.last, w = had * WIDTH * 4, dx = l[w + 3]! - data[o + 3]!, dy = l[w + 7]! - data[o + 7]!, dz = l[w + 11]! - data[o + 11]!; if (dx * dx + dy * dy + dz * dz > LEAP * LEAP) data[o + 32] = -1; }
+    const ref = g.world.ref(e), had = this.rowWas[e]!, l = this.last, at0 = Math.max(0, had) * WIDTH * 4, dx = l[at0 + 3]! - data[o + 3]!, dy = l[at0 + 7]! - data[o + 7]!, dz = l[at0 + 11]! - data[o + 11]!; this.refs[e] = ref;
+    data[o + 32] = rowBefore(had, this.refsWas[e]!, ref, dx * dx + dy * dy + dz * dz); data[o + 33] = data[o + 34] = data[o + 35] = 0;
     this.wears(g, e, o);
     // The wax goes flat as it melts.
     if (data[o + 13]! > 0 && g.world.has(e, Corpse)) { const flat = 1 - 0.75 * data[o + 13]!; data[o + 5] = high * flat; }

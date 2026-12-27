@@ -5,6 +5,7 @@
 import { BoxGeometry, BufferAttribute, LatheGeometry, Mesh, MeshStandardNodeMaterial, TorusGeometry, Vector2, BufferGeometry, type DataTexture, type Scene } from 'three/webgpu';
 import { attribute, cos, cross, dFdx, dFdy, float, max, mix, positionView, positionWorld, sin, texture, transformNormalToView, varying, vec3 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { Trail } from '../trails.ts';
 import { Instances } from '../buffer.ts';
 import type { Rgb } from '../palette.ts';
 
@@ -111,12 +112,13 @@ const NAMES = ['n0', 'n1'] as const, F = NAMES.length * 4;
 export class Props {
   readonly mesh: Mesh;
   private readonly inst: Instances; private readonly cap: number; private n = 0;
+  private trail: Trail | null = null;
   constructor(name: string, geometry: BufferGeometry, cap: number, noise: DataTexture, shadow: boolean) {
     this.cap = cap; this.inst = new Instances(packed(geometry), cap, NAMES);
     this.mesh = new Mesh(this.inst.geometry, material(noise));
     this.mesh.name = name; this.mesh.frustumCulled = false; this.mesh.castShadow = shadow; this.mesh.receiveShadow = true; this.mesh.matrixAutoUpdate = false;
   }
-  add(scene: Scene) { scene.add(this.mesh); }
+  add(scene: Scene) { scene.add(this.mesh); this.trail = new Trail(this.mesh.name, this.inst, this.cap, NAMES, (read) => stood(attribute('position', 'vec3'), read('n0'), read('n1'))); }
   begin() { this.n = 0; }
   /** What `put` stands there: x, y, z, size, how far it is turned, how it glows. */
   readonly q = new Float32Array(6);
@@ -133,6 +135,7 @@ export class Props {
     this.inst.upload(0, Math.max(1, this.n)); this.inst.flush();
     this.inst.geometry.instanceCount = Math.max(1, this.n);
     this.mesh.visible = warm || this.n > 0;
+    this.trail?.end(this.n, this.mesh.visible);
   }
 }
 
@@ -141,13 +144,15 @@ export function relief(flat: N, high: N): N {
   const q0: N = dFdx(positionView).toVar(), q1: N = dFdy(positionView).toVar(), r0: N = cross(q1, flat).toVar(), r1: N = cross(flat, q0).toVar(), det: N = q0.dot(r0).toVar(), lean: N = r0.mul(dFdx(high)).add(r1.mul(dFdy(high))).mul(det.sign()), bent: N = flat.mul(max(det.abs(), 1e-9)).sub(lean).toVar();
   return bent.div(max(bent.length(), 1e-9));
 }
+const turned = (v: N, n1: N): N => { const turn: N = n1.w.floor().mul(0.001), s: N = sin(turn), c: N = cos(turn); return vec3(v.x.mul(c).add(v.z.mul(s)), v.y, v.z.mul(c).sub(v.x.mul(s))); };
+/** Where a corner of one of them stands. */
+const stood = (p: N, n0: N, n1: N): N => turned(p, n1).mul(n0.w).add(n0.xyz);
 function material(noise: DataTexture) {
   const m = new MeshStandardNodeMaterial(); m.name = 'fx props';
   const n0: N = attribute('n0', 'vec4'), n1: N = attribute('n1', 'vec4'), p: N = attribute('position', 'vec3'), nr: N = (attribute('normal', 'vec4') as N).xyz, stuff: N = varying((attribute('stuff', 'vec4') as N).mul(2), 'fnStuff'), dye: N = varying((attribute('dye', 'vec4') as N).xyz.mul(2), 'fnDye'), own: N = varying(n1.xyz, 'fnOwn');
-  const turn: N = n1.w.floor().mul(0.001), s: N = sin(turn), c: N = cos(turn), glow: N = varying(n1.w.fract().mul(2), 'fnGlow');
-  const round = (v: N): N => vec3(v.x.mul(c).add(v.z.mul(s)), v.y, v.z.mul(c).sub(v.x.mul(s)));
-  m.positionNode = round(p).mul(n0.w).add(n0.xyz);
-  const nw: N = varying(round(nr), 'fnNormal');
+  const glow: N = varying(n1.w.fract().mul(2), 'fnGlow');
+  m.positionNode = stood(p, n0, n1);
+  const nw: N = varying(turned(nr, n1), 'fnNormal');
   m.normalNode = transformNormalToView(nw.div(max(nw.length(), 1e-4)));
   // Timber has its grain along it, stone its cracks and stains, iron its rust: read from the one small picture of noise, drawn out along the part.
   const way: N = varying((attribute('way', 'vec4') as N).xyz.mul(vec3(32767 / 200, 32767 / 200, 32767 / 8000)), 'fnWay'), is = (k: number): N => way.z.sub(k).abs().lessThan(0.5).select(float(1), float(0)), oak: N = is(1), rock: N = is(2), iron: N = is(3), soil: N = is(4);

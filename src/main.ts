@@ -79,6 +79,7 @@ import { giveWays, waysNamed } from './game/ways.ts';
 import { audioParts, audioPresenter } from './audio/index.ts';
 import { fetchJob } from './fx/jobs.ts';
 import { fxOptions, fxPresenter, setBoneSource, setSceneDistance, setWicks } from './fx/index.ts';
+import { setTrails } from './fx/trails.ts';
 import { leftOff } from './ui/left.ts';
 import { walker } from './ui/walk.ts';
 import { askWho, onSetting, openTitle, paintRest, settings, shell, uiPresenter } from './ui/index.ts';
@@ -195,7 +196,7 @@ async function boot() {
   sim.init();
   halls.init(view, g);
   // Effects hide behind the world through the pipeline's depth, and sit on the real bones.
-  setSceneDistance(() => pipeline.sceneDistance());
+  setSceneDistance(() => pipeline.sceneDistance()); setTrails(pipeline);
   const motes = (sky.vault || sky.rays) && quality.motes > 0 ? new Motes(view, sky) : null;
   const BONES = ['flame', 'lantern', 'weapon'];
   setBoneSource((e, bone, out) => crowd.socket(e, BONES[bone]!, out) || (bone === 1 && crowd.socket(e, 'lamp', out)));
@@ -261,7 +262,9 @@ async function boot() {
   input.onAct = (what) => shell.act?.(what) ?? false;
   input.onKey = (code) => { if (code === 'F3') overlay.toggle(); };
   if (url.has('debug') || settings.frameGraph) overlay.toggle(true);
+  pipeline.streaks = settings.motionBlur;
   onSetting((k) => {
+    if (k === 'motionBlur') pipeline.streaks = settings.motionBlur;
     if (k === 'dynamicRes') { drs.enabled = settings.dynamicRes; if (!drs.enabled) drs.scale = 1; }
     else if (k === 'frameGraph') overlay.toggle(settings.frameGraph);
   });

@@ -5,6 +5,7 @@
 import { BoxGeometry, BufferAttribute, ConeGeometry, CylinderGeometry, IcosahedronGeometry, LatheGeometry, Mesh, MeshStandardNodeMaterial, SphereGeometry, TorusGeometry, Vector2, type BufferGeometry, type DataTexture, type Scene } from 'three/webgpu';
 import { abs, attribute, cos, float, max, mix, sin, step, texture, transformNormalToView, varying, vec2, vec3 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { Trail } from '../trails.ts';
 import { Instances } from '../buffer.ts';
 import { part, relief, type Stuff } from '../nights/props.ts';
 import type { Rgb } from '../palette.ts';
@@ -108,7 +109,8 @@ export class Walkers {
     this.cap = cap; this.inst = new Instances(walkersGeometry(), cap, NAMES); this.mesh = new Mesh(this.inst.geometry, walkerMaterial(noise));
     this.mesh.name = 'fx walkers'; this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.mesh.receiveShadow = true; this.mesh.matrixAutoUpdate = false;
   }
-  add(s: Scene) { s.add(this.mesh); }
+  private trail: Trail | null = null;
+  add(s: Scene) { s.add(this.mesh); this.trail = new Trail(this.mesh.name, this.inst, this.cap, NAMES, (read) => strides(read('n0'), read('n1'), read('n2')).place); }
   begin() { this.n = 0; }
   /** x, y, z, duck 0..1; who, turn, where in the stride, how wide it is 0..1; how the light burns 0..1, sits 0..1. */
   readonly q = new Float32Array(10);
@@ -116,13 +118,12 @@ export class Walkers {
     if (this.n >= this.cap) return; const q = this.q, d = this.inst.data, o = this.n++ * F, l = LIGHTS[q[4]!]!, lit = q[8]!;
     for (let k = 0; k < 8; k++) d[o + k] = q[k]!; d[o + 8] = l[0] * lit; d[o + 9] = l[1] * lit; d[o + 10] = l[2] * lit; d[o + 11] = q[9]!;
   }
-  end(warm: boolean) { const n = Math.max(1, this.n); if (this.n === 0) { this.inst.data[1] = -99; } this.inst.upload(0, n); this.inst.flush(); this.inst.geometry.instanceCount = n; this.mesh.visible = warm || this.n > 0; }
+  end(warm: boolean) { const n = Math.max(1, this.n); if (this.n === 0) { this.inst.data[1] = -99; } this.inst.upload(0, n); this.inst.flush(); this.inst.geometry.instanceCount = n; this.mesh.visible = warm || this.n > 0; this.trail?.end(this.n, this.mesh.visible); }
 }
 
-function walkerMaterial(noise: DataTexture) {
-  const m = new MeshStandardNodeMaterial(); m.name = 'fx walkers';
-  const n0: N = attribute('n0', 'vec4'), n1: N = attribute('n1', 'vec4'), n2: N = attribute('n2', 'vec4'), p: N = attribute('position', 'vec3'), nr: N = attribute('normal', 'vec3'), limb: N = attribute('limb', 'vec4'), whose: N = attribute('whose', 'float');
-  const stuff: N = varying(attribute('stuff', 'vec4'), 'fwStuff'), dye: N = varying(attribute('dye', 'vec3'), 'fwDye'), light: N = varying(n2.xyz, 'fwLight');
+/** Where a corner of one of them is, and what the material wants to know of how it got there. */
+function strides(n0: N, n1: N, n2: N) {
+  const p: N = attribute('position', 'vec3'), limb: N = attribute('limb', 'vec4'), whose: N = attribute('whose', 'float');
   const mine: N = step(abs(whose.sub(n1.x)), 0.5), wide: N = n1.w, sit: N = n2.w, angle: N = sin(n1.z).mul(wide).mul(limb.y).mul(0.62).add(sit.mul(limb.z)), s: N = sin(angle), c: N = cos(angle);
   const bend = (v: N): N => vec3(v.x, v.y.mul(c).sub(v.z.mul(s)), v.y.mul(s).add(v.z.mul(c)));
   const q: N = p.sub(vec3(0, limb.x, 0)), b: N = bend(q).add(vec3(0, limb.x, 0));
@@ -130,7 +131,14 @@ function walkerMaterial(noise: DataTexture) {
   const down: N = float(0.85).sub(b.y).max(0).mul(limb.w), knees: N = sin(n1.z).mul(wide).mul(down).mul(0.16).mul(p.x.mul(6).clamp(-1, 1)), hem: N = vec3(b.x.mul(sit.mul(down).mul(0.35).add(1)), b.y.add(down.mul(sit).mul(0.55)), b.z.add(knees).add(down.mul(sit).mul(0.45)));
   const bob: N = abs(cos(n1.z)).mul(wide).mul(0.045), high: N = n0.w.mul(-0.34).add(1), local: N = vec3(hem.x.add(sin(n1.z).mul(wide).mul(hem.y).mul(0.022)), hem.y.sub(sit.mul(0.62)).max(0.012).add(bob).mul(high), hem.z.add(n0.w.mul(hem.y).mul(0.2)).add(wide.mul(hem.y).mul(0.05)));
   const sn: N = sin(n1.y), cn: N = cos(n1.y), round = (v: N): N => vec3(v.x.mul(cn).add(v.z.mul(sn)), v.y, v.z.mul(cn).sub(v.x.mul(sn)));
-  m.positionNode = round(local).mul(mine).add(n0.xyz);
+  return { place: round(local).mul(mine).add(n0.xyz) as N, local, round, bend };
+}
+function walkerMaterial(noise: DataTexture) {
+  const m = new MeshStandardNodeMaterial(); m.name = 'fx walkers';
+  const n0: N = attribute('n0', 'vec4'), n1: N = attribute('n1', 'vec4'), n2: N = attribute('n2', 'vec4'), p: N = attribute('position', 'vec3'), nr: N = attribute('normal', 'vec3'), whose: N = attribute('whose', 'float');
+  const stuff: N = varying(attribute('stuff', 'vec4'), 'fwStuff'), dye: N = varying(attribute('dye', 'vec3'), 'fwDye'), light: N = varying(n2.xyz, 'fwLight');
+  const { place, local, round, bend } = strides(n0, n1, n2);
+  m.positionNode = place;
   const nw: N = varying(round(bend(nr)), 'fwNormal'), at: N = varying(local, 'fwLocal'), rest: N = varying(p, 'fwRest'), whose_: N = varying(whose, 'fwWhose'), unit: N = nw.div(max(nw.length(), 1e-4)); m.normalNode = transformNormalToView(unit);
   // Wool: folds that run down it, a weave that only shows close by, and mud from the hem up.
   const fall: N = texture(noise, vec2(rest.x.add(rest.z.mul(0.8)).mul(2.3).add(whose_.mul(0.37)), rest.y.mul(0.34))).toVar(), grain: N = texture(noise, vec2(rest.x.add(rest.z), rest.y).mul(3.1)).toVar(), mud: N = grain.x.mul(0.35).add(0.12).sub(rest.y).mul(3.2).clamp(0, 1).mul(stuff.w.oneMinus());
@@ -159,22 +167,24 @@ export function sheepGeometry(): BufferGeometry {
 }
 
 const ROLL = ['n0', 'n1'] as const;
+const laidDown = (v: N, n1: N): N => { const s: N = sin(n1.z), c: N = cos(n1.z), f: N = v.x.mul(c).add(v.z.mul(s)), u: N = v.z.mul(c).sub(v.x.mul(s)); return vec3(n1.x.mul(f).add(n1.y.mul(v.y)), u, n1.y.mul(f).sub(n1.x.mul(v.y))); };
 /** Barrels: each rolls the way it goes. */
 export class Barrels {
   readonly mesh: Mesh; private readonly inst: Instances; private readonly cap: number; private n = 0;
   constructor(cap: number, noise: DataTexture) {
     this.cap = cap; this.inst = new Instances(barrelGeometry(), cap, ROLL);
-    const m = new MeshStandardNodeMaterial(); m.name = 'fx barrels'; const n0: N = attribute('n0', 'vec4'), n1: N = attribute('n1', 'vec4'), p: N = attribute('position', 'vec3'), nr: N = attribute('normal', 'vec3'), stuff: N = varying(attribute('stuff', 'vec4'), 'fbStuff'), dye: N = varying(attribute('dye', 'vec3'), 'fbDye'), s: N = sin(n1.z), c: N = cos(n1.z);
+    const m = new MeshStandardNodeMaterial(); m.name = 'fx barrels'; const n0: N = attribute('n0', 'vec4'), n1: N = attribute('n1', 'vec4'), p: N = attribute('position', 'vec3'), nr: N = attribute('normal', 'vec3'), stuff: N = varying(attribute('stuff', 'vec4'), 'fbStuff'), dye: N = varying(attribute('dye', 'vec3'), 'fbDye');
     // Its axis (y in the drawing) lies across the way it goes; it turns about that.
-    const lies = (v: N): N => { const f: N = v.x.mul(c).add(v.z.mul(s)), u: N = v.z.mul(c).sub(v.x.mul(s)); return vec3(n1.x.mul(f).add(n1.y.mul(v.y)), u, n1.y.mul(f).sub(n1.x.mul(v.y))); };
+    const lies = (v: N): N => laidDown(v, n1);
     m.positionNode = lies(p).mul(n0.w).add(n0.xyz); const nw: N = varying(lies(nr), 'fbNormal'), unit: N = nw.div(max(nw.length(), 1e-4)); m.normalNode = transformNormalToView(unit);
     const rest: N = varying(p, 'fbRest'), base: N = dye.mul(texture(noise, vec2(rest.x.add(rest.z).mul(2), rest.y.mul(0.5))).x.mul(0.5).add(0.72)); m.colorNode = base; m.roughnessNode = stuff.x; m.metalnessNode = stuff.y; m.emissiveNode = base.mul(vec3(0.24, 0.27, 0.34)).mul(unit.y.mul(0.35).add(0.65).max(0));
     this.mesh = new Mesh(this.inst.geometry, m); this.mesh.name = 'fx barrels'; this.mesh.frustumCulled = false; this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.matrixAutoUpdate = false;
   }
-  add(s: Scene) { s.add(this.mesh); }
+  private trail: Trail | null = null;
+  add(s: Scene) { s.add(this.mesh); this.trail = new Trail(this.mesh.name, this.inst, this.cap, ROLL, (read) => laidDown(attribute('position', 'vec3'), read('n1')).mul(read('n0').w).add(read('n0').xyz)); }
   begin() { this.n = 0; }
   /** x, y, z, size, the way it goes (dx, dz), how far it has turned. */
   readonly q = new Float32Array(7);
   put() { if (this.n >= this.cap) return; const d = this.inst.data, o = this.n++ * 8, q = this.q; for (let k = 0; k < 7; k++) d[o + k] = q[k]!; }
-  end(warm: boolean) { const n = Math.max(1, this.n); if (this.n === 0) this.inst.data[3] = 0; this.inst.upload(0, n); this.inst.flush(); this.inst.geometry.instanceCount = n; this.mesh.visible = warm || this.n > 0; }
+  end(warm: boolean) { const n = Math.max(1, this.n); if (this.n === 0) this.inst.data[3] = 0; this.inst.upload(0, n); this.inst.flush(); this.inst.geometry.instanceCount = n; this.mesh.visible = warm || this.n > 0; this.trail?.end(this.n, this.mesh.visible); }
 }
