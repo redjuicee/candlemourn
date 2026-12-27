@@ -8,7 +8,7 @@ import type { Sky } from '../sky.ts';
 type N = any;
 
 /** Metres: the haze is marched from here down; nearer to her than `CLEAR` it is as clear as it ever was; and what lies towards the camera has so much of its distance taken off. */
-const TOP = 7, CLEAR = 8.5, BEFORE = 0.75, /** It thickens for so many metres and then no more. */ GROWS = 6.5, /** All of that where the camera stands as high as this; whoever looks from further up sees further. */ HIGH = 14.5;
+const TOP = 7, CLEAR = 8.5, BEFORE = 0.75, /** It thickens for so many metres and then no more. */ GROWS = 5, /** All of that where the camera stands as high as this; whoever looks from further up sees further. */ HIGH = 14.5;
 /** What is left of the haze where she stands. */
 const ROUND_HER = 0.8;
 
@@ -61,7 +61,7 @@ export class Mist {
         through.mulAssign(exp(amount.negate()));
       });
       // Beyond the walls there is no floor: what one sees instead of black is the air over it.
-      If(dist.greaterThan(t1.add(0.6)), () => { const much: N = this.depths.mul(out.mul(2 / GROWS).add(1)).mul(sin(dir.x.mul(9)).mul(sin(dir.z.mul(11))).mul(0.15).add(0.85)).toVar(); light.addAssign(low.mul(much).mul(through)); through.mulAssign(much.oneMinus()); });
+      If(dist.greaterThan(t1.add(0.6)), () => { const much: N = this.depths.mul(out.div(GROWS).add(1)).mul(sin(dir.x.mul(9)).mul(sin(dir.z.mul(11))).mul(0.15).add(0.85)).toVar(); light.addAssign(low.mul(much).mul(through)); through.mulAssign(much.oneMinus()); });
       return vec4(light, through);
     })();
   }
