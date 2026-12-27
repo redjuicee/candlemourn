@@ -609,7 +609,7 @@ export class Pipeline {
   private overTimeNode(): N {
     const NINE = this.quality.taa === 9, { eyes } = this, size = this.hdr.px, small = this.sceneBuf.px;
     // Dark and bright count by what the eye makes of them, or one spark outweighs everything round it: brightness and two differences of colour, brightness running to 1.
-    const code = (c: N): N => { const y: N = dot(c, vec3(0.25, 0.5, 0.25)).toVar(); return vec3(y, dot(c, vec3(0.5, 0, -0.5)), dot(c, vec3(-0.25, 0.5, -0.25))).div(y.add(1)); };
+    const code = (c: N): N => { const y: N = dot(c, vec3(0.25, 0.5, 0.25)).toVar(); return vec3(y, dot(c, vec3(0.5, 0, -0.5)), dot(c, vec3(-0.25, 0.5, -0.25))).div(y.add(1)); }; // shader-ok: brightness is never below nought
     const plain = (k: N): N => { const t: N = k.x.sub(k.z).toVar(); return vec3(t.add(k.y), k.x.add(k.z), t.sub(k.y)).div(max(k.x.oneMinus(), 0.004)); };
     return Fn(() => {
       const p: N = uv(), here: N = p.mul(small).add(eyes.shift).toVar(), mid: N = floor(here).toVar(), off: N = mid.add(0.5).sub(here).toVar(), most: N = small.sub(1);
@@ -705,7 +705,7 @@ export class Pipeline {
           If(way.greaterThan(1.5), () => {
             const own: N = max(length(held(this.streak(raw).mul(this.open_))).mul(0.5), 0.5).toVar(), z: N = mine.a, weight: N = float(1).div(own).toVar(), sum: N = c.mul(weight).toVar(), dice: N = this.dice().sub(0.5).toVar(); // shader-ok: at least half a pixel
             Loop({ start: int(0), end: int(TAPS), type: 'int', condition: '<', name: 'streak' }, ({ streak }: N) => {
-              const t: N = float(streak).add(0.5).add(dice).div(TAPS).sub(0.5).toVar(), q: N = p.add(long.mul(t).div(size)).toVar(), away: N = abs(t).mul(way).toVar();
+              const t: N = float(streak).add(0.5).add(dice).div(TAPS).sub(0.5).toVar(), q: N = p.add(long.mul(t).div(size)).toVar(), away: N = abs(t).mul(way).toVar(); // shader-ok: a count
               const s: N = this.seen.sample(q).level(0).toVar(), its: N = max(length(held(this.streak(rawAt(q)).mul(this.open_))).mul(0.5), 0.01).toVar();
               const before: N = saturate(s.a.sub(z).div(0.35).oneMinus()), behind: N = saturate(z.sub(s.a).div(0.35).oneMinus());
               const k: N = before.mul(saturate(away.div(its).oneMinus())).add(behind.mul(saturate(away.div(own).oneMinus()))).add(smoothstep(0.95, 1.05, away.div(min(its, own))).oneMinus().mul(2)).toVar(); // shader-ok: neither is nought
@@ -718,7 +718,7 @@ export class Pipeline {
       const fx: N = this.fxBuf.at(p).toVar();
       // Effects are drawn once and not gathered, so their edges are smoothed as they were before there was any gathering (FXAA, in the style of its console version), and nothing but theirs.
       {
-        const px: N = vec2(1).div(this.fxBuf.px).toVar(), under: N = min(dot(c, vec3(0.3, 0.59, 0.11)), 4).toVar(), bright = (f: N): N => { const l: N = under.mul(saturate(f.a).oneMinus()).add(max(dot(f.rgb, vec3(0.3, 0.59, 0.11)), 0)).toVar(); return l.div(l.add(0.25)).toVar(); };
+        const px: N = vec2(1).div(this.fxBuf.px).toVar(), under: N = min(dot(c, vec3(0.3, 0.59, 0.11)), 4).toVar(), bright = (f: N): N => { const l: N = under.mul(saturate(f.a).oneMinus()).add(max(dot(f.rgb, vec3(0.3, 0.59, 0.11)), 0)).toVar(); return l.div(l.add(0.25)).toVar(); }; // shader-ok: neither part is below nought
         const off = (x: number, y: number): N => bright(this.fxBuf.at(p.add(px.mul(vec2(x, y))))), m: N = bright(fx), nw: N = off(-0.5, -0.5), ne: N = off(0.5, -0.5), sw: N = off(-0.5, 0.5), se: N = off(0.5, 0.5);
         const lo: N = min(m, min(min(nw, ne), min(sw, se))).toVar(), hi: N = max(m, max(max(nw, ne), max(sw, se))).toVar();
         If(hi.sub(lo).greaterThan(max(hi.mul(0.1), 0.03)), () => {
