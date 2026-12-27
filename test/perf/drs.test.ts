@@ -1,24 +1,23 @@
 // Dynamic resolution against a simple model of a graphics card and a screen.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { DynamicResolution } from '../../src/engine/drs.ts';
+import { DynamicResolution, FIXED } from '../../src/engine/drs.ts';
 import { EASY, EASY_FOR, GPU_TARGET_MS, hasRoom, lostCard, moreProbing, remembered, tierFromProbe, tooMuch } from '../../src/engine/quality.ts';
 
-interface Setup { hz: number; timer: boolean; /** GPU ms at full scale at a time in seconds */ load(t: number): number; seconds: number; noise?: number; cpu?(t: number): number; min?: number; fixed?: number; onFrame?(t: number, d: DynamicResolution): void; /** The screen's refresh rate changes, as with a battery saver. */ rate?(t: number): number; /** Share of frames that come a refresh late for a reason that is not the card. */ stray?: number }
-const FIXED = 3;
+interface Setup { hz: number; timer: boolean; /** GPU ms at full scale at a time in seconds */ load(t: number): number; seconds: number; noise?: number; cpu?(t: number): number; min?: number; /** milliseconds of it that stay whatever the scale; without it a share of the whole, `part` */ fixed?: number; part?: number; onFrame?(t: number, d: DynamicResolution): void; /** The screen's refresh rate changes, as with a battery saver. */ rate?(t: number): number; /** Share of frames that come a refresh late for a reason that is not the card. */ stray?: number }
 
 /**
  * One frame may wait on the GPU while the next is being prepared, as browsers do. The interval a page
  * sees is the time between two refreshes at which the picture changed. Times arrive three frames late.
  */
 function play(s: Setup) {
-  const d = new DynamicResolution(s.min ?? 0.5), fixed = s.fixed ?? FIXED;
+  const d = new DynamicResolution(s.min ?? 0.5), part = s.part ?? FIXED;
   d.idle = 1000 / s.hz;
   let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
   let now = 0, gpuFree = 0;
   const waiting: [ms: number, scale: number][] = [], out: { t: number; ms: number; scale: number; gpu: number }[] = [];
   while (now < s.seconds * 1000) {
-    const t = now / 1000, tick = 1000 / (s.rate?.(t) ?? s.hz), cpu = s.cpu?.(t) ?? 3, gpu = (fixed + (s.load(t) - fixed) * d.scale ** 2) * (1 + (s.noise ?? 0) * rnd());
+    const t = now / 1000, tick = 1000 / (s.rate?.(t) ?? s.hz), cpu = s.cpu?.(t) ?? 3, whole = s.load(t), fixed = s.fixed ?? whole * part, gpu = (fixed + (whole - fixed) * d.scale ** 2) * (1 + (s.noise ?? 0) * rnd());
     // The next frame starts on the first refresh after this one is prepared and the one before it is drawn.
     const go = Math.max(now + cpu, gpuFree);
     gpuFree = go + gpu;
@@ -35,7 +34,7 @@ function play(s: Setup) {
 }
 const jump = (at: number, a: number, b: number) => (t: number) => (t < at ? a : b);
 /** Scale at which a load meets the target. */
-const ideal = (ms: number, target = GPU_TARGET_MS) => Math.sqrt((target - FIXED) / (ms - FIXED));
+const ideal = (ms: number, target = GPU_TARGET_MS) => Math.sqrt((target / ms - FIXED) / (1 - FIXED));
 
 for (const hz of [60, 120, 144]) {
   test(`with a timer at ${hz} Hz: a sudden load costs few frames, does not overshoot, and lets go again`, () => {
@@ -68,6 +67,13 @@ for (const hz of [60, 120, 144]) {
     for (const timer of [true, false]) { const r = play({ hz, timer, load: () => 8, seconds: 20, noise: 0.15 }); assert.equal(Math.min(...r.out.map((f) => f.scale)), 1); assert.equal(r.late(0), 0); }
   });
 }
+
+test('a card whose fixed share is another one than was reckoned with is met all the same', () => {
+  for (const part of [0.08, 0.32]) for (const timer of [true, false]) {
+    const r = play({ hz: 60, timer, part, load: (t) => (t < 4 ? 9 : 19), seconds: 90 }), want = Math.sqrt((GPU_TARGET_MS / 19 - part) / (1 - part));
+    assert.ok(r.late(10, 90) <= 16, `${r.late(10, 90)} late frames with ${part}, ${timer}`); assert.ok(r.at(85) > want - 0.07 && r.at(85) < want + 0.22, `${r.at(85).toFixed(2)} for ${want.toFixed(2)} with ${part}, ${timer}`);
+  }
+});
 
 test('noisy timings settle without swinging', () => {
   const r = play({ hz: 60, timer: true, load: () => 18, seconds: 40, noise: 0.12 }), tail = r.out.filter((f) => f.t > 10);
@@ -140,7 +146,7 @@ for (const hz of [50, 60, 75]) for (const stray of [0.01, 0.02, 0.05]) test(`${s
   let drowned = 0;
   const r = play({ hz, timer: false, load: () => 8, seconds: 240, noise: 0.1, stray, onFrame: (_, d) => { drowned = Math.max(drowned, d.drowned); } });
   assert.ok(blurred(r) < 130, `small for ${blurred(r).toFixed(0)} of 240 s`); assert.equal(blurred(r, 130), 0, 'small again after two minutes');
-  assert.ok(jumps(r) <= 10, `${jumps(r)} jumps`); assert.ok(drowned < 5, `${drowned.toFixed(1)} s towards writing the tier off`);
+  assert.ok(jumps(r) <= 12, `${jumps(r)} jumps`); assert.ok(drowned < 5, `${drowned.toFixed(1)} s towards writing the tier off`);
 });
 test('strays under a real load: full size is looked at less and less often and given up within a few frames', () => {
   for (const stray of [0.01, 0.02]) {

@@ -1,8 +1,11 @@
 import { GPU_TARGET_MS, FRAME_MS } from './quality.ts';
 import { clamp } from '../core/math.ts';
 
-/** Part of a frame's GPU time that does not shrink with the picture: shadows, vertices, uploads. */
-const FIXED_MS = 2;
+/**
+ * Share of a whole picture's time that does not shrink with it: the shadow map and everybody's corners, and all that has its full size at any scale (gathering over time, laying the effects on,
+ * the glow, the colours). Shares and not milliseconds, because a slower card is slower at these as well. How it is reckoned: docs/PERFORMANCE.md, "what each pass costs".
+ */
+export const FIXED = 0.18;
 /**
  * Full size is sharper than any size just under it, because nothing is stretched, so it may cost more of the frame than the rest: it is
  * given up only above this, or a millisecond short of the refresh it has to make, and taken again once a frame at full size would stay this far under
@@ -22,6 +25,8 @@ const GONE_MS = 250;
 /** Frames between a change of scale and the first interval that shows it: what is queued has to drain. */
 const SETTLE = 4;
 const STEP_UP = 0.03;
+/** What is aimed for when only the interval says how long a frame took: that is the most it can have been, and often a good deal less. */
+const GUESS_MS = 12.8;
 /** Frames counted at the lowest scale, and then at full size, to compare how many are late; and how many late ones make it worth asking. */
 const TRIAL = 300, ASK = 3;
 /** Seconds at the lowest scale after which full size is tried however few frames were late; and at any scale below full, when `ODD` were late there that no step up can be blamed for. */
@@ -30,6 +35,8 @@ const LOW = 30, SMALL = 75, ODD = 4;
 /**
  * Dynamic resolution. Lowers the render scale before frames are missed and raises it slowly when
  * there is room. The scale only moves a viewport inside fixed targets, so a change costs nothing.
+ * `scale` is how much room there is, as if nothing but the size could shrink; what is done with less
+ * before and between, and which size that leaves, is post/ladder.ts.
  *
  * With GPU timestamps it steers by GPU time. Answers are late, so each comes with the scale it was
  * measured at, and one from before the last real change is thrown away: acting on it would push the
@@ -141,8 +148,8 @@ export class DynamicResolution {
 
   /** The scale at which a frame that took `ms` at the present scale would take `target`. */
   private fit(ms: number, target: number) {
-    const fixed = Math.min(FIXED_MS, ms * 0.25);
-    return this.scale * Math.sqrt((target - fixed) / (ms - fixed));
+    const whole = ms / (FIXED + (1 - FIXED) * this.scale * this.scale);
+    return Math.sqrt(Math.max(0, (target / whole - FIXED) / (1 - FIXED)));
   }
 
   /** Without a timer: remembers a scale that was too much. Failing near the same place again doubles the wait. */
@@ -199,7 +206,7 @@ export class DynamicResolution {
       this.fail(this.scale);
       // The work took longer than the refreshes before the one it missed.
       const least = Math.max(FRAME_MS * 1.08, frameMs - this.refresh);
-      this.set(this.fit(least, GPU_TARGET_MS));
+      this.set(this.fit(least, GUESS_MS));
       return;
     }
     if (this.probing > 0 && --this.probing === 0) this.calm = 0;
