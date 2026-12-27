@@ -192,9 +192,9 @@ export class Solids {
     const pulled: N = sin(round.mul(9).add(grain.x.mul(5))).mul(ramp(1.0, 0.25, out)).mul(smoothstep(0.05, 0.25, out)), cloth: N = parcel.mul(max(cord, seal).oneMinus()).toVar();
     const high: N = cloth.mul(pulled.mul(0.0075).add(grain.x.mul(0.012)).add(weave(on.xz, 26).mul(0.0012))).add(cord.mul(0.010)).add(seal.mul(0.016)).sub(press.mul(0.007)).add(oak.mul(wood.w.mul(0.006))).add(wax.mul(grain.x.mul(0.006).add(grain.y.mul(0.002)))).add(snow.mul(grain.y.mul(0.010))).add(is(0, 1).mul(grain.x.mul(0.010).add(grain.y.mul(0.004)))).toVar();
     m.normalNode = relief(select(smoothKind, transformNormalToView(vNormal.div(len)), normalFlat), high);
-    const own: N = vCol.xyz.mul(mix(grain.x.mul(0.5).add(0.72), wood.w.mul(1.1).add(0.40), oak)).mul(cloth.mul(pulled.mul(0.10).add(weave(on.xz, 26).mul(0.10))).add(1)).toVar();
-    own.assign(mix(own, vec3(0.115, 0.066, 0.030).mul(sin(on.x.add(on.z).mul(60)).mul(0.25).add(0.85)), cord)); own.assign(mix(own, vec3(0.250, 0.014, 0.012).mul(grain.x.mul(0.4).add(0.8)), seal));
-    m.colorNode = own;
+    const own: N = vCol.xyz.mul(mix(grain.x.mul(0.5).add(0.72), wood.w.mul(1.1).add(0.40), oak)).mul(cloth.mul(pulled.mul(0.10).add(weave(on.xz, 26).mul(0.10))).add(1));
+    const tied: N = mix(own, vec3(0.115, 0.066, 0.030).mul(sin(on.x.add(on.z).mul(60)).mul(0.25).add(0.85)), cord);
+    m.colorNode = mix(tied, vec3(0.250, 0.014, 0.012).mul(grain.x.mul(0.4).add(0.8)), seal);
     // Pewter, and what else is grey and laid flat; everything else here is no metal.
     const pewter: N = ware.mul(ramp(0.10, 0.03, abs(vCol.x.sub(vCol.z)).div(max(light, 0.05)).mul(0.5))).mul(smoothstep(0.18, 0.28, light)).mul(ramp(0.62, 0.5, light)).toVar(), felt: N = max(is(4, 5), is(2, 3)).mul(ramp(0.17, 0.10, light)).toVar();
     const dull: N = float(0.62).add(cloth.mul(0.28)).add(cord.mul(0.25)).sub(seal.mul(0.30)).add(oak.mul(float(0.55).sub(wood.w)).mul(0.5)).sub(ware.mul(0.30)).sub(wax.mul(0.26)).add(snow.mul(0.22)).add(felt.mul(0.45)).add(grain.y.sub(0.5).mul(0.22)).clamp(0.2, 1);
