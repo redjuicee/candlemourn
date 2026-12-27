@@ -346,7 +346,7 @@ export class WeirFx {
 
   frame(v: View, g: Game, alpha: number, warm: boolean) {
     const fx = this.fx, dt = fx.dt, d = fx.decals.q;
-    this.lines.begin();
+    this.lines.begin(); this.net.begin();
     for (let i = 0; i < PRINTS; i++) {
       const a = this.fAge[i]!; if (a > PRINT_LIFE) continue;
       this.fAge[i] = a + dt;
@@ -355,6 +355,6 @@ export class WeirFx {
     }
     this.throwing(v, g, alpha, warm); this.hooked(v, g, alpha); this.gripping(g); this.crossing(g, alpha, warm, this.waves[0]); this.crossing(g, alpha, warm, this.waves[1]); this.paddles(g, alpha); this.pours(); this.mill(g);
     if (warm) { const q = this.lines.q; q.fill(0); q[1] = q[4] = -60; q[3] = 1; q[7] = 0.01; this.lines.put(ROPE); }
-    this.lines.end(warm);
+    this.lines.end(warm); this.net.end();
   }
 }

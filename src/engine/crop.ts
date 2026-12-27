@@ -1,6 +1,7 @@
-import { BufferAttribute, DataTexture, DoubleSide, DynamicDrawUsage, FrontSide, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, LinearFilter, Mesh, RepeatWrapping, RGBAFormat, UnsignedByteType, Vector2, type Material, type MeshStandardNodeMaterial } from 'three/webgpu';
-import { Fn, attribute, cameraViewMatrix, float, fract, length, max, min, mix, positionWorld, pow, saturate, select, sin, smoothstep, texture, uniform, varying, vec2, vec3, vec4 } from './tsl.ts';
+import { BufferAttribute, DataTexture, DoubleSide, DynamicDrawUsage, FrontSide, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, LinearFilter, Mesh, PlaneGeometry, RepeatWrapping, RGBAFormat, UnsignedByteType, Vector2, type Material, type MeshStandardNodeMaterial } from 'three/webgpu';
+import { Fn, attribute, cameraViewMatrix, float, fract, length, max, min, mix, output, positionWorld, pow, saturate, select, sin, smoothstep, texture, uniform, varying, vec2, vec3, vec4 } from './tsl.ts';
 import { Rng, clamp } from '../core/math.ts';
+import { SWAYS } from './pipeline.ts';
 import type { Query } from '../core/ecs.ts';
 import { Corpse, Fighter, Model, Motion, Transform } from '../game/components.ts';
 import { CORN, marchAt, Mown } from '../game/corn.ts';
@@ -35,6 +36,7 @@ const STEM = 0, EAR = 1, POPPY = 2, CARD = 3;
 export class Crop {
   private readonly mesh: Mesh<InstancedBufferGeometry>;
   private readonly cells: InstancedBufferAttribute; private readonly looks: InstancedBufferAttribute;
+  /** What the wind did to it since the last picture: one quad. */ private wind: Mesh | null = null;
   private readonly beyond: InstancedMesh[] = [];
   private readonly sheet = new Uint8Array(SHEET * SHEET * 4).fill(128);
   /** Per cell of the sheet: the push along x and z, and how far down. */
@@ -65,6 +67,10 @@ export class Crop {
     m.onBeforeShadow = () => { geo.setDrawRange(own, all - own); };
     m.onAfterShadow = () => { geo.setDrawRange(0, own); };
     v.scene.add(m);
+    if (v.pipeline) {
+      const w = (this.wind = new Mesh(new PlaneGeometry(2, 2), v.pipeline.swaying('way of corn', CORN.high, (p, share) => vec2(0.84, 0.54).mul(this.sway(p, float(0.5), v.time).sub(this.sway(p, float(0.5), v.pipeline.timeWas))).mul(share)))), { children } = v.pipeline.moving;
+      w.name = 'way of corn'; w.frustumCulled = false; w.matrixAutoUpdate = false; v.pipeline.moving.add(w); children.unshift(children.pop()!); // under everybody who walks in it
+    }
     if (!laid) for (const name of ['stubble_a', 'stubble_b', 'track_a']) {
       const g2 = kit(name).geometry.clone();
       g2.setAttribute('burn', new InstancedBufferAttribute(new Float32Array(TILES * 2), 2));
@@ -80,15 +86,21 @@ export class Crop {
   /** Moves the bare ground beyond the hedges to the end of what is drawn. */
   last(v: View) { for (const q of this.beyond) v.scene.add(q); }
   dispose(v: View) {
+    if (this.wind) { this.wind.removeFromParent(); this.wind.geometry.dispose(); (this.wind.material as Material).dispose(); }
     v.scene.remove(this.mesh); this.mesh.geometry.dispose(); (this.mesh.material as Material).dispose(); this.bend.dispose();
     for (const q of this.beyond) { v.scene.remove(q); q.geometry.dispose(); q.dispose(); }
   }
   /** For the loading screen: one of everything. */
   showAll() { this.mesh.visible = true; this.mesh.geometry.instanceCount = Math.max(1, this.mesh.geometry.instanceCount); for (const q of this.beyond) { q.visible = true; q.count = Math.max(1, q.count); } this.state[2] = 1e9; }
 
+  /** How far the wind bends the top of a stalk, metres. `own`: its own number; stalks beside each other go nearly together, so that one sum does for the way of all of them (`swaying` in pipeline.ts). */
+  private sway(p: N, own: N, t: N): N {
+    /** Wind in the corn (game/data/weather.ts). */ const waves = tonight.area === AreaId.Field && tonight.id === 2;
+    const along: N = p.x.mul(0.84).add(p.y.mul(0.54)).toVar(), gust: N = sin(along.mul(waves ? 0.36 : 0.30).sub(t.mul(waves ? 2.1 : 1.15)).add(sin(p.y.mul(0.17).add(p.x.mul(0.06))).mul(1.8))).mul(0.5).add(0.5).toVar();
+    return gust.mul(gust).mul(waves ? 0.42 : 0.17).add(sin(along.mul(1.7).sub(t.mul(waves ? 5.2 : 3.1)).add(own.mul(1.6))).mul(waves ? 0.05 : 0.028));
+  }
   private material(v: View, sky: Sky): MeshStandardNodeMaterial {
     const m = solid(v.quality), t: N = v.time;
-    /** Wind in the corn (game/data/weather.ts). */ const waves = tonight.area === AreaId.Field && tonight.id === 2;
     m.name = 'corn'; m.side = FrontSide; m.shadowSide = DoubleSide;
     // cell: where its corner is, how high it stands, how far it has fallen (more than 1: it burned). look: two numbers of its own, and which of its sides are open: 1 the lower along x (and z), 2 the upper, 3 both.
     const at: N = attribute('position', 'vec3'), root: N = attribute('root', 'vec4'), cell: N = attribute('cell', 'vec4'), look: N = attribute('look', 'vec4');
@@ -102,8 +114,7 @@ export class Crop {
       const b: N = (texture(this.bend, p.div(SHEET * STEP)) as N).level(0).toVar();
       const pushed: N = b.xy.sub(0.502).mul(2).mul(near).toVar(), flat: N = b.z.sub(0.502).mul(2).max(0).mul(near).toVar();
       // The wind comes over the hill in long waves with short ones in them.
-      const along: N = p.x.mul(0.84).add(p.y.mul(0.54)).toVar(), gust: N = sin(along.mul(waves ? 0.36 : 0.30).sub(t.mul(waves ? 2.1 : 1.15)).add(sin(p.y.mul(0.17).add(p.x.mul(0.06))).mul(1.8))).mul(0.5).add(0.5).toVar();
-      const sway: N = gust.mul(gust).mul(waves ? 0.42 : 0.17).add(sin(along.mul(1.7).sub(t.mul(waves ? 5.2 : 3.1)).add(own.mul(5))).mul(waves ? 0.05 : 0.028));
+      const sway: N = this.sway(p, own, t);
       // Between the camera and her it ducks.
       const to: N = p.sub(this.eye).toVar(), nearer: N = to.x.add(to.y).mul(Math.SQRT1_2), side: N = to.x.sub(to.y).mul(Math.SQRT1_2).abs();
       const ducks: N = smoothstep(-0.3, 0.5, nearer).mul(smoothstep(1.5, 2.6, nearer).oneMinus()).mul(smoothstep(0.55, 1.25, side).oneMinus());
@@ -118,6 +129,7 @@ export class Crop {
       return vec3(p.x.add(at.x.mul(shown)).add(over.x), y.mul(shown).sub(shown.oneMinus()), p.y.add(at.z.mul(shown)).add(over.y));
     })();
     m.positionNode = world;
+    const bends: N = varying(high.mul(high).mul(down.oneMinus()).mul(cell.z).clamp(0, 1), 'vBends'); m.outputNode = vec4(output.rgb, bends.mul(SWAYS).add(1));
     const vHigh: N = varying(high, 'vHigh'), vOwn: N = varying(own, 'vOwn'), vKind: N = varying(kind, 'vKind'), vBlack: N = varying(black, 'vBlack'), vDown: N = varying(down, 'vDown'), vFoot: N = varying(foot, 'vFoot');
     const patch: N = sin(vFoot.x.mul(0.41).add(sin(vFoot.y.mul(0.33)).mul(1.6))).mul(sin(vFoot.y.mul(0.37).add(vFoot.x.mul(0.11)))).mul(0.5).add(0.5);
     const deep: N = mix(float(0.10), float(1), pow(vHigh.max(0.001), 1.5));
@@ -241,7 +253,7 @@ export class Crop {
       const M = q.instanceMatrix.array as Float32Array, o = m * 16;
       M[o + 12] = x + 1; M[o + 13] = bare < 4 ? -0.035 : -0.012; M[o + 14] = z + 1;
     }
-    this.mesh.geometry.instanceCount = n; this.mesh.visible = n > 0;
+    this.mesh.geometry.instanceCount = n; this.mesh.visible = n > 0; if (this.wind) this.wind.visible = n > 0;
     if (n > 0) { this.cells.clearUpdateRanges(); this.cells.addUpdateRange(0, n * 4); this.cells.needsUpdate = true; this.looks.clearUpdateRanges(); this.looks.addUpdateRange(0, n * 4); this.looks.needsUpdate = true; }
     for (let k = 0; k < tiles.length; k++) { const q = tiles[k]!, m = count[k]!; q.count = m; q.visible = m > 0; if (m > 0) { q.instanceMatrix.clearUpdateRanges(); q.instanceMatrix.addUpdateRange(0, m * 16); q.instanceMatrix.needsUpdate = true; } }
   }

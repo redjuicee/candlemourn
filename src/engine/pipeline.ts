@@ -1,14 +1,15 @@
 import {
-  Color, DataTexture, DepthTexture, FloatType, FrontSide, HalfFloatType, LinearFilter, Matrix4, NearestFilter, NoBlending, NodeMaterial, QuadMesh, RenderTarget, RGBAFormat, RedFormat, RepeatWrapping, RGFormat, UnsignedByteType, Scene, Vector2, Vector3, Vector4, WebGPUCoordinateSystem,
+  Color, DataTexture, DepthTexture, FloatType, FrontSide, HalfFloatType, LinearFilter, Matrix4, NearestFilter, NoBlending, NodeMaterial, QuadMesh, RenderTarget, RGBAFormat, RGBFormat, RedFormat, RepeatWrapping, RGFormat, UnsignedByteType, UnsignedInt101111Type, Scene, Vector2, Vector3, Vector4, WebGPUCoordinateSystem,
   type PerspectiveCamera, type Side, type Texture, type WebGPURenderer,
 } from 'three/webgpu';
 import {
-  Break, Fn, If, Loop, abs, acesFilmicToneMapping, cos, cross, dot, exp, float, floor, int, interleavedGradientNoise, ivec2, length, max, min, mix, positionView, pow, saturate, screenCoordinate, select, sin, smoothstep, texture, textureLoad, uniform, uv, varying, vec2, vec3, vec4,
+  Break, Fn, If, Loop, abs, acesFilmicToneMapping, cos, cross, dot, exp, float, floor, int, interleavedGradientNoise, ivec2, length, max, min, mix, positionGeometry, positionView, pow, saturate, screenCoordinate, select, sin, smoothstep, texture, textureLoad, uniform, uv, varying, vec2, vec3, vec4,
 } from './tsl.ts';
 import type { Quality } from './quality.ts';
 import { DRAWN, Eyes, HERO, MOST_PIXELS, NEW, shutter, TURN } from './temporal.ts';
 import type { LightGrid } from './lights.ts';
 import { Ladder } from './post/ladder.ts';
+import { SOFT } from './post/soft.ts';
 import { ripple } from './river.ts';
 import { FAR_LEVEL, type Sky } from './sky.ts';
 import { dustAt, towardsSun } from './sunrays.ts';
@@ -69,6 +70,8 @@ function smokeSheet(): DataTexture {
   return t;
 }
 
+/** How far above 1 the alpha of what sways goes (`Pipeline.swaying`): less than any wet floor is worth. */
+export const SWAYS = 0.008;
 /** Pixels of a tile: no streak is longer. */
 const TILE = 20;
 
@@ -166,7 +169,9 @@ export class Pipeline {
   readonly wash = uniform(0) as N;
   /** Streaks behind what moves: whether they are wanted (settings), and what a way from picture to picture is multiplied with. */
   streaks = true; private readonly open_ = uniform(0) as N; private lastTime = 0; private taps: N = null; private drawnOut = 1;
+  /** Readings along the way through the haze and through the beams. */ private readonly hazeSteps = uniform(1, 'int') as N; private readonly beamSteps = uniform(1, 'int') as N;
   readonly time: N;
+  /** What `time` was when the last picture was drawn. */ readonly timeWas = uniform(0) as N;
 
   /** When set, the finished frame goes here instead of the canvas (pictures in headless browsers). */
   mirror: RenderTarget | null = null;
@@ -184,22 +189,25 @@ export class Pipeline {
     const buf = (share: number, o = {}) => { const b = new Buf(share, o); this.all.push(b); return b; };
     this.ways = buf(1, { format: RGFormat, minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: true });
     this.sceneBuf = buf(1, { depthBuffer: true, depthTexture: this.depth });
-    this.ways.rt.depthTexture = this.depth; // and the scene's target stays its owner
+    this.moving.name = 'ways'; this.ways.rt.depthTexture = this.depth; // and the scene's target stays its owner
     const full = (b: Buf) => { b.fixed = true; return b; };
     const half = quality.ao ? 0.5 : 0; // a tier without it keeps two pixels
     this.ao = buf(half, { format: RGFormat }); this.aoBlur = buf(half, { format: RGFormat });
     this.fog = buf(quality.fogScale); this.fogBlur = buf(quality.fogScale);
-    this.beam = buf(quality.beamScale, { format: RGFormat }); this.beamBlur = buf(quality.beamScale, { format: RGFormat }); this.air = buf(quality.beamScale); this.smoke = smokeSheet();
+    this.beam = buf(quality.beamScale, { format: RedFormat }); this.beamBlur = buf(quality.beamScale, { format: RedFormat }); this.air = buf(quality.beamScale); this.smoke = smokeSheet();
     this.fxBuf = buf(quality.fxScale);
     this.hdr = full(buf(1)); this.flat = full(buf(1, { format: RedFormat, minFilter: NearestFilter, magFilter: NearestFilter }));
     this.past = [full(buf(1)), full(buf(1))]; this.seen = texture(this.past[0].rt.texture as Texture); this.last_ = texture(this.past[1].rt.texture as Texture);
-    for (let i = 0; i < quality.bloomLevels; i++) { const share = quality.bloomFrom * 0.5 ** i; this.down.push(full(buf(share))); if (i < quality.bloomLevels - 1) this.up.push(full(buf(share))); }
+    // A glow has no alpha and no fine steps: three small floats in 32 bits, half of what four halves take, where the card can draw into them.
+    const b = renderer.backend as N, thrifty = (b.isWebGLBackend ? b.extensions?.has('EXT_color_buffer_float') : renderer.hasFeature('rg11b10ufloat-renderable')) ? { format: RGBFormat, type: UnsignedInt101111Type } : {};
+    for (let i = 0; i < quality.bloomLevels; i++) { const share = quality.bloomFrom * 0.5 ** i; this.down.push(full(buf(share, thrifty))); if (i < quality.bloomLevels - 1) this.up.push(full(buf(share, thrifty))); }
     if (quality.motionBlur > 0) { this.taps = uniform(quality.motionBlur, 'int') as N; const o = { format: RGFormat, minFilter: NearestFilter, magFilter: NearestFilter } as const; for (const high of [1, 1 / TILE, 1 / TILE]) { const b = full(buf(1 / TILE, o)); b.high = high; this.tiles.push(b); } }
 
     if (quality.ao) {
       this.passes.push({ quad: pass('ao', this.aoNode()), to: this.ao });
       this.passes.push({ quad: pass('ao blur', this.aoBlurNode()), to: this.aoBlur });
     }
+    { const steps = (l: number) => { this.hazeSteps.value = Math.max(3, Math.round(quality.fogSteps * (1 - l * 0.28))); this.beamSteps.value = Math.max(4, Math.round(quality.beamSteps * (1 - l * 0.25))); }; steps(0); this.ladder.add('haze', 2, steps); }
     this.passes.push({ quad: pass('haze', this.fogNode(lights, sky)), to: this.fog });
     this.passes.push({ quad: pass('haze blur', this.fogBlurNode()), to: this.fogBlur });
     this.passes.push({ quad: pass('beams', this.beamNode(sky)), to: this.beam });
@@ -215,6 +223,9 @@ export class Pipeline {
     for (let i = 0; i < quality.bloomLevels; i++) this.late.push({ quad: pass(`bloom down ${i}`, this.downNode(i === 0 ? this.hdr : this.down[i - 1]!, i === 0)), to: this.down[i]! });
     for (let i = quality.bloomLevels - 2; i >= 0; i--) this.late.push({ quad: pass(`bloom up ${i}`, this.upNode(this.down[i]!, i === quality.bloomLevels - 2 ? this.down[i + 1]! : this.up[i + 1]!)), to: this.up[i]! });
     this.late.push({ quad: pass('grade', this.gradeNode()), to: null });
+    if (quality.softShadows) this.ladder.add('shadows', 1, (l) => { SOFT.value = l ? 2 : 4; });
+    for (const p of this.list) if (p.to) p.to.rt.texture.name = p.quad.name; // for whoever measures
+    this.past[1].rt.texture.name = this.past[0].rt.texture.name; this.sceneBuf.rt.texture.name = 'scene'; this.fxBuf.rt.texture.name = 'effects'; this.ways.rt.texture.name = 'ways'; this.depth.name = 'depth'; this.smoke.name = 'smoke';
     this.ladder.add('lights', 2, (l) => lights.setPerCell(Math.max(3, quality.lightsPerCell - 2 * l)));
   }
 
@@ -237,7 +248,7 @@ export class Pipeline {
   render(scene: Scene, fxScene: Scene, camera: PerspectiveCamera) {
     const r = this.renderer, eyes = this.eyes, size = this.sceneBuf.px.value as Vector2, { width: fullW, height: fullH } = this.hdr.rt;
     this.fitShadow(camera);
-    { const now = this.time.value as number; this.open_.value = this.streaks ? shutter(now - this.lastTime) * this.drawnOut : 0; this.lastTime = now; }
+    { const now = this.time.value as number; this.open_.value = this.streaks ? shutter(now - this.lastTime) * this.drawnOut : 0; this.timeWas.value = this.lastTime; this.lastTime = now; }
     eyes.open(camera, size.x, size.y, fullW, fullH); this.middle.value = eyes.away;
     const e = camera.projectionMatrixInverse.elements, a = this.away.value as Vector2, b = this.aside.value as Vector4;
     // WebGPU's depth runs from 0 to 1, WebGL's from -1, kept as 0 to 1.
@@ -274,6 +285,8 @@ export class Pipeline {
     this.go(this.late);
     eyes.done();
   }
+  /** How often the loops go round whose end is a uniform: for bench/passcost.mjs. */
+  get loops() { return { fogStep: this.hazeSteps.value, beamStep: this.beamSteps.value, streak: this.taps?.value ?? 0, softly: SOFT.value, i: this.quality.lightsPerCell } as Record<string, number>; } // alloc-ok: only a count asks
   /** Every pass over the whole picture, in its order: for bench/. */
   get list() { return [...this.passes, { quad: this.over, to: this.past[this.eyes.side as 0 | 1] }, { quad: this.stands, to: this.flat }, ...this.late]; } // alloc-ok: only a count asks
   private go(list: readonly Pass[]) {
@@ -398,13 +411,13 @@ export class Pipeline {
 
   /** Marches the view ray through a low layer of haze, collecting what the night and the flames light of it. Neither has an edge anywhere, so few and large pixels will do. */
   private fogNode(lights: LightGrid, sky: Sky): N {
-    const { fogSteps, fogLights } = this.quality, TOP = 7;
+    const { fogLights } = this.quality, fogSteps = this.hazeSteps, TOP = 7;
     return Fn(() => {
       const { dir, t0, t1 } = this.way(uv(), TOP);
       const stepLen: N = max(t1.sub(t0), 0).div(fogSteps).toVar();
       const jitter: N = this.dice().toVar();
       const light: N = vec3(0).toVar(), through: N = float(1).toVar();
-      Loop({ start: int(0), end: int(fogSteps), type: 'int', condition: '<', name: 'fogStep' }, ({ fogStep }: N) => {
+      Loop({ start: int(0), end: fogSteps, type: 'int', condition: '<', name: 'fogStep' }, ({ fogStep }: N) => {
         const q: N = this.camPos.add(dir.mul(t0.add(float(fogStep).add(jitter).mul(stepLen)))).toVar();
         const inLight: N = this.fogTint.toVar();
         if (fogLights > 0) inLight.addAssign(lights.irradianceAt(q, fogLights).mul(this.fogLightStrength));
@@ -435,7 +448,7 @@ export class Pipeline {
    * pixels have none and are done; for the rest all the readings go where it is. One number leaves here, the light's colour comes to it afterwards.
    */
   private beamNode(sky: Sky): N {
-    const { beamSteps: STEPS, beamShadows } = this.quality, vault = sky.vault, TOP = vault ? 10.5 : 7, LOOK = 9;
+    const { beamShadows } = this.quality, STEPS = this.beamSteps, vault = sky.vault, TOP = vault ? 10.5 : 7, LOOK = 9;
     return Fn(() => {
       const { dir, t0, t1 } = this.way(uv(), TOP), sum: N = float(0).toVar();
       const from: N = t0.toVar(), to: N = t1.toVar();
@@ -454,7 +467,7 @@ export class Pipeline {
         // Forward scattering: beams are brightest when we look towards their source.
         const phase: N = (sky.rays ? towardsSun(dot(dir, sky.direction)) : pow(max(dot(dir, sky.direction).mul(0.5).add(0.5), 0.001), 3).mul(1.4).add(0.35)).toVar();
         const lanes = beamShadows && sky.key ? this.shadowAlong(sky, dir) : null, through: N = float(1).toVar();
-        Loop({ start: int(0), end: int(STEPS), type: 'int', condition: '<', name: 'beamStep' }, ({ beamStep }: N) => {
+        Loop({ start: int(0), end: STEPS, type: 'int', condition: '<', name: 'beamStep' }, ({ beamStep }: N) => {
           const t: N = from.add(float(beamStep).add(jitter).mul(stepLen)).toVar(), q: N = this.camPos.add(dir.mul(t)).toVar(), haze: N = vault ? float(0).toVar() : this.hazeAt(q, sky).toVar();
           const floorAt: N = start.add(move.mul(t)).toVar(), open: N = (vault ? sky.falls(floorAt, mix(float(2.1), float(0.4), saturate(q.y.mul(0.13)))) : sky.opening(q)).toVar(); // soft on the floor, sharp under the hole
           If(open.greaterThan(0.004), () => {
@@ -599,16 +612,36 @@ export class Pipeline {
    * A material for `moving`: where a point is now and where the last picture had it, both in the world, as its own vertices work it out. `now` has to be the very sum that places it in the
    * scene, or its depth is another one, unless `drawn` says where to draw it instead. `hero`: whoever is played. `fresh`: it was not in the last picture.
    */
-  trail(name: string, now: N, was: N, hero: N = float(0).greaterThan(1), fresh: N = float(0).greaterThan(1), side: Side = FrontSide, drawn: N = now): NodeMaterial {
+  trail(name: string, now: N, was: N, hero: N = float(0).greaterThan(1), fresh: N = float(0).greaterThan(1), side: Side = FrontSide, drawn: N = now, /** 0 where it has a hole */ whole: N = null): NodeMaterial {
     const m = new NodeMaterial(); m.name = name; m.side = side; m.blending = NoBlending; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4;
     m.positionNode = drawn;
     const here: N = varying(this.eyes.now.mul(vec4(now, 1)).xyw, 'vWayNow'), there: N = varying(this.eyes.was.mul(vec4(was, 1)).xyw, 'vWayWas'), who: N = varying(vec2(select(hero, HERO, 0), select(fresh, 1, 0)), 'vWayWho');
     m.fragmentNode = Fn(() => {
-      const way: N = here.xy.div(max(here.z, 0.1)).sub(there.xy.div(max(there.z, 0.1))).mul(this.hdr.px).mul(vec2(0.5, -0.5)).toVar(), far: N = length(way).toVar();
-      // One that has gone further than the numbers reach has no last picture worth the name, but still its streak.
-      way.mulAssign(min(far, MOST_PIXELS).div(max(far, 1e-3)));
-      const root: N = way.sign().mul(abs(way).div(MOST_PIXELS).sqrt()).add(DRAWN); // shader-ok: a constant
+      if (whole !== null) whole.lessThan(0.4).discard();
+      const root: N = this.written(here, there);
       return select(who.y.greaterThan(0.5), vec4(DRAWN, NEW, 0, 1), vec4(root.x, root.y.add(who.x), 0, 1));
+    })();
+    return m;
+  }
+  /** The way between two places on the screen (x, y and w of the clip space), as it is written down. */
+  private written(here: N, there: N): N {
+    const way: N = here.xy.div(max(here.z, 0.1)).sub(there.xy.div(max(there.z, 0.1))).mul(this.hdr.px).mul(vec2(0.5, -0.5)).toVar(), far: N = length(way).toVar();
+    // One that has gone further than the numbers reach has no last picture worth the name, but still its streak.
+    way.mulAssign(min(far, MOST_PIXELS).div(max(far, 1e-3)));
+    return way.sign().mul(abs(way).div(MOST_PIXELS).sqrt()).add(DRAWN).toVar(); // shader-ok: a constant
+  }
+  /**
+   * For what stands in the wind by the thousand, and is not drawn twice for that: its material says in the picture's alpha that it sways and how far up the pixel is on it, as 1 + SWAYS times a share
+   * of the way it bends (0..1), and this works out what the wind did there since the last picture. `high`: metres to where the share is 1; `gone(place, share)`: metres along x and z since then.
+   */
+  swaying(name: string, high: number, gone: (onFloor: N, share: N) => N): NodeMaterial {
+    const m = new NodeMaterial(); m.name = name; m.blending = NoBlending; m.depthTest = m.depthWrite = false; m.vertexNode = vec4(positionGeometry.xy, 0, 1);
+    m.fragmentNode = Fn(() => {
+      const at: N = (screenCoordinate as N).xy, share: N = (textureLoad(this.sceneBuf.rt.texture, ivec2(at)) as N).a.sub(1).div(SWAYS).toVar(); // shader-ok: a constant
+      share.lessThan(0.1).or(share.greaterThan(1.05)).discard();
+      const ray: N = this.viewInv.mul(vec4(at.div(this.sceneBuf.px).mul(this.aside.xy).add(this.aside.zw), -1, 0)).xyz.toVar(), up: N = share.min(1).sqrt().mul(high), P: N = this.camPos.add(ray.mul(this.camPos.y.sub(up).div(max(ray.y.negate(), 0.05)))).toVar(); // shader-ok: the camera looks down
+      const d: N = gone(P.xz, share);
+      return vec4(this.written(this.eyes.now.mul(vec4(P, 1)).xyw, this.eyes.was.mul(vec4(P.x.sub(d.x), P.y, P.z.sub(d.y), 1)).xyw), 0, 1);
     })();
     return m;
   }

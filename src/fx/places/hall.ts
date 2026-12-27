@@ -3,7 +3,7 @@
  * bells that swing, banners, light in the windows, dusk before the door and a road in the morning behind it. What burns is written in `hall`
  * (game/notice/hall.ts) by the rules; here it takes its time to go out.
  */
-import { InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshStandardNodeMaterial, PlaneGeometry, Vector2, type BufferGeometry } from 'three/webgpu';
+import { InstancedMesh, LatheGeometry, Matrix4, Mesh, PlaneGeometry, Vector2, type BufferGeometry } from 'three/webgpu';
 import { atan, attribute, float, mix, normalView, sin, smoothstep, texture, transformNormalToView, varying, vec2, vec3 } from 'three/tsl';
 import { clamp, damp, smooth } from '../../core/math.ts';
 import type { View } from '../../engine/view.ts';
@@ -21,6 +21,7 @@ import { smoke, wisp } from '../recipes.ts';
 import { makeNoise } from '../textures.ts';
 import { bannerGeometry, bellGeometry, capGeometry, copingGeometry, crownGeometry, frameGeometry, HANGS, morningGeometry, nicheGeometry, NAME_COLUMNS, NAME_ROWS, namesTexture, runnerGeometry, shelfGeometry, tuftGeometry, tufts, windowGeometry } from './hallart.ts';
 import { beyondGeometry, houseGeometry } from './roadart.ts';
+import { solidThing } from '../../engine/cheap.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
@@ -39,7 +40,7 @@ class Wax {
     const pts = [1.9, 0, 1.75, 0.012, 1.15, 0.03, 1, 0.09, 0.97, 0.9, 0.9, 1, 0.55, 0.985, 0.0001, 0.94], l: Vector2[] = []; for (let i = 0; i < pts.length; i += 2) l.push(new Vector2(pts[i]!, pts[i + 1]!));
     this.n = from.length / STRIDE; this.inst = new Instances(new LatheGeometry(l, 10), this.n, ['c0', 'c1']);
     const d = this.inst.data; for (let i = 0; i < this.n; i++) { const o = i * F, q = i * STRIDE, tall = from[q + 3]!; d[o] = from[q]!; d[o + 1] = from[q + 1]!; d[o + 2] = from[q + 2]!; d[o + 3] = tall; d[o + 4] = 0.026 + 0.045 * Math.min(0.5, tall) + (i * 0.618 % 1) * 0.014; d[o + 5] = 1; d[o + 6] = i * 0.377 % 1; }
-    const m = new MeshStandardNodeMaterial(); m.name = 'fx hall wax';
+    const m = solidThing(); m.name = 'fx hall wax';
     const c0: N = attribute('c0', 'vec4'), c1: N = attribute('c1', 'vec4'), p: N = attribute('position', 'vec3'), nr: N = attribute('normal', 'vec3');
     // What it stands in has run where the board or the stone let it, and no two alike.
     const out: N = p.x.mul(p.x).add(p.z.mul(p.z)).sqrt(), turn: N = atan(p.z, p.x.add(1e-4)), spilt: N = smoothstep(1.05, 1.9, out).mul(sin(turn.mul(2).add(c1.z.mul(41))).mul(0.17).add(sin(turn.mul(3).add(c1.z.mul(23))).mul(0.08)).sub(0.10)).add(1).mul(c1.x); // shader-ok: a ring of points round an axis, the two on it are moved a hair
@@ -61,7 +62,7 @@ class Names {
   constructor(spec: NoticeSpec) {
     this.n = spec.niches.length; this.inst = new Instances(new PlaneGeometry(0.94, 0.235), Math.max(1, this.n), ['m0', 'm1']);
     const d = this.inst.data; spec.niches.forEach((q, i) => { const o = i * F, off = NICHE.deep + 0.006; d.set([q.x + Math.sin(q.rot) * off, q.y, q.z + Math.cos(q.rot) * off, 1, i % NAME_COLUMNS, Math.floor(i / NAME_COLUMNS) % NAME_ROWS, Math.sin(q.rot), Math.cos(q.rot)], o); });
-    const m = new MeshStandardNodeMaterial(); m.name = 'fx hall names'; m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2;
+    const m = solidThing(); m.name = 'fx hall names'; m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2;
     const m0: N = attribute('m0', 'vec4'), m1: N = attribute('m1', 'vec4'), p: N = attribute('position', 'vec3'), at: N = attribute('uv', 'vec2');
     m.positionNode = vec3(p.x.mul(m1.w), p.y, p.x.mul(m1.z).negate()).add(m0.xyz);
     const nw: N = varying(vec3(m1.z, 0, m1.w), 'hnNormal'); m.normalNode = transformNormalToView(nw.div(nw.length().max(1e-4)));
@@ -75,7 +76,7 @@ class Names {
 }
 /** Bronze as Props would have it, but turned about any axis. */
 function plain(g: BufferGeometry, name: string, n: number): InstancedMesh {
-  const m = new MeshStandardNodeMaterial(); m.name = name; const stuff: N = varying(attribute('stuff', 'vec4'), 'hbStuff'); const at: N = varying(attribute('position', 'vec3'), 'hbAt'), read: N = texture(makeNoise(), vec2(at.x.add(at.z.mul(0.7)), at.y).mul(1.3)).toVar(), green: N = smoothstep(0.52, 0.72, read.x).mul(0.7).toVar();
+  const m = solidThing(); m.name = name; const stuff: N = varying(attribute('stuff', 'vec4'), 'hbStuff'); const at: N = varying(attribute('position', 'vec3'), 'hbAt'), read: N = texture(makeNoise(), vec2(at.x.add(at.z.mul(0.7)), at.y).mul(1.3)).toVar(), green: N = smoothstep(0.52, 0.72, read.x).mul(0.7).toVar();
   // Cast, turned and never polished since: brown where hands have been, green where rain gets in.
   m.colorNode = mix(bare(varying(attribute('dye', 'vec3'), 'hbDye'), stuff.y).mul(read.y.mul(0.5).add(0.72)), vec3(0.055, 0.125, 0.095), green); m.normalNode = relief(normalView, read.y.mul(0.003).add(green.mul(0.002))); m.roughnessNode = calm(stuff.x.add(green.mul(0.35)).add(read.y.sub(0.5).mul(0.2)).clamp(0.2, 1)); m.metalnessNode = metal(stuff.y).mul(green.oneMinus());
   const mesh = new InstancedMesh(g, m, n); mesh.name = name; mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; return mesh;

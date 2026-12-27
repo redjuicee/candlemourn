@@ -35,6 +35,7 @@ export class Ladder {
   private readonly things = new Map<string, Thing>();
   private steps: Step[] = [];
   /** The picture's side, 0..1 of its full one, and how many steps are taken. */ size = 1; rung = 0;
+  /** Pictures drawn with so many steps taken, for the speed test. */ private tally = new Uint32Array(1);
   private wait = 0; private patience = PATIENCE; private sinceBack = SOON; private held = -1;
 
   /** `levels`: how many times it can get less. `fade`: how much of it is seen, 1 to 0, before the last of them is set, and back again after. */
@@ -50,6 +51,7 @@ export class Ladder {
       const thing = this.things.get(r[0]); if (thing && r[1] <= thing.levels) this.steps.push({ thing, to: r[1], left: (left -= r[2]) });
     }
     if (size > smallest) this.steps.push({ thing: null, to: (size = smallest), left });
+    this.tally = new Uint32Array(this.steps.length + 1);
     return Math.sqrt(size * size * left);
   }
   /** For a picture: this size and so many steps, whatever the card says. A negative one lets go. */
@@ -75,7 +77,15 @@ export class Ladder {
       const left = this.rung > 0 ? this.steps[this.rung - 1]!.left : 1, last = this.steps[this.steps.length - 1];
       this.size = Math.max(last && last.thing === null ? last.to : 1, Math.min(1, Math.sqrt((room * room) / left))); // shader-ok: no shader
     }
+    this.tally[this.rung] = this.tally[this.rung]! + 1;
     for (let i = 0; i < this.steps.length; i++) { const t = this.steps[i]!.thing; if (t !== null) this.towards(t, seconds); }
+  }
+  clear() { this.tally.fill(0); }
+  /** What had to go, and for how much of the time: a line for the speed test. */
+  text(): string {
+    const all = this.tally.reduce((a, b) => a + b, 0), out: string[] = []; let gone = 0;
+    for (let i = this.steps.length; i > 0; i--) { gone += this.tally[i]!; const s = this.steps[i - 1]!; if (gone > 0) out.unshift(`${s.thing ? `${[...this.things].find((t) => t[1] === s.thing)![0]} ${s.to < s.thing.levels ? 'less' : 'least'}` : `size to ${(s.to * 100).toFixed(0)}%`} ${((gone / all) * 100).toFixed(0)}%`); } // shader-ok: no shader, and somebody was counted
+    return `given up          ${out.length ? `${out.join(', ')} of the time` : 'nothing'}`;
   }
   private take(n: number, now: boolean) {
     this.rung = Math.min(n, this.steps.length);

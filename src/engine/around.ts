@@ -64,6 +64,11 @@ export class Around {
     await own; if (whole) await later;
     this.show(false, 0);
   }
+  /** One state of a place and no other, for something that has its own (the yard): out of what `other` has fetched, or fetched into it. Until it is here there is one light from all sides. */
+  async stay(other: Around, place: string) {
+    if (!other.kept.has(place)) { const b = await arrive(`./assets/${fileAround(place)}`); if (b) other.kept.set(place, unpacked(new Uint8Array(b))); }
+    const a = other.kept.get(place)?.[0]; if (a) this.hold(a, a, 0);
+  }
   /** Once a frame. `later`: how far it is on the way from the place's first state to its `other` (dawn, dusk; in the Notice the porch and the road), 0..1. */
   show(home: boolean, later: number, other = 1) {
     const p = home ? 'home' : this.place, all = this.kept.get(p), a = all?.[0] ?? this.plain, b = all?.[other] ?? a, s = SOIL[p] ?? SOIL['abbey']!;

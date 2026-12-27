@@ -3,8 +3,8 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import fs
 
 const root = new URL('../../', import.meta.url).pathname, read = (f: string) => fs.readFileSync(path.join(root, f), 'utf8');
 const files = (fs.readdirSync(path.join(root, 'src'), { recursive: true }) as string[]).map((f) => `src/${f}`).filter((f) => f.endsWith('.ts') && !f.includes('/dev/') && !f.startsWith('src/ui/'));
-/** Whatever makes a material that takes light, by itself or by `solid` (engine/cheap.ts). */
-const LIT = /new (?:Mesh(?:Standard|Physical|Lambert|Phong|Toon|SSS)(?:Node)?Material|LeanMaterial|PlainMaterial)\(|(?<![.\w])(?<!function )solid\((?=v\.quality|quality|q\))/g;
+/** Whatever makes a material that takes light, by itself or by `solid` and `solidThing` (engine/cheap.ts). */
+const LIT = /new (?:Mesh(?:Standard|Physical|Lambert|Phong|Toon|SSS)(?:Node)?Material|LeanMaterial|PlainMaterial)\(|(?<![.\w])(?<!function )(?:solid\((?=v\.quality|quality|q\))|solidThing\()/g;
 const doc = read('docs/MATERIALS.md'), lit = doc.slice(doc.indexOf('\n## Lit'), doc.indexOf('\n## Not lit')), rows = new Set([...lit.matchAll(/^\| `([^`]+)` \|/gm)].map((m) => m[1]!));
 
 /** The names a piece of code gives a material: the first `.name =` after it, and all the strings in that. */

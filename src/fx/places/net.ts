@@ -1,10 +1,12 @@
 /** An Eelwife's net and the lines of the Weir: rope that is really there, in the lit scene. Two draws, and only while there is a net or a line about. */
-import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, MeshStandardNodeMaterial, Vector3, Vector4, type DataTexture, type Scene } from 'three/webgpu';
+import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, Vector3, Vector4, type DataTexture, type Scene } from 'three/webgpu';
 import { Discard, Fn, abs, attribute, cameraPosition, cameraViewMatrix, cos, cross, dFdx, dFdy, float, fract, fwidth, max, min, mix, normalFlat, positionViewDirection, positionWorld, saturate, select, sin, sqrt, step, texture, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { Instances } from '../buffer.ts';
+import { Trail, trails } from '../trails.ts';
 import { calm, relief } from '../../engine/matter.ts';
 import type { Rgb } from '../palette.ts';
 import { ramp } from '../ramp.ts';
+import { solidThing } from '../../engine/cheap.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
@@ -23,6 +25,7 @@ export class Net {
   /** x, z: the way it flies. y: how far it has turned. w: how far it has opened, 0..1. */ readonly way: { value: Vector4 } = uniform(new Vector4(0, 0, 1, 0)) as N;
   /** x: over somebody, y: lying flat, z: torn, 0..1, w: a jerk going through it. */ readonly how: { value: Vector4 } = uniform(new Vector4()) as N;
 
+  private readonly atWas = uniform(new Vector3()) as N; private readonly wayWas = uniform(new Vector4(0, 0, 1, 0)) as N; private readonly howWas = uniform(new Vector4()) as N; private way_: Mesh | null = null; private seen = false;
   constructor(noise: DataTexture) {
     const g = new BufferGeometry(), p = new Float32Array((ROUND + 1) * (OUT + 1) * 3), idx = new Uint16Array(ROUND * OUT * 6);
     for (let j = 0, i = 0; j <= OUT; j++) for (let k = 0; k <= ROUND; k++) { p[i++] = j / OUT; p[i++] = (k / ROUND) * Math.PI * 2; p[i++] = 0; }
@@ -32,10 +35,10 @@ export class Net {
     this.mesh.name = 'fx net'; this.mesh.frustumCulled = false; this.mesh.castShadow = false; this.mesh.receiveShadow = true; this.mesh.matrixAutoUpdate = false; this.mesh.visible = false;
   }
 
-  private material(noise: DataTexture) {
-    const m = new MeshStandardNodeMaterial(); m.name = 'fx net'; m.side = DoubleSide; m.metalness = 0;
-    const at: N = this.at, way: N = this.way, how: N = this.how, grid: N = attribute('position', 'vec3'), uv: N = varying(grid.xy, 'fnetUv');
-    m.positionNode = Fn(() => {
+  /** Where a corner of it is, for one state of its three numbers. */
+  private hangs(at: N, way: N, how: N): N {
+    const grid: N = attribute('position', 'vec3');
+    return Fn(() => {
       const r: N = grid.x, a: N = grid.y, open: N = way.w, turned: N = a.add(way.y), s: N = r.mul(LONG).toVar(), c: N = cos(turned).toVar(), q: N = sin(turned).toVar();
       const ca: N = cos(a).toVar(), sa: N = sin(a).toVar();
       const jerk: N = sin(s.mul(5).sub(how.w.mul(14))).mul(how.w).mul(0.09).toVar(), tear: N = how.z;
@@ -56,10 +59,20 @@ export class Net {
       p.addAssign(vec3(ca.mul(push), tear.mul(tear).mul(-1.5).add(tear.mul(0.55)), sa.mul(push)));
       return vec3(at.x.add(p.x), max(at.y.add(p.y), 0.045), at.z.add(p.z));
     })();
-    // Two families of rope that cross: every hole is a diamond, and a knot sits where they meet.
+  }
+  /** Its holes: every one is a diamond, and a knot sits where two ropes meet. */
+  private rope(uv: N): { mesh: N; hem: N; across: N; along: N; u: N; w: N } {
     const across: N = uv.y.mul(22 / (Math.PI * 2)), along: N = sqrt(max(uv.x, 0)).mul(12), u: N = across.add(along).toVar(), w: N = across.sub(along).toVar();
     const half = (x: N): N => { const away: N = abs(fract(x).sub(0.5)), soft: N = fwidth(x); return ramp(soft.mul(0.8).add(0.035), soft.mul(0.3).add(0.03), float(0.5).sub(away)); };
-    const mesh: N = max(half(u), half(w)), hem: N = step(0.978, uv.x).toVar(), cork: N = step(fract(uv.y.mul(20 / (Math.PI * 2))), 0.3).mul(hem);
+    const mesh: N = max(half(u), half(w)), hem: N = step(0.978, uv.x).toVar();
+    return { mesh, hem, across, along, u, w };
+  }
+  private material(noise: DataTexture) {
+    const m = solidThing(); m.name = 'fx net'; m.side = DoubleSide; m.metalness = 0;
+    const how: N = this.how, grid: N = attribute('position', 'vec3'), uv: N = varying(grid.xy, 'fnetUv');
+    m.positionNode = this.hangs(this.at, this.way, how);
+    // Two families of rope that cross: every hole is a diamond, and a knot sits where they meet.
+    const { mesh, hem, across, along, u, w } = this.rope(uv), cork: N = step(fract(uv.y.mul(20 / (Math.PI * 2))), 0.3).mul(hem);
     m.colorNode = Fn(() => {
       const cloth: N = texture(noise, vec2(uv.y.mul(0.7), uv.x.mul(1.9))), worn: N = step(how.z.mul(0.85), cloth.x.mul(0.7).add(cloth.y.mul(0.3)));
       Discard(max(mesh, hem).lessThan(0.4).or(worn.lessThan(0.5)));
@@ -74,7 +87,15 @@ export class Net {
     m.emissiveNode = mix(vec3(0.05, 0.062, 0.05), vec3(0.10, 0.06, 0.025), cork).mul(how.w.mul(1.6).add(1));
     return m;
   }
-  add(scene: Scene) { scene.add(this.mesh); }
+  add(scene: Scene) {
+    scene.add(this.mesh); const uv: N = varying(attribute('position', 'vec3').xy, 'fnetWay'), maker = trails(); if (!maker) return; const r = this.rope(uv);
+    const m = this.way_ = new Mesh(this.mesh.geometry, maker.trail('way of the net', this.hangs(this.at, this.way, this.how), this.hangs(this.atWas, this.wayWas, this.howWas), undefined, undefined, DoubleSide, undefined, max(r.mesh, r.hem)));
+    m.name = 'way of the net'; m.frustumCulled = false; m.matrixAutoUpdate = false; maker.moving.add(m);
+  }
+  /** Once a frame, before its numbers change: what they were is where it was. */
+  begin() { this.atWas.value.copy(this.at.value); this.wayWas.value.copy(this.way.value); this.howWas.value.copy(this.how.value); }
+  /** And after: whether it moved. One that has just been thrown was nowhere. */
+  end() { const on = this.mesh.visible; if (this.way_) this.way_.visible = on && this.seen && !(this.at.value.equals(this.atWas.value) && this.way.value.equals(this.wayWas.value) && this.how.value.equals(this.howWas.value)); this.seen = on; }
 }
 
 const SEG = 18, NAMES = ['l0', 'l1', 'l2'] as const, F = NAMES.length * 4, LINES = 6;
@@ -91,7 +112,8 @@ export class Lines {
     this.mesh = new Mesh(this.inst.geometry, this.material());
     this.mesh.name = 'fx lines'; this.mesh.frustumCulled = false; this.mesh.castShadow = false; this.mesh.receiveShadow = true; this.mesh.matrixAutoUpdate = false;
   }
-  add(scene: Scene) { scene.add(this.mesh); }
+  private trail: Trail | null = null;
+  add(scene: Scene) { scene.add(this.mesh); this.trail = new Trail('lines', this.inst, LINES, NAMES, (read) => this.runs(read('l0'), read('l1'), read('l2')), DoubleSide); }
   begin() { this.n = 0; }
   /** What `put` draws: from (x, y, z), to (x, y, z), how far it sags in metres, half its thickness, how it hums, its number. */
   readonly q = new Float32Array(10);
@@ -106,18 +128,23 @@ export class Lines {
     if (this.n === 0) this.inst.data.fill(0, 0, F);
     this.inst.upload(0, Math.max(1, this.n)); this.inst.flush();
     this.inst.geometry.instanceCount = Math.max(1, this.n);
-    this.mesh.visible = warm || this.n > 0;
+    this.mesh.visible = warm || this.n > 0; this.trail?.end(this.n, this.mesh.visible);
   }
-  private material() {
-    const m = new MeshStandardNodeMaterial(); m.name = 'fx lines'; m.side = DoubleSide; m.metalness = 0;
-    const a: N = attribute('l0', 'vec4'), b: N = attribute('l1', 'vec4'), c: N = attribute('l2', 'vec4'), p: N = attribute('position', 'vec3');
-    const along: N = b.xyz.sub(a.xyz), len: N = max(sqrt(max(along.dot(along), 1e-6)), 1e-3), uv: N = varying(vec2(p.x.mul(len), p.y), 'flineUv'), dye: N = varying(c.xyz, 'flineDye');
-    m.positionNode = Fn(() => {
+  /** Where a corner of a line is. */
+  private runs(a: N, b: N, c: N): N {
+    const p: N = attribute('position', 'vec3'), along: N = b.xyz.sub(a.xyz);
+    return Fn(() => {
       const t: N = p.x, belly: N = t.mul(t.oneMinus()).mul(4).toVar(), at: N = a.xyz.add(along.mul(t)).toVar();
       at.y.assign(max(at.y.sub(belly.mul(a.w)).add(sin(t.mul(31)).mul(belly).mul(c.w)), 0.05));
       const look: N = cameraPosition.sub(at), side: N = cross(along, look).toVar();
       return at.add(side.div(max(sqrt(max(side.dot(side), 1e-8)), 1e-4)).mul(p.y.mul(b.w)));
     })();
+  }
+  private material() {
+    const m = solidThing(); m.name = 'fx lines'; m.side = DoubleSide; m.metalness = 0;
+    const a: N = attribute('l0', 'vec4'), b: N = attribute('l1', 'vec4'), c: N = attribute('l2', 'vec4'), p: N = attribute('position', 'vec3');
+    const along: N = b.xyz.sub(a.xyz), len: N = max(sqrt(max(along.dot(along), 1e-6)), 1e-3), uv: N = varying(vec2(p.x.mul(len), p.y), 'flineUv'), dye: N = varying(c.xyz, 'flineDye');
+    m.positionNode = this.runs(a, b, c);
     // Laid rope: strands that run round it.
     const strand: N = abs(fract(uv.x.mul(5.5).add(uv.y.mul(0.35))).sub(0.5)).mul(2), rope: N = strand.mul(0.55).add(0.6).mul(uv.y.mul(uv.y).mul(0.5).oneMinus());
     m.colorNode = dye.mul(rope); m.emissiveNode = dye.mul(rope).mul(0.22);

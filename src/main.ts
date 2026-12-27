@@ -10,6 +10,7 @@ import { NUDGE, nudgeOf } from './engine/bodies.ts';
 import { CameraRig } from './engine/camera.ts';
 import { Characters } from './engine/characters.ts';
 import { CrowdLight } from './engine/crowdlight.ts';
+import { setSolid } from './engine/cheap.ts';
 import { DynamicResolution } from './engine/drs.ts';
 import { Dungeon } from './engine/dungeon.ts';
 import { fetchAhead, prepareAhead } from './engine/files.ts';
@@ -164,7 +165,7 @@ async function boot() {
   if (area === AreaId.School && !job) { sky.vault = true; sky.own = SCHOOL_SKY; }
   if (area === AreaId.Snow) sky.moonlit();
   const jobs = jobSky(job?.id ?? 0, area as AreaId); if (jobs) { sky.vault = true; sky.own = jobs; }
-  keyLight(scene, sky, quality, lights);
+  setSolid(quality); keyLight(scene, sky, quality, lights);
   const pipeline = new Pipeline(renderer, quality, lights, sky, time);
   const flames = new Flames(fxScene, time, (d, z) => pipeline.softDepth(d, z)), crowd = new Characters(sky);
   const view: View = { renderer, quality, camera, scene, fxScene, lights, time, shake: (s, t) => rig.shake(s, t), focusX: 0, focusZ: 0, pipeline, crowd, rig, flames };
@@ -259,8 +260,8 @@ async function boot() {
   // ---- frame ----------------------------------------------------------------------------------
   const input = new Input(canvas), overlay = new Overlay(), bench = new Benchmark(), clock = new GpuClock(renderer, (ms, scale) => drs.onGpuTime(ms, scale));
   if (benching) clock.every = 1;
-  /** ?cost: every pass by its time on the card, under the result of the speed test and as `__cm.meter` (engine/passmeter.ts). */
-  const meter = url.has('cost') ? new PassMeter(renderer, (t) => (t === pipeline.sceneBuf.rt ? 'scene' : t === pipeline.fxBuf.rt ? 'effects' : t?.texture.name || 'another')) : null;
+  /** Every pass by its time on the card, under the result of ?bench=heavy, with ?cost anywhere else, and as `__cm.meter` (engine/passmeter.ts). &cost=0: without. */
+  const meter = url.get('cost') !== '0' && (url.has('cost') || (plan?.mode === 'heavy' && !still && info.backend === 'WebGPU')) ? new PassMeter(renderer, (t) => (t === pipeline.sceneBuf.rt ? 'scene' : t === pipeline.fxBuf.rt ? 'effects' : t?.texture.name || 'another')) : null;
   input.blocked = quick;
   input.onWheel = (d) => rig.zoom(d * 1.2);
   shell.photo = () => { if (!shell.page && !shell.paused && !g.ps.dead) { photo.enter(rig); shell.paused = true; } };
@@ -498,7 +499,7 @@ async function boot() {
   if (still) { await api.advance(0.1, 2); api.ready = true; return; }
   if (plan) {
     const adapter = cardName(info), hz = await refreshRate();
-    bench.page(plan, g, () => about(adapter, hz), () => { void renderer.setAnimationLoop(null); }, meter);
+    bench.page(plan, g, () => about(adapter, hz), () => { void renderer.setAnimationLoop(null); }, { clear: () => { meter?.clear(); pipeline.ladder.clear(); }, text: () => `${pipeline.ladder.text()}${meter ? `\n\n${meter.text()}` : ''}` });
   }
   walker.running = true;
   await renderer.setAnimationLoop(frame);

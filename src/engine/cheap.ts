@@ -36,6 +36,10 @@ class PlainMaterial extends MeshStandardNodeMaterial {
 }
 /** The material of everything solid, with the lighting this tier can pay for. Takes the same nodes either way. */
 export function solid(q: Quality): MeshStandardNodeMaterial { return q.fullLighting ? new LeanMaterial() : new PlainMaterial(); }
+/** The same for the solid things of the effects, which are made in many places: main.ts says once which tier it is, before any of them. */
+let tonights: Quality | null = null;
+export function setSolid(q: Quality) { tonights = q; }
+export function solidThing(): MeshStandardNodeMaterial { return tonights === null || tonights.fullLighting ? new LeanMaterial() : new PlainMaterial(); }
 
 /**
  * Fewer triangles over the same vertices, at about `keep` of the number, with colours and edges held in

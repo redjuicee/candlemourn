@@ -46,6 +46,7 @@ import { Snowground, loadSnowGround } from './snowground.ts';
 import { shades } from './shades.ts';
 import { UNDER, isWhite, takeWhite, whiteCame } from '../world/paving_snow.ts';
 import { Water } from './water.ts';
+import { Turned } from './post/turned.ts';
 import { WET, WeatherAir } from './weather.ts';
 import { sky as air, tonight } from '../game/weather.ts';
 
@@ -175,7 +176,7 @@ export class Dungeon implements Presenter {
   /** The Round: how deep the snow lies, and what is coming down. */ private readonly winter: Winter | null; /** What tonight's weather has in the air. */ private readonly weather: WeatherAir;
   /** Reeds in a high wind. */ private readonly reeds: MeshStandardNodeMaterial | null; /** What grows in the Long Field and what bristles there, and the nets of the Weir: cards that the shader cuts (spray.ts, knit.ts). */ private readonly leafy: MeshStandardNodeMaterial | null;
   /** The mill wheels: which batch, how far round, and how fast. */
-  private wheels: Batch | null = null; private readonly turned = new Float64Array(2);
+  private wheels: Batch | null = null; /** What moves by itself, once more for its way since the last picture: gates, rising stones, and the wheels. */ private ways: { batch: Batch; turned: Turned; slots: number[] }[] = []; private wheelWay: Turned | null = null; private readonly turned = new Float64Array(2);
   /** Tobit's clock at the Late House: its two hands, its pendulum, and how long that has been swinging. */
   private hands: Batch | null = null; private pendulum: Batch | null = null; private beat = 0;
   /** The other bank of the school's river: its windows, which come on one after the other when everything is over, and for how long it has been. */
@@ -383,7 +384,7 @@ export class Dungeon implements Presenter {
     const tilled = isTilled(d, this.area) && !this.surfaces.generated, paved = isPaved(d, this.area) && !this.surfaces.generated ? takePaving(d) ?? paveAll(d) : null, more = paved || (tilled || isWhite(d)) && d.job ? (d.job || d.notice ? jobClutter(d) : this.area === AreaId.Weir ? weirClutter(d) : this.area === AreaId.Abbey ? clutter(d) : null) : null;
     if (this.boards) { v.scene.remove(this.boards.mesh); this.boards.dispose(); this.boards = null; }
     const oak = this.surfaces.generated ? null : paveHouse(d); if (oak) this.boards = new HouseFloor(oak, v.quality, this.surfaces, this.feet);
-    if (this.yard) { v.scene.remove(this.yard.group); this.yard.dispose(); } this.yard = YardView.of(d, v, this.surfaces, this.area);
+    if (this.yard) { v.scene.remove(this.yard.group); this.yard.dispose(); } this.yard = YardView.of(d, v, this.surfaces, this.area, this.sky.around);
     if (paved) this.floor = new (this.area === AreaId.School ? SchoolFloor : HallFloor)(paved, v.quality, this.surfaces, this.sky, this.feet, this.weather);
     // The Round's is one net over all of it, and what the plan laid there is not drawn.
     const W = this.winter; if (W?.ground) { v.scene.remove(W.ground.mesh); W.ground.dispose(); W.ground = null; } if (this.houses) { v.scene.remove(this.houses); this.houses.geometry.dispose(); this.houses = null; }
@@ -442,6 +443,11 @@ export class Dungeon implements Presenter {
     if (this.bundle) this.bundle.shown[0] = 0;
     this.across = batchOf.find((b) => b.name === 'far_window' && b.count > 0) ?? null; this.over = 0; if (this.across) this.across.burns.fill(0);
     this.wheels = batchOf.find((b) => b.name === 'great_wheel' && b.count > 0) ?? null;
+    for (const w of this.ways) w.turned.dispose(); this.ways = []; this.wheelWay?.dispose(); this.wheelWay = null;
+    if (v.pipeline) {
+      for (const s of [...this.gateSlots, ...this.stoneSlots]) { const w = this.ways.find((q) => q.batch === s.batch); if (w) w.slots.push(s.slot); else this.ways.push({ batch: s.batch, slots: [s.slot], turned: new Turned(v.pipeline, s.batch.name, s.batch.mesh.geometry, s.batch.count) }); }
+      if (this.wheels) this.wheelWay = new Turned(v.pipeline, 'wheels', this.wheels.mesh.geometry, this.wheels.count);
+    }
     this.hands = batchOf.find((b) => b.name === 'house_hand' && b.count > 0) ?? null; this.pendulum = batchOf.find((b) => b.name === 'house_pendulum' && b.count > 0) ?? null;
     this.gateLift.length = 0; d.gates.forEach(() => this.gateLift.push(0));
     this.lampLevel = lamps.map(() => 0);
@@ -549,6 +555,7 @@ export class Dungeon implements Presenter {
       if (now === open) v.lights.invalidateShadows(s.batch.x[s.slot]!, s.batch.z[s.slot]!);
       this.dirty = true;
     }
+    for (let i = 0; i < this.ways.length; i++) { const w = this.ways[i]!; w.turned.begin(); for (let k = 0; k < w.slots.length; k++) w.turned.put(w.slots[k]!, w.batch.matrices, w.slots[k]! * 16); w.turned.end(); }
     for (let i = 0; i < this.chestSlots.length; i++) { const s = this.chestSlots[i]!, show = (level.chestsOpen[s.chest] === 1) === s.open ? 1 : 0; if (s.batch.shown[s.slot] !== show) { s.batch.shown[s.slot] = show; this.dirty = true; } }
 
     const lost = g.home.bundle, sack = this.bundle;
@@ -624,14 +631,17 @@ export class Dungeon implements Presenter {
   /** Turns the wheels round their axles (their own z), in what is drawn: where they stand in `matrices` stays as it was laid. */
   private turn(b: Batch, speed: number, dt: number) {
     const t = this.turned; t[1] = damp(t[1]!, speed, 0.8, dt); t[0] = (t[0]! + t[1]! * dt) % (Math.PI * 2);
-    if (b.mesh.count === 0) return;
+    const way = this.wheelWay; way?.begin();
+    if (b.mesh.count === 0) { way?.end(); return; }
     const out = b.mesh.instanceMatrix.array as Float32Array, src = b.matrices, c = Math.cos(t[0]!), s = Math.sin(t[0]!);
     let n = 0;
     for (let casts = 1; casts >= 0; casts--) for (let k = 0; k < b.count && n < b.mesh.count; k++) {
       if (b.casts[k] !== casts || !this.near[k]) continue;
       const o = n++ * 16, q = k * 16;
       for (let j = 0; j < 3; j++) { const X = src[q + j]!, Y = src[q + 4 + j]!; out[o + j] = X * c + Y * s; out[o + 4 + j] = Y * c - X * s; }
+      way?.put(k, out, o);
     }
+    way?.end();
     b.mesh.instanceMatrix.clearUpdateRanges(); b.mesh.instanceMatrix.addUpdateRange(0, n * 16); b.mesh.instanceMatrix.needsUpdate = true;
   }
   /** Turns the pieces of a batch clockwise about their own z, the first by `a` and any other by `b`. Only for what is all in the picture or none of it. */

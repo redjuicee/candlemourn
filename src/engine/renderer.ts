@@ -6,6 +6,7 @@ import { GridLighting, type LightGrid } from './lights.ts';
 import { lean } from './lean.ts';
 import { moreProbing, type Quality } from './quality.ts';
 import type { Sky } from './sky.ts';
+import { softShadow } from './post/soft.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
@@ -42,9 +43,9 @@ export function keyLight(scene: Scene, sky: Sky, q: Quality, lights: LightGrid):
   key.shadow.camera.near = 1; key.shadow.camera.far = 90;
   key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03; key.shadow.radius = 1.6;
   if (sky.own) { key.shadow.bias = -0.0014; key.shadow.normalBias = 0.055; } // a lower light: boards would throw shadows on themselves
-  const filter = q.softShadows ? (TSL as N).PCFShadowFilter : (TSL as N).BasicShadowFilter;
+  const filter = q.softShadows ? softShadow : (TSL as N).BasicShadowFilter;
   // In the abbey nine floors in ten lie outside of every pool of light. There the shadow is not asked for: one reading of the sky's sheet instead of five of the map.
-  (key.shadow as N).filterNode = !sky.vault || !q.softShadows ? (q.softShadows ? null : filter) : (TSL as N).Fn(({ depthTexture, shadowCoord, shadow, depthLayer }: N) => {
+  (key.shadow as N).filterNode = !sky.vault || !q.softShadows ? filter : (TSL as N).Fn(({ depthTexture, shadowCoord, shadow, depthLayer }: N) => {
     const s: N = (TSL as N).float(1).toVar();
     (TSL as N).If(sky.opening(positionWorld).greaterThan(0.004), () => { s.assign(filter({ depthTexture, shadowCoord, shadow, depthLayer })); });
     return s;

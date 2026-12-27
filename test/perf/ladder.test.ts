@@ -51,3 +51,6 @@ test('a place that lacks some of the things has its sizes all the same; an unkno
   const l = new Ladder(); assert.ok(Math.abs(l.close(0.5) - 0.5) < 1e-9); l.frame(0.62, 0.016); assert.ok(Math.abs(l.size - 0.62) < 0.001);
   assert.throws(() => l.add('hero', 1, () => {}));
 });
+test('the speed test is told what had to go', () => {
+  const { l } = all(); l.frame(1, 0.016); assert.match(l.text(), /nothing/); for (let i = 0; i < 3; i++) l.frame(0.93, 0.016); assert.match(l.text(), /streaks less 75%/); l.clear(); l.frame(0.93, 0.016); assert.match(l.text(), /100%/);
+});

@@ -5,6 +5,7 @@ import { DOOR } from '../world/homespots.ts';
 import type { DungeonData } from '../world/types.ts';
 import { MOON_AT, REACH, TURNS, YARD, type Yard, type YardMesh, type YardState } from '../world/yard.ts';
 import { LEAVES } from '../world/yardleaves.ts';
+import { Around } from './around.ts';
 import type { Quality } from './quality.ts';
 import type { Surfaces } from './surfaces.ts';
 import type { View } from './view.ts';
@@ -31,7 +32,9 @@ export function beginYard(d: DungeonData, area: number) {
 export const yardCame = (): Promise<void> => coming ?? Promise.resolve();
 
 /** What the moon, the windows and the night are worth, and how bright the picture of each shared layer is on the average: so that a colour laid down in the yard is the colour one sees. */
-const MOON = [0.47, 0.65, 1.0] as const, WINDOW = [3.3, 1.42, 0.44] as const, NIGHT = [0.050, 0.076, 0.128] as const;
+const MOON = [0.47, 0.65, 1.0] as const, WINDOW = [3.3, 1.42, 0.44] as const;
+/** And the night, which comes from the pictures of what is all round, like everywhere else (around.ts): in their units. */
+const ROUND = [0.258, 0.224, 0.233] as const;
 /** What the windows are worth on whatever is green: a leaf under a lamp stays a leaf, only warmer. All red, it would be straw. */
 const ON_GREEN = [1.34, 1.62, 0.50] as const;
 const MEAN = [0.115, 0.085, 0.135, 0.060, 0.40, 0.040, 0.045, 0.30] as const;
@@ -40,13 +43,15 @@ export class YardView {
   readonly group = new Group(); readonly textures: DataTexture[];
   private readonly clock = uniform(0) as N; private readonly fire = uniform(1) as N; private readonly at = uniform(new Vector2()) as N;
   private readonly parts: { dispose(): void }[] = [];
+  /** What comes to it from everywhere that is neither moon nor window. */ private readonly around = new Around();
   /** What comes down on it: at the Round it is snow, and the cheapest picture has none. */ private readonly rain: YardRain | null = null;
-  static of(d: DungeonData, v: View, s: Surfaces, area: number): YardView | null { return made && d.home && !d.notice && !s.generated ? new YardView(made, d, v, s, area) : null; }
-  private constructor({ yard, leaves }: Made, d: DungeonData, v: View, s: Surfaces, area: number) {
+  static of(d: DungeonData, v: View, s: Surfaces, area: number, around: Around): YardView | null { return made && d.home && !d.notice && !s.generated ? new YardView(made, d, v, s, area, around) : null; }
+  private constructor({ yard, leaves }: Made, d: DungeonData, v: View, s: Surfaces, area: number, around: Around) {
     const q = v.quality;
     const picture = (data: Uint8Array, w: number, h: number, small: boolean) => { const t = new DataTexture(data as Uint8Array<ArrayBuffer>, w, h, RGBAFormat, UnsignedByteType); t.magFilter = LinearFilter; t.minFilter = small ? LinearMipmapLinearFilter : LinearFilter; t.generateMipmaps = small; t.needsUpdate = true; return t; };
     const sheet = picture(yard.sheet, yard.w, yard.h, false), cut = picture(leaves, LEAVES, LEAVES, true); this.textures = [sheet, cut];
     const ox = d.home!.mat.x - DOOR.x, oz = d.home!.mat.z - 1.35, white = area === AreaId.Snow; (this.at.value as Vector2).set(ox, oz);
+    this.parts.push(this.around); void this.around.stay(around, white ? 'snow' : 'road').catch((e: unknown) => { console.warn('no surroundings for the yard', e); });
     const lay = (m: YardMesh, mat: MeshBasicNodeMaterial, name: string) => {
       const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(m.position, 4, true)); g.setAttribute('normal', new BufferAttribute(m.normal, 4, true)); g.setAttribute('uv', new BufferAttribute(m.uv, 2, true)); g.setAttribute('tint', new BufferAttribute(m.tint, 4, true)); g.setAttribute('lit', new BufferAttribute(m.light, 4, true)); g.setIndex(new BufferAttribute(m.index, 1));
       const mesh = new Mesh(g, mat); mesh.name = name; mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = false; mesh.matrixAutoUpdate = false; mesh.position.set(ox, 0, oz); mesh.scale.setScalar(REACH); mesh.updateMatrix(); this.group.add(mesh); this.parts.push(g, mat); return mesh;
@@ -100,11 +105,13 @@ export class YardView {
       // Linen lets light through: it is as bright from behind as from before.
       const shine = (l: N, floor_: N): N => { const k: N = dot(n, l); return mix(saturate(k.mul(floor_.oneMinus()).add(floor_)), k.abs().mul(0.35).add(0.50), cloth); }, power: N = mix(float(9), float(260), gloss.mul(gloss)).toVar();
       const glint = (l: N): N => { const h: N = l.add(V).toVar(); return pow(saturate(dot(n, h.div(max(length(h), 0.05)))).max(1e-3), power).mul(power.mul(0.045).add(0.10)).mul(gloss.mul(gloss).mul(0.6).add(0.02)).min(mix(float(1.6), float(0.34), pool)); };
-      const up: N = n.y.mul(0.5).add(0.5), night: N = vec3(...NIGHT).mul(up.mul(up).mul(1.1).add(saturate(n.x.add(n.z)).mul(2.0)).add(0.12)).toVar(), glow: N = vec3(...WINDOW).mul(this.fire).toVar();
+      const round: N = vec3(...ROUND), night: N = this.around.falls(n).mul(round).toVar(), glow: N = vec3(...WINDOW).mul(this.fire).toVar();
       const out: N = c.mul(open).mul(vec3(...MOON).mul(moon.mul(shine(L, float(0.0))).mul(1.45)).add(mix(glow, vec3(...ON_GREEN).mul(this.fire), green.mul(0.9)).mul(warm.mul(shine(house, float(0.45))).mul(1.5))).add(night.mul(1.5))).toVar();
       out.addAssign(vec3(...MOON).mul(glint(L).mul(moon).mul(open).mul(0.42))); out.addAssign(glow.mul(glint(house).mul(warm).mul(open).mul(0.30)));
-      // Standing water has the sky in it, more of it the flatter one looks.
-      const face: N = dot(n, V).clamp(0, 1).oneMinus().toVar(), sky: N = face.mul(face).mul(face).mul(0.9).add(0.055); out.addAssign(vec3(0.10, 0.155, 0.26).mul(sky).mul(pool).mul(smoothstep(-0.3, 0.6, sin(from.x.mul(1.3).add(from.y.mul(0.7)).add(n.x.mul(9))).mul(0.5).add(0.3)).mul(0.7).add(0.5)));
+      // What is wet has the sky in it, and standing water all of it, more the flatter one looks. The picture slides as one walks, or it would be stuck to the glass.
+      const nv: N = dot(n, V).toVar(), face: N = nv.clamp(0, 1).oneMinus().toVar(), back: N = face.mul(face).mul(face).mul(0.9).add(0.055).toVar(), way: N = n.mul(nv.max(0).mul(2)).sub(V).add(vec3(sin(p.x.mul(0.45)), 0, sin(p.z.mul(0.45))).mul(0.16));
+      const seen: N = this.around.mirrored(way, mix(gloss.mul(0.75).oneMinus(), float(0.1), pool)).mul(round).toVar();
+      out.addAssign(seen.mul(back).mul(mix(gloss.mul(gloss).mul(open).mul(0.5), float(1.7), pool)).mul(burns.oneMinus()));
       if (!white) out.addAssign(vec3(0.16, 0.22, 0.33).mul(stands.x.add(stands.z).abs().mul(1.6).min(0.6)).mul(pool).mul(moon.mul(0.7).add(0.3)));
       out.addAssign(own.mul(burns).mul(this.fire).mul(7)); out.mulAssign(this.away(from, white ? 0.78 : 1)); // the snow must not outshine the room
       return vec4(out.max(0), q.ao ? pool.mul(0.9).add(1) : float(1));
@@ -124,9 +131,9 @@ export class YardView {
       n.divAssign(max(length(n), 0.05)); const own: N = tint.mul(tint), leaf: N = mix(vec3(0.045, 0.075, 0.022), vec3(0.165, 0.150, 0.045), s.g).mul(dot(own, vec3(0.3, 0.6, 0.1)).mul(9).add(0.1));
       const c: N = mix(mix(leaf, own, 0.55), own.mul(1.25), s.b).mul(s.r.mul(2.1)).toVar(); if (white) c.assign(mix(c, vec3(0.092, 0.112, 0.148).mul(s.r.mul(0.9).add(0.45)), smoothstep(0.52, 0.86, n.y.add(s.r.sub(0.45).mul(0.6)))));
       const L: N = vec3(...MOON_AT), house: N = vec3(from.x.clamp(0, 12).sub(from.x), float(1.7).sub(p.y), from.y.clamp(0, 10).sub(from.y)).toVar(); house.divAssign(max(length(house), 0.1));
-      const up: N = n.y.mul(0.5).add(0.5), thin: N = s.r.sub(0.3).max(0).mul(0.5);
+      const thin: N = s.r.sub(0.3).max(0).mul(0.5);
       const V: N = cameraPosition.sub(p).toVar(); V.divAssign(max(length(V), 0.1)); const h: N = L.add(V).toVar(), wet: N = pow(saturate(dot(n, h.div(max(length(h), 0.05)))).max(1e-3), 14).mul(white ? 0.02 : 0.10).mul(s.r);
-      const out: N = c.mul(vec3(...MOON).mul(lit.x.mul(saturate(dot(n, L)).mul(0.8).add(0.2).add(thin)).mul(1.7)).add(mix(vec3(...ON_GREEN), vec3(...WINDOW), s.b).mul(this.fire).mul(lit.y.mul(255 / 128).mul(saturate(dot(n, house).mul(0.5).add(0.5)).add(thin)).mul(1.5))).add(vec3(...NIGHT).mul(up.mul(1.7).add(0.2)))).mul(lit.z).toVar();
+      const out: N = c.mul(vec3(...MOON).mul(lit.x.mul(saturate(dot(n, L)).mul(0.8).add(0.2).add(thin)).mul(1.7)).add(mix(vec3(...ON_GREEN), vec3(...WINDOW), s.b).mul(this.fire).mul(lit.y.mul(255 / 128).mul(saturate(dot(n, house).mul(0.5).add(0.5)).add(thin)).mul(1.5))).add(this.around.falls(n).mul(vec3(...ROUND)).mul(1.55))).mul(lit.z).toVar();
       out.addAssign(vec3(...MOON).mul(wet.mul(lit.x).mul(lit.z))); return vec4(out.mul(this.away(from, white ? 0.78 : 1)).max(0), 1);
     })();
     m.maskNode = (texture(cut, varying(attribute('uv', 'vec2').mul(TURNS), 'vLeafUv')) as N).a.greaterThan(0.47);

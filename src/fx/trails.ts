@@ -9,9 +9,10 @@ type N = any;
  * Solid things of the effects that move are drawn a second time for their way since the last picture (engine/temporal.ts), or they would drag a ghost behind them. The engine
  * gives the maker of that material and the scene it belongs in; set before `fxPresenter.init`. Without it nothing is drawn twice.
  */
-interface Maker { readonly moving: Scene; trail(name: string, now: N, was: N, hero?: N, fresh?: N, side?: Side): NodeMaterial }
+interface Maker { readonly moving: Scene; trail(name: string, now: N, was: N, hero?: N, fresh?: N, side?: Side, drawn?: N, whole?: N): NodeMaterial }
 let maker: Maker | null = null;
 export function setTrails(m: Maker | null) { maker = m; }
+export const trails = () => maker;
 
 /** Metres between two pictures that nothing of ours goes: whatever is that much further on is another one in the same place of the list. */
 const LEAP = 1.6;
@@ -33,12 +34,12 @@ export class Trail {
     this.mesh.name = `way of ${name}`; this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; maker.moving.add(this.mesh);
   }
   /** Once a frame, when `count` of them have been written. */
-  end(count: number, shown: boolean) {
+  end(count: number, shown: boolean, /** so many are thrown by the shader and in motion as long as they are there */ flying = 0) {
     const { from, gone, kept, inst } = this, n = Math.min(kept.length, Math.max(1, count) * inst.stride); if (!this.mesh) return;
     let same = true; for (let i = 0; i < n; i++) if (kept[i] !== from[i]) { same = false; break; }
     this.still = same ? this.still + 1 : 0;
     // One picture more: then what it was is what it is.
     if (this.still < 2) { gone.set(kept); kept.set(from); this.buffer.needsUpdate = true; }
-    this.mesh.geometry.instanceCount = Math.max(1, count); this.mesh.visible = shown && this.still < 1;
+    this.mesh.geometry.instanceCount = Math.max(1, count, flying); this.mesh.visible = shown && (this.still < 1 || flying > 0);
   }
 }

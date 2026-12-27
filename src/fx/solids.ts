@@ -1,4 +1,4 @@
-import { FrontSide, IcosahedronGeometry, Mesh, MeshStandardNodeMaterial, type DataTexture } from 'three/webgpu';
+import { FrontSide, IcosahedronGeometry, Mesh, type DataTexture } from 'three/webgpu';
 import { Fn, If, abs, atan, attribute, cos, cross, dot, float, max, min, mix, normalFlat, positionWorld, saturate, select, sign, sin, smoothstep, sqrt, step, texture, transformNormalToView, uniform, varying, varyingProperty, vec2, vec3, vec4 } from 'three/tsl';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { blaze, ramp } from './ramp.ts';
@@ -7,6 +7,7 @@ import { Trail } from './trails.ts';
 import { calm, relief, weave } from '../engine/matter.ts';
 import type { Rgb } from './palette.ts';
 import { rnd, spread } from './particles.ts';
+import { solidThing } from '../engine/cheap.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
@@ -105,7 +106,7 @@ export class Solids {
     let all = 0; this.mesh.onBeforeShadow = () => { all = this.inst.geometry.instanceCount; this.inst.geometry.instanceCount = Math.max(1, this.n); }; this.mesh.onAfterShadow = () => { this.inst.geometry.instanceCount = all; };
     // What stands is where it was put the last time; what flies is where its throw had it then. One in another shape than the last in its place is a new one.
     this.trail = new Trail('solids', this.inst, FRAME, NAMES, (read, was) => Fn(() => thrown(was ? (n) => select(attribute('s1', 'vec4').w.lessThanEqual(0), read(n), attribute(n, 'vec4')) : read, was ? this.ago : this.now).place)(),
-      FrontSide, (was) => { const a: N = attribute('s0', 'vec4'), d: N = a.xyz.sub(was('s0').xyz); return (attribute('s1', 'vec4') as N).w.lessThanEqual(0).and(dot(d, d).greaterThan(2.6).or(was('s2').x.lessThanEqual(0)).or(abs((attribute('s2', 'vec4') as N).w.sub(was('s2').w)).greaterThan(0.001))); });
+      FrontSide, (was) => { const a: N = attribute('s0', 'vec4'), d: N = a.xyz.sub(was('s0').xyz); return (attribute('s1', 'vec4') as N).w.greaterThan(0).and(a.w.greaterThan(this.ago as N)).or((attribute('s1', 'vec4') as N).w.lessThanEqual(0).and(dot(d, d).greaterThan(2.6).or(was('s2').x.lessThanEqual(0)).or(abs((attribute('s2', 'vec4') as N).w.sub(was('s2').w)).greaterThan(0.001)))); });
   }
 
   begin(time: number) { this.ago.value = this.now.value; this.now.value = time; this.before = this.n; this.n = 0; }
@@ -172,13 +173,13 @@ export class Solids {
     const flying = this.now.value < this.until;
     inst.geometry.instanceCount = Math.max(1, flying ? TOTAL : this.n);
     this.mesh.visible = warm || flying || this.n > 0; this.mesh.castShadow = this.fine && (warm || this.n > 0);
-    this.trail.end(this.n, this.mesh.visible);
+    this.trail.end(this.n, this.mesh.visible, flying ? TOTAL : 0);
   }
 
   clear() { this.inst.data.fill(0); this.until = 0; this.head = 0; this.fresh = RING; this.n = this.before = 0; this.inst.upload(0, FRAME); }
 
   private material(noiseTex: DataTexture, fine: boolean) {
-    const m = new MeshStandardNodeMaterial();
+    const m = solidThing();
     m.name = 'fx solids';
     const vNormal: N = varyingProperty('vec3', 'fsNormal'), vInfo: N = varyingProperty('vec4', 'fsInfo'), vCol: N = varyingProperty('vec4', 'fsCol');
     const now: N = this.now;
