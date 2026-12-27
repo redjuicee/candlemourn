@@ -1327,7 +1327,7 @@ export const UI = {
   scaling: 'Draw smaller when busy',
   scalingNote: 'Keeps it smooth, a little softer.',
   motionBlur: 'Motion blur',
-  motionBlurNote: 'Behind what moves fast, on medium and high. You stay sharp.',
+  motionBlurNote: 'Not on Low. You stay sharp.',
   qualityNote: 'Takes hold next time you start.',
   lessFlash: 'Fewer flashes',
   bag: 'In the bag',
