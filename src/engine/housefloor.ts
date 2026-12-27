@@ -1,10 +1,11 @@
 import { BufferAttribute, BufferGeometry, DataTexture, LinearFilter, Mesh, RGBAFormat, Sphere, UnsignedByteType, Vector3, Vector4, type MeshStandardNodeMaterial } from 'three/webgpu';
-import { Fn, attribute, cameraViewMatrix, cross, dFdx, dFdy, dot, float, length, max, min, mix, normalView, output, positionView, positionWorld, property, saturate, select, smoothstep, sqrt, texture, uv, varying, vec3, vec4 } from './tsl.ts';
+import { Fn, attribute, cameraViewMatrix, cross, dFdx, dFdy, dot, float, length, max, min, mix, normalView, output, positionView, positionWorld, property, roughness, saturate, select, smoothstep, sqrt, texture, uv, varying, vec3, vec4 } from './tsl.ts';
 import { PACK } from '../world/paving.ts';
 import { OAK, type HousePaving } from '../world/paving_house.ts';
 import { SOLID, type Piece } from '../world/kit.ts';
 import type { DungeonData, SkyHole } from '../world/types.ts';
 import { solid } from './cheap.ts';
+import { coated } from './shine.ts';
 import type { Feet } from './feet.ts';
 import type { LightGrid } from './lights.ts';
 import type { Quality } from './quality.ts';
@@ -60,7 +61,7 @@ function material(q: Quality, { albedo, normal, orm, soft }: Surfaces, feet: Fee
   })();
   let r: N = kRough;
   if (q.detail) { const turn: N = max(dot(dFdx(normalView), dFdx(normalView)), dot(dFdy(normalView), dFdy(normalView))) as N; r = sqrt(sqrt(r.mul(r).mul(r).mul(r).add(min(turn.mul(0.35), 0.10)))).min(1); } // shader-ok: a sum of fourth powers and squares
-  m.roughnessNode = r; m.metalnessNode = float(0); m.aoNode = kOpen;
+  m.roughnessNode = r; m.metalnessNode = float(0); m.aoNode = kOpen; m.userData['coat'] = coated(roughness);
   // Waxed boards mirror a little of what stands on them (Pipeline.mirrorNode).
   if (q.ao) m.outputNode = Fn(() => vec4(output.rgb, kShine.mul(0.5).add(1)))();
   m.normalNode = Fn(() => {

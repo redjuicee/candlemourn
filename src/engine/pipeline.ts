@@ -1,16 +1,17 @@
 import {
   Color, DataTexture, DepthTexture, FloatType, FrontSide, HalfFloatType, LinearFilter, Matrix4, NearestFilter, NoBlending, NodeMaterial, QuadMesh, RenderTarget, RGBAFormat, RedFormat, RepeatWrapping, RGFormat, UnsignedByteType, Scene, Vector2, Vector3, Vector4, WebGPUCoordinateSystem,
-  type PerspectiveCamera, type Side, type Texture, type WebGPURenderer,
+  type MRTNode, type PerspectiveCamera, type Side, type Texture, type WebGPURenderer,
 } from 'three/webgpu';
 import {
-  Break, Fn, If, Loop, abs, acesFilmicToneMapping, cos, cross, dot, exp, float, floor, int, interleavedGradientNoise, ivec2, length, max, min, mix, positionView, pow, saturate, screenCoordinate, select, sin, smoothstep, texture, textureLoad, uniform, uv, varying, vec2, vec3, vec4,
+  Fn, If, Loop, abs, acesFilmicToneMapping, dot, exp, float, floor, int, interleavedGradientNoise, ivec2, length, max, min, mix, positionView, pow, saturate, screenCoordinate, select, sin, smoothstep, texture, textureLoad, uniform, uv, varying, vec2, vec3, vec4,
 } from './tsl.ts';
 import type { Quality } from './quality.ts';
 import { DRAWN, Eyes, HERO, MOST_PIXELS, NEW, shutter, TURN } from './temporal.ts';
 import type { LightGrid } from './lights.ts';
-import { ripple } from './river.ts';
 import { FAR_LEVEL, type Sky } from './sky.ts';
 import { dustAt, towardsSun } from './sunrays.ts';
+import { TELLS, unpack } from './post/gloss.ts';
+import { Ground } from './post/ground.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = any;
@@ -82,8 +83,10 @@ function pass(name: string, node: N): QuadMesh {
 export class Pipeline {
   readonly sceneBuf: Buf;
   readonly fxBuf: Buf;
-  private readonly ao: Buf;
-  private readonly aoBlur: Buf;
+  /** What stands on what: shut-in corners, contact shadows, what is mirrored (post/ground.ts). Null on the low tier. */
+  readonly ground: Ground | null;
+  /** What the scene is drawn with, wherever that is: every material tells what it is beside its colour. */
+  get tells(): MRTNode | null { return this.ground ? TELLS as MRTNode : null; }
   private readonly fog: Buf;
   private readonly fogBlur: Buf;
   private readonly beam: Buf;
@@ -103,7 +106,7 @@ export class Pipeline {
   private readonly down: Buf[] = [];
   private readonly up: Buf[] = [];
   private readonly all: Buf[] = [];
-  private readonly passes: { quad: QuadMesh; to: Buf | null }[] = [];
+  private readonly passes: { quad: QuadMesh; to: Buf | null }[] = []; private kept: { to: Buf | null } | null = null;
   /** Those after the effects are drawn. */ private readonly late: { quad: QuadMesh; to: Buf | null }[] = [];
   private over!: QuadMesh; private stands!: QuadMesh;
   /** What the effects hide behind: metres to what is seen, less `middle` of them (half a float is finest about nought). It stands as still as the picture does, and is always one thing or the other, never the mean of a shoulder and the floor. */
@@ -146,8 +149,6 @@ export class Pipeline {
   /** How far what stands about cuts lanes into the light of a low sun out of doors, 0..1. 0: none, and the picture is as it was before there were any. */
   readonly beamLanes = uniform(0) as N;
   readonly aoStrength = uniform(1.15) as N;
-  /** How far its readings draw together about the point itself, 0..1: more of them where a foot or a leg of a table meets the floor. */
-  readonly aoNear = uniform(0) as N;
   /** How much of what stands behind a puddle is seen in it. */
   readonly mirrored = uniform(0) as N;
   /** Darks darker and lights lighter about the middle, 0 for none. */
@@ -177,11 +178,11 @@ export class Pipeline {
     this.depth.minFilter = this.depth.magFilter = NearestFilter;
     const buf = (share: number, o = {}) => { const b = new Buf(share, o); this.all.push(b); return b; };
     this.ways = buf(1, { format: RGFormat, minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: true });
-    this.sceneBuf = buf(1, { depthBuffer: true, depthTexture: this.depth });
+    this.sceneBuf = buf(1, { depthBuffer: true, depthTexture: this.depth, count: quality.ao ? 2 : 1 });
+    // Beside its colour each pixel tells what it is (post/gloss.ts): four bytes, never blended.
+    { const [seen, told] = this.sceneBuf.rt.textures; seen!.name = 'output'; if (told) { told.name = 'gloss'; told.type = UnsignedByteType; told.minFilter = told.magFilter = NearestFilter; } }
     this.ways.rt.depthTexture = this.depth; // and the scene's target stays its owner
     const full = (b: Buf) => { b.fixed = true; return b; };
-    const half = quality.ao ? 0.5 : 0; // a tier without it keeps two pixels
-    this.ao = buf(half, { format: RGFormat }); this.aoBlur = buf(half, { format: RGFormat });
     this.fog = buf(quality.fogScale); this.fogBlur = buf(quality.fogScale);
     this.beam = buf(quality.beamScale, { format: RGFormat }); this.beamBlur = buf(quality.beamScale, { format: RGFormat }); this.air = buf(quality.beamScale); this.smoke = smokeSheet();
     this.fxBuf = buf(quality.fxScale);
@@ -190,16 +191,15 @@ export class Pipeline {
     for (let i = 0; i < quality.bloomLevels; i++) { const share = quality.bloomFrom * 0.5 ** i; this.down.push(full(buf(share))); if (i < quality.bloomLevels - 1) this.up.push(full(buf(share))); }
     if (quality.motionBlur > 0) { const o = { format: RGFormat, minFilter: NearestFilter, magFilter: NearestFilter } as const; for (const high of [1, 1 / TILE, 1 / TILE]) { const b = full(buf(1 / TILE, o)); b.high = high; this.tiles.push(b); } }
 
-    if (quality.ao) {
-      this.passes.push({ quad: pass('ao', this.aoNode()), to: this.ao });
-      this.passes.push({ quad: pass('ao blur', this.aoBlurNode()), to: this.aoBlur });
-    }
+    this.ground = quality.ao ? new Ground({ scene: this.sceneBuf, told: this.sceneBuf.rt.textures[1]!, effects: this.fxBuf, eyes: this.eyes, viewInv: this.viewInv, projScale: this.projScale, middle: this.middle, aside: this.aside,
+      depthAt: (p) => this.depthAt(p), viewPos: (p) => this.viewPos(p), metres: (d) => this.metres(d) }, quality, sky, lights, buf, this.aoStrength, this.mirrored) : null;
+    if (this.ground) for (const { name, node, to } of this.ground.passes) { const step = { quad: pass(name, node), to: to as Buf }; this.passes.push(step); if (name === 'mirrored over time') this.kept = step; }
     this.passes.push({ quad: pass('haze', this.fogNode(lights, sky)), to: this.fog });
     this.passes.push({ quad: pass('haze blur', this.fogBlurNode()), to: this.fogBlur });
     this.passes.push({ quad: pass('beams', this.beamNode(sky)), to: this.beam });
     this.passes.push({ quad: pass('beams blur x', this.beamBlurNode(this.beam, 1, 0)), to: this.beamBlur });
     this.passes.push({ quad: pass('air', this.airNode(sky)), to: this.air });
-    this.passes.push({ quad: pass('combine', this.combineNode(sky)), to: this.hdr });
+    this.passes.push({ quad: pass('combine', this.combineNode()), to: this.hdr });
     this.over = pass('over time', this.overTimeNode()); this.stands = pass('what stands', this.standsNode());
     if (this.tiles.length) { this.late.push({ quad: pass('longest way across', this.tileNode(0)), to: this.tiles[0]! }, { quad: pass('longest way', this.tileNode(1)), to: this.tiles[1]! }, { quad: pass('longest way about', this.tileNode(2)), to: this.tiles[2]! }); }
     this.late.push({ quad: pass('lay on', this.layNode()), to: this.hdr });
@@ -219,7 +219,7 @@ export class Pipeline {
   }
   /** The render scale of this picture: 1, or less while the card is behind (drs.ts). */
   scale = 1;
-  setScale(k: number) { this.scale = k; for (let i = 0; i < this.all.length; i++) this.all[i]!.setScale(k); }
+  setScale(k: number) { this.scale = k; for (let i = 0; i < this.all.length; i++) this.all[i]!.setScale(k); this.ground?.setScale(k); }
   /** Pictures drawn so far. */ get drawn() { return this.eyes.drawn; }
 
   render(scene: Scene, fxScene: Scene, camera: PerspectiveCamera) {
@@ -239,7 +239,8 @@ export class Pipeline {
     // Everything here is one draw for many copies all over the picture, so there is no order by distance to find.
     // They stand in the scene as they should be drawn: bodies, walls, and last the floor, most of which is hidden by then.
     r.sortObjects = false;
-    r.render(scene, camera);
+    r.setMRT(this.tells);
+    r.render(scene, camera); r.setMRT(null);
     // Whoever moves by themselves, over the depth that is there.
     r.autoClearDepth = false;
     r.setRenderTarget(this.ways.rt);
@@ -247,10 +248,10 @@ export class Pipeline {
     r.autoClearDepth = r.sortObjects = true;
     eyes.shut(camera);
     // `combine` fills only as much of its target as the scene has.
-    const whole = this.hdr.rt.viewport; whole.set(0, 0, size.x, size.y);
+    const whole = this.hdr.rt.viewport, now = this.past[eyes.side as 0 | 1], was = this.past[(eyes.side ^ 1) as 0 | 1]; whole.set(0, 0, size.x, size.y);
+    if (this.ground) { const to = this.ground.begin(eyes.side, was.rt.texture) as Buf; if (this.kept) this.kept.to = to; }
     this.go(this.passes);
     whole.set(0, 0, fullW, fullH);
-    const now = this.past[eyes.side as 0 | 1], was = this.past[(eyes.side ^ 1) as 0 | 1];
     this.seen.value = now.rt.texture; this.last_.value = was.rt.texture;
     r.setRenderTarget(now.rt);
     this.over.render(r);
@@ -317,57 +318,6 @@ export class Pipeline {
   }
 
   // ---- passes ---------------------------------------------------------------------------------
-
-  /** Scalable ambient obscurance (McGuire): eight taps on a spiral, normals rebuilt from depth. */
-  private aoNode(): N {
-    const TAPS = 9, R = 0.95;
-    return Fn(() => {
-      // Half-size pixels are centred on the corners of full-size ones; step off the corner.
-      const p: N = uv().sub(vec2(0.25).div(this.sceneBuf.px)).toVar();
-      const d: N = this.depthAt(p).toVar();
-      const out: N = vec4(1, -1000, 0, 1).toVar();
-      If(d.lessThan(1), () => {
-        const px: N = vec2(1).div(this.sceneBuf.px).toVar();
-        const P: N = this.viewPos(p).toVar();
-        const l: N = this.viewPos(p.sub(vec2(px.x, 0))).toVar(), r: N = this.viewPos(p.add(vec2(px.x, 0))).toVar();
-        const t: N = this.viewPos(p.sub(vec2(0, px.y))).toVar(), b: N = this.viewPos(p.add(vec2(0, px.y))).toVar();
-        const dx: N = select(abs(l.z.sub(P.z)).lessThan(abs(r.z.sub(P.z))), P.sub(l), r.sub(P)).toVar();
-        const dy: N = select(abs(t.z.sub(P.z)).lessThan(abs(b.z.sub(P.z))), t.sub(P), P.sub(b)).toVar();
-        const c: N = cross(dx, dy).toVar();
-        const n: N = c.div(max(length(c), 1e-9)).toVar();
-        const rad: N = this.projScale.mul(R).div(max(P.z.negate(), 0.1)).toVar();
-        const aspect: N = this.sceneBuf.px.y.div(this.sceneBuf.px.x);
-        const spin: N = this.dice().mul(Math.PI * 2).toVar();
-        const sum: N = float(0).toVar();
-        Loop(TAPS, ({ i }: N) => {
-          const even: N = float(i).add(0.5).div(TAPS).toVar(), k: N = mix(even, even.mul(even), this.aoNear).toVar();
-          const a: N = even.mul(Math.PI * 2 * 3).add(spin);
-          const q: N = p.add(vec2(cos(a).mul(aspect), sin(a)).mul(k.mul(rad)));
-          const v: N = this.viewPos(q).sub(P).toVar();
-          const vv: N = dot(v, v), vn: N = dot(v, n);
-          const f: N = max(float(R * R).sub(vv), 0);
-          sum.addAssign(f.mul(f).mul(f).mul(max(vn.sub(0.03).div(vv.add(0.02)), 0)));
-        });
-        const ao: N = max(float(1).sub(sum.mul(this.aoStrength).mul(5 / (R ** 6 * TAPS))), 0);
-        out.assign(vec4(ao, P.z, 0, 1));
-      });
-      return out;
-    })();
-  }
-
-  private aoBlurNode(): N {
-    return Fn(() => {
-      const p: N = uv(), px: N = vec2(1).div(this.ao.px);
-      const c: N = this.ao.at(p).toVar();
-      const sum: N = c.r.toVar(), w: N = float(1).toVar();
-      for (const [x, y] of [[-1.5, -0.5], [0.5, -1.5], [1.5, 0.5], [-0.5, 1.5], [-2.5, 1.5], [2.5, -1.5], [1.5, 2.5], [-1.5, -2.5]] as const) {
-        const s: N = this.ao.at(p.add(px.mul(vec2(x, y)))).toVar();
-        const k: N = max(float(1).sub(abs(s.g.sub(c.g)).mul(1.6)), 0);
-        sum.addAssign(s.r.mul(k)); w.addAssign(k);
-      }
-      return vec4(sum.div(w), c.g, 0, 1);
-    })();
-  }
 
   /** Where a view ray runs through the air: its start, its direction, and how far along it the air begins and ends. */
   private way(p: N, top: number): { dir: N; t0: N; t1: N } {
@@ -520,58 +470,29 @@ export class Pipeline {
     return sum.div(max(all, 1e-6));
   }
 
-  /** What stands in a puddle: the ray goes off the water and is followed through the finished picture for a few steps, further apart the further it gets. Asked of wet pixels only. */
-  private mirrorNode(p: N, c: N, wet: N, sky: Sky) {
-    const STEPS = 11;
-    If(wet.mul(this.mirrored).greaterThan(0.01), () => {
-      const P: N = this.viewPos(p).toVar(), V: N = P.div(max(length(P), 0.001)).toVar(), up: N = this.up_.toVar(), way: N = vec3(0).toVar();
-      // At the river the face of the water moves, and what stands in it with it.
-      if (sky.river) { const at: N = this.viewInv.mul(vec4(P, 1)).xyz, r: N = ripple(at.xz, this.time).mul(0.045); up.assign(this.up_.add(this.across_.mul(r.x)).add(this.along_.mul(r.y))); up.divAssign(max(length(up), 0.5)); }
-      way.assign(V.sub(up.mul(dot(V, up).mul(2))));
-      // No noise here, a puddle shows every grain of it: the step that went through is cut where the two depths cross.
-      const before: N = float(-0.05).toVar(), was: N = p.toVar(), on = (at: N): N => at.xy.div(max(at.z.negate(), 0.1)).sub(this.aside.zw).div(this.aside.xy); // shader-ok: the width of the lens
-      Loop({ start: int(0), end: int(STEPS), type: 'int', condition: '<', name: 'glass' }, ({ glass }: N) => {
-        const s: N = float(glass).add(0.6).div(STEPS).toVar(), Q: N = P.add(way.mul(s.mul(s).mul(3.4).add(0.04))).toVar(), z: N = max(Q.z.negate(), 0.1).toVar();
-        const at: N = on(Q).toVar();
-        If(at.x.lessThan(0).or(at.y.lessThan(0)).or(at.x.greaterThan(1)).or(at.y.greaterThan(1)), () => { Break(); });
-        const under: N = z.sub(this.metres(this.depthAt(at))).toVar();
-        If(under.greaterThan(0.03).and(under.lessThan(s.mul(0.24).add(0.07))), () => {
-          const cut: N = mix(at, was, saturate(under.div(max(under.sub(min(before, 0)), 0.01)))).toVar();
-          // Water sees things from below, and the picture only knows them from above: what lies flat, like a table's top, is not what would stand in it.
-          const foot: N = this.viewPos(cut).toVar(), rise: N = this.viewPos(cut.sub(vec2(0, float(3).div(this.sceneBuf.px.y)))).sub(foot).toVar(), steep: N = smoothstep(0.25, 0.55, dot(rise, this.up_).div(max(length(rise), 1e-3)));
-          c.assign(mix(c, min(this.sceneBuf.at(cut).rgb.add(this.fxBuf.at(cut).rgb), 6), wet.mul(this.mirrored).mul(steep).mul(smoothstep(0.7, 1, s).oneMinus())));
-          Break();
-        });
-        before.assign(under); was.assign(at);
-      });
-    });
-  }
-
-  private combineNode(sky: Sky): N {
+  private combineNode(): N {
     return Fn(() => {
-      const p: N = uv(), seen: N = this.sceneBuf.at(p).toVar();
+      const p: N = uv(), seen: N = this.sceneBuf.at(p).toVar(), { ground } = this;
       const c: N = seen.rgb.toVar();
-      if (this.quality.ao) this.mirrorNode(p, c, saturate(seen.a.sub(1)), sky);
       let air: N, far: N = null;
-      if (this.quality.ao) {
-        // Both are half the size. The occlusion carries its own distances, so one set of weights does for the two of them.
-        const near: N = (far = this.metres(this.depthAt(p)).toVar()), at: N = p.mul(this.aoBlur.px).sub(0.5).toVar(), i: N = floor(at).toVar(), f: N = at.sub(i).toVar(), all: N = float(0).toVar(), ao: N = float(0).toVar();
+      if (ground) {
+        // Both are half the size. What `ground` found carries its own distances, so one set of weights does for the two of them.
+        const soft = ground.soft, near: N = (far = this.metres(this.depthAt(p)).toVar()), at: N = p.mul(soft.px).sub(0.5).toVar(), i: N = floor(at).toVar(), f: N = at.sub(i).toVar(), all: N = float(0).toVar();
         air = this.air.at(p).toVar();
         // Nearly everywhere the four half-size pixels round this one lie as far off as it does, and one blended reading of each will do.
-        const easy: N = this.aoBlur.at(p).toVar(); ao.assign(easy.r);
-        If(abs(easy.g.add(near)).greaterThan(0.12), () => {
-        ao.assign(0); air.assign(vec4(0));
-        const most: N = ivec2(this.aoBlur.px.sub(1)).toVar();
-        for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) {
-          const q: N = ivec2(i.add(vec2(x, y))).clamp(ivec2(0), most).toVar(), o: N = (textureLoad(this.aoBlur.rt.texture, q) as N).toVar();
-          const k: N = (x ? f.x : f.x.oneMinus()).mul(y ? f.y : f.y.oneMinus()).add(0.01).div(abs(o.g.add(near)).mul(6).add(0.06)).toVar(); // shader-ok: at least 0.06
-          ao.addAssign(o.r.mul(k)); air.addAssign((textureLoad(this.air.rt.texture, q) as N).mul(k)); all.addAssign(k);
-        }
-        all.assign(max(all, 1e-6)); ao.divAssign(all); air.divAssign(all); // shader-ok: just held above zero
+        const dim: N = soft.at(p).toVar(), deep: N = ground.deepOf(near).toVar();
+        If(abs(dim.w.sub(deep)).greaterThan(0.012), () => {
+          dim.assign(vec4(0)); air.assign(vec4(0));
+          const most: N = ivec2(soft.px.sub(1)).toVar();
+          for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) {
+            const q: N = ivec2(i.add(vec2(x, y))).clamp(ivec2(0), most).toVar(), o: N = (textureLoad(soft.rt.texture, q) as N).toVar();
+            const k: N = (x ? f.x : f.x.oneMinus()).mul(y ? f.y : f.y.oneMinus()).add(0.01).div(abs(o.w.sub(deep)).mul(96).add(0.06)).toVar(); // shader-ok: at least 0.06
+            dim.addAssign(o.mul(k)); air.addAssign((textureLoad(this.air.rt.texture, q) as N).mul(k)); all.addAssign(k);
+          }
+          all.assign(max(all, 1e-6)); dim.divAssign(all); air.divAssign(all); // shader-ok: just held above zero
         });
-        // Bright surfaces are lit directly, so they keep most of their light.
-        const lum: N = dot(c, vec3(0.2126, 0.7152, 0.0722));
-        c.mulAssign(mix(ao, 1, saturate(lum.mul(0.7))));
+        const it = unpack((textureLoad(this.sceneBuf.rt.textures[1]!, ivec2(p.mul(this.sceneBuf.px).floor())) as N).toVar());
+        ground.shade(c, it, dim); ground.mirror(c, it, p, vec3(p.mul(this.aside.xy).add(this.aside.zw), -1).mul(near), seen.a);
       } else air = this.air.at(p).toVar();
       const fog: N = air;
       // A third of what hangs before the Mourner is left out, so that a beam never hides who one is.

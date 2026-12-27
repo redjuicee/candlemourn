@@ -92,26 +92,35 @@ export class Around {
   /** As a light of the scene, in place of one colour from all sides. */
   light(sky: Sky, lights: LightGrid | null, q: Quality): AroundLight { return new AroundLight(this, sky, q.fullLighting ? lights : null); }
 
+  /** What the spot at `p` in the world has round it, before any direction is asked for: how much night there is, what comes up off the floor, how open it is. */
+  private spot(p: N, sky: Sky, lights: LightGrid | null) {
+    const room: N = lights ? lights.room(p).toVar() : null, far: N = smoothstep(5, 19, length(p.xz.sub(sky.focus)));
+    // Off the floor under the lamps, warm from below: most on what looks down, a little on everything.
+    return { much: vec3(sky.tint).mul(sky.night).mul(mix(float(1), 0.42, far)).toVar() as N, back: room ? room.rgb.mul(this.soil).toVar() as N : null, open: room ? saturate(room.a).toVar() as N : null,
+      lights3: tonight.area === AreaId.Snow && tonight.id === 2 ? northern(p.xz, sky.clock).toVar() as N : null };
+  }
+  /** What comes to `p` along `d`, as wide as this roughness sees it. `own`: a light that only bodies have. */
+  private comes(p: N, d: N, rough: N, { much, back, open, lights3 }: ReturnType<Around['spot']>, own: N): N {
+    const way: N = d.toVar(), hangs: N = saturate(way.y.mul(2)).toVar();
+    // What is over a roof's floor is near, so it slides past as one walks: in bays, by the place itself and not by the camera.
+    const all: N = this.mirrored(way.add(vec3(sin(p.x.mul(Math.PI * 2 / BAY)), 0, sin(p.z.mul(Math.PI * 2 / BAY))).mul(this.near).mul(hangs)), rough).toVar(), seen: N = all.mul(much).toVar();
+    // The light that only bodies have (characters.ts) is mirrored in the same picture, or steel under it would be grey paint.
+    // Of its colour it takes less: steel stays steel over stubble.
+    if (own) { const its: N = all.mul(OWN).toVar(); seen.addAssign(mix(vec3(dot(its, vec3(0.3, 0.5, 0.2))), its, 0.4).mul(own)); }
+    if (open) seen.mulAssign(mix(float(1), open, hangs)); if (lights3) seen.addAssign(lights3.mul(hangs)); if (back) seen.addAssign(back.mul(saturate(way.y.mul(1.6).add(0.45)).oneMinus()));
+    return seen.mul(1 / Math.PI);
+  }
+  /** The same for a pass over the whole picture, which knows a point only by its depth (post/ground.ts). */
+  glimpse(p: N, d: N, rough: N, sky: Sky, lights: LightGrid | null): N { return this.comes(p, d, rough, this.spot(p, sky, lights), null); }
+
   /** Into the sums of a material: three.js's own lighting models, shine.ts and cheap.ts take it the same way. */
   pour(builder: N, sky: Sky, lights: LightGrid | null) {
-    const p: N = positionWorld, n: N = normalWorld, room: N = lights ? lights.room(p).toVar() : null, own: N = builder.material?.userData.mirrors ?? null;
-    const far: N = smoothstep(5, 19, length(p.xz.sub(sky.focus))), much: N = vec3(sky.tint).mul(sky.night).mul(mix(float(1), 0.42, far)).toVar();
-    // Off the floor under the lamps, warm from below: most on what looks down, a little on everything.
-    const back: N = room ? room.rgb.mul(this.soil).toVar() : null, open: N = room ? saturate(room.a).toVar() : null;
+    const p: N = positionWorld, n: N = normalWorld, own: N = builder.material?.userData.mirrors ?? null, it = this.spot(p, sky, lights), { much, back, open, lights3 } = it;
     const all: N = this.falls(n).mul(much).toVar(); if (open) all.mulAssign(open.mul(0.20).add(0.84));
-    const lights3: N = tonight.area === AreaId.Snow && tonight.id === 2 ? northern(p.xz, sky.clock).toVar() : null; if (lights3) all.addAssign(lights3.mul(n.y.mul(0.4).add(0.6)));
+    if (lights3) all.addAssign(lights3.mul(n.y.mul(0.4).add(0.6)));
     if (back) all.addAssign(back.mul(float(0.55).sub(n.y.mul(0.45))));
     builder.context.irradiance.addAssign(all);
-    builder.context.lightingModel.indirectRadiance((d: N, rough: N) => {
-      const way: N = d.toVar(), hangs: N = saturate(way.y.mul(2)).toVar();
-      // What is over a roof's floor is near, so it slides past as one walks: in bays, by the place itself and not by the camera.
-      const all: N = this.mirrored(way.add(vec3(sin(p.x.mul(Math.PI * 2 / BAY)), 0, sin(p.z.mul(Math.PI * 2 / BAY))).mul(this.near).mul(hangs)), rough).toVar(), seen: N = all.mul(much).toVar();
-      // The light that only bodies have (characters.ts) is mirrored in the same picture, or steel under it would be grey paint.
-      // Of its colour it takes less: steel stays steel over stubble.
-      if (own) { const its: N = all.mul(OWN).toVar(); seen.addAssign(mix(vec3(dot(its, vec3(0.3, 0.5, 0.2))), its, 0.4).mul(own)); }
-      if (open) seen.mulAssign(mix(float(1), open, hangs)); if (lights3) seen.addAssign(lights3.mul(hangs)); if (back) seen.addAssign(back.mul(saturate(way.y.mul(1.6).add(0.45)).oneMinus()));
-      return seen.mul(1 / Math.PI);
-    }, builder);
+    builder.context.lightingModel.indirectRadiance((d: N, rough: N) => this.comes(p, d, rough, it, own), builder);
   }
   dispose() { this.tex.dispose(); }
 }

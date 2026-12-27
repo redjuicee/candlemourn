@@ -1,5 +1,5 @@
 import { DoubleSide, InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3, type Color, type Mesh, type MeshBasicNodeMaterial, type MeshStandardNodeMaterial, type Texture } from 'three/webgpu';
-import { Fn, bool, int, cameraViewMatrix, cross, dFdx, dFdy, dot, float, interleavedGradientNoise, length, max, min, mix, normalView, output, positionLocal, positionView, positionWorld, saturate, screenCoordinate, select, sin, smoothstep, sqrt, texture, uniform, attribute, uv, varying, vec2, vec3, vec4 } from './tsl.ts';
+import { Fn, bool, int, cameraViewMatrix, cross, dFdx, dFdy, dot, float, interleavedGradientNoise, length, max, min, mix, normalView, output, positionLocal, positionView, positionWorld, roughness, saturate, screenCoordinate, select, sin, smoothstep, sqrt, texture, uniform, attribute, uv, varying, vec2, vec3, vec4 } from './tsl.ts';
 import { TURN } from './temporal.ts';
 import type { Feet } from './feet.ts';
 import { LEAFY, leafOf, sprays } from './spray.ts';
@@ -17,6 +17,7 @@ import { damp, lerp } from '../core/math.ts';
 import { Transform } from '../game/components.ts';
 import { LightFlag } from './lights.ts';
 import { allTriangles, lightTriangles, solid } from './cheap.ts';
+import { coated } from './shine.ts';
 import { loadKit, STILL, type KitPiece } from './kit.ts';
 import { loadSurfaces, type Surfaces } from './surfaces.ts';
 import type { Presenter, View } from './view.ts';
@@ -276,6 +277,7 @@ export class Dungeon implements Presenter {
     // Metal is told by the eight layers that all places share. In a place's own the third number is how high the relief stands, and planks and river stone are none.
     m.metalnessNode = rough.b.mul(saturate(extra.x.sub(7.5).mul(4)).oneMinus()).mul(soot.mul(0.5).oneMinus());
     m.aoNode = min(rough.r, paint.r).mul(stood);
+    if (floor && this.area !== AreaId.Field && this.area !== AreaId.Snow) m.userData['coat'] = coated(roughness);
     // Molten wax: a skin that has begun to set lies on it in rafts, and between them it is white hot. It turns slowly in its kettle.
     const hot: N = this.area === AreaId.Abbey ? saturate(extra.x.sub(10).abs().mul(4).oneMinus()).mul(smoothstep(0.35, 0.8, extra.y)).toVar() : null; let melt: N = null;
     if (hot) {

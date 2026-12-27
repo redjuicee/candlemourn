@@ -1,5 +1,5 @@
 import { AddEquation, BufferAttribute, BufferGeometry, CustomBlending, DataTexture, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, Mesh, NodeMaterial, OneFactor, OneMinusSrcAlphaFactor, RepeatWrapping, RGBAFormat, RGFormat, UnsignedByteType, Vector2, Vector4, ZeroFactor, type MeshStandardNodeMaterial } from 'three/webgpu';
-import { Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, dot, float, length, max, mix, reflect, saturate, sin, smoothstep, texture, uniform, varying, vec2, vec3, vec4 } from './tsl.ts';
+import { Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, dot, float, length, max, mix, mrt, property, reflect, saturate, sin, smoothstep, texture, uniform, varying, vec2, vec3, vec4 } from './tsl.ts';
 import type { Game } from '../game/game.ts';
 import { AreaId } from '../game/ids.ts';
 import { JobId } from '../game/data/jobs.ts';
@@ -12,6 +12,7 @@ import { waterAt } from '../game/water.ts';
 import { RIVER, SUNK } from '../world/kit.ts';
 import { solid } from './cheap.ts';
 import { calm, relief } from './matter.ts';
+import { pack } from './post/gloss.ts';
 import type { View } from './view.ts';
 import type { Sky } from './sky.ts';
 import { flooded, shores } from './river.ts';
@@ -104,7 +105,7 @@ export class Water {
     })();
     m.vertexNode = cameraProjectionMatrix.mul(cameraViewMatrix).mul(vec4(world, 1));
     const p: N = varying(world, 'vWaterAt'), river: N = varying(zone.lessThan(0.5).select(float(1), float(0)), 'vRiver');
-    m.fragmentNode = Fn(() => {
+    const told: N = property('vec4', 'gWater'), look: N = Fn(() => {
       const x: N = p.xz.toVar(), bank: N = texture(this.shore, x.div(vec2(d.w, d.h))).toVar(); // shader-ok: the size of the level
       // How near the edge is: close by, and within a stride.
       const near: N = mix(bank.x, bank.z, river).toVar(), wide: N = mix(bank.y, bank.w, river).toVar();
@@ -144,8 +145,11 @@ export class Water {
       // Bottle green where light gets into it, tar where none does; a pale line of scum along its edges.
       const body: N = mix(pale ? vec3(0.090, 0.104, 0.108) : vec3(0.007, 0.032, 0.025), pale ? vec3(0.125, 0.138, 0.136) : vec3(0.016, 0.046, 0.032), smoothstep(0.15, 0.55, wide)).add(vec3(0.085, 0.125, 0.092).mul(scum));
       const deep: N = mix(mix(float(0.86), float(0.60), smoothstep(0.12, 0.6, near)), float(1), river).add(scum.mul(0.15)).toVar(); if (this.sunk) deep.assign(mix(smoothstep(0.0, 0.62, under).mul(0.72).add(0.22), float(1), river).add(scum.mul(0.2))); deep.assign(saturate(deep));
+      // Smooth as it is, it is mostly what stands about it (post/ground.ts), and nothing shades it: it is dark by itself. Its small waves are seen in there at half their height.
+      if (v.quality.ao) { const up: N = vec3(slope.x.mul(-0.5), 1, slope.y.mul(-0.5)).toVar(); told.assign(pack(cameraViewMatrix.mul(vec4(up.div(length(up)), 0)).xyz, float(0.1), float(0.04), float(0), float(2))); } // shader-ok: its middle number is 1
       return vec4(body.mul(inside).mul(deep).add(shine), deep);
     })();
+    m.fragmentNode = v.quality.ao ? mrt({ output: look, gloss: told }) : look;
     return m;
   }
 
