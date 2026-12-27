@@ -12,7 +12,7 @@ Shadows where things touch, shut-in corners, and what smooth things mirror. `src
 | --- | --- | --- |
 | `ground` | *Shut in*: two slices through the eye, how high the horizon stands to either side (3 or 4 readings each way), weighed by the cosine. *Contact shadows*: 7 or 10 steps towards the key light (0.8 m), and towards the two strongest lamps of the spot (1.05 m), taken from the grid of lamps | 61 readings a pixel, 15 of a full picture |
 | `ground blur` | eight neighbours that lie as deep | 9, 2 |
-| `mirrored` | one ray for each pixel smoother than 0.74, thrown by its roughness, 10 or 14 steps; what it meets is read from the last finished picture, effects and all | see below |
+| `mirrored` | one ray for each pixel smoother than 0.74, thrown by its roughness, 10 or 14 steps; what it meets is read from the last finished picture, effects and all | 38, 10 |
 | `mirrored over time` | nine rays about, and the pictures before; what is mirrored moves with the camera as something behind the floor | 12, 3 |
 
 - **Shut in** dims what comes from all sides, with the colour that a corner throws back at itself; on the key light a quarter of it, on lamps most of it, because fires here are wide and hang low. How strong: `aoStrength`, by place (`mood.ts`).
