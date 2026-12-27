@@ -398,7 +398,7 @@ export class Characters implements Presenter {
   }
 
   private material(m: MeshStandardNodeMaterial, paint?: Paint, dyes?: Dyes, share = 0): MeshStandardNodeMaterial {
-    m.userData['character'] = true;
+    m.userData['character'] = true; m.name = paint ? 'body' : 'body without pictures';
     const base: N = (uniform(0, 'int') as N).onObjectUpdate((f: { object: Crowd }) => f.object.base), height: N = (uniform(1) as N).onObjectUpdate((f: { object: Crowd }) => f.object.tall);
     const { at, axis, position, normal } = this.posing(int(instanceIndex).add(base));
     m.positionNode = position;

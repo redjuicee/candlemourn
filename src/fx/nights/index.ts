@@ -38,7 +38,7 @@ export class Nights {
   constructor(fx: Fx, v: View) {
     this.fx = fx;
     const noise = makeNoise();
-    this.dishes = new Props('fx dishes', dishGeometry(), 16, noise, false); this.chairs = new Props('fx chairs', chairGeometry(), 4, noise, false);
+    this.dishes = new Props('fx dishes', dishGeometry(), 16, noise, false); this.chairs = new Props('fx chairs', chairGeometry(), 4, noise, true);
     this.dishes.add(v.scene); this.chairs.add(v.scene);
     this.offers = new Dishes(fx, this.dishes); this.kinds = new Kindnesses(fx, this.chairs); this.finds = new Finds(fx); this.crowned = new Remembered(fx); this.aside = new Happenings(fx, this.dishes);
   }

@@ -1,7 +1,8 @@
 /** An Eelwife's net and the lines of the Weir: rope that is really there, in the lit scene. Two draws, and only while there is a net or a line about. */
 import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, MeshStandardNodeMaterial, Vector3, Vector4, type DataTexture, type Scene } from 'three/webgpu';
-import { Discard, Fn, abs, attribute, cameraPosition, cos, cross, dFdx, dFdy, float, fract, fwidth, max, min, mix, normalFlat, positionWorld, saturate, select, sin, sqrt, step, texture, transformNormalToView, uniform, varying, vec2, vec3 } from 'three/tsl';
+import { Discard, Fn, abs, attribute, cameraPosition, cameraViewMatrix, cos, cross, dFdx, dFdy, float, fract, fwidth, max, min, mix, normalFlat, positionViewDirection, positionWorld, saturate, select, sin, sqrt, step, texture, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { Instances } from '../buffer.ts';
+import { calm, relief } from '../../engine/matter.ts';
 import type { Rgb } from '../palette.ts';
 import { ramp } from '../ramp.ts';
 
@@ -32,7 +33,7 @@ export class Net {
   }
 
   private material(noise: DataTexture) {
-    const m = new MeshStandardNodeMaterial(); m.name = 'fx net'; m.side = DoubleSide; m.metalness = 0; m.roughness = 0.5;
+    const m = new MeshStandardNodeMaterial(); m.name = 'fx net'; m.side = DoubleSide; m.metalness = 0;
     const at: N = this.at, way: N = this.way, how: N = this.how, grid: N = attribute('position', 'vec3'), uv: N = varying(grid.xy, 'fnetUv');
     m.positionNode = Fn(() => {
       const r: N = grid.x, a: N = grid.y, open: N = way.w, turned: N = a.add(way.y), s: N = r.mul(LONG).toVar(), c: N = cos(turned).toVar(), q: N = sin(turned).toVar();
@@ -65,7 +66,10 @@ export class Net {
       return mix(vec3(0.15, 0.125, 0.075).mul(cloth.x.mul(0.8).add(0.5)), vec3(0.42, 0.24, 0.09), cork);
     })();
     const face: N = cross(dFdx(positionWorld) as N, dFdy(positionWorld) as N).toVar();
-    m.normalNode = select(face.dot(face).greaterThan(1e-14), normalFlat, vec3(0, 0, 1));
+    // Every string is round and wound, and wet: light runs along it. Corks are dry.
+    const string: N = max(ramp(0.085, 0.0, abs(fract(u).sub(0.5))), ramp(0.085, 0.0, abs(fract(w).sub(0.5)))), wound: N = sin(across.sub(along.mul(0.6)).mul(75)).mul(0.0014);
+    m.normalNode = relief(select(face.dot(face).greaterThan(1e-14), normalFlat, vec3(0, 0, 1)), string.mul(0.010).add(wound.mul(cork.oneMinus())).add(cork.mul(0.012)));
+    m.roughnessNode = calm(mix(float(0.46), float(0.85), cork));
     // A little light of its own, as everybody here has, so that it is seen over dark water.
     m.emissiveNode = mix(vec3(0.05, 0.062, 0.05), vec3(0.10, 0.06, 0.025), cork).mul(how.w.mul(1.6).add(1));
     return m;
@@ -85,7 +89,7 @@ export class Lines {
     g.setAttribute('position', new BufferAttribute(p, 3)); g.setIndex(new BufferAttribute(idx, 1));
     this.inst = new Instances(g, LINES, NAMES);
     this.mesh = new Mesh(this.inst.geometry, this.material());
-    this.mesh.name = 'fx lines'; this.mesh.frustumCulled = false; this.mesh.castShadow = false; this.mesh.matrixAutoUpdate = false;
+    this.mesh.name = 'fx lines'; this.mesh.frustumCulled = false; this.mesh.castShadow = false; this.mesh.receiveShadow = true; this.mesh.matrixAutoUpdate = false;
   }
   add(scene: Scene) { scene.add(this.mesh); }
   begin() { this.n = 0; }
@@ -105,7 +109,7 @@ export class Lines {
     this.mesh.visible = warm || this.n > 0;
   }
   private material() {
-    const m = new MeshStandardNodeMaterial(); m.name = 'fx lines'; m.side = DoubleSide; m.metalness = 0; m.roughness = 0.55;
+    const m = new MeshStandardNodeMaterial(); m.name = 'fx lines'; m.side = DoubleSide; m.metalness = 0;
     const a: N = attribute('l0', 'vec4'), b: N = attribute('l1', 'vec4'), c: N = attribute('l2', 'vec4'), p: N = attribute('position', 'vec3');
     const along: N = b.xyz.sub(a.xyz), len: N = max(sqrt(max(along.dot(along), 1e-6)), 1e-3), uv: N = varying(vec2(p.x.mul(len), p.y), 'flineUv'), dye: N = varying(c.xyz, 'flineDye');
     m.positionNode = Fn(() => {
@@ -117,7 +121,9 @@ export class Lines {
     // Laid rope: strands that run round it.
     const strand: N = abs(fract(uv.x.mul(5.5).add(uv.y.mul(0.35))).sub(0.5)).mul(2), rope: N = strand.mul(0.55).add(0.6).mul(uv.y.mul(uv.y).mul(0.5).oneMinus());
     m.colorNode = dye.mul(rope); m.emissiveNode = dye.mul(rope).mul(0.22);
-    m.normalNode = transformNormalToView(vec3(0, 1, 0));
+    // It turns to the camera, so its round side is worked out: across it from edge to edge, and in and out over the strands.
+    const lie: N = varying(cameraViewMatrix.mul(vec4(along, 0)).xyz, 'flineWay'), l: N = lie.div(max(lie.length(), 1e-4)).toVar(), to: N = positionViewDirection, side: N = cross(l, to).toVar(), wind: N = sin(uv.x.mul(5.5).add(uv.y.mul(0.35)).mul(6.2832)).mul(0.28), s: N = uv.y.mul(0.85), bent: N = to.mul(sqrt(max(s.mul(s).oneMinus(), 0.05))).sub(side.div(max(side.length(), 1e-3)).mul(s)).add(l.mul(wind)).toVar();
+    m.normalNode = bent.div(max(bent.length(), 1e-3)); m.roughnessNode = calm(float(0.62).add(strand.mul(-0.12)));
     return m;
   }
 }

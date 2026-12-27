@@ -11,6 +11,7 @@ import { Corpse, Fighter, Model, Motion, Transform } from '../game/components.ts
 import { waterAt } from '../game/water.ts';
 import { RIVER, SUNK } from '../world/kit.ts';
 import { solid } from './cheap.ts';
+import { calm, relief } from './matter.ts';
 import type { View } from './view.ts';
 import type { Sky } from './sky.ts';
 import { flooded, shores } from './river.ts';
@@ -239,9 +240,11 @@ function adrift(v: View, focus: N, corks: boolean): MeshStandardNodeMaterial {
     const q: N = round(at.mul(size));
     return vec3(p.x.add(focus.x).add(q.x), q.y.add(RIVER).add(sin(t.mul(1.3).add(own.z.mul(30))).mul(0.018)).sub(mine.oneMinus()), p.y.add(focus.y).add(q.z));
   })();
-  m.normalNode = varying(cameraViewMatrix.mul(vec4(round(up), 0)).xyz, 'vAdriftUp').normalize(); // shader-ok: a turned unit vector
-  m.colorNode = varying(attribute('tint', 'vec3'), 'vAdriftTint');
-  m.roughnessNode = varying(kind.sub(1).abs().lessThan(0.5).select(float(corks ? 0.85 : 0.12), float(0.62)), 'vAdriftDull'); m.metalnessNode = float(0);
+  // Reed, bark and felt have a grain that lies in the thing itself; what the river has reached shines, what stands out of it is dry.
+  const on: N = varying(at, 'vAdriftOn'), dull: N = varying(kind.sub(1).abs().lessThan(0.5).select(float(corks ? 0.85 : 0.12), float(0.62)), 'vAdriftDull'), hair: N = sin(on.x.mul(97).add(sin(on.z.mul(31)).mul(1.7))).mul(sin(on.z.mul(43).sub(on.x.mul(19)))).toVar(), low: N = smoothstep(0.0, 0.05, on.y).oneMinus();
+  m.normalNode = relief(varying(cameraViewMatrix.mul(vec4(round(up), 0)).xyz, 'vAdriftUp').normalize(), hair.mul(smoothstep(0.3, 0.6, dull)).mul(0.0035)); // shader-ok: a turned unit vector
+  m.colorNode = varying(attribute('tint', 'vec3'), 'vAdriftTint').mul(hair.mul(smoothstep(0.3, 0.6, dull)).mul(0.14).add(1));
+  m.roughnessNode = calm(mix(dull, dull.min(0.28), low.mul(0.8))); m.metalnessNode = float(0);
   return m;
 }
 /** Kinds, all in one model and each copy showing its own: 0 a few broken reeds, 1 a glass float in its net (at the school a cork on its line), 2 willow leaves, 3 a branch, 4 a hat. */

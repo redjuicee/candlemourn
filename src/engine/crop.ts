@@ -128,7 +128,8 @@ export class Crop {
       c.assign(select(vKind.sub(POPPY).abs().lessThan(0.5), vec3(0.62, 0.035, 0.018), c));
       return mix(c.mul(mix(deep, float(0.62), vDown)), vec3(0.018, 0.014, 0.012), vBlack.mul(0.92));
     })();
-    m.roughnessNode = float(0.78); m.metalnessNode = float(0);
+    // Straw is glossy, an ear is all beard; no two stalks the same, and ash is dull.
+    m.roughnessNode = mix(select(vKind.sub(EAR).abs().lessThan(0.5), float(0.86), float(0.70)).add(vOwn.sub(0.5).mul(0.16)), float(0.97), vBlack); m.metalnessNode = float(0);
     // It stands for all of itself: lit from above and a little from wherever it leans. The sun comes through the ears.
     const n: N = varying(vec3(sin(own.mul(41)).mul(0.42).add(0.10), 0.86, sin(own.mul(67)).mul(0.42).add(0.10)), 'vCornUp');
     const nv: N = cameraViewMatrix.mul(vec4(n, 0)).xyz;

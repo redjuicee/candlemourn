@@ -4,7 +4,7 @@
  * (game/notice/hall.ts) by the rules; here it takes its time to go out.
  */
 import { InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshStandardNodeMaterial, PlaneGeometry, Vector2, type BufferGeometry } from 'three/webgpu';
-import { attribute, float, mix, smoothstep, texture, transformNormalToView, varying, vec2, vec3 } from 'three/tsl';
+import { atan, attribute, float, mix, normalView, sin, smoothstep, texture, transformNormalToView, varying, vec2, vec3 } from 'three/tsl';
 import { clamp, damp, smooth } from '../../core/math.ts';
 import type { View } from '../../engine/view.ts';
 import type { Game } from '../../game/game.ts';
@@ -13,6 +13,7 @@ import { DOWN, HallRoom, HUNG, NICHE, STRIDE, type NoticeSpec } from '../../worl
 import { Instances } from '../buffer.ts';
 import type { Fx } from '../index.ts';
 import type { JobFx } from '../jobs.ts';
+import { bare, calm, metal, relief, run } from '../../engine/matter.ts';
 import { Props } from '../nights/props.ts';
 import type { Rgb } from '../palette.ts';
 import { rnd, spread } from '../particles.ts';
@@ -36,17 +37,21 @@ class Wax {
   readonly mesh: Mesh; readonly inst: Instances; readonly n: number;
   constructor(from: Float32Array) {
     const pts = [1.9, 0, 1.75, 0.012, 1.15, 0.03, 1, 0.09, 0.97, 0.9, 0.9, 1, 0.55, 0.985, 0.0001, 0.94], l: Vector2[] = []; for (let i = 0; i < pts.length; i += 2) l.push(new Vector2(pts[i]!, pts[i + 1]!));
-    this.n = from.length / STRIDE; this.inst = new Instances(new LatheGeometry(l, 7), this.n, ['c0', 'c1']);
+    this.n = from.length / STRIDE; this.inst = new Instances(new LatheGeometry(l, 10), this.n, ['c0', 'c1']);
     const d = this.inst.data; for (let i = 0; i < this.n; i++) { const o = i * F, q = i * STRIDE, tall = from[q + 3]!; d[o] = from[q]!; d[o + 1] = from[q + 1]!; d[o + 2] = from[q + 2]!; d[o + 3] = tall; d[o + 4] = 0.026 + 0.045 * Math.min(0.5, tall) + (i * 0.618 % 1) * 0.014; d[o + 5] = 1; d[o + 6] = i * 0.377 % 1; }
     const m = new MeshStandardNodeMaterial(); m.name = 'fx hall wax';
     const c0: N = attribute('c0', 'vec4'), c1: N = attribute('c1', 'vec4'), p: N = attribute('position', 'vec3'), nr: N = attribute('normal', 'vec3');
-    m.positionNode = vec3(p.x.mul(c1.x), p.y.mul(c0.w), p.z.mul(c1.x)).add(c0.xyz);
+    // What it stands in has run where the board or the stone let it, and no two alike.
+    const out: N = p.x.mul(p.x).add(p.z.mul(p.z)).sqrt(), turn: N = atan(p.z, p.x.add(1e-4)), spilt: N = smoothstep(1.05, 1.9, out).mul(sin(turn.mul(2).add(c1.z.mul(41))).mul(0.17).add(sin(turn.mul(3).add(c1.z.mul(23))).mul(0.08)).sub(0.10)).add(1).mul(c1.x); // shader-ok: a ring of points round an axis, the two on it are moved a hair
+    m.positionNode = vec3(p.x.mul(spilt), p.y.mul(c0.w), p.z.mul(spilt)).add(c0.xyz);
     const nw: N = varying(nr, 'hwNormal'), up: N = varying(p.y, 'hwUp'), burns: N = varying(c1.y, 'hwBurns'), own: N = varying(c1.z, 'hwOwn');
-    m.normalNode = transformNormalToView(nw.div(nw.length().max(1e-4)));
-    m.colorNode = mix(vec3(0.66, 0.50, 0.29), vec3(0.80, 0.70, 0.52), own); m.roughnessNode = float(0.42); m.metalnessNode = float(0);
+    // Each has run in its own way, and is dull where nobody has warmed it since.
+    const at: N = varying(p, 'hwAt'), wide: N = varying(c1.x, 'hwWide'), ran: { high: N; rough: N; tone: N } = run(makeNoise(), vec2(at.x.add(at.z.mul(0.8)).mul(wide).mul(3).add(own.mul(5)), up.mul(0.5).add(own.mul(3))));
+    m.normalNode = relief(transformNormalToView(nw.div(nw.length().max(1e-4))), ran.high.mul(0.30));
+    m.colorNode = mix(vec3(0.66, 0.50, 0.29), vec3(0.80, 0.70, 0.52), own).mul(ran.tone).min(0.8); m.roughnessNode = calm(ran.rough); m.metalnessNode = float(0);
     // Its own light goes a good way down into it.
     m.emissiveNode = vec3(1.0, 0.36, 0.075).mul(up.mul(up).mul(1.0).add(0.10)).mul(burns);
-    this.mesh = new Mesh(this.inst.geometry, m); this.mesh.name = m.name; this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; this.mesh.receiveShadow = false;
+    this.mesh = new Mesh(this.inst.geometry, m); this.mesh.name = m.name; this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; this.mesh.receiveShadow = true;
     this.inst.geometry.instanceCount = this.n; this.inst.upload(0, this.n); this.inst.flush();
   }
 }
@@ -61,7 +66,8 @@ class Names {
     m.positionNode = vec3(p.x.mul(m1.w), p.y, p.x.mul(m1.z).negate()).add(m0.xyz);
     const nw: N = varying(vec3(m1.z, 0, m1.w), 'hnNormal'); m.normalNode = transformNormalToView(nw.div(nw.length().max(1e-4)));
     const cell: N = varying(vec2(at.x.add(m1.x).div(NAME_COLUMNS), at.y.oneMinus().add(m1.y).div(NAME_ROWS)), 'hnCell'), there: N = varying(m0.w, 'hnThere'), t: N = smoothstep(0.28, 0.62, texture(namesTexture(), cell).r); // shader-ok: two numbers that are never zero
-    m.colorNode = vec3(0.95, 0.60, 0.19); m.roughnessNode = float(0.36); m.metalnessNode = float(0.5); m.emissiveNode = vec3(1.0, 0.50, 0.12).mul(there.mul(there)).mul(2.1);
+    // Leaf laid into a cut letter: it is gold and nothing else, and its edges are where the light catches.
+    m.normalNode = relief(m.normalNode as N, t.mul(-0.004)); m.colorNode = vec3(0.95, 0.60, 0.19); m.roughnessNode = calm(float(0.34)); m.metalnessNode = float(1); m.emissiveNode = vec3(1.0, 0.50, 0.12).mul(there.mul(there)).mul(2.1);
     m.opacityNode = t.mul(there);
     this.mesh = new Mesh(this.inst.geometry, m); this.mesh.name = m.name; this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false;
     this.inst.geometry.instanceCount = Math.max(1, this.n); this.inst.upload(0, this.n); this.inst.flush();
@@ -69,7 +75,9 @@ class Names {
 }
 /** Bronze as Props would have it, but turned about any axis. */
 function plain(g: BufferGeometry, name: string, n: number): InstancedMesh {
-  const m = new MeshStandardNodeMaterial(); m.name = name; const stuff: N = varying(attribute('stuff', 'vec4'), 'hbStuff'); m.colorNode = varying(attribute('dye', 'vec3'), 'hbDye'); m.roughnessNode = stuff.x; m.metalnessNode = stuff.y;
+  const m = new MeshStandardNodeMaterial(); m.name = name; const stuff: N = varying(attribute('stuff', 'vec4'), 'hbStuff'); const at: N = varying(attribute('position', 'vec3'), 'hbAt'), read: N = texture(makeNoise(), vec2(at.x.add(at.z.mul(0.7)), at.y).mul(1.3)).toVar(), green: N = smoothstep(0.52, 0.72, read.x).mul(0.7).toVar();
+  // Cast, turned and never polished since: brown where hands have been, green where rain gets in.
+  m.colorNode = mix(bare(varying(attribute('dye', 'vec3'), 'hbDye'), stuff.y).mul(read.y.mul(0.5).add(0.72)), vec3(0.055, 0.125, 0.095), green); m.normalNode = relief(normalView, read.y.mul(0.003).add(green.mul(0.002))); m.roughnessNode = calm(stuff.x.add(green.mul(0.35)).add(read.y.sub(0.5).mul(0.2)).clamp(0.2, 1)); m.metalnessNode = metal(stuff.y).mul(green.oneMinus());
   const mesh = new InstancedMesh(g, m, n); mesh.name = name; mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; return mesh;
 }
 export class HallFx implements JobFx {
@@ -85,7 +93,7 @@ export class HallFx implements JobFx {
 
   constructor(fx: Fx, v: View, g: Game) {
     this.fx = fx; const n = makeNoise(), S = (this.spec = g.dungeon.notice ?? null), make = (name: string, geometry: BufferGeometry, cap: number, shadow: boolean) => { const p = new Props(`fx hall ${name}`, geometry, cap, n, shadow); p.add(v.scene); this.props.push(p); return p; };
-    this.shelf = make('shelf', shelfGeometry(), 8, false); this.niche = make('niche', nicheGeometry(), 80, false); this.frame_ = make('frame', frameGeometry(), 3, false); this.banner = make('banner', bannerGeometry(), 24, true); this.coping = make('coping', copingGeometry(), 90, false); this.cap = make('cap', capGeometry(), 40, false);
+    this.shelf = make('shelf', shelfGeometry(), 8, true); this.niche = make('niche', nicheGeometry(), 80, false); this.frame_ = make('frame', frameGeometry(), 3, true); this.banner = make('banner', bannerGeometry(), 24, true); this.coping = make('coping', copingGeometry(), 90, false); this.cap = make('cap', capGeometry(), 40, false);
     this.crown = make('crown', crownGeometry(), 12, false); this.window = make('window', windowGeometry(), 6, false); this.runner = make('runner', runnerGeometry(), 40, false); this.morning = make('morning', morningGeometry(), 1, false); this.house = make('house', houseGeometry(), 1, false); this.beyond = make('heath', beyondGeometry(), 16, false);
     this.sward = new Props('fx hall sward', tuftGeometry(), TUFTS, n, false); this.sward.add(v.scene); if (S) this.sow(S);
     if (!S) return;

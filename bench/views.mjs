@@ -1,8 +1,8 @@
 // Some thirty views of the whole game, always the same, from any build: for judging a change of the light or of the surfaces.   npx vite build first
-//   node bench/views.mjs OUT [--dist DIR] [--only abbey,weir-fight] [--w 1920 --h 1080] [--tier high] [--webgl] [--png] [--again] [--settle 2] [--list] [--js "code with cm"] [--q "more=1"]
+//   node bench/views.mjs OUT [--dist DIR] [--only abbey,weir-fight] [--w 1920 --h 1080] [--tier high] [--webgl] [--png] [--again] [--settle 1] [--list] [--js "code with cm"] [--q "more=1"]
 //   node bench/views.mjs --compare A B [--out DIR] [--only ...]     two folders side by side, and brightness, saturation and colour temperature of each view as numbers
 // Pictures that are there already are left out, unless --again. `--only` takes the beginning of a name. The page's own chance is seeded, time goes by steps, so two runs of one build are the same picture.
-// A pipeline that gathers several frames into one (temporal anti-aliasing) says how many it needs as `pipeline.settles`; or --settle N.
+// A build that gathers several frames into one draws as many as it needs in `advance` (main.ts); `--q turns=4` for a quick look, --settle N to do it N times.
 import fs from 'node:fs'; import path from 'node:path'; import { launch, open, serve } from './browser.mjs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, only = opt('only', '').split(',').filter(Boolean), wants = (n) => !only.length || only.some((o) => n.startsWith(o));
 
@@ -27,13 +27,13 @@ const PAGES = [
 ];
 /** And from close by, with --close: what is small, and what only one job has. */
 const CLOSE = [
-  ['small', 'seed=1207&class=mourner', { loot: { at: [44, 84], eye: 0.42, js: 'for (let k = 0; k < 10; k++) { const a = k * 0.63; g.ps.floorItems[k] ??= null; cm.dropLoot(g, x + Math.sin(a) * 1.7, z + Math.cos(a) * 1.7, 6, 1, 1); }' } }],
-  ['notice-small', 'notice&seed=3&class=mourner', { shelf: { notice: [1, 2, -4], eye: 0.42 }, niches: { notice: [2, 3, 4], eye: 0.42 }, belfry: { notice: [3, 0, 0], eye: 0.5 }, sinking: { notice: [5, -3, 2], eye: 0.45 } }],
+  ['small', 'seed=1207&class=mourner', { loot: { at: [44, 84], eye: 0.42, js: 'for (let k = 0; k < 10; k++) { const a = k * 0.63; cm.dropLoot(g, x + Math.sin(a) * 1.7, z + Math.cos(a) * 1.7, 6, 1, 1); }' } }],
+  ['notice-small', 'notice&seed=3&class=mourner', { shelf: { notice: [1, 0, 0], shelf: true, eye: 0.42 }, niches: { notice: [2, 3, 4], eye: 0.42 }, belfry: { notice: [3, 0, 0], eye: 0.5 }, sinking: { notice: [5, -3, 2], eye: 0.45 } }],
   ['orchard-small', 'job=orchard&seed=3&class=mourner', { cart: { at: 'job', eye: 0.42 }, tree: { at: 'job', by: [5, 3], eye: 0.42 } }],
   ['gate-small', 'job=gate&seed=3&class=mourner', { capstan: { at: 'job', by: [-6, -7], eye: 0.45 }, stone: { at: 'job', eye: 0.42 } }],
   ['wake-small', 'job=wake&seed=3&class=mourner', { bier: { at: 'job', eye: 0.42 } }],
   ['toll-small', 'job=toll&seed=3&class=mourner', { gate: { at: 'job', by: [0, -7], eye: 0.45 } }],
-  ['road-small', 'job=home&seed=3&class=mourner', { walkers: { road: 0, eye: 0.42, js: 'cm.road.walkers?.forEach?.((w) => { w.on = 1; });' } }],
+  ['road-small', 'job=home&seed=3&class=mourner', { walkers: { road: 0, eye: 0.42, js: 'const { walkers: W, steps: S } = cm.road; S.head = 0; S.count = S.x.length; for (let i = 0; i < S.x.length; i++) { const a = i * 0.045; S.x[i] = x + Math.sin(a) * 1.9 - 0.4; S.z[i] = z + Math.cos(a) * 1.9 - 0.4; } for (let i = 0; i < 5; i++) { W.who[i] = [0, 3, 5, 8, 10][i]; W.lit[i] = 1; W.x[i] = W.px[i] = x + Math.sin(i * 1.25) * 1.6; W.z[i] = W.pz[i] = z + Math.cos(i * 1.25) * 1.6; }' } }],
 ];
 if (a.includes('--close')) PAGES.splice(0, PAGES.length, ...CLOSE);
 const all = PAGES.flatMap(([page, , views]) => Object.entries(views).flatMap(([n, v]) => (v.near ? [`${page}-${n}`, `${page}-near`] : [`${page}-${n}`])));
@@ -54,10 +54,10 @@ const HELP = () => {
   window.goTo = async (v) => {
     cm.rig.eye = v.eye ?? 1; g.input.held = 0;
     if (v.home) { const h = g.dungeon.home, at = free(h.mat.x - 11 + v.home[0], h.mat.z - 1.35 + v.home[1], 0.4); g.home.inside = true; for (let i = 0; i < 1500; i++) { cm.stepOnly(); if (i % 90 === 0) await rest(); } put(...at); cm.rig.snap(...at); for (let i = 0; i < 100; i++) { await cm.tick(false, false); if (i % 30 === 0) await rest(); } put(...at); cm.rig.snap(...at); return; }
-    if (v.road !== undefined) { const r = g.dungeon.road.rooms[v.road]; await stand(r.x, r.z); return; }
+    if (v.road !== undefined) { const r = g.dungeon.road.rooms[v.road], [x, z] = await stand(r.x, r.z); if (v.js) { (0, eval)(`((cm, g, x, z) => { ${v.js} })`)(cm, g, x, z); for (let i = 0; i < 20; i++) await cm.tick(false, false); } return; }
     if (v.notice) {
       const [room, along, side] = v.notice, { hall } = cm, N = g.dungeon.notice, r = N.rooms[room], o = room === 5 ? N.rooms[4] : r, e = room === 5 ? r : N.rooms[room + 1], l = Math.hypot(e.x - o.x, e.z - o.z) || 1, ax = (e.x - o.x) / l, az = (e.z - o.z) / l;
-      for (let i = 0; i < 6; i++) { g.level.gatesOpen[i] = 1; g.nav.setGate(i, true); } hall.reset(); hall.now.set(hall.light); const at = free(r.x + ax * along - az * side, r.z + az * along + ax * side, 0.45); put(...at); cm.rig.snap(...at); for (let i = 0; i < 90; i++) await cm.tick(false, false); return;
+      for (let i = 0; i < 6; i++) { g.level.gatesOpen[i] = 1; g.nav.setGate(i, true); } hall.reset(); hall.now.set(hall.light); const S = N.shelves[0], at = v.shelf ? free(S.x + Math.sin(S.rot) * 1.5, S.z + Math.cos(S.rot) * 1.5, 0.45) : free(r.x + ax * along - az * side, r.z + az * along + ax * side, 0.45); put(...at); cm.rig.snap(...at); for (let i = 0; i < 90; i++) await cm.tick(false, false); return;
     }
     if (v.keeper) {
       const l = g.dungeon.arenaLamps, b = l.length ? { x: l.reduce((s, q) => s + q.x, 0) / l.length, z: l.reduce((s, q) => s + q.z, 0) / l.length } : g.dungeon.boss, who = () => g.world.deref(g.level.boss);
@@ -70,7 +70,7 @@ const HELP = () => {
     g.input.aimX = x + 1.6; g.input.aimZ = z + 1.2; for (let i = 0; i < 74; i++) { g.input.held = 257; if (i === 0) g.input.pressed = 257; await cm.tick(false, false); if (i % 20 === 0) await rest(); } g.input.held = 0;
   };
   /** Nothing moves any more; frames are drawn until the picture stands. */
-  window.settleDown = async (n) => { const { pipeline, view } = cm, R = view.renderer.info; await cm.advance(0.004); for (let i = 2; i < (n || pipeline.settles || 2); i++) await cm.advance(0); R.reset(); pipeline.render(view.scene, view.fxScene, cm.rig.camera); return `draws ${R.render.drawCalls} tris ${R.render.triangles} MB ${Math.round(R.memory.total / 1048576)}`; };
+  window.settleDown = async (n) => { const { pipeline, view } = cm, R = view.renderer.info; await cm.advance(0.004); for (let i = 1; i < n; i++) await cm.advance(0); R.reset(); pipeline.render(view.scene, view.fxScene, cm.rig.camera); return `draws ${R.render.drawCalls} tris ${R.render.triangles} MB ${Math.round(R.memory.total / 1048576)}`; };
 };
 
 async function take(out) {

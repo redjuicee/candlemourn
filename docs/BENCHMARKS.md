@@ -32,6 +32,10 @@ A pass that needed fewer pixels says so in its first line: PASSED, BUT ONLY AT A
 
 "Not a valid measurement" is neither a pass nor a fail: software rendering, a hidden tab, a screen under 60 Hz, or fewer than all seven skills. **A pass on a faster card proves nothing about the target**, an RTX 3060 laptop, and the result says so. Rules: `src/engine/verdict.ts`, tested in `test/perf/verdict.test.ts`.
 
+### What each pass costs the card
+
+`?cost` beside any test (`?bench=heavy&cost`), or `?cost` alone and `__cm.meter.text()` in the console: milliseconds on the card for every pass by its name, average and worst, the pass list as the pipeline has it (`engine/passmeter.ts`). It asks the card for its own clock and takes the answer frames later, so nothing waits for it. The table is under the result and goes with **Copy result**. Without `cost` nothing of it is made. A card or browser without timestamps says so.
+
 ## On a development machine
 
 ```
@@ -69,6 +73,8 @@ node bench/sitting.mjs --stairs 9       # a long evening: stair after stair with
 node bench/roadcount.mjs --on abbey,field --round 3   # the Long Way Home: draws and triangles of every stretch, and whether anything is made late
 node bench/hours.mjs --nights 10        # night after night, jobs, home and out in one tab: heap, listeners, three.js's counts; nothing may grow
 node bench/strip.mjs /tmp/x/hit --n 12 --every 0.03   # a strip of pictures from one run, for looking at motion
+node bench/views.mjs /tmp/now --dist dist   # 46 fixed views of every place, job and home, two runs of one build the same; --close for small things; --compare A B: side by side, brightness, colour, kelvin, and MOOD where a place has changed
+node bench/passcost.mjs --scene         # every pass by name: size, MB, draws, what a pixel reads and reckons, and relative time in software; --scene the same by material
 DIST=/tmp/dbg node bench/alloc.mjs presentOnly 600   # who allocates; build with --minify false --outDir /tmp/dbg
 ```
 

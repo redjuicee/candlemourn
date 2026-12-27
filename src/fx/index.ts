@@ -998,7 +998,7 @@ export class Fx implements Presenter {
       if (Math.abs(x - v.focusX) > 17 || Math.abs(z - v.focusZ) > 17) continue;
       const rare = Loot.rarity[e]!, theirs = g.ps.floorItems[Loot.item[e]!]?.of != null, dear = rare === Rarity.Beloved, c = theirs ? THEIRS : RARITY[rare] ?? RARITY[0]!, age = Loot.age[e]!, hop = age < 0.45 ? 3.2 * age * (1 - age / 0.45) * 2 : 0, id = (e * 0.271) % 1, slot = Loot.slot[e]!, on = smooth(0.3, 0.9, age);
       const w = slot === 0 ? 0.12 : slot === 3 ? 0.13 : 0.23, d = slot === 0 ? 0.46 : slot === 3 ? 0.13 : 0.19, tall = slot === 2 ? 0.24 : slot === 1 ? 0.1 : 0.11;
-      const b = this.solids.q; b[0] = x; b[1] = y + tall + hop; b[2] = z; b[3] = w; b[4] = tall; b[5] = d; b[6] = 0; b[7] = 1; b[8] = 0; b[9] = rare === Rarity.Plain ? 0.6 : 0.95; b[10] = rare >= Rarity.Cherished ? 0.12 : 0; b[11] = id * 6 + (age < 0.45 ? age * 9 : 4); b[12] = id; this.solids.put(S.Parcel, this.fine ? BUNDLE : WAX);
+      const b = this.solids.q; b[0] = x; b[1] = y + tall + hop; b[2] = z; b[3] = w; b[4] = tall; b[5] = d; b[6] = 0; b[7] = 1; b[8] = 0; b[9] = rare === Rarity.Plain ? 0.6 : 0.95; b[10] = rare >= Rarity.Cherished ? 0.12 : 0; b[11] = id * 6 + (age < 0.45 ? age * 9 : 4); b[12] = id; this.solids.put(S.Parcel, this.fine ? BUNDLE : WAX, true);
       const breath = 0.85 + 0.15 * Math.sin(this.time * 2.4 + id * 6);
       const l = this.decals.q; l[0] = x; l[1] = y; l[2] = z; l[3] = 0.5 + rare * 0.3; l[4] = 0; l[5] = 1; l[6] = 0; l[7] = (0.05 + 0.06 * (dear ? 1.4 : rare)) * on * breath; l[8] = l[9] = 0; l[10] = id; l[11] = 1; this.decals.lay(D.Glow, c);
       if (e === wanted) { this.over.push(D.Hearth, x, y, z, 0.62, 0, 1, 0, HEARTH, 1.25, 0.3, 0, id); p.show(P.Glow, c, 0.45, x, y + tall, z, 0, 1, 0, 0.6, 0.6, id, 0.4); }

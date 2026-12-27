@@ -1,5 +1,7 @@
 # The look: painted bodies
 
+What everything is made of, in one table that a test holds the code to: `docs/MATERIALS.md`.
+
 A body used to be a smooth mesh with colours in its corners. Now it is sculpted finely (3 to 5 mm), lowered, unwrapped, and carries the fine surface and its materials in textures. Bones and clips stay exactly as they were.
 
 | file | content |

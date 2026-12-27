@@ -146,7 +146,7 @@ export class FieldFloor {
       const y: N = s.r.mul(LIE.span).add(LIE.low).add(this.raised(p)).add(c.y.mul(high).mul(flat.mul(0.86).oneMinus()));
       return select(shown, vec3(p.x.add(side.x).add(over.x), y, p.y.add(side.y).add(over.y)), vec3(p.x, -1, p.y));
     })();
-    m.colorNode = vCol; m.roughnessNode = float(0.72); m.metalnessNode = float(0);
+    m.colorNode = vCol; m.roughnessNode = float(0.86).sub(smoothstep(0.06, 0.40, vCol.x).mul(0.24)); m.metalnessNode = float(0); // green is dull, straw has a gloss
     m.normalNode = Fn(() => { const n: N = cameraViewMatrix.mul(vec4(vUp, 0)).xyz.toVar(); return n.div(max(length(n), 0.1)); })();
     return m;
   }
