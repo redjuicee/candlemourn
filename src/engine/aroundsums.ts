@@ -48,6 +48,14 @@ export function faceDirs(n: number): { dirs: Float64Array; solid: Float64Array }
   return { dirs, solid };
 }
 
+/** Colour `j` of such six pictures in a direction, blended over the four pixels round it, within one picture. */
+export function seenAt(L: ArrayLike<number>, n: number, d: readonly number[], j: number): number {
+  const [x, y, z] = d as [number, number, number], ax = Math.abs(x), ay = Math.abs(y), az = Math.abs(z), m = Math.max(ax, ay, az), f = m === ax ? (x > 0 ? 0 : 1) : m === ay ? (y > 0 ? 2 : 3) : z > 0 ? 4 : 5;
+  const u = f === 0 ? z : f === 1 ? -z : f === 4 ? -x : x, v = f === 2 ? z : f === 3 ? -z : y, at = (k: number) => Math.max(0, Math.min(n - 1.001, (k * 0.5 + 0.5) * n - 0.5)); // shader-ok: no shader
+  const U = at(u / m), V = at(-v / m), a = U | 0, b = V | 0, p = U - a, q = V - b, px = (c: number, r: number) => L[((f * n + b + r) * n + a + c) * 3 + j]!;
+  return (px(0, 0) * (1 - p) + px(1, 0) * p) * (1 - q) + (px(0, 1) * (1 - p) + px(1, 1) * p) * q;
+}
+
 /**
  * What falls on a surface from all sides, by which way it looks: nine numbers for each colour (Ramamoorthi and Hanrahan 2001), here already folded with the cosine and laid out as
  * the shader wants them: four for (n, 1), four for (xy, yz, zz, zx), one for xx - yy. `light` is in units in which light that is 1 all round gives 1.
@@ -75,12 +83,14 @@ export function irradiance(sh: ArrayLike<number>, x: number, y: number, z: numbe
 }
 
 /**
- * How much of the light round it a surface of this roughness gives back, seen at this angle: x times what it gives back looking straight at it, plus y. Karis's fit (2014) of the sum that
- * is otherwise a table; test/engine/around.test.ts holds it against the sum itself, and holds the whole of it to giving back no more than it gets.
+ * How much of the light round it a surface of this roughness gives back, seen at this angle: x times what it gives back looking straight at it, plus y. A fit of our own to the sum over GGX
+ * with Smith's shadowing (which is otherwise a table, and a reading): `y`, the edge, as one power, and `x + y` as a polynomial. test/engine/around.test.ts holds it against the sum itself,
+ * and holds the whole of it to giving back no more than it gets.
  */
+export const EDGE_OF = [0.116, -6.17, -8.889, 9.929, -2.431, -6.186] as const, SUM_OF = [-0.112, 0.529, -0.664, -0.721, 0.473, -0.266] as const;
 export function shares(rough: number, facing: number): [number, number] {
-  const x = 1 - rough, y = 0.0425 - 0.0275 * rough, z = 1.04 - 0.572 * rough, w = 0.022 * rough - 0.04, a = Math.min(x * x, 2 ** (-9.28 * facing)) * x + y;
-  return [Math.max(0, -1.04 * a + z), Math.max(0, 1.04 * a + w)];
+  const [a, b, c, d, e, f] = EDGE_OF, [p, q, r, s, t, u] = SUM_OF, sum = Math.max(0.2, Math.min(1, 1 + rough * (p + facing * q + rough * (r + facing * s + rough * (t + facing * u)))));
+  const y = Math.min(sum, 2 ** (a + facing * (b + facing * c + rough * d) + rough * (e + rough * f))); return [sum - y, y];
 }
 
 // ---- the file: a byte for how many states, then each: the nine numbers a colour, and level by level its darkest and brightest (as powers of two) and three planes of bytes.

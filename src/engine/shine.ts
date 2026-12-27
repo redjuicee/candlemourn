@@ -1,5 +1,6 @@
 import { LightingModel, MeshStandardNodeMaterial, PhysicalLightingModel } from 'three/webgpu';
 import * as TSL from 'three/tsl';
+import { EDGE_OF, SUM_OF } from './aroundsums.ts';
 import { through } from './thin.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -47,8 +48,10 @@ export function shine(out: { directDiffuse: N; directSpecular: N }, more: N | nu
 
 /** `shares` of aroundsums.ts, in the shader: how much of the light round it a surface gives back, as (times its colour, plus). */
 export function sharesNode(rough: N, facing: N): N {
-  const r: N = rough.mul(vec4(-1, -0.0275, -0.572, 0.022)).add(vec4(1, 0.0425, 1.04, -0.04)).toVar(), a: N = min(r.x.mul(r.x), exp2(facing.mul(-9.28))).mul(r.x).add(r.y);
-  return max(vec2(-1.04, 1.04).mul(a).add(r.zw), 0);
+  const [a, b, c, d, e, f] = EDGE_OF, [p, q, r, s, t, u] = SUM_OF, line = (k: number, l: number): N => facing.mul(l).add(k);
+  const sum: N = rough.mul(rough.mul(rough.mul(line(t, u)).add(line(r, s))).add(line(p, q))).add(1).clamp(0.2, 1).toVar();
+  const y: N = min(sum, exp2(facing.mul(rough.mul(d).add(line(b, c))).add(rough.mul(rough.mul(f).add(e))).add(a))).toVar();
+  return vec2(sum.sub(y), y);
 }
 /** Where a surface seen by the camera has its mirror picture from, in the world: rough ones look more along themselves than a mirror would. No length asked for. */
 export function mirrorWay(): N {

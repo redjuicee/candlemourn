@@ -5,7 +5,7 @@
 // (GGX), on an octahedron unfolded into a square. 5. Packed: brightness as a logarithm between the darkest and the brightest of its step, two bytes of colour, each as the difference to its neighbour, deflated.
 import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib';
 import { PLACES } from './places.mjs'; import { SKIES } from './skies.mjs';
-import { EDGE, STEPS, WIDE, dirOf, faceDirs, harmonics, irradiance, packed, roughOf, was } from '../../src/engine/aroundsums.ts';
+import { EDGE, STEPS, WIDE, dirOf, faceDirs, harmonics, irradiance, packed, roughOf, seenAt, was } from '../../src/engine/aroundsums.ts';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(`--${k}`); return i < 0 ? d : a[i + 1]; }, taken = a[0], only = opt('only', '').split(',').filter(Boolean), out = opt('out', 'public/assets/around'), look = opt('look', '');
 fs.mkdirSync(out, { recursive: true }); if (look) fs.mkdirSync(look, { recursive: true });
 const S = 64, { dirs, solid } = faceDirs(S), M = dirs.length / 3;
@@ -45,7 +45,7 @@ for (const [place, states] of Object.entries(PLACES)) {
       const W = WIDE >> l, px3 = new Float64Array(W * W * 3), r = roughOf(l), al = r * r, al2 = al * al;
       for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
         const o = (y * W + x) * 3;
-        if (l === 0) { for (let b = 0; b < 3; b++) for (let q = 0; q < 3; q++) { const n = dirOf((x + (q + 0.5) / 3) / W, (y + (b + 0.5) / 3) / W); for (let j = 0; j < 3; j++) px3[o + j] += near(n, L, j) / 9; } continue; }
+        if (l === 0) { for (let b = 0; b < 3; b++) for (let q = 0; q < 3; q++) { const n = dirOf((x + (q + 0.5) / 3) / W, (y + (b + 0.5) / 3) / W); for (let j = 0; j < 3; j++) px3[o + j] += seenAt(L, S, n, j) / 9; } continue; }
         const n = dirOf((x + 0.5) / W, (y + 0.5) / W); let sum = 0;
         for (let i = 0; i < M; i++) { const nl = dirs[i * 3] * n[0] + dirs[i * 3 + 1] * n[1] + dirs[i * 3 + 2] * n[2]; if (nl <= 0) continue; const nh2 = (nl + 1) / 2, q = nh2 * (al2 - 1) + 1, g = (al2 / (q * q)) * nl * solid[i]; sum += g; for (let j = 0; j < 3; j++) px3[o + j] += L[i * 3 + j] * g; }
         for (let j = 0; j < 3; j++) px3[o + j] /= sum;
@@ -58,11 +58,3 @@ for (const [place, states] of Object.entries(PLACES)) {
   const head = Buffer.from([0x43, 0x4d, 0x41, parts.length]), file = zlib.gzipSync(Buffer.concat([head, ...parts]), { level: 9 }); fs.writeFileSync(path.join(out, `${place}.bin`), file); all += file.length; console.log(place, `${(file.length / 1024).toFixed(1)} KB`);
 }
 console.log(`all ${(all / 1024).toFixed(0)} KB`);
-/** The pixel of the six pictures that lies in a direction, blended over four within its picture. */
-function near(d, L, j) {
-  const ax = Math.abs(d[0]), ay = Math.abs(d[1]), az = Math.abs(d[2]); let f, u, v, m;
-  if (ax >= ay && ax >= az) { m = ax; f = d[0] > 0 ? 0 : 1; u = d[0] > 0 ? d[2] : -d[2]; v = d[1]; } else if (ay >= az) { m = ay; f = d[1] > 0 ? 2 : 3; u = d[1] > 0 ? d[0] : d[0]; v = d[1] > 0 ? d[2] : -d[2]; if (d[1] > 0) u = d[0] * 1; } else { m = az; f = d[2] > 0 ? 4 : 5; u = d[2] > 0 ? -d[0] : d[0]; v = d[1]; }
-  // Which way a picture's right side lies is what faceDirs says; both are held against each other in test/engine/around.test.ts.
-  const X = Math.max(0, Math.min(S - 1.001, ((u / m) * 0.5 + 0.5) * S - 0.5)), Y = Math.max(0, Math.min(S - 1.001, (0.5 - (v / m) * 0.5) * S - 0.5)), x = X | 0, y = Y | 0, p = X - x, q = Y - y, at = (a, b) => L[((f * S + y + b) * S + x + a) * 3 + j];
-  return (at(0, 0) * (1 - p) + at(1, 0) * p) * (1 - q) + (at(0, 1) * (1 - p) + at(1, 1) * p) * q;
-}

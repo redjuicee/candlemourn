@@ -32,6 +32,7 @@ export const filesWith = (cls: number): string[] => modelsWith(cls).flatMap(body
 /** All a night in `area` needs before the door opens, but for whoever goes in. `home`: it begins in the Late House. */
 export const filesFor = (area: number, dog = false, home = false): string[] => [
   ...kitFiles(area).map((f) => `${f}.glb`), ...modelsFirst(area, dog, home).flatMap(body), ...FX.map((f) => `${f}.ktx2`),
+  `around/${PLACE_KEYS[area]!}.bin`, 'around/home.bin', // what is all round, there and at home (around.ts); the jobs' own are 22 KB and come with the level
   ...TEX.map((t) => `tex/${t}.ktx2`), ...(ownTextures(area) ? TEX.map((t) => `tex/${ownTextures(area)!}${t}.ktx2`) : []), ...(PLACE_KEYS[area] === 'snow' ? ['tex/snow_ground.ktx2'] : []), // the last is what its ground is made of (snowground.ts)
 ];
 /** Whom she meets further in: fetched while the title is up (main.ts). */

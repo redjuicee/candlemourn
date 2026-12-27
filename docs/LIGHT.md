@@ -2,6 +2,31 @@
 
 What falls into the picture from outside: the moon, the morning's sun, the haze they hang in. Flames are `engine/lights.ts` (what a surface gives back of them: `engine/shine.ts`), places are `engine/mood.ts`.
 
+## The surroundings
+
+What comes to a surface from everywhere that is no lamp, no moon and no sun used to be one colour (`nightLight`). Now it has a direction, and metal, wax and wet stone something to mirror. `src/engine/around.ts` (the game's half), `src/engine/aroundsums.ts` (the sums, shared with the tool and the tests), `tools/around/` (how the pictures are made).
+
+**The pictures.** `take.mjs` stands in the game itself, in a hall or on a green of every place, and takes six pictures of 90 degrees in half floats, without bodies, effects and her lantern: twenty states of twelve places (`places.mjs`). Over the walls the game draws nothing, so `bake.mjs` hangs a sky there out of `skies.mjs`: broken vaults with windows and the night behind the holes, torn cloud, the glow a sun leaves along the edge, a boarded ceiling. The moon and the sun themselves are left out: the key light is those, and nobody gets them twice.
+
+**The mood stays.** The sky's total is worked out, colour by colour, so that floors and the two sides of a wall that the camera sees get the night light they had (`was`). `Sky.night`, `Sky.tint` and all of `mood.ts` mean what they meant. What is new is the rest: undersides take the floor's light (gold in the Field, blue on snow), and what is mirrored has windows and cloud in it.
+
+**What the game reads.**
+
+| | where | a pixel |
+| --- | --- | --- |
+| What falls on a surface, by which way it looks | nine numbers a colour, blended by the processor | 27 multiplications, no reading |
+| What it mirrors, by its roughness | an octahedron unfolded, 96 across, five levels for roughness 0.10 to 1, `rgb9e5`, 48 KB | one reading, blended between two levels by the card |
+| What lamps throw back up off the floor, and how open the spot is | 28 by 28 numbers that `LightGrid.update` fills each frame, one for each tile of 2 m | one reading; none on low |
+
+Night and morning are blended into the one texture by the processor whenever the hour has moved on by a 64th, so there is never a second reading, on any tier. Against that, three.js's table for the share that is mirrored is gone (`shares`, a fit of our own): one reading less in every lit material. In sum: one more reading than before on high and medium, one more on low.
+
+- **How open it is** (`LightGrid.survey`): from the middle of each tile 16 lines go to the walls. A passage has half of what a hall has, and does not mirror a sky.
+- **Off the floor** (`LightGrid.step`): each lamp leaves its light in the tiles it reaches, walls counted in. A share of it, the floor's own colour (`SOIL`), comes back up. This follows every lamp that is lit, put out or carried.
+- **Under a roof** the picture slides by a wave of 12 m as one walks, so a wet floor shows bays going by and not a picture stuck to the glass (`NEAR`).
+- **Bodies** have lights of their own (`heroKey`, `crowdKey` in `characters.ts`). On metal these are no paint any more: they are mirrored in the same picture (`userData.mirrors`), or steel under them is grey.
+- **Nothing gives back more than it gets**: `test/engine/around.test.ts` is the white furnace.
+- **To make them again**, after a place has changed: `npx vite build`, `node tools/around/take.mjs /tmp/taken` (7 minutes), `node tools/around/bake.mjs /tmp/taken` (20 s; prints for six directions what was and what is). All places together are 389 KB; a night fetches its own and the house's, 45 to 75 KB.
+
 ## Beams
 
 A point in the air is lit if the floor under it, slid along the light, is lit (`Sky.opening`), and if the key light's own shadow map says that nothing stands between. `Pipeline.beamNode` marches the view ray and asks both. So the pool on the floor, the beam and the lane that a pillar or a body cuts into it are one thing and cannot disagree.
