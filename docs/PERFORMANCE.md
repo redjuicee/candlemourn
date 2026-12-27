@@ -62,41 +62,44 @@ In the heavy fight (Teller, Weir, 76 alive) a frame costs 1.1 ms before three.js
 
 ## What each pass costs
 
-Counted, not timed: `node bench/passcost.mjs --n 0 --scene --from`, the Pouring Hall quiet, high, WebGPU, 27 Dec. Readings and sums are at the most, every branch taken; "MB in" is every picture a pass reads from, once, as much of it as is in use, because a card keeps what lies close together; "MB out" is what it writes, depth with it. "Share of the time" is the software renderer's, which reckons and hardly waits for memory: good for who is large and who is small, and says nothing of a card. "Shrinks": with the render scale; what says no has its full size always.
+Counted, not timed: `node bench/passcost.mjs --n 0 --scene --from --frames 1 --w 480 --h 270 --as 1920x1080`, the Pouring Hall quiet, high, WebGPU, 28 Dec, everything of docs/RENDERING.md in it. Readings and sums are at the most, every branch taken; "MB in" is every picture a pass reads from, once, as much of it as is in use, because a card keeps what lies close together; "MB out" is what it writes, depth with it. "Share of the time" is the software renderer's, which reckons and hardly waits for memory: good for who is large and who is small, and says nothing of a card. "Shrinks": with the render scale; what says no has its full size always. At 2560x1440 everything but the shadow map is 1.8 times as much.
 
-| Pass | Drawn at | Reads a pixel of it | Sums a pixel of it | MB in, out | at 2560x1440 | Medium | Low (1152x648) | Share of the time | Shrinks |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| scene | 1920x1080 | 26 to 39 | 1560 to 1700 | 0, 24 | 0, 42 | 0, 24 | 0, 8.5 | 69% | yes |
-| shadow map, inside of it | 2048x2048 | 0 | 0 | 0, 8 | 0, 8 | 0, 8 | 0, 2 (1024) | 2.1% | no |
-| ways | 1920x1080 | 0 | some 30 | 0, 16 | 0, 28 | 0, 16 | 0, 5.7 | 1.2% | yes |
-| ao | 960x540 | 15 | 444 | 7.9, 2.0 | 14, 3.5 | 7.9, 2.0 | none | 1.0% | yes |
-| ao blur | 960x540 | 9 | 108 | 2.0, 2.0 | 3.5, 3.5 | 2.0, 2.0 | none | 0.5% | yes |
-| haze | 480x270 | 64 | 1550 | 8.2, 1.0 | 15, 1.8 | 8.2, 1.0 | 2.8, 0.4 | 1.0% | yes |
-| haze blur | 480x270 | 18 | 162 | 8.9, 1.0 | 16, 1.8 | 8.9, 1.0 | 3.2, 0.4 | 0.3% | yes |
-| beams | 960x540 | 54 | 1200 | 14, 1.0 | 25, 1.8 | 14, 1.0 | 4.9, 0.1 | 2.0% | yes |
-| beams blur x | 960x540 | 10 | 93 | 8.9, 1.0 | 16, 1.8 | 8.9, 1.0 | 2.9, 0.1 | 0.4% | yes |
-| air | 960x540 | 19 | 192 | 9.9, 4.0 | 18, 7.0 | 9.9, 4.0 | 3.3, 0.4 | 0.8% | yes |
-| combine | 1920x1080 | 68 | 923 | 45, 16 | 81, 28 | 39, 16 | 8.9, 5.7 | 3.2% | yes |
-| over time | 1920x1080 | 15 | 438 | 40, 16 | 70, 28 | 40, 16 | 14, 5.7 | 4.6% | no |
-| what stands | 1920x1080 | 6 | 47 | 32, 4.0 | 56, 7.0 | 32, 4.0 | 11, 1.4 | 1.2% | no |
-| effects | 1920x1080 | 1 to 30 | 90 to 3160 | 0, 16 | 0, 28 | 0, 8.9 | 0, 3.2 | 4.2% | yes |
-| longest ways, 3 passes | 96x1080 | 11 | 132 | 8.3, 0.4 | 15, 0.8 | 8.3, 0.4 | none | 0.2% | no |
-| lay on | 1920x1080 | 41 | 822 | 44, 16 | 77, 28 | 37, 16 | 10, 5.7 | 5.2% | no |
-| bloom, 11 passes | 960x540 | 31 | 252 | 22, 5.3 | 39, 9.4 | 22, 5.3 | 6.2, 0.5 | 1.6% | no |
-| grade | 1920x1080 | 2 | 85 | 18, 7.9 | 32, 14 | 18, 7.9 | 5.9, 2.8 | 0.9% | no |
+| Pass | Drawn at | Reads a pixel of it | Sums a pixel of it | MB in, out | Medium | Low (1152x648) | Share of the time | Shrinks |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| scene | 1920x1080 | 26 to 39 | 1560 to 1850 | 0, 32 | 0, 32 | 0, 8.5 | 64.2% | yes |
+| shadow map, inside of it | 2048x2048 | 0 | 0 | 0, 8 | 0, 8 | 0, 2 (1024) | 5.6% | no |
+| ways | 1920x1080 | 0 | some 30 | 0, 16 | 0, 16 | 0, 5.7 | 1.6% | yes |
+| ground | 960x540 | 61 | 2037 | 32, 2.0 | 32, 2.0 | none | 1.7% | yes |
+| ground blur | 960x540 | 9 | 105 | 2.0, 2.0 | 2.0, 2.0 | none | 0.1% | yes |
+| mirrored | 960x540 | 38 | 995 | 63, 2.0 | 56, 2.0 | none | 0.8% | yes |
+| mirrored over time | 960x540 | 12 | 241 | 20, 2.0 | 20, 2.0 | none | 0.3% | yes |
+| haze | 480x272 | 85 | 1852 | 8.2, 1.0 | 8.2, 1.0 | 2.9, 0.4 | 0.8% | yes |
+| haze blur | 480x272 | 18 | 162 | 8.9, 1.0 | 8.9, 1.0 | 3.2, 0.4 | 0.1% | yes |
+| beams | 960x540 | 54 | 1205 | 14, 1.0 | 14, 1.0 | 4.9, 0.1 | 1.3% | yes |
+| beams blur x | 960x540 | 10 | 93 | 8.9, 1.0 | 8.9, 1.0 | 2.9, 0.1 | 0.3% | yes |
+| air | 960x540 | 19 | 192 | 9.9, 4.0 | 9.9, 4.0 | 3.3, 0.4 | 0.5% | yes |
+| combine | 1920x1080 | 14 | 247 | 40, 16 | 40, 16 | 8.9, 5.7 | 1.8% | yes |
+| over time | 1920x1080 | 15 | 438 | 40, 16 | 40, 16 | 14, 5.7 | 3.0% | no |
+| what stands | 1920x1080 | 6 | 47 | 32, 4.0 | 32, 4.0 | 11, 1.4 | 0.8% | no |
+| effects | 1920x1080 | 1 to 30 | 90 to 3160 | 0, 16 | 0, 8.9 | 0, 3.2 | 10.5% | yes |
+| longest ways, 3 passes | 96x1080 | 12 | 132 | 8.3, 0.4 | 8.3, 0.4 | none | 0.2% | no |
+| lay on | 1920x1080 | 41 | 841 | 44, 16 | 37, 16 | 10, 5.7 | 3.8% | no |
+| bloom, 11 passes | 960x540 | 31 | 442 | 27, 7.9 | 27, 7.9 | 6.7, 0.7 | 1.7% | no |
+| the eye, one pixel | 4x4 | 16 | 88 | 0, 0 | 0, 0 | 0, 0 | 0.0% | no |
+| grade | 1920x1080 | 3 | 142 | 18, 7.9 | 18, 7.9 | 5.9, 2.8 | 0.9% | no |
 
-In sum at 1920x1080: high 268 MB read and 140 written for a picture, medium 254 and 133, low (1152x648) 74 and 43. (The effects shrink to 80% and no further.) The scene and the effects read their stone and cloth besides.
+In sum at 1920x1080: high 374 MB read and 155 written for a picture, medium 360 and 148, low (1152x648) 75 and 49. Most of what high reads is depth and colour read again by the next pass while they still lie close by. (The effects shrink to 80% and no further.) The scene and the effects read their stone and cloth besides.
 
 **A worked estimate, not a measurement, for a mid-range laptop card** (the one the contract names: 3840 units at some 1.4 GHz, 336 GB/s), high, 1920x1080, 60 pictures a second:
 
-- Memory: 408 MB a picture is 24 GB/s; textures of the scene perhaps 2 more. **Less than a tenth of what it has.** On a small card with 128 GB/s it is a fifth. Memory is not what will be short, unless the picture is 2560x1440 on a small card (47 GB/s).
-- Arithmetic: a pixel of the scene is some 1650 sums and is shaded 1.64 times for once that it is seen; that is 69% of everything, so all of it is about 3900 sums a pixel, 0.49 million million a second. The card can do 5.4 at the most and gets perhaps a third of that out of shaders like these: **a quarter to a half of the frame, 4 to 8 ms.** At 2560x1440 1.8 times as much: there the ladder has work.
+- Memory: 530 MB a picture is 32 GB/s; textures of the scene perhaps 2 more. **A tenth of what it has.** On a small card with 128 GB/s it is a quarter. Memory is not what will be short, unless the picture is 2560x1440 on a small card (60 GB/s).
+- Arithmetic: a pixel of the scene is some 1650 sums and is shaded 1.64 times for once that it is seen; that is 64 to 69% of everything, so all of it is about 4100 sums a pixel, 0.5 million million a second. The card can do 5.4 at the most and gets perhaps a third of that out of shaders like these: **a quarter to a half of the frame, 4 to 8 ms.** At 2560x1440 1.8 times as much: there the ladder has work.
 - A small laptop card (896 units at 1.6 GHz) on medium: three quarters of the frame and more. It will live between 70 and 90% of the size.
-- So what a picture costs is the lamps in the scene's pixels, before anything else. The whole of what came with this round after the scene (over time, what stands, lay on with its streaks, ways, tiles) is an eighth.
+- So what a picture costs is the lamps in the scene's pixels, before anything else. The whole of what came with this round after the scene (corners, contact shadows, reflections, over time, what stands, lay on with its streaks, ways, tiles) is an eighth; the ground's own four passes are 3% of it.
 
 `FIXED` in `engine/drs.ts`, the share that does not shrink: 15.8% of the time by the table, and everybody's corners: 0.18.
 
-**Memory held** at 1920x1080, high, in the abbey: 199 MB (214 this morning, 178 before there was any gathering). The pictures of the frame are 116 of it: scene 16 and its depth 8, ways 8, occlusion 4, haze 2, beams and air 6, effects 16, `combine` and `lay on` share 16, the last two pictures 32, what stands 4, the glow 5; the shadow map is 8 more. At 2560x1440 the pictures are 206.
+**Memory held** at 1920x1080, high: 216 MB in the abbey, 192 at the Round, 220 at home, 241 on the Long Way Home (178 in the abbey before there was any gathering). What follows is the abbey without the ground's four passes, 17 MB. The pictures of the frame are 116 of it: scene 16 and its depth 8, ways 8, occlusion 4, haze 2, beams and air 6, effects 16, `combine` and `lay on` share 16, the last two pictures 32, what stands 4, the glow 5; the shadow map is 8 more. At 2560x1440 the pictures are 206.
 
 **Looked for and spent less on, 27 Dec** (against the same evening's morning build):
 
