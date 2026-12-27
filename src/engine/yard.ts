@@ -111,7 +111,7 @@ export class YardView {
       // What is wet has the sky in it, and standing water all of it, more the flatter one looks. The picture slides as one walks, or it would be stuck to the glass.
       const nv: N = dot(n, V).toVar(), face: N = nv.clamp(0, 1).oneMinus().toVar(), back: N = face.mul(face).mul(face).mul(0.9).add(0.055).toVar(), way: N = n.mul(nv.max(0).mul(2)).sub(V).add(vec3(sin(p.x.mul(0.45)), 0, sin(p.z.mul(0.45))).mul(0.16));
       const seen: N = this.around.mirrored(way, mix(gloss.mul(0.75).oneMinus(), float(0.1), pool)).mul(round).toVar();
-      out.addAssign(seen.mul(back).mul(mix(gloss.mul(gloss).mul(open).mul(0.5), float(1.7), pool)).mul(burns.oneMinus()));
+      out.addAssign(seen.mul(back).mul(mix(gloss.mul(gloss).mul(open).mul(0.5), float(2.0), pool)).mul(burns.oneMinus()));
       if (!white) out.addAssign(vec3(0.16, 0.22, 0.33).mul(stands.x.add(stands.z).abs().mul(1.6).min(0.6)).mul(pool).mul(moon.mul(0.7).add(0.3)));
       out.addAssign(own.mul(burns).mul(this.fire).mul(7)); out.mulAssign(this.away(from, white ? 0.78 : 1)); // the snow must not outshine the room
       return vec4(out.max(0), q.ao ? pool.mul(0.9).add(1) : float(1));

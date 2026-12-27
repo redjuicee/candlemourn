@@ -33,7 +33,7 @@ class Buf {
   /** Used size in pixels. */
   readonly px = uniform(new Vector2(1, 1)) as N;
   readonly share: number;
-  /** Keeps its full size whatever the render scale. */ fixed = false;
+  /** Keeps its full size whatever the render scale. */ fixed = false; /** Or at least this much of it. */ least = 0;
   /** Its share of the height, where that is another one. */ high = 0;
   constructor(share: number, options: ConstructorParameters<typeof RenderTarget>[2] = {}) {
     this.share = share;
@@ -41,7 +41,7 @@ class Buf {
   }
   allocate(w: number, h: number) { this.rt.setSize(Math.max(2, Math.ceil(w * this.share)), Math.max(2, Math.ceil(h * (this.high || this.share)))); }
   setScale(scale: number) {
-    const k = this.fixed ? 1 : scale;
+    const k = this.fixed ? 1 : Math.max(scale, this.least);
     const { width: w, height: h } = this.rt, vw = Math.max(1, Math.floor(w * k)), vh = Math.max(1, Math.floor(h * k));
     this.rt.viewport.set(0, 0, vw, vh);
     this.used.value.set(vw / w, vh / h, (vw - 0.5) / w, (vh - 0.5) / h);
@@ -195,7 +195,7 @@ export class Pipeline {
     this.ao = buf(half, { format: RGFormat }); this.aoBlur = buf(half, { format: RGFormat });
     this.fog = buf(quality.fogScale); this.fogBlur = buf(quality.fogScale);
     this.beam = buf(quality.beamScale, { format: RedFormat }); this.beamBlur = buf(quality.beamScale, { format: RedFormat }); this.air = buf(quality.beamScale); this.smoke = smokeSheet();
-    this.fxBuf = buf(quality.fxScale);
+    this.fxBuf = buf(quality.fxScale); this.fxBuf.least = 0.8; // warnings and numbers are in it
     this.hdr = full(buf(1)); this.flat = full(buf(1, { format: RedFormat, minFilter: NearestFilter, magFilter: NearestFilter }));
     this.past = [full(buf(1)), full(buf(1))]; this.seen = texture(this.past[0].rt.texture as Texture); this.last_ = texture(this.past[1].rt.texture as Texture);
     // A glow has no alpha and no fine steps: three small floats in 32 bits, half of what four halves take, where the card can draw into them.

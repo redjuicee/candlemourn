@@ -60,9 +60,69 @@ In the heavy fight (Teller, Weir, 76 alive) a frame costs 1.1 ms before three.js
 - Corn lies back up only where it was pushed: 1.0 ms a frame became 0.2, against the same neighbours on a busy machine. The rings in the water about a fifth less.
 - Water on low: four texture reads and a short highlight, instead of five and a long one.
 
+## What each pass costs
+
+Counted, not timed: `node bench/passcost.mjs --n 0 --scene --from`, the Pouring Hall quiet, high, WebGPU, 27 Dec. Readings and sums are at the most, every branch taken; "MB in" is every picture a pass reads from, once, as much of it as is in use, because a card keeps what lies close together; "MB out" is what it writes, depth with it. "Share of the time" is the software renderer's, which reckons and hardly waits for memory: good for who is large and who is small, and says nothing of a card. "Shrinks": with the render scale; what says no has its full size always.
+
+| Pass | Drawn at | Reads a pixel of it | Sums a pixel of it | MB in, out | at 2560x1440 | Medium | Low (1152x648) | Share of the time | Shrinks |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| scene | 1920x1080 | 26 to 39 | 1560 to 1700 | 0, 24 | 0, 42 | 0, 24 | 0, 8.5 | 69% | yes |
+| shadow map, inside of it | 2048x2048 | 0 | 0 | 0, 8 | 0, 8 | 0, 8 | 0, 2 (1024) | 2.1% | no |
+| ways | 1920x1080 | 0 | some 30 | 0, 16 | 0, 28 | 0, 16 | 0, 5.7 | 1.2% | yes |
+| ao | 960x540 | 15 | 444 | 7.9, 2.0 | 14, 3.5 | 7.9, 2.0 | none | 1.0% | yes |
+| ao blur | 960x540 | 9 | 108 | 2.0, 2.0 | 3.5, 3.5 | 2.0, 2.0 | none | 0.5% | yes |
+| haze | 480x270 | 82 | 1986 | 8.2, 1.0 | 15, 1.8 | 8.2, 1.0 | 2.8, 0.4 | 1.3% | yes |
+| haze blur | 480x270 | 18 | 162 | 8.9, 1.0 | 16, 1.8 | 8.9, 1.0 | 3.2, 0.4 | 0.3% | yes |
+| beams | 960x540 | 66 | 1496 | 14, 1.0 | 25, 1.8 | 14, 1.0 | 4.9, 0.1 | 2.5% | yes |
+| beams blur x | 960x540 | 10 | 93 | 8.9, 1.0 | 16, 1.8 | 8.9, 1.0 | 2.9, 0.1 | 0.4% | yes |
+| air | 960x540 | 19 | 192 | 9.9, 4.0 | 18, 7.0 | 9.9, 4.0 | 3.3, 0.4 | 0.8% | yes |
+| combine | 1920x1080 | 68 | 923 | 45, 16 | 81, 28 | 39, 16 | 8.9, 5.7 | 3.2% | yes |
+| over time | 1920x1080 | 15 | 438 | 40, 16 | 70, 28 | 40, 16 | 14, 5.7 | 4.6% | no |
+| what stands | 1920x1080 | 6 | 47 | 32, 4.0 | 56, 7.0 | 32, 4.0 | 11, 1.4 | 1.2% | no |
+| effects | 1920x1080 | 1 to 30 | 90 to 3160 | 0, 16 | 0, 28 | 0, 8.9 | 0, 3.2 | 4.2% | yes |
+| longest ways, 3 passes | 96x1080 | 11 | 132 | 8.3, 0.4 | 15, 0.8 | 8.3, 0.4 | none | 0.2% | no |
+| lay on | 1920x1080 | 41 | 822 | 44, 16 | 77, 28 | 37, 16 | 10, 5.7 | 5.2% | no |
+| bloom, 11 passes | 960x540 | 31 | 252 | 22, 5.3 | 39, 9.4 | 22, 5.3 | 6.2, 0.5 | 1.6% | no |
+| grade | 1920x1080 | 2 | 85 | 18, 7.9 | 32, 14 | 18, 7.9 | 5.9, 2.8 | 0.9% | no |
+
+In sum at 1920x1080: high 268 MB read and 140 written for a picture, medium 254 and 133, low (1152x648) 74 and 43. (The effects shrink to 80% and no further.) The scene and the effects read their stone and cloth besides.
+
+**A worked estimate, not a measurement, for a mid-range laptop card** (the one the contract names: 3840 units at some 1.4 GHz, 336 GB/s), high, 1920x1080, 60 pictures a second:
+
+- Memory: 408 MB a picture is 24 GB/s; textures of the scene perhaps 2 more. **Less than a tenth of what it has.** On a small card with 128 GB/s it is a fifth. Memory is not what will be short, unless the picture is 2560x1440 on a small card (47 GB/s).
+- Arithmetic: a pixel of the scene is some 1650 sums and is shaded 1.64 times for once that it is seen; that is 69% of everything, so all of it is about 3900 sums a pixel, 0.49 million million a second. The card can do 5.4 at the most and gets perhaps a third of that out of shaders like these: **a quarter to a half of the frame, 4 to 8 ms.** At 2560x1440 1.8 times as much: there the ladder has work.
+- A small laptop card (896 units at 1.6 GHz) on medium: three quarters of the frame and more. It will live between 70 and 90% of the size.
+- So what a picture costs is the lamps in the scene's pixels, before anything else. The whole of what came with this round after the scene (over time, what stands, lay on with its streaks, ways, tiles) is an eighth.
+
+`FIXED` in `engine/drs.ts`, the share that does not shrink: 15.8% of the time by the table, and everybody's corners: 0.18.
+
+**Memory held** at 1920x1080, high, in the abbey: 199 MB (214 this morning, 178 before there was any gathering). The pictures of the frame are 116 of it: scene 16 and its depth 8, ways 8, occlusion 4, haze 2, beams and air 6, effects 16, `combine` and `lay on` share 16, the last two pictures 32, what stands 4, the glow 5; the shadow map is 8 more. At 2560x1440 the pictures are 206.
+
+**Looked for and spent less on, 27 Dec** (against the same evening's morning build):
+
+- The shadow map holds 16 bits a texel in place of 32: 8 MB, and half of what is written and read for it.
+- The glow's eleven pictures are three small floats in 32 bits (`rg11b10ufloat`, where the card can draw into it, else as before): 5 MB, half the traffic. The beams hold one number and not two: 2 MB.
+- **Not** done: the last pictures in that format. Six bits are steps of 1.6%, and what is mixed in at a twelfth each time gets stuck in them: bands in dark haze. Their distances would need a picture of their own as well.
+- Soft shadows ask four times and not five, and look softer (docs/LIGHT.md).
+- The solid things of the effects had three.js's own material: a table to read and the long sum for every light, on low too. Now they have ours.
+- Garbage with three.js, heavy fight at the Weir, Teller: 77 KB a frame became 56. A quarter of all of it was a text that three.js makes for each sampler of each draw, to find out that it is the same as before (`engine/lean.ts`).
+
 ## When the card is slow
 
-In this order: smoke and dust that only fills the air (`roomFor` in `fx/particles.ts`, from the first step down, at 0.7 of the size two fifths of it), the size of the picture (`engine/drs.ts`), and on the next visit a tier lower (`tooMuch`). Never a warning, a spark of a blow, a wick, or anything of the hero's.
+The dynamic resolution (`engine/drs.ts`) says how much room there is; the ladder (`engine/post/ladder.ts`) turns that into what goes, in this order, so that what nobody would miss goes before the picture gets coarse:
+
+| Room, as a picture's side | What goes |
+| --- | --- |
+| just under 1 | streaks with 5 readings for 9, haze and beams with a quarter fewer steps, the air's fine half; smoke and dust that only fills the air (`roomFor` in `fx/particles.ts`) |
+| 0.98 to 0.85 | the size, to 86% |
+| then | reflections, contact shadows, the edge of the moon's shadow with fewer readings, the eye |
+| to 0.72 | the size, to 76% |
+| then | occlusion with fewer readings, six lamps a pixel for eight, no streaks at all, haze with half its steps |
+| to 0.63 | the size, to 68% |
+| then | no reflections, no contact shadows, four lamps |
+| to 0.52 | the size, to 60%: the least on high and medium. On low there is less to give away, and it goes to 55% |
+
+Down at once, up again one by one, each after 1.5 seconds of room to spare, twice as long each time it was too soon. A step is a uniform or a pass left out: nothing is compiled, made or resized (`bench/warm.mjs` goes up and down it). What would be seen going fades for a third of a second first. A pass joins with one line, `pipeline.ladder.add(name, levels, set, fade)`; its name has to stand in `LADDER`. On the next visit a tier lower (`tooMuch`). Never a warning, a spark of a blow, a wick, a pick-up, or anything of the hero's: they are not on it, and the effects, warnings and numbers among them, never go under 80% of the size.
 
 The probe that picks the tier asks a slow card for a third of a second: a laptop's lies asleep at a fifth of its speed and used to be asked for 10 ms (`moreProbing`). And whoever draws three minutes of fights at full size within 1.7 ms (low) or 6 ms (medium) gets one tier more the next time (`hasRoom`).
 
