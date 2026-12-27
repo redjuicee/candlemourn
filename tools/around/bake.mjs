@@ -37,7 +37,7 @@ for (const [place, states] of Object.entries(PLACES)) {
       for (let i = 0; i < M; i++) L[i * 3 + j] += up[i * 3 + j] * (x[0] + right[i] * x[1] + front[i] * x[2]);
       said.push(x.map((v) => +v.toFixed(2)));
     }
-    // Nothing brighter than twelve times what is brightest on average: a single hot point would sparkle in everything.
+    // Nothing brighter than thirty times the average: a single hot point would sparkle in everything.
     const mean = [0, 1, 2].map((j) => { let m = 0; for (let i = 0; i < M; i++) m += L[i * 3 + j] * solid[i]; return m / (4 * Math.PI); }); for (let i = 0; i < M * 3; i++) L[i] = Math.min(L[i], mean[i % 3] * 32);
     const sh = harmonics(dirs, solid, L), e = (n) => irradiance(sh, ...n).map((v) => +v.toFixed(3)).join(' '), w = (n) => was(...n).map((v) => v.toFixed(3)).join(' ');
     // Five roughnesses. The first is nearly a mirror and only averages what falls into its texel.
