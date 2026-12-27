@@ -380,7 +380,7 @@ All switches are in `src/engine/quality.ts`; nothing else decides what a tier co
 | Triangles of models | 40% in the picture and in shadows | all, 40% in shadows | all, 40% in shadows |
 | Second normal map on stone | no | yes | yes |
 | Ambient occlusion | none | half size, 9 samples | half size, 9 samples |
-| Haze | quarter size, 5 steps, moon only | quarter size, 10 steps, 3 flames | half size, 12 steps, 4 flames |
+| Haze (docs/FINISH.md) | quarter size, 4 steps, no flames near by | quarter size, 7 steps, 3 flames | quarter size, 9 steps, 4 flames |
 | Effects | three quarters of the size, half the particles | three quarters, 80% | full, all |
 | Bloom | 3 levels from a quarter of the size | 5 from half | 6 from half |
 | Edges (docs/TIME.md) | over time, 5 pixels | over time, 9 pixels, streaks 6 | over time, 9 pixels, streaks 9 |
