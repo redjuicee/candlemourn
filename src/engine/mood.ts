@@ -211,8 +211,8 @@ export class Mood {
     const over = w * w * (3 - 2 * w), up = (0.18 + 0.82 * smooth(0, COMES_UP, this.since[1]!)) * (1 + UP.exposure * this.lift);
     pipeline.exposure.value = l.exposure * lerp(1, b.exposure, k) * a.exposure * (1 - DARK * over) * up * (this.since[0]! < DIP * 2 ? this.since[2]! : 1); pipeline.wash.value = calm ? 0 : over * GLOW;
     sky.tint.value.copy(l.tint).multiply(t.lerpColors(WHITE, b.night, k)); sky.night.value *= l.night * a.night * (1 + UP.night * this.lift) * (1 + BOLT.night * bolt); rig.closer = l.near;
-    const q = this.home ? 0 : this.poured, H = POURING; pipeline.aoStrength.value = lerp(l.ao ?? 1.15, H.ao, q); pipeline.contrast.value = lerp(l.contrast ?? 0, H.contrast, q); pipeline.aoNear.value = lerp(sky.own ? 0.6 : 0, 0.6, q); pipeline.mirrored.value = lerp(l.mirror ?? 0, 0.38, q);
-    if (sky.river && !this.home) { pipeline.mirrored.value = AIR.mirrored; pipeline.aoStrength.value = AIR.ao; pipeline.aoNear.value = 0.5; pipeline.contrast.value = AIR.contrast; }
+    const q = this.home ? 0 : this.poured, H = POURING; pipeline.aoStrength.value = lerp(l.ao ?? 1.15, H.ao, q); pipeline.contrast.value = lerp(l.contrast ?? 0, H.contrast, q); pipeline.mirrored.value = lerp(l.mirror ?? 0, 0.38, q);
+    if (sky.river && !this.home) { pipeline.mirrored.value = AIR.mirrored; pipeline.aoStrength.value = AIR.ao; pipeline.contrast.value = AIR.contrast; }
     if (!this.home && this.outside === ROUND) pipeline.mirrored.value = 0.42; // the ice of the pond (snowground.ts)
     if (q > 0.001) {
       sky.tint.value.multiply(t.lerpColors(WHITE, H.tint, q)); sky.night.value *= lerp(1, H.night, q); sky.color.value.multiplyScalar(lerp(1, H.moon, q));

@@ -1,8 +1,9 @@
 import { BufferAttribute, BufferGeometry, DataTexture, Group, LinearFilter, Mesh, RGBAFormat, Sphere, UnsignedByteType, Vector3, Vector4, type MeshStandardNodeMaterial } from 'three/webgpu';
-import { Fn, attribute, cameraViewMatrix, cross, dFdx, dFdy, dot, float, length, max, min, mix, normalView, output, positionView, positionWorld, property, saturate, select, smoothstep, sqrt, texture, uniform, uv, varying, vec3, vec4 } from './tsl.ts';
+import { Fn, attribute, cameraViewMatrix, cross, dFdx, dFdy, dot, float, length, max, min, mix, normalView, output, positionView, positionWorld, property, roughness, saturate, select, smoothstep, sqrt, texture, uniform, uv, varying, vec3, vec4 } from './tsl.ts';
 import { PACK, TILE, type Paving } from '../world/paving.ts';
 import { DEAL, SHEETS, WATER } from '../world/paving_school.ts';
 import { solid } from './cheap.ts';
+import { coated } from './shine.ts';
 import { WET, type WeatherAir } from './weather.ts';
 import type { Feet } from './feet.ts';
 import type { Quality } from './quality.ts';
@@ -86,7 +87,7 @@ function material(q: Quality, { albedo, normal, orm, soft }: Surfaces, sky: Sky,
   })();
   let r: N = kRough;
   if (q.detail) { const turn: N = max(dot(dFdx(normalView), dFdx(normalView)), dot(dFdy(normalView), dFdy(normalView))) as N; r = sqrt(sqrt(r.mul(r).mul(r).mul(r).add(min(turn.mul(0.35), 0.10)))).min(1); } // shader-ok: a sum of fourth powers and squares
-  m.roughnessNode = r; m.metalnessNode = float(0); m.aoNode = kOpen;
+  m.roughnessNode = r; m.metalnessNode = float(0); m.aoNode = kOpen; m.userData['coat'] = coated(roughness).mul(kWet.oneMinus());
   if (q.ao) m.outputNode = Fn(() => vec4(output.rgb, kWet.add(1)))();
   m.normalNode = Fn(() => {
     const n: N = normalView.toVar(), up: N = cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz.toVar(), q0: N = dFdx(positionView).toVar(), q1: N = dFdy(positionView).toVar(), s0: N = dFdx(st).toVar(), s1: N = dFdy(st).toVar();

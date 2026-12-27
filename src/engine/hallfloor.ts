@@ -1,7 +1,8 @@
 import { BufferAttribute, BufferGeometry, DataTexture, Group, LinearFilter, Mesh, RedFormat, RGBAFormat, Sphere, UnsignedByteType, Vector3, Vector4, type MeshStandardNodeMaterial, type Texture } from 'three/webgpu';
-import { Fn, If, attribute, cameraViewMatrix, cross, dFdx, dFdy, dot, float, length, max, min, mix, normalView, output, positionView, positionWorld, property, saturate, select, sin, smoothstep, sqrt, texture, uniform, uv, varying, vec2, vec3, vec4 } from './tsl.ts';
+import { Fn, If, attribute, cameraViewMatrix, cross, dFdx, dFdy, dot, float, length, max, min, mix, normalView, output, positionView, positionWorld, property, roughness, saturate, select, sin, smoothstep, sqrt, texture, uniform, uv, varying, vec2, vec3, vec4 } from './tsl.ts';
 import { GRIT, LEVEL, PACK, POUR, TILE, type Paving } from '../world/paving.ts';
 import { solid } from './cheap.ts';
+import { coated } from './shine.ts';
 import { WET, type WeatherAir } from './weather.ts';
 import type { Feet } from './feet.ts';
 import type { Quality } from './quality.ts';
@@ -145,7 +146,7 @@ function floorMaterial(q: Quality, { albedo, normal, orm, soft }: Surfaces, sky:
 
   let r: N = kRough;
   if (detail) { const turn: N = max(dot(dFdx(normalView), dFdx(normalView)), dot(dFdy(normalView), dFdy(normalView))) as N, k: N = kRough; r = sqrt(sqrt(k.mul(k).mul(k).mul(k).add(min(turn.mul(0.35), 0.10)))).min(1); } // shader-ok: a sum of fourth powers and squares
-  m.roughnessNode = r; m.metalnessNode = float(0); m.aoNode = kOpen;
+  m.roughnessNode = r; m.metalnessNode = float(0); m.aoNode = kOpen; m.userData['coat'] = coated(roughness).mul(kWet.oneMinus());
   // How much water stands here goes along above one in the picture's alpha, for what is mirrored in it (Pipeline.mirrorNode).
   if (q.ao) m.outputNode = Fn(() => vec4(output.rgb, kWet.add(1)))();
 

@@ -122,7 +122,7 @@ export class FieldFloor {
 
   /** Stubble in its rows, and grass where nobody mowed. */
   private standing(v: View, sky: Sky): MeshStandardNodeMaterial {
-    const m = solid(v.quality), t: N = v.time; m.name = 'field sward'; m.side = FrontSide;
+    const m = solid(v.quality), t: N = v.time; m.name = 'field sward'; m.userData['blades'] = 0.65; m.side = FrontSide;
     // foot: where in its metre, and two numbers of its own. position: across, how far up, and which way it is turned a little.
     const c: N = attribute('position', 'vec3'), foot: N = attribute('foot', 'vec4'), cell: N = attribute('cell', 'vec4');
     const vCol: N = varying(vec3(0), 'vSward'), vUp: N = varying(vec3(0, 1, 0), 'vSwardUp');

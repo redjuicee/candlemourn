@@ -430,10 +430,10 @@ class GridLightsNode extends LightsNode {
     builder.context.reflectedLight.directDiffuse.toStack();
     builder.context.reflectedLight.directSpecular.toStack();
     (LightsNode.prototype as N).setupLights.call(this, builder, lightNodes);
-    const characters = builder.material.userData.character !== true, thin: N = builder.material.userData.thin ?? null, { reflectedLight, lightingModel } = builder.context;
+    const characters = builder.material.userData.character !== true, thin: N = builder.material.userData.thin ?? null, coat: N = builder.material.userData.coat ?? null, { reflectedLight, lightingModel } = builder.context;
     (Fn(() => {
       // Thin wax and cloth: a share of what falls on the other side (thin.ts).
-      const of = shine(reflectedLight, lightingModel.multiScatteringCompensation ?? null, thin === null ? null : thin.toVar());
+      const of = shine(reflectedLight, lightingModel.multiScatteringCompensation ?? null, thin === null ? null : thin.toVar(), coat === null ? null : coat.toVar());
       this.grid.forEach(positionWorld, { characters, facing: of.facing }, (_l, radiance) => { of.add(radiance); });
     }, 'void') as N)();
   }

@@ -157,7 +157,7 @@ export class Trees {
   readonly hero = uniform(new Vector3()) as N; readonly time = uniform(0) as N;
   constructor(noise: DataTexture, count: number) {
     this.inst = new Instances(treeGeometry(), count, ['t0', 't1']); this.inst.geometry.instanceCount = count;
-    const m = solidThing(); m.name = 'fx trees'; m.metalness = 0; m.side = 2;
+    const m = solidThing(); m.name = 'fx trees'; m.userData['blades'] = 0.4; m.metalness = 0; m.side = 2;
     const t0: N = attribute('t0', 'vec4'), t1: N = attribute('t1', 'vec4'), p: N = attribute('position', 'vec3'), nr: N = attribute('normal', 'vec3'), dye: N = varying(attribute('dye', 'vec3'), 'ftDye'), stuff: N = varying(attribute('stuff', 'vec4'), 'ftStuff'), how: N = varying(t1, 'ftHow');
     const s: N = sin(t0.w), c: N = cos(t0.w), t: N = this.time;
     const sway: N = ramp(0.8, 3, p.y).mul(0.05), wind: N = (vec3 as N)(sin(t.mul(0.9).add(t0.x).add(p.y)).mul(sway), sin(t.mul(2.3).add(p.x.mul(3)).add(t0.z)).mul(sway).mul(0.35), sin(t.mul(0.7).add(t0.z).add(p.y.mul(1.3))).mul(sway));

@@ -4,10 +4,8 @@ import { SUNK } from '../world/kit.ts';
 import { Low } from '../world/paving_weir.ts';
 import type { DungeonData, SkyHole } from '../world/types.ts';
 import { grainOf } from './dawn.ts';
-import { sin, vec2 } from './tsl.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-type N = any;
 
 /**
  * The Weir's own light and water (docs/LIGHT.md, "At the river"). There is no vault, but there are clouds, willows and the mill's roof before the moon: what
@@ -56,11 +54,6 @@ export function riverMorning(d: DungeonData, sun: Vector3): SkyHole[] {
 function outside(d: DungeonData, step: number, put: (x: number, z: number, rnd: (k: number) => number) => void) {
   for (let z = -4, k = 0; z < d.h + 6; z += step) for (let x = -4; x < d.w + 6; x += step, k += 60) { const rnd = (q: number) => dice(k + q, d.seed ^ 0x51), px = x + (rnd(20) - 0.5) * step, pz = z + (rnd(21) - 0.5) * step, X = Math.floor(px), Z = Math.floor(pz); if (rnd(22) < 0.25 || (X >= 0 && Z >= 0 && X < d.w && Z < d.h && d.roomOf[Z * d.w + X])) continue; put(px, pz, rnd); }
 }
-
-/** How water moves where it is looked at from close by: the tilt of its face at a place on the floor plan, two numbers. */
-export const ripple = (at: N, t: N): N => vec2(
-  sin(at.x.mul(3.1).add(at.y.mul(1.7)).add(t.mul(1.3))).mul(0.5).add(sin(at.y.mul(7.3).sub(at.x.mul(4.9)).sub(t.mul(1.9))).mul(0.32)).add(sin(at.x.mul(15).add(at.y.mul(11)).add(t.mul(2.7))).mul(0.18)),
-  sin(at.y.mul(2.7).sub(at.x.mul(1.3)).sub(t.mul(1.1))).mul(0.5).add(sin(at.x.mul(6.1).add(at.y.mul(5.7)).add(t.mul(2.1))).mul(0.32)).add(sin(at.y.mul(17).sub(at.x.mul(9)).sub(t.mul(2.3))).mul(0.18)));
 
 /** Texels to a metre of the shore. */
 const PER = 4;

@@ -34,8 +34,8 @@ await page.waitForFunction(() => window.__cm?.ready || window.__cmError, null, {
 await page.evaluate((t) => window.__cm.advance(t), +opt('t', 2));
 const r = await page.evaluate(async () => {
   const { pipeline: p, view } = window.__cm, out = { shaders: window.__patched };
-  for (const name of ['sceneBuf', 'fxBuf', 'ao', 'aoBlur', 'fog', 'fogBlur', 'air', 'hdr', 'ways']) {
-    const rt = p[name]?.rt; if (!rt || (/^ao/.test(name) && !p.list.some((q) => q.quad.name === 'ao'))) continue; // the low tier has none
+  for (const name of ['sceneBuf', 'fxBuf', 'fog', 'fogBlur', 'air', 'hdr', 'ways']) {
+    const rt = p[name]?.rt; if (!rt) continue; // what p.ground makes is bytes and cannot hold a bad number
     const d = await view.renderer.readRenderTargetPixelsAsync(rt, 0, 0, rt.width, rt.height); let bad = 0;
     for (let i = 0; i < d.length; i++) if (d.constructor.name === 'Uint16Array' ? (d[i] & 0x7c00) === 0x7c00 : !Number.isFinite(d[i])) bad++;
     out[name] = bad;

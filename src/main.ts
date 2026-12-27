@@ -358,7 +358,7 @@ async function boot() {
   // What `compileAsync` makes has a depth buffer or none as the window has (three 0.188), not as the target has: without this the largest
   // pipelines came out wrong, were never used, and were all made a second time by the first picture, where nothing else can go on meanwhile.
   renderer.depth = true;
-  renderer.setRenderTarget(pipeline.sceneBuf.rt); await renderer.compileAsync(scene, camera);
+  renderer.setRenderTarget(pipeline.sceneBuf.rt); renderer.setMRT(pipeline.tells); await renderer.compileAsync(scene, camera); renderer.setMRT(null);
   renderer.setRenderTarget(pipeline.waysTarget); await renderer.compileAsync(pipeline.moving, camera);
   renderer.depth = false;
   renderer.setRenderTarget(pipeline.fxBuf.rt); await renderer.compileAsync(fxScene, camera);
