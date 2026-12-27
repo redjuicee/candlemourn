@@ -7,8 +7,8 @@ export const PLACES = {
     { state: 'morning', q: 'seed=1207&dawn=1', at: [45.5, 85], sky: 'vaultMorning' },
   ],
   weir: [
-    { state: 'night', q: 'area=weir&seed=1207', at: [43, 72], sky: 'riverNight' },
-    { state: 'morning', q: 'area=weir&seed=1207&dawn=1', at: [43, 72], sky: 'riverMorning' },
+    { state: 'night', q: 'area=weir&seed=1207', at: [66, 43], sky: 'riverNight' },
+    { state: 'morning', q: 'area=weir&seed=1207&dawn=1', at: [66, 43], sky: 'riverMorning' },
   ],
   field: [
     { state: 'evening', q: 'area=field&seed=1207', at: [105, 71], sky: 'harvest' },

@@ -26,15 +26,17 @@ for (const [place, states] of Object.entries(PLACES)) {
     // The sky, in units of the old night light looking up; and under the edge of the world, where nothing is drawn, more of the floor, darker.
     const old = was(0, 1, 0);
     for (let i = 0; i < M; i++) { for (let j = 0; j < 3; j++) d[j] = dirs[i * 3 + j]; const c = d[1] > 0 ? sky(d) : floor.map((v, j) => v / old[j] * 0.5), t = 1 - there[i]; for (let j = 0; j < 3; j++) up[i * 3 + j] = c[j] * old[j] * t; }
-    // The sky is brighter to the right of the camera and in front of it, as the night always was: that parts the two sides of a wall. How much of each, and how much of the sky as it is, is what the three sides ask for.
-    const lobe = (x, y, z) => { const l = Math.hypot(x, y, z), o = new Float64Array(M); for (let i = 0; i < M; i++) { const q = Math.max(0, (dirs[i * 3] * x + dirs[i * 3 + 1] * y + dirs[i * 3 + 2] * z) / l); o[i] = dirs[i * 3 + 1] > 0 ? q * q : 0; } return o; }, right = lobe(0.9, 0.35, 0.05), front = lobe(0.05, 0.35, 0.9);
+    // The sky is brighter to the right of the camera and in front of it, as the night always was: that parts the two sides of a wall. How much of each, and how much of the sky as it is, is what the sides ask for.
+    const lobe = (x, y, z) => { const l = Math.hypot(x, y, z), o = new Float64Array(M); for (let i = 0; i < M; i++) { const q = Math.max(0, (dirs[i * 3] * x + dirs[i * 3 + 1] * y + dirs[i * 3 + 2] * z) / l); o[i] = dirs[i * 3 + 1] > 0 ? q * q : 0; } return o; }, right = lobe(0.9, 0.35, 0.05), front = lobe(0.05, 0.35, 0.9), away = lobe(-0.435, 0.788, -0.435);
     const E = (get, n) => { let e = 0; for (let i = 0; i < M; i++) { const c = dirs[i * 3] * n[0] + dirs[i * 3 + 1] * n[1] + dirs[i * 3 + 2] * n[2]; if (c > 0) e += get(i) * c * solid[i]; } return e / Math.PI; };
-    const sides = [[0, 1, 0], [1, 0, 0], [0, 0, 1]], said = [];
+    // And what a wet floor shows the camera, a wide patch of sky over the far wall, is as bright on the average as it was.
+    const floorsees = (get) => { let e = 0, w = 0; for (let i = 0; i < M; i++) { const c = away[i] ** 4 * solid[i]; e += get(i) * c; w += c; } return e / w; };
+    const sides = [[0, 1, 0], [1, 0, 0], [0, 0, 1], null], said = [], share = (get, n) => (n ? E(get, n) : floorsees(get));
     for (let j = 0; j < 3; j++) {
-      const A = sides.map((n) => [E((i) => up[i * 3 + j], n), E((i) => right[i] * up[i * 3 + j], n), E((i) => front[i] * up[i * 3 + j], n)]), goal = sides.map((n) => was(...n)[j]), have = sides.map((n) => E((i) => L[i * 3 + j], n)), least = 0.3 * goal[0] / A[0][0], x = [least, 0, 0];
+      const A = sides.map((n) => [null, right, front, away].map((o) => share((i) => (o ? o[i] : 1) * up[i * 3 + j], n))), goal = sides.map((n) => was(...(n ?? [0, 1, 0]))[j]), have = sides.map((n) => share((i) => L[i * 3 + j], n)), least = 0.3 * goal[0] / A[0][0], x = [least, 0, 0, 0];
       // By turns, each never under nought (the sky as it is never under a third of what the floor asks).
-      for (let t = 0; t < 400; t++) for (let q = 0; q < 3; q++) { let num = 0, den = 1e-9; for (let r = 0; r < 3; r++) { const w = r === 0 ? 3 : 1, rest = goal[r] - have[r] - A[r].reduce((s, v, u) => s + (u === q ? 0 : v * x[u]), 0); num += w * A[r][q] * rest; den += w * A[r][q] * A[r][q]; } x[q] = Math.max(q ? 0 : least, num / den); }
-      for (let i = 0; i < M; i++) L[i * 3 + j] += up[i * 3 + j] * (x[0] + right[i] * x[1] + front[i] * x[2]);
+      for (let t = 0; t < 600; t++) for (let q = 0; q < 4; q++) { let num = 0, den = 1e-9; for (let r = 0; r < 4; r++) { const w = r === 0 ? 6 : r === 3 ? 0.5 : 1, rest = goal[r] - have[r] - A[r].reduce((s, v, u) => s + (u === q ? 0 : v * x[u]), 0); num += w * A[r][q] * rest; den += w * A[r][q] * A[r][q]; } x[q] = Math.max(q ? 0 : least, num / den); }
+      for (let i = 0; i < M; i++) L[i * 3 + j] += up[i * 3 + j] * (x[0] + right[i] * x[1] + front[i] * x[2] + away[i] * x[3]);
       said.push(x.map((v) => +v.toFixed(2)));
     }
     // Nothing brighter than thirty times the average: a single hot point would sparkle in everything.
@@ -52,7 +54,7 @@ for (const [place, states] of Object.entries(PLACES)) {
       }
       steps.push(px3);
     }
-    parts.push(packed(sh, steps)); console.log(place, s.state, 'sky, right, front by colour', JSON.stringify(said)); for (const [name, n] of [['up', [0, 1, 0]], ['+x', [1, 0, 0]], ['+z', [0, 0, 1]], ['-x', [-1, 0, 0]], ['-z', [0, 0, -1]], ['down', [0, -1, 0]]]) console.log(`   ${name.padEnd(5)} was ${w(n)}   is ${e(n)}`);
+    parts.push(packed(sh, steps)); console.log(place, s.state, 'sky, right, front, away by colour', JSON.stringify(said)); for (const [name, n] of [['up', [0, 1, 0]], ['+x', [1, 0, 0]], ['+z', [0, 0, 1]], ['-x', [-1, 0, 0]], ['-z', [0, 0, -1]], ['down', [0, -1, 0]]]) console.log(`   ${name.padEnd(5)} was ${w(n)}   is ${e(n)}`);
     if (look) fs.writeFileSync(`${look}/${place}-${s.state}.json`, JSON.stringify({ S, L: Array.from(L, (v) => +v.toFixed(4)), steps: steps.map((p) => Array.from(p, (v) => +v.toFixed(4))) }));
   }
   const head = Buffer.from([0x43, 0x4d, 0x41, parts.length]), file = zlib.gzipSync(Buffer.concat([head, ...parts]), { level: 9 }); fs.writeFileSync(path.join(out, `${place}.bin`), file); all += file.length; console.log(place, `${(file.length / 1024).toFixed(1)} KB`);
